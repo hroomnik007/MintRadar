@@ -32,6 +32,19 @@
   color: var(--action);
 }
 
+/* Touch (2026-11-29): on phones only the chevron shows (16px). On a coarse pointer an invisible band makes the link 44px
+   tall and at least 44px wide: 6px above (the sticky header ends just above), 22px below (the empty margin and the
+   kicker's margin, nothing to tap there), from the left edge of the link to the right. The look does not change. */
+.learn-back-link { position: relative; }
+@media (pointer: coarse) {
+  .learn-back-link::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; min-width: 44px;
+    top: -6px; height: 44px;
+  }
+}
+
 .learn-not-found {
   padding: 48px 0;
   text-align: center;

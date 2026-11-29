@@ -73,3 +73,17 @@
   letter-spacing: normal;
   font-family: var(--font-body);
 }
+
+/* Touch (2026-11-29): on Stats and Tools the ⓘ icon is a 25-27px button; on a coarse pointer an invisible 44 x 44 ::before
+   centred on it is the hit area. The icon, its padding and the layout do not change, and a fine pointer (mouse) gets none
+   of it. Not for chip mode (the chip is the control and is wider than 44px or sits in a row of its own). */
+@media (pointer: coarse) {
+  .stats-page .info-tooltip:not(.info-tooltip--chip)::before,
+  .tools-page .info-tooltip:not(.info-tooltip--chip)::before {
+    content: '';
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 44px; height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}

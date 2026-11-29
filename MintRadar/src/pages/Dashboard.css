@@ -2577,7 +2577,10 @@
     left: -4px; right: -4px;   /* 1px border + 3px = half of the 6px gap */
   }
   .mint-card .card-compare-btn::before { left: -10px; }
-  .mint-card .card-star::before { right: -10px; }
+  /* The star is 28px wide now (the band above was sized for a 26px button, which left it 42px wide): 1px towards
+     the name (half of the 2px gap, so the band never covers the name), 15px outwards into the empty space after the
+     star, 1 + 28 + 15 = 44. */
+  .mint-card .card-star::before { left: -1px; right: -15px; }
   .mint-card .card-star:only-child::before { left: -10px; }
 
   .sort-segment { overflow: visible; }
