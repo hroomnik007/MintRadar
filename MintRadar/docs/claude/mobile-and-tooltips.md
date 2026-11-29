@@ -370,3 +370,11 @@ not filled, so it never competes with a page's one filled primary action. Later 
 copper key (`--action-soft` / `--action`, was a green bolt), the Connect / Retry buttons carry `KeyRound` instead of
 `Zap`, and "New to Nostr? Get started" is a copper link (was muted grey). Specs select the button with `getByRole('button', { name: 'Log in', exact: true })`.
 `BackLink` (M-B): `aria-label` = its label, because the label is hidden on phones and the chevron alone had no name.
+
+## Touch hit areas: Learn back link, ⓘ on Stats and Tools, card star (2026-11-29)
+Measured by probing `elementFromPoint` from each control's centre in each direction (it follows `::before`; the box alone said 16 / 25–27 / 28 px, and the card ⇄ was already 46 × 52). On a coarse pointer only, invisible `::before` bands, the visible boxes and the layout unchanged, a fine pointer untouched:
+- **Learn back link** (`.learn-back-link`, phones show only the chevron, 16 px): `left: 0; right: 0; min-width: 44px; top: -6px; height: 44px` (6 px up, the sticky header ends just above; 22 px down into empty margin).
+- **ⓘ on Stats and Tools** (`.stats-page` / `.tools-page` `.info-tooltip`, not chip mode): 44 × 44 centred (`InfoTooltip.css`). Other pages keep the 24–27 px hit area.
+- **Card ☆** (`.mint-card .card-star`): was 42 px wide (the band was sized for a 26 px button); now `left: -1px; right: -15px`, 1 + 28 + 15 = 44. 1 px towards the name (half the 2 px gap), 15 px out into the empty space after the star. The ⇄ keeps its band (46 × 52).
+Learn module 3 ends with "Find a mint for me" linking to `/tools#pick`, the same target as the home button (the Tools page lights the wizard card for 2.8 s and focuses it).
+Tests: `e2e/touch-targets-learn-link.spec.ts` (360/390 touch: ≥ 44 × 44 and no covered neighbour; 1440 mouse: nothing grows; Learn 3 → Tools highlight equals the home flow).

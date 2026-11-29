@@ -82,9 +82,9 @@ export default function Module3() {
 
       <h2>Try it yourself</h2>
       <p>
-        The fastest way to find a mint that fits what you need is the <strong>Best Mint Wizard</strong> in the Tools section. Tell it what matters most to you — speed, reliability, or feature support — and it'll recommend mints based on live data, not guesswork.
+        The fastest way to find a mint that fits what you need is <strong>Find a mint for me</strong> in the Tools section. Tell it what matters most to you — speed, reliability, or feature support — and it'll recommend mints based on live data, not guesswork.
       </p>
-      <Link to="/tools" className="learn-cta-btn">Try the Best Mint Wizard</Link>
+      <Link to="/tools#pick" className="learn-cta-btn">Find a mint for me</Link>
     </div>
   )
 }
