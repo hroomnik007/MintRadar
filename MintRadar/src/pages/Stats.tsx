@@ -25,6 +25,8 @@ import { trendScoreDomain } from '@/utils/trendTicks'
 import { computeGeoDistribution, normalizeGeoLoc, CDN_BUCKET, GEO_PHONE_ROWS } from '@/utils/geoDistribution'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { StatsPageHead } from '@/components/stats/StatsPageHead'
+import { MonthlyReportEntry, type LatestReport } from '@/components/stats/MonthlyReportEntry'
+import { useMonthlyReportList } from '@/hooks/useMonthlyReports'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { InfoTooltip } from '@/components/InfoTooltip'
@@ -48,6 +50,8 @@ interface StatsData {
   reliabilityDistribution: { low: number; moderate: number; high: number }
   nutAdoption: Array<{ nut: string; count: number; percent: number }>
   top5ByReliabilityScore: Array<{ url: string; name: string | null; reliabilityScore: number }>
+  /** Newest frozen monthly report (absent on an older API, null when there is none). */
+  latestReport?: LatestReport | null
 }
 
 function uptimeColor(pct: number): string {
@@ -596,6 +600,9 @@ export default function Stats() {
   })
 
   const { data: knownMintsData } = useKnownMints()
+  // Month lines in the score chart (monthly reports): the archive list, fetched once; a failed fetch just draws no lines.
+  const { data: reportList } = useMonthlyReportList({ quiet: true })
+  const reportMonths = useMemo(() => new Set((reportList ?? []).map(r => r.month)), [reportList])
 
   // Computed once over the full known-mints list — see Dashboard.tsx's own
   // duplicateDisplayNames for the full rationale (parent-domain suffix guard
@@ -870,6 +877,7 @@ export default function Stats() {
   return (
     <div className={pageClass}>
       <StatsPageHead />
+      <MonthlyReportEntry report={data.latestReport} />
       {/* Board (grid areas in Stats.css). DOM order = visual reading order at every breakpoint:
           Network health, The network right now, [Top + Software], NUT coverage, Geographic distribution,
           movers, trend. Desktop: 3 rows; tablet: 2 columns; mobile: one column. Extra cards go last. */}
@@ -1226,7 +1234,7 @@ export default function Stats() {
               <button type="button" className={`stats-tab-btn${trendDays === 90 ? ' active' : ''}`} onClick={() => setTrendDays(90)}>90d</button>
             </div>
           </div>
-          <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} />
+          <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} />
           {trendSummary && (
             <div className="trend-summary-row">
               <span className="trend-summary-item"><span className="trend-summary-label">Current</span><span style={{color:'var(--accent)',fontWeight:700}}>{trendSummary.current}</span></span>

@@ -1,0 +1,112 @@
+import { test, expect, type Page } from '@playwright/test'
+import { installApiMocks, mockRelays, MOCK_STATS } from './fixtures/mocks'
+import { resize, networkQuiet } from './fixtures/settle'
+import { naddrEncode } from 'nostr-tools/nip19'
+
+// Monthly reports (docs/claude/monthly-reports.md): the frozen report page, the archive, and the Stats entry (card on
+// desktop, one row on a phone, a small link 14 days after the month closed).
+
+const daily = (month: string, n: number) => Array.from({ length: n }, (_, i) => ({ day: `${month}-${String(i + 1).padStart(2, '0')}`, uptimePct: i === 17 ? 93.1 : 97.5 }))
+const bars = (n: number) => Array.from({ length: n }, (_, i) => (i > 12 ? 0 : 100))
+const facts = { joined: 1, wentQuiet: 1, cameBack: 0, movers: 2, upgrades: 2, nutChanges: 1, uptimeChange: 0, paymentFailures: 1, total: 8 }
+const nutshell = { label: 'Nutshell', line: '0.22', onLine: 13, total: 29, prevOnLine: 9, prevTotal: 29 }
+
+const NOVEMBER = {
+  formatVersion: 1, month: '2026-11', start: '2026-11-01T00:00:00.000Z', end: '2026-12-01T00:00:00.000Z',
+  frozenAt: '2026-12-01T02:05:00.000Z', rebuilt: false, methodologyVersion: 9, baseline: false, prevMonth: '2026-10',
+  summary: '52 mints answered in November. Live mints averaged 97.3% uptime, 1 new mint joined, RoutstrMint went quiet and 13 of 29 Nutshell mints run 0.22.',
+  network: { trackedCount: 63, liveCount: 52, silentCount: 11, avgUptimePct: 97.3, mintsAt999: 26, avgScore: 80, daily: daily('2026-11', 30) },
+  prev: { liveCount: 51, avgUptimePct: 97.7, mintsAt999: 23, avgScore: 78, paymentsFailedPct: 15 },
+  joined: [{ url: 'https://alpha.mint.example', name: 'Alpha Mint', firstSeen: '2026-11-22T07:16:39.834Z', version: 'Nutshell/0.22.1', endScore: 71, daysOnline: 9 }],
+  wentQuiet: [{ url: 'https://charlie.mint.example', name: 'Charlie Mint', offlineSince: '2026-11-13T08:30:12.642Z', endScore: 39 }],
+  offlineAtEnd: [],
+  cameBack: [],
+  movers: {
+    rose: [{ url: 'https://delta.mint.example', name: 'Delta Mint', prevScore: 83, score: 97, delta: 14, daily: Array.from({ length: 30 }, (_, i) => 83 + Math.round(i / 2)) }],
+    fell: [{ url: 'https://bravo.mint.example', name: 'Bravo Mint', prevScore: 95, score: 55, delta: -40, daily: Array.from({ length: 30 }, (_, i) => 95 - i) }],
+    total: 2,
+  },
+  outages: [{ url: 'https://charlie.mint.example', name: 'Charlie Mint', longestMs: 17 * 86_400_000, startedAt: '2026-11-13T08:30:12.642Z', ongoing: true, daily: bars(30) }],
+  software: { lines: [nutshell], upgrades: [{ url: 'https://delta.mint.example', name: 'Delta Mint', from: '0.21.0', to: '0.22.1', at: '2026-11-12T00:00:00.000Z' }], upgradesTotal: 2 },
+  nuts: { counts: { '29': 43 }, changes: [{ nut: '29', count: 43, delta: 5 }] },
+  reviews: { newCount: 41, total: 371, byMint: [{ url: 'https://alpha.mint.example', name: 'Alpha Mint', count: 9 }] },
+  payments: {
+    days: 28, from: '2026-11-03', to: '2026-11-30', total: 1502, blamed: 196, failedPct: 13,
+    rows: [
+      { url: 'https://bravo.mint.example', name: 'Bravo Mint', uptimePct: 99.96, sent: 12, received: 17, total: 29, blamed: 23, failedPct: 79 },
+      { url: 'https://delta.mint.example', name: 'Delta Mint', uptimePct: 88.37, sent: 41, received: 45, total: 86, blamed: 19, failedPct: 22 },
+    ],
+  },
+  silentAllMonth: [{ url: 'https://echo.mint.example', name: 'Echo Mint' }],
+  facts,
+}
+const LIST = [
+  { month: '2026-11', frozenAt: NOVEMBER.frozenAt, rebuilt: false, baseline: false, summary: NOVEMBER.summary, facts, joined: 1, wentQuiet: 1, topSoftware: nutshell, daily: daily('2026-11', 30), naddr: null },
+  { month: '2026-10', frozenAt: '2026-11-29T22:01:28.317Z', rebuilt: true, baseline: true, summary: 'October.', facts, joined: 2, wentQuiet: 3, topSoftware: null, daily: daily('2026-10', 31), naddr: null },
+]
+const LATEST = { month: '2026-11', frozenAt: NOVEMBER.frozenAt, joined: 1, wentQuiet: 1, topSoftware: nutshell }
+const NADDR = naddrEncode({ kind: 30023, pubkey: 'd'.repeat(64), identifier: 'mintradar-report-2026-11' })
+
+async function open(page: Page, path: string, width: number, now = '2026-12-03T10:00:00Z') {
+  await page.clock.install({ time: new Date(now) })
+  await mockRelays(page)
+  await installApiMocks(page)
+  await page.route('**/api/stats', route => route.fulfill({ json: { ...MOCK_STATS, latestReport: LATEST } }))
+  await page.route('**/api/reports', route => route.fulfill({ json: { reports: LIST } }))
+  await page.route('**/api/reports/2026-11', route => route.fulfill({ json: { report: NOVEMBER, naddr: NADDR, newerMonth: null, olderMonth: '2026-10' } }))
+  await page.route('**/api/reports/2026-07', route => route.fulfill({ status: 404, json: { error: 'No report for this month' } }))
+  await resize(page, width, 900)
+  await page.goto(path)
+  await networkQuiet(page)
+}
+
+for (const width of [1280, 390]) {
+  test(`the report page at ${width}px: month, changes, payments, no sideways scroll`, async ({ page }) => {
+    await open(page, '/reports/2026-11', width)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('November 2026')
+    await expect(page.locator('.rp-frozen')).toContainText('Final. Frozen on 1 December 2026, 02:05 UTC')
+    await expect(page.locator('.rp-lc.is-join .rp-n')).toHaveText('1')
+    await expect(page.locator('.rp-lc.is-gone')).toContainText('Charlie Mint')
+    await expect(page.locator('.rp-tile').nth(1)).toContainText('−0.4 pt from October')
+    await expect(page.locator('.rp-table tbody tr')).toHaveCount(2)
+    await expect(page.locator('.rp-table tbody tr').first()).toContainText('23 of 29')
+    await expect(page.getByRole('link', { name: 'Read on Nostr' })).toHaveAttribute('href', `https://njump.me/${NADDR}`)
+    await expect(page.getByRole('link', { name: 'October 2026' })).toHaveAttribute('href', '/reports/2026-10')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    await expect(page).toHaveTitle('Cashu mints in November 2026: monthly report | MintRadar')
+  })
+}
+
+test('a month without a report says so and links the archive', async ({ page }) => {
+  await open(page, '/reports/2026-07', 1280)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('There is no report for July 2026')
+  await expect(page.getByRole('link', { name: 'See all monthly reports' })).toHaveAttribute('href', '/reports')
+})
+
+test('the archive lists every frozen month, newest first, and marks a rebuilt one', async ({ page }) => {
+  await open(page, '/reports', 1280)
+  await expect(page.locator('.rp-am')).toHaveText(['November 2026', 'October 2026'])
+  await expect(page.locator('.rp-arow').nth(1).locator('.rp-state')).toHaveText('Built from history')
+})
+
+test('Stats: the fresh entry is a card on desktop and one row without facts on a phone', async ({ page }) => {
+  await open(page, '/stats', 1280)
+  const card = page.locator('.rp-card')
+  await expect(card).toBeVisible()
+  await expect(card).toContainText('November 2026')
+  await expect(card.getByRole('link', { name: 'Read the report' })).toHaveAttribute('href', '/reports/2026-11')
+  await expect(page.locator('.rp-erow')).toBeHidden()
+  await resize(page, 390, 844)
+  await expect(card).toBeHidden()
+  const row = page.locator('.rp-erow')
+  await expect(row).toBeVisible()
+  await expect(row).toHaveText(/November 2026 report\s*Read/)
+  await expect(row).not.toContainText('joined')
+})
+
+test('Stats: 14 days after the month closed only a small link is left', async ({ page }) => {
+  await open(page, '/stats', 1280, '2026-12-16T10:00:00Z')
+  await expect(page.locator('.rp-card')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Monthly report: November 2026' })).toHaveAttribute('href', '/reports/2026-11')
+})

@@ -18,18 +18,21 @@ const TREND_ERROR = 'Could not load the statistics. Please try again.'
  *  - a failed request: the app's LoadError with Try again;
  *  - "No data yet" only for a successful response that is empty.
  */
-export function ReliabilityTrendView({ data, isPending, isError, isPlaceholderData, onRetry }: {
+export function ReliabilityTrendView({ data, isPending, isError, isPlaceholderData, onRetry, reportMonths, onOpenReport }: {
   data: readonly TrendPoint[] | undefined
   isPending: boolean
   isError: boolean
   isPlaceholderData: boolean
   onRetry: () => void
+  /** Months with a frozen monthly report: a labelled line on each month's first day opens it. */
+  reportMonths?: ReadonlySet<string> | undefined
+  onOpenReport?: ((month: string) => void) | undefined
 }) {
   let body
   if (isError) body = <LoadError message={TREND_ERROR} onRetry={onRetry} />
   else if (isPending || !data) body = <LoadingNote />
   else if (data.length === 0) body = <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)',paddingTop:30,textAlign:'center'}}>No data yet</div>
-  else body = <Suspense fallback={<LoadingNote />}><ReliabilityTrendPlot data={data} /></Suspense>
+  else body = <Suspense fallback={<LoadingNote />}><ReliabilityTrendPlot data={data} reportMonths={reportMonths} onOpenReport={onOpenReport} /></Suspense>
   const markerSummary = !isError && !isPending && data ? trendMarkersSummary(trendMarkers(data.map(d => d.date))) : ''
   return (
     <div className={`stats-trend-body${isPlaceholderData ? ' is-pending' : ''}`} aria-busy={isPlaceholderData || isPending} style={{marginTop:'var(--stats-header-gap)',height:120}}>

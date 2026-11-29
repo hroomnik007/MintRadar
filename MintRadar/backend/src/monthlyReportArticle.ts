@@ -1,0 +1,149 @@
+// The Nostr long-form article (NIP-23, kind 30023) of a frozen monthly report, and the rule that decides whether it is
+// published at all (N1): only with a frozen previous month and at least MIN_FACTS_FOR_ARTICLE delta facts. A baseline
+// month (no previous report) is published only when the caller says so explicitly (the owner's one-off exception for
+// October 2026, run by hand with the script). PURE: no keys, no relays. docs/claude/monthly-reports.md.
+import { MIN_FACTS_FOR_ARTICLE, MOVER_THRESHOLD, monthLabel, monthName, type MonthlyReport } from './monthlyReport.js'
+
+export const SITE_ORIGIN = 'https://mintradar.org'
+
+export function reportArticleIdentifier(month: string): string {
+  return `mintradar-report-${month}`
+}
+
+export function reportPageUrl(month: string): string {
+  return `${SITE_ORIGIN}/reports/${month}`
+}
+
+export type PublishDecision = { publish: true } | { publish: false; reason: string }
+
+export function decidePublish(r: Pick<MonthlyReport, 'baseline' | 'facts'>, opts: { allowBaseline?: boolean } = {}): PublishDecision {
+  if (r.baseline) {
+    return opts.allowBaseline
+      ? { publish: true }
+      : { publish: false, reason: 'baseline month (no frozen previous month); publish only by hand with --baseline' }
+  }
+  if (r.facts.total < MIN_FACTS_FOR_ARTICLE) return { publish: false, reason: `only ${r.facts.total} delta fact(s), at least ${MIN_FACTS_FOR_ARTICLE} needed` }
+  return { publish: true }
+}
+
+/** Mint names come from the mints' own /v1/info: escape the Markdown characters that work inside a line (links and
+ *  images need [ and ], emphasis, code, strike-through, HTML), so a name cannot become any of them. Parentheses are left
+ *  alone (without a ] before them they are plain text; "Cashu mint (host)" stays readable). A name never starts a line in
+ *  the article, so line-start syntax (#, -, 1.) needs no escape; line breaks become spaces. */
+export function escapeMarkdown(s: string): string {
+  return s.replace(/[\\`*_[\]!<>~]/g, c => `\\${c}`).replace(/[\r\n]+/g, ' ')
+}
+
+const shortDate = (iso: string): string => {
+  const d = new Date(iso)
+  return `${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]}`
+}
+export function formatDuration(ms: number): string {
+  const h = Math.floor(ms / 3_600_000)
+  const d = Math.floor(h / 24)
+  if (d >= 1) return h % 24 === 0 ? `${d} d` : `${d} d ${h % 24} h`
+  if (h >= 1) return `${h} h`
+  return `${Math.max(1, Math.round(ms / 60_000))} min`
+}
+const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
+const list = (items: string[]): string => items.join(', ')
+
+export interface ReportArticle {
+  identifier: string
+  title: string
+  summary: string
+  content: string
+  tags: string[][]
+}
+
+export function buildReportArticle(r: MonthlyReport): ReportArticle {
+  const label = monthLabel(r.month)
+  const name = monthName(r.month)
+  const prevName = r.prevMonth ? monthName(r.prevMonth) : null
+  const n = (s: string): string => escapeMarkdown(s)
+  const out: string[] = []
+
+  if (r.baseline) {
+    out.push(`MintRadar checks every tracked Cashu mint every 5 minutes. This is our first monthly report: it describes ${label} as a starting point. From the next month on, each report compares the month with the one before.`)
+  } else {
+    out.push(`MintRadar checks every tracked Cashu mint every 5 minutes. This report compares ${label} with ${prevName}.`)
+  }
+
+  out.push(`## ${name} in numbers`)
+  const nums: string[] = []
+  const cmp = (cur: number | null, prev: number | null | undefined, unit = ''): string =>
+    r.prev && cur !== null && prev != null ? ` (${prevName}: ${prev}${unit})` : ''
+  nums.push(`- ${r.network.liveCount} mints answered at least once${cmp(r.network.liveCount, r.prev?.liveCount)}.${r.network.silentCount > 0 ? ` ${r.network.silentCount} tracked mints did not answer all month and are left out of the averages.` : ''}`)
+  if (r.network.avgUptimePct !== null) nums.push(`- Live mints averaged ${r.network.avgUptimePct}% uptime${cmp(r.network.avgUptimePct, r.prev?.avgUptimePct, '%')}; ${r.network.mintsAt999} reached 99.9% or better.`)
+  if (r.network.avgScore !== null) nums.push(`- Average Reliability Score of live mints: ${r.network.avgScore}${cmp(r.network.avgScore, r.prev?.avgScore)}.`)
+  out.push(nums.join('\n'))
+
+  out.push(r.baseline ? `## What happened in ${name}` : `## What changed since ${prevName}`)
+  const ch: string[] = []
+  ch.push(`- Joined: ${r.joined.length > 0 ? list(r.joined.map(j => `${n(j.name)} (${shortDate(j.firstSeen)})`)) : 'none'}.`)
+  ch.push(`- Went quiet: ${r.wentQuiet.length > 0 ? list(r.wentQuiet.map(q => `${n(q.name)} (no answer since ${shortDate(q.offlineSince)})`)) : 'none'}.`)
+  if (r.cameBack !== null) ch.push(`- Came back: ${r.cameBack.length > 0 ? list(r.cameBack.map(c => n(c.name))) : 'none'}.`)
+  out.push(ch.join('\n'))
+
+  if (r.movers && (r.movers.rose.length > 0 || r.movers.fell.length > 0)) {
+    out.push('## Scores')
+    const s: string[] = []
+    if (r.movers.rose.length > 0) s.push(`- Rose: ${list(r.movers.rose.map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
+    if (r.movers.fell.length > 0) s.push(`- Fell: ${list(r.movers.fell.map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
+    s.push(`- Month averages of the daily Reliability Score; changes of ${MOVER_THRESHOLD} points or more.`)
+    out.push(s.join('\n'))
+  }
+
+  if (r.software.lines.length > 0 || r.software.upgradesTotal > 0) {
+    out.push('## Software')
+    const s: string[] = []
+    for (const l of r.software.lines) {
+      const before = l.prevOnLine !== null && l.prevTotal !== null ? ` (${prevName}: ${l.prevOnLine} of ${l.prevTotal})` : ''
+      s.push(`- ${l.label} ${l.line} runs on ${l.onLine} of ${l.total} ${l.label} mints${before}.`)
+    }
+    if (r.software.upgradesTotal > 0) {
+      // Versions come from the mints' own /v1/info too: escaped like the names.
+      const shown = r.software.upgrades.slice(0, 5).map(u => `${n(u.name)} ${n(u.from)} to ${n(u.to)}`)
+      const more = r.software.upgradesTotal - shown.length
+      s.push(`- Upgrades in ${name}: ${list(shown)}${more > 0 ? ` and ${more} more` : ''}.`)
+    }
+    out.push(s.join('\n'))
+  }
+
+  if (r.nuts.changes && r.nuts.changes.length > 0) {
+    out.push('## NUT support')
+    out.push(`- ${list(r.nuts.changes.slice(0, 6).map(c => `NUT-${c.nut.padStart(2, '0')} ${signed(c.delta)} (now ${c.count})`))}.`)
+  }
+
+  if (r.outages.length > 0) {
+    out.push('## Longest outages')
+    out.push(r.outages.slice(0, 3).map(o => `- ${n(o.name)}: ${formatDuration(o.longestMs)}${o.ongoing ? ', still down at the end of the month' : ''}.`).join('\n'))
+  }
+
+  if (r.payments && r.payments.rows.length > 0) {
+    out.push('## Payments')
+    const pct = r.payments.failedPct
+    const prevPct = r.prev?.paymentsFailedPct
+    const s: string[] = []
+    if (pct !== null) s.push(`- ${pct}% of the payments tracked mints took part in failed on the mint${prevPct != null ? ` (${prevName}: ${prevPct}%)` : ''}. Real Lightning payments between mints by the cashu.info auditor, ${r.payments.days / 7} weeks to ${shortDate(r.payments.to + 'T00:00:00Z')}.`)
+    s.push(`- Most failures on the mint: ${list(r.payments.rows.slice(0, 3).map(p => `${n(p.name)} ${p.blamed} of ${p.total}`))}.`)
+    out.push(s.join('\n'))
+  }
+
+  if (r.reviews.newCount > 0) {
+    out.push('## Reviews')
+    out.push(`- ${r.reviews.newCount} new Nostr reviews (NIP-87), ${r.reviews.total} in total.`)
+  }
+
+  out.push(`Full tables, outages and the method: ${reportPageUrl(r.month)}`)
+
+  const title = `State of Cashu mints: ${label}`
+  return {
+    identifier: reportArticleIdentifier(r.month),
+    title,
+    summary: r.summary,
+    content: out.join('\n\n'),
+    tags: [['r', reportPageUrl(r.month)], ['t', 'cashu'], ['t', 'ecash']],
+  }
+}
+

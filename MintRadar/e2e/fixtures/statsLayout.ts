@@ -77,6 +77,8 @@ export async function mockStatsEndpoints(page: Page, held: StatsEndpoint[] = [])
   }
   await page.route('**/api/stats', serve('stats', statsPayload))
   await page.route('**/api/mints/known', serve('known', mints))
+  // Monthly reports list (month lines in the score chart): none, answered at once.
+  await page.route('**/api/reports', route => route.fulfill({ json: { reports: [] } }))
   await page.route('**/api/stats/reliability-movers**', route =>
     serve('movers', () => moversPayload(new URL(route.request().url()).searchParams.get('period') === '30d' ? '30d' : '7d'))(route))
   await page.route('**/api/stats/reliability-trend**', route =>

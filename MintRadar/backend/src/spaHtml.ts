@@ -7,8 +7,8 @@ import {
   duplicateNamesOf, mintHostname, resolveMintDetailUrl, resolveStrippedMintName, stripCleanedNameQuotes,
 } from './shared/mintSlug.js'
 import {
-  LEARN_MODULE_NOT_FOUND_TITLE, MINT_NOT_FOUND_TITLE, NOT_FOUND_TITLE, ROUTE_META_BY_PATH, SITE_DESCRIPTION,
-  learnModuleTitle, mintDetailMeta, type RouteMetaPath,
+  LEARN_MODULE_NOT_FOUND_TITLE, MINT_NOT_FOUND_TITLE, MONTHLY_REPORT_NOT_FOUND_TITLE, NOT_FOUND_TITLE, ROUTE_META_BY_PATH,
+  SITE_DESCRIPTION, learnModuleTitle, mintDetailMeta, monthlyReportMeta, type RouteMetaPath,
 } from './shared/pageMeta.js'
 
 // Server-side head of the SPA (index.html) for crawlers and link previews that do not run JavaScript.
@@ -81,9 +81,9 @@ function mintDisplayNameOf(mint: SpaKnownMint, known: readonly SpaKnownMint[]): 
 
 /**
  * The head for one request path. `rawPath` is the path as sent (still percent-encoded, no query), `known` the
- * tracked mints of the /api/mints/known snapshot.
+ * tracked mints of the /api/mints/known snapshot, `reportMonths` the months with a frozen monthly report (YYYY-MM).
  */
-export function resolveSpaHead(rawPath: string, known: readonly SpaKnownMint[]): SpaHead {
+export function resolveSpaHead(rawPath: string, known: readonly SpaKnownMint[], reportMonths: ReadonlySet<string> = new Set()): SpaHead {
   // og:url of a not-found page names the address that was opened (never the home page). The raw path is already
   // percent-encoded; anything outside the URL alphabet is encoded so the value is one clean URL.
   const ownPath = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath
@@ -114,6 +114,15 @@ export function resolveSpaHead(rawPath: string, known: readonly SpaKnownMint[]):
     if (!mod) return notFound(LEARN_MODULE_NOT_FOUND_TITLE, ownUrl)
     const canonical = `${SITE_ORIGIN}/learn/${mod.id}`
     return { status: 200, title: learnModuleTitle(mod.title), description: mod.summary, canonical, ogUrl: canonical, noindex: false }
+  }
+
+  if (decoded.length === 2 && lower[0] === 'reports' && decoded[1] !== '') {
+    // MonthlyReport.tsx: /reports/YYYY-MM of a month with a frozen report; anything else is not found.
+    const month = decoded[1]!
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !reportMonths.has(month)) return notFound(MONTHLY_REPORT_NOT_FOUND_TITLE, ownUrl)
+    const meta = monthlyReportMeta(month)
+    const canonical = `${SITE_ORIGIN}/reports/${month}`
+    return { status: 200, title: meta.title, description: meta.description, canonical, ogUrl: canonical, noindex: false }
   }
 
   if (decoded.length === 3 && lower[0] === 'mint' && lower[1] === 'nostr' && decoded[2] !== '') {

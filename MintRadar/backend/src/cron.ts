@@ -16,6 +16,8 @@ import { logCronError } from './cronLog.js'
 import { publishServiceProfile } from './nostrService.js'
 import { fetchLatestUpstreamVersions } from './versionCatalog.js'
 import { isAllowlistMode, getAllowlistUrls } from './allowlist.js'
+import { ensureMonthlyReports, getReportsCached } from './monthlyReportStore.js'
+import { autoPublishLastMonth } from './monthlyReportNostr.js'
 
 // When the 5-min probe cycle last finished sweeping every mint — the "actual
 // last completed probe cycle" /health.lastProbeAt reports, as opposed to mere
@@ -256,6 +258,26 @@ export function startCron(): void {
     if (isAllowlistMode()) return
     await refreshMintAddresses()
   })
+
+  // Monthly reports (monthlyReportStore.ts): freeze every missing closed month at 02:05 UTC (after the cashu.info
+  // detail runs of 00:08 / 00:38 / 01:08 stored the 1st's 7-day snapshots, before the 03:00 history prune), and once
+  // 90 s after boot so a deploy builds what is missing at once. The article of the last closed month goes out at 09:00
+  // UTC on the 1st when the publish rule allows it (monthlyReportNostr.ts; MONTHLY_REPORT_NOSTR=off stops it).
+  const freezeReports = async (): Promise<void> => {
+    try {
+      const done = await ensureMonthlyReports()
+      if (done.length > 0) console.log(`[monthly-report] frozen: ${done.join(', ')}`)
+      await getReportsCached()
+    } catch (err) {
+      logCronError('monthly report freeze', err)
+    }
+  }
+  cron.schedule('5 2 * * *', freezeReports, { timezone: 'Etc/UTC' })
+  setTimeout(() => { void freezeReports() }, 90_000)
+  cron.schedule('0 9 1 * *', async () => {
+    if (isAllowlistMode()) return
+    await autoPublishLastMonth()
+  }, { timezone: 'Etc/UTC' })
 
   // Prime the Reliability Score Movers rollup shortly after boot so a fresh
   // deploy/restart serves real data before the first 5-minute probe tick.

@@ -615,6 +615,16 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE audit_cz_mints ADD COLUMN IF NOT EXISTS network30_source_failed INTEGER',
     'ALTER TABLE audit_cz_mints ADD COLUMN IF NOT EXISTS network30_source_amount BIGINT',
     'ALTER TABLE audit_cz_mints ADD COLUMN IF NOT EXISTS network30_fetched_at TIMESTAMPTZ',
+    // Monthly reports (monthlyReportStore.ts, docs/claude/monthly-reports.md): one FROZEN document per closed UTC month,
+    // built from mint_history and friends before the 90-day prune removes them. Facts about mints only (aggregates,
+    // public versions, NUT lists, review COUNTS); no pubkey, no review text, nothing about visitors. Never pruned.
+    `CREATE TABLE IF NOT EXISTS monthly_reports (
+       month TEXT PRIMARY KEY CHECK (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+       frozen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+       report JSONB NOT NULL,
+       nostr_event_id TEXT,
+       nostr_published_at TIMESTAMPTZ
+     )`,
   ]
 
   for (const sql of migrations) {

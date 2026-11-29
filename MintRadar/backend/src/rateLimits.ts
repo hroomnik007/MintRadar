@@ -54,13 +54,15 @@ export const readRateLimitStore = new Map<string, RateLimitEntry>()
 export const READ_RATE_LIMIT_PATHS = new Set([
   '/api/mints/known', '/api/mints/history', '/api/mints/version-history', '/api/mints/outages', '/api/mints/changes',
   '/api/mints/nostr-reviews', '/api/mints/swaps', '/api/mints/audit-cz',
-  '/api/stats/reliability-trend', '/api/stats/reliability-movers',
+  '/api/stats/reliability-trend', '/api/stats/reliability-movers', '/api/reports',
 ])
+// One frozen monthly report (/api/reports/YYYY-MM): one page load, read budget like the list.
+const REPORT_MONTH_PATH = /^\/api\/reports\/[^/]+\/?$/i
 // The server-side head of the SPA pages (spaHtml.ts, every non-/api path that reaches the backend) counts against
 // the read budget too: it is one page load, served from the cached snapshot.
 export function usesReadRateLimit(path: string): boolean {
   if (!/^\/api(?:\/|$)/i.test(path)) return true
-  return READ_RATE_LIMIT_PATHS.has(path.toLowerCase().replace(/\/+$/, ''))
+  return READ_RATE_LIMIT_PATHS.has(path.toLowerCase().replace(/\/+$/, '')) || REPORT_MONTH_PATH.test(path)
 }
 
 export function setRateLimitHeaders(res: Response, r: RateLimitResult): number {

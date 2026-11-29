@@ -5,6 +5,7 @@ import { useIsMobile } from '@/hooks/useIsMobile'
 import { trendMarkers, placeMarkerLabels } from '@/utils/methodologyMarkers'
 import { selectTrendTicks, trendTickLabels, trendScoreDomain, DESKTOP_TREND_TICK_STEPS, DESKTOP_TREND_TICK_MIN_SPACING, TREND_TICK_STEPS, TREND_TICK_MIN_SPACING } from '@/utils/trendTicks'
 import type { TrendPoint } from './ReliabilityTrendChart'
+import { monthStartOf, monthShort } from '@/utils/monthlyReport'
 
 // The recharts part of the Reliability Score trend. It lives in its own file so that ReliabilityTrendChart.tsx (and with
 // it the Stats route chunk) does not import recharts statically: this file is loaded with React.lazy when a chart is drawn.
@@ -19,7 +20,12 @@ const MARKER_LABEL_PX = 20
 // is 4px: the first-to-last-point span is the container width minus 36.
 const PLOT_INSET = 36
 
-function ReliabilityTrendPlot({ data }: { data: readonly TrendPoint[] }) {
+function ReliabilityTrendPlot({ data, reportMonths, onOpenReport }: {
+  data: readonly TrendPoint[]
+  /** Months with a frozen monthly report (Stats passes them); none = no month lines. */
+  reportMonths?: ReadonlySet<string> | undefined
+  onOpenReport?: ((month: string) => void) | undefined
+}) {
   const [width, setWidth] = useState(0)
   const dates = useMemo(() => data.map(d => d.date), [data])
   const isMobile = useIsMobile()
@@ -32,6 +38,12 @@ function ReliabilityTrendPlot({ data }: { data: readonly TrendPoint[] }) {
   const first = dates[0]
   const last = dates[dates.length - 1]
   const markers = useMemo(() => trendMarkers(dates), [dates])
+  // Monthly reports (owner P2, 2026-11-29): a line on the first day of every month that has a frozen report, its label at
+  // the foot of the plot ("Oct report") opens the report. Methodology labels sit at the top, so the two never meet.
+  const reportMarkers = useMemo(() => {
+    if (!reportMonths || reportMonths.size === 0) return []
+    return dates.map(d => monthStartOf(d)).map((m, i) => (m && reportMonths.has(m) ? { month: m, at: dates[i]! } : null)).filter((x): x is { month: string; at: string } => x !== null)
+  }, [reportMonths, dates])
   // Version labels next to their lines; they never leave the plot or touch each other (placeMarkerLabels).
   const pxPerIndex = dates.length > 1 ? (width - PLOT_INSET) / (dates.length - 1) : 0
   const labelPlaces = useMemo(
@@ -85,6 +97,32 @@ function ReliabilityTrendPlot({ data }: { data: readonly TrendPoint[] }) {
                 <text x={(viewBox?.x ?? 0) + (left ? -3 : 3)} y={(viewBox?.y ?? 0) + 10 + row * MARKER_ROW_PX} textAnchor={left ? 'end' : 'start'} {...AXIS_TICK} fill="var(--copper)">
                   {`v${m.version}`}
                 </text>
+              )
+            }}
+          />
+        ))}
+        {reportMarkers.map(m => (
+          <ReferenceLine
+            key={`report-${m.month}`}
+            x={m.at}
+            className="stats-trend-month"
+            stroke="var(--text3)"
+            strokeOpacity={0.6}
+            strokeWidth={1}
+            strokeDasharray="2 4"
+            ifOverflow="visible"
+            label={({ viewBox }: { viewBox?: { x?: number; y?: number; height?: number } }) => {
+              const nearEnd = (viewBox?.x ?? 0) > width - 80
+              return (
+                <a
+                  href={`/reports/${m.month}`}
+                  className="stats-trend-month-link"
+                  onClick={e => { if (onOpenReport) { e.preventDefault(); onOpenReport(m.month) } }}
+                >
+                  <text x={(viewBox?.x ?? 0) + (nearEnd ? -4 : 4)} y={(viewBox?.y ?? 0) + (viewBox?.height ?? 0) - 6} textAnchor={nearEnd ? 'end' : 'start'} {...AXIS_TICK} fill="var(--action)" textDecoration="underline">
+                    {`${monthShort(m.month)} report`}
+                  </text>
+                </a>
               )
             }}
           />

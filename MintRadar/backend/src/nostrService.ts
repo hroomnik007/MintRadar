@@ -134,6 +134,11 @@ export function isNotificationServiceEnabled(): boolean {
   return serviceSecretKey !== null
 }
 
+/** Hex public key of the service account, or null when no key is configured (monthly report naddr links). */
+export function getServicePubkeyHex(): string | null {
+  return serviceSecretKey ? getPublicKey(serviceSecretKey) : null
+}
+
 // Short-lived SimplePool: create → publish → allSettled with a per-relay
 // timeout → destroy. Matches the existing backend pattern (discovery.ts),
 // not the frontend's long-lived backoff-patched singleton (pool.ts), which
@@ -234,6 +239,8 @@ export async function publishLongFormArticle(
     title: string
     content: string
     summary?: string
+    /** More tags after d / title / published_at / summary (monthly reports: r, t). */
+    extraTags?: readonly string[][]
   },
   relays: readonly string[] = LONGFORM_RELAYS,
 ): Promise<RelayPublishSummary & { event: NostrEvent }> {
@@ -245,6 +252,7 @@ export async function publishLongFormArticle(
     ['published_at', String(Math.floor(Date.now() / 1000))],
   ]
   if (params.summary) tags.push(['summary', params.summary])
+  for (const t of params.extraTags ?? []) tags.push([...t])
 
   const event = finalizeEvent(
     {

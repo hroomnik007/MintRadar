@@ -18,7 +18,7 @@ import NotFound from '@/pages/NotFound'
 // `router` — a file mixing component exports with a non-component export
 // breaks react-refresh's fast-refresh detection (react-refresh/only-export-components).
 import { StatsPageHead } from '@/components/stats/StatsPageHead'
-import { Stats, MintDetail, Tools, About, Methodology, ForWallets, Watchlist, MintNaddr } from '@/routerLazy'
+import { Stats, MintDetail, Tools, About, Methodology, ForWallets, Watchlist, MintNaddr, Reports, MonthlyReport } from '@/routerLazy'
 
 // The fallback of the long lazy routes (Stats, Tools, Mint Detail, Watchlist, Nostr mint page, and since 2026-11-27 also About,
 // Methodology and For wallets: CLS 0.11 on a phone) is as tall as the viewport, so the footer is already
@@ -50,6 +50,8 @@ export const router = createBrowserRouter([
       { path: 'about', element: <Suspense fallback={viewportFallback}><About /></Suspense> },
       { path: 'methodology', element: <Suspense fallback={viewportFallback}><Methodology /></Suspense> },
       { path: 'for-wallets', element: <Suspense fallback={viewportFallback}><ForWallets /></Suspense> },
+      { path: 'reports', element: <Suspense fallback={viewportFallback}><Reports /></Suspense> },
+      { path: 'reports/:month', element: <Suspense fallback={viewportFallback}><MonthlyReport /></Suspense> },
       { path: 'wallets', element: <Wallets /> },
       { path: 'learn', element: <Learn /> },
       { path: 'learn/:moduleId', element: <LearnModule /> },

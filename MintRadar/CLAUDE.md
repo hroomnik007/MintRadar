@@ -13,6 +13,7 @@
 | Deploy pipeline, GitHub Actions, nginx/CSP/headers, service worker/PWA, OG tags, bundle/chunk-load recovery, dependency versions, backups | `docs/claude/deploy-and-infra.md` |
 | `MintCard`, card badges, Mint Detail (sidebar, Keysets, Version History, route canonicalization), `mintFormatting.ts` helpers | `docs/claude/card-and-mint-detail-ui.md` |
 | Dashboard filters/default view, Watchlist UI, Compare feature, Stats page layout | `docs/claude/stats-dashboard-watchlist-ui.md` |
+| Monthly reports (`/reports`, `/reports/YYYY-MM`, `monthly_reports` table, the Stats entry and month lines, the monthly Nostr article) | `docs/claude/monthly-reports.md` |
 | Colors and tokens (`--copper`, `--bg`, palette), typography, `--dash-chrome-max` page width, **badge/chip text must reach 4.5:1 (derive tones with color-mix from tokens)** | `docs/claude/design-palette-and-chrome.md` |
 | Tools page, Best Mint Wizard, Token Inspector | `docs/claude/tools-page.md` |
 | The `/methodology` and `/for-wallets` pages, `METHODOLOGY_VERSION` / `METHODOLOGY_CHANGES`, `WALLET_MINT_FIELDS`, the sitemap, footer links | `docs/claude/methodology-and-wallet-pages.md` |
@@ -59,7 +60,7 @@ Sensitive values are in CLAUDE.local.md (gitignored) — ask the developer
 - Token Inspector shows a mint icon only for tracked mints; never build an icon URL from a token. Details: `docs/claude/tools-page.md` ("Token Inspector").
 
 ## Key features
-Pages: Mints (the Dashboard route: mint grid, filters, sort), Mint Detail, Compare (up to 4 mints), Stats, Tools (Best Mint Wizard, Token Inspector), Watchlist (Nostr login), For wallets (API), Methodology (scoring), Learn (5 modules), About. Details: Index table above.
+Pages: Mints (the Dashboard route: mint grid, filters, sort), Mint Detail, Compare (up to 4 mints), Stats, Monthly reports, Tools (Best Mint Wizard, Token Inspector), Watchlist (Nostr login), For wallets (API), Methodology (scoring), Learn (5 modules), About. Details: Index table above.
 
 ## Deploy workflow
 Deploys run in CI (`.github/workflows/deploy.yml`): a push to `main` first runs the backend and frontend unit tests (`test` job), then the `deploy` job (`needs: test`) updates the server checkout, rebuilds the backend image (`docker compose build --pull backend` + `up -d`), builds the frontend and copies `dist/` to the web root. There is no manual rsync or SSH step.

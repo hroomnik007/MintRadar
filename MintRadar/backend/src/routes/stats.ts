@@ -11,6 +11,7 @@ import { cachedBodyOf, sendCachedBody } from '../walletApi.js'
 import { createStatsCache, STATS_CACHE_TTL } from '../statsCache.js'
 import { timedSnapshot } from '../snapshotTiming.js'
 import { IS_DEV } from '../serverConfig.js'
+import { peekLatestReport } from '../monthlyReportStore.js'
 
 export const router = Router()
 
@@ -106,7 +107,12 @@ export async function computeStats(): Promise<object> {
     .sort((a, b) => (b.last_reliability_score as number) - (a.last_reliability_score as number))
     .slice(0, 5)
     .map(r => ({ url: r.url, name: publicMintName(r.name, r.url).name, reliabilityScore: r.last_reliability_score as number }))
-  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5 }
+  // The newest frozen monthly report for the Stats entry (card / row / link), in this payload so it arrives with the
+  // panels and the page does not shift when it appears. null when there is none (or the cache is not filled yet).
+  // No database read here: the last cache fill (monthlyReportStore.ts peekLatestReport).
+  const r = peekLatestReport()
+  const latestReport = r ? { month: r.month, frozenAt: r.frozenAt, joined: r.joined, wentQuiet: r.wentQuiet, topSoftware: r.topSoftware } : null
+  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport }
   return data
 }
 

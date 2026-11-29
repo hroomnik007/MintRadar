@@ -14,7 +14,7 @@ import './UptimeBars.css'
 /** How long a readout opened by a tap stays (ms). */
 export const TOUCH_READOUT_MS = 4000
 
-export function UptimeBars({ days, variant = 'card', className = '', readouts, unit = 'day', selectable, onSelect, selectHint }: {
+export function UptimeBars({ days, variant = 'card', className = '', readouts, unit = 'day', selectable, onSelect, selectHint, summaryHead }: {
   days: ReadonlyArray<number | null> | null | undefined
   variant?: 'card' | 'wide'
   className?: string
@@ -26,6 +26,8 @@ export function UptimeBars({ days, variant = 'card', className = '', readouts, u
   selectable?: ReadonlyArray<boolean>
   onSelect?: (i: number) => void
   selectHint?: { mouse: string; touch: string }
+  /** The period in words for assistive tech when the bars are not the last 30 days (the monthly report's days of one month). */
+  summaryHead?: string
 }) {
   const [hover, setHover] = useState<number | null>(null)
   const [touchOpen, setTouchOpen] = useState(false)
@@ -77,7 +79,7 @@ export function UptimeBars({ days, variant = 'card', className = '', readouts, u
     <div
       className={`uptime-bars uptime-bars-${variant}${readouts ? ' has-readouts' : ''}${canSelect(hover) ? ' is-selectable' : ''} ${className}`.trim()}
       role="img"
-      aria-label={uptimeBarsSummary(days, unit)}
+      aria-label={uptimeBarsSummary(days, unit, summaryHead)}
       style={{ ['--n' as string]: n }}
       data-unit={unit}
       data-testid="uptime-bars"

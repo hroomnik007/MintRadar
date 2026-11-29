@@ -137,6 +137,7 @@ describe('resolveSpaHead: every route of src/App.tsx is served with 200', () => 
     ':moduleId': 'cashu-basics',
     ':url': enc('https://21mint.me'),
     ':naddr': naddrEncode({ kind: 38172, pubkey: 'a'.repeat(64), identifier: 'x' }),
+    ':month': '2026-10',
   }
 
   it('finds the routes in App.tsx', () => {
@@ -146,7 +147,7 @@ describe('resolveSpaHead: every route of src/App.tsx is served with 200', () => 
 
   it.each(paths)('/%s', p => {
     const concrete = '/' + p.split('/').map(s => sample[s] ?? s).join('/')
-    expect(resolveSpaHead(concrete, KNOWN).status).toBe(200)
+    expect(resolveSpaHead(concrete, KNOWN, new Set(['2026-10'])).status).toBe(200)
   })
 
   it('the index route (/) is 200', () => {

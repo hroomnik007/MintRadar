@@ -1,0 +1,259 @@
+import { describe, it, expect } from 'vitest'
+import {
+  buildMonthlyReport, monthBounds, monthsBetween, lastClosedMonth, previousMonth, dayKeysOf, reportSummary, publicReport,
+  type MonthInputs, type ReportDayInput, type MonthlyReport,
+} from '../monthlyReport.js'
+import { nutsAtEnd, sumPaymentWindow } from '../monthlyReportStore.js'
+import { buildReportArticle, decidePublish, escapeMarkdown, formatDuration } from '../monthlyReportArticle.js'
+import { MULTIPLE_CHANGES_TEXT } from '../mintChanges.js'
+
+const DAY = 86_400_000
+const d = (iso: string): Date => new Date(iso)
+
+/** One row per day of the month with `total` probes, `up` of them online and the given score. */
+function days(url: string, month: string, f: (i: number) => { up: number; score?: number | null }, total = 288): ReportDayInput[] {
+  return dayKeysOf(month).map((day, i) => {
+    const r = f(i)
+    return { url, day, total, up: r.up, avgScore: r.score ?? null }
+  })
+}
+
+function base(month: string, over: Partial<MonthInputs> = {}): MonthInputs {
+  return {
+    month,
+    frozenAt: monthBounds(month).end,
+    methodologyVersion: 9,
+    mints: [],
+    days: [],
+    lastScores: new Map(),
+    offlineRuns: [],
+    versions: [],
+    nutsAtEnd: new Map(),
+    reviews: [],
+    payments: new Map(),
+    prev: null,
+    ...over,
+  }
+}
+
+const mint = (url: string, name: string, discovered = '2026-06-17T00:00:00Z') => ({ url, name, discoveredAt: d(discovered), operatorKeys: new Set<string>() })
+
+describe('month helpers', () => {
+  it('bounds, previous / last closed month and the month list are UTC calendar months', () => {
+    expect(monthBounds('2026-11')).toEqual({ start: d('2026-11-01T00:00:00Z'), end: d('2026-12-01T00:00:00Z') })
+    expect(previousMonth('2026-01')).toBe('2025-12')
+    expect(lastClosedMonth(d('2026-12-01T02:05:00Z'))).toBe('2026-11')
+    expect(lastClosedMonth(d('2026-11-30T23:59:00Z'))).toBe('2026-10')
+    expect(monthsBetween('2026-10', '2027-01')).toEqual(['2026-10', '2026-11', '2026-12', '2027-01'])
+    expect(monthsBetween('2026-12', '2026-11')).toEqual([])
+    expect(dayKeysOf('2026-11')).toHaveLength(30)
+  })
+})
+
+describe('buildMonthlyReport', () => {
+  const A = 'https://a.example', B = 'https://b.example', C = 'https://c.example', T = 'https://testnut.cashu.space', N = 'https://new.example'
+
+  function october(): MonthlyReport {
+    return buildMonthlyReport(base('2026-10', {
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma'), mint(T, 'Test'), mint(N, 'Newbie', '2026-10-20T00:00:00Z')],
+      days: [
+        ...days(A, '2026-10', () => ({ up: 288, score: 80 })),
+        ...days(B, '2026-10', () => ({ up: 288, score: 90 })),
+        ...days(C, '2026-10', () => ({ up: 0, score: 30 })),
+        ...days(T, '2026-10', () => ({ up: 288, score: 99 })),
+        ...days(N, '2026-10', i => ({ up: i >= 19 ? 288 : 0, score: i >= 19 ? 70 : null }), 288).filter((_, i) => i >= 19),
+      ],
+      versions: [
+        { url: A, version: 'Nutshell/0.21.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: B, version: 'Nutshell/0.22.1', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: N, version: 'Nutshell/0.22.1', firstSeenAt: d('2026-10-20T00:00:00Z') },
+      ],
+      nutsAtEnd: new Map([[A, ['4', '5', '29']], [B, ['4', '5']], [N, ['4']]]),
+    }))
+  }
+
+  it('a baseline month: live/silent split, averages over live mints only, test mints left out, no comparisons', () => {
+    const r = october()
+    expect(r.baseline).toBe(true)
+    expect(r.network).toMatchObject({ trackedCount: 4, liveCount: 3, silentCount: 1, mintsAt999: 3 })
+    // Newbie: 12 of 12 days online -> 100 %; A and B 100 %; C (silent) is left out of the average.
+    expect(r.network.avgUptimePct).toBe(100)
+    expect(r.network.avgScore).toBe(80) // (80 + 90 + 70) / 3
+    expect(r.silentAllMonth.map(m => m.name)).toEqual(['Gamma'])
+    expect(r.joined.map(j => j.name)).toEqual(['Newbie'])
+    expect(r.joined[0]!.daysOnline).toBe(12)
+    expect(r.movers).toBeNull()
+    expect(r.cameBack).toBeNull()
+    expect(r.nuts.changes).toBeNull()
+    expect(r.prev).toBeNull()
+    expect(r.perMint.map(p => p.url)).not.toContain(T)
+    expect(r.software.lines).toEqual([{ label: 'Nutshell', line: '0.22', onLine: 2, total: 3, prevOnLine: null, prevTotal: null }])
+    expect(r.facts.joined).toBe(1)
+  })
+
+  it('the next month: movers by month mean, upgrades, NUT changes, came back, went quiet after 7 days', () => {
+    const oct = october()
+    const nov = buildMonthlyReport(base('2026-11', {
+      prev: oct,
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma'), mint(N, 'Newbie', '2026-10-20T00:00:00Z')],
+      days: [
+        ...days(A, '2026-11', () => ({ up: 288, score: 95 })),
+        ...days(B, '2026-11', i => ({ up: i < 10 ? 288 : 0, score: i < 10 ? 90 : 40 })),
+        ...days(C, '2026-11', () => ({ up: 288, score: 60 })),
+        ...days(N, '2026-11', () => ({ up: 280, score: 70 })),
+      ],
+      lastScores: new Map([[B, 40]]),
+      offlineRuns: [
+        { url: B, start: d('2026-11-11T00:00:00Z'), end: null },
+        { url: N, start: d('2026-11-05T00:00:00Z'), end: d('2026-11-05T06:00:00Z') },
+      ],
+      versions: [
+        { url: A, version: 'Nutshell/0.21.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: A, version: 'Nutshell/0.22.1', firstSeenAt: d('2026-11-12T00:00:00Z') },
+        { url: B, version: 'Nutshell/0.22.1', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: N, version: 'Nutshell/0.22.1', firstSeenAt: d('2026-10-20T00:00:00Z') },
+      ],
+      nutsAtEnd: new Map([[A, ['4', '5', '29']], [B, ['4', '5', '29']], [C, ['4', '29']], [N, ['4', '29']]]),
+    }))
+    expect(nov.baseline).toBe(false)
+    expect(nov.prevMonth).toBe('2026-10')
+    expect(nov.cameBack?.map(m => m.name)).toEqual(['Gamma'])
+    expect(nov.movers?.rose.map(m => [m.name, m.delta])).toEqual([['Alpha', 15]])
+    // Beta: 10 days at 90 then 20 at 40 -> mean 57 against 90.
+    expect(nov.movers?.fell.map(m => [m.name, m.delta])).toEqual([['Beta', -33]])
+    expect(nov.wentQuiet.map(q => [q.name, q.offlineSince, q.endScore])).toEqual([['Beta', '2026-11-11T00:00:00.000Z', 40]])
+    expect(nov.offlineAtEnd).toEqual([])
+    expect(nov.software.upgrades.map(u => [u.name, u.from, u.to])).toEqual([['Alpha', '0.21.0', '0.22.1']])
+    expect(nov.software.lines[0]).toMatchObject({ line: '0.22', onLine: 3, total: 3, prevOnLine: 2, prevTotal: 3 })
+    expect(nov.nuts.changes).toEqual([{ nut: '29', count: 4, delta: 3 }, { nut: '4', count: 4, delta: 1 }])
+    expect(nov.outages[0]).toMatchObject({ name: 'Beta', ongoing: true, longestMs: 20 * DAY })
+    expect(nov.facts).toMatchObject({ cameBack: 1, movers: 2, wentQuiet: 1, upgrades: 0, nutChanges: 1, joined: 0 })
+    expect(nov.facts.total).toBe(nov.facts.joined + nov.facts.wentQuiet + nov.facts.cameBack + nov.facts.movers + nov.facts.upgrades + nov.facts.nutChanges + nov.facts.uptimeChange + nov.facts.paymentFailures)
+  })
+
+  it('a trailing outage shorter than 7 days is "offline at month end", not "went quiet"', () => {
+    const r = buildMonthlyReport(base('2026-11', {
+      mints: [mint(A, 'Alpha')],
+      days: days(A, '2026-11', i => ({ up: i < 27 ? 288 : 0 })),
+      offlineRuns: [{ url: A, start: d('2026-11-28T00:00:00Z'), end: null }],
+    }))
+    expect(r.wentQuiet).toEqual([])
+    expect(r.offlineAtEnd.map(o => o.offlineSince)).toEqual(['2026-11-28T00:00:00.000Z'])
+  })
+
+  it('payments: cashu.info attribution, live mints with at least 10 payments, sorted by failures on the mint', () => {
+    const r = buildMonthlyReport(base('2026-11', {
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma')],
+      days: [...days(A, '2026-11', () => ({ up: 288 })), ...days(B, '2026-11', () => ({ up: 288 })), ...days(C, '2026-11', () => ({ up: 0 }))],
+      payments: new Map([
+        [A, { url: A, total: 86, blamed: 19, days: 28, sent: 41, received: 45 }],
+        [B, { url: B, total: 29, blamed: 23, days: 28, sent: null, received: null }],
+        [C, { url: C, total: 9, blamed: 9, days: 28, sent: 4, received: 5 }],
+      ]),
+    }))
+    expect(r.payments).toMatchObject({ days: 28, from: '2026-11-03', to: '2026-11-30', total: 124, blamed: 51 })
+    expect(r.payments!.rows.map(p => [p.name, p.blamed, p.total, p.failedPct])).toEqual([['Beta', 23, 29, 79], ['Alpha', 19, 86, 22]])
+    expect(r.facts.paymentFailures).toBe(1)
+  })
+
+  it('the summary sentence names the facts, and the public form has no per-mint table', () => {
+    const r = october()
+    expect(r.summary).toBe('3 mints answered in October. Live mints averaged 100% uptime, 1 new mint joined and 2 of 3 Nutshell mints run 0.22.')
+    expect(reportSummary({ ...r, joined: [], software: { ...r.software, lines: [] }, network: { ...r.network, avgUptimePct: null } })).toBe('3 mints answered in October.')
+    expect('perMint' in publicReport(r)).toBe(false)
+    expect(r.perMint.length).toBeGreaterThan(0)
+  })
+
+  it('rebuilt = frozen more than a day after the month closed', () => {
+    expect(buildMonthlyReport(base('2026-10', { frozenAt: d('2026-11-01T02:05:00Z') })).rebuilt).toBe(false)
+    expect(buildMonthlyReport(base('2026-10', { frozenAt: d('2026-11-29T22:00:00Z') })).rebuilt).toBe(true)
+  })
+})
+
+describe('nutsAtEnd', () => {
+  it('undoes later changes newest first; a merged change makes the set unknown; only tracked NUTs are kept', () => {
+    const out = nutsAtEnd(
+      [{ url: 'a', nuts: '4, 5, 29, 30' }, { url: 'b', nuts: '4, 5' }, { url: 'c', nuts: 'none' }],
+      [
+        { url: 'a', oldValue: '4, 5, 17', newValue: '4, 5, 29', observedAt: d('2026-12-02T00:00:00Z') },
+        { url: 'a', oldValue: '4, 5, 29', newValue: '4, 5, 29, 30', observedAt: d('2026-12-05T00:00:00Z') },
+        { url: 'b', oldValue: null, newValue: MULTIPLE_CHANGES_TEXT, observedAt: d('2026-12-03T00:00:00Z') },
+      ],
+    )
+    expect(out.get('a')).toEqual(['4', '5', '17'])
+    expect(out.get('b')).toBeNull()
+    expect(out.get('c')).toEqual([])
+  })
+})
+
+describe('sumPaymentWindow', () => {
+  it('sums the snapshots 0, 7, 14, 21 days before the window end while each exists; sent/received only when all have them', () => {
+    const rows = [
+      { url: 'a', day: '2026-12-01', total: 10, blamed: 2, sent: 5, received: 5 },
+      { url: 'a', day: '2026-11-24', total: 10, blamed: 12, sent: null, received: null },
+      { url: 'a', day: '2026-11-17', total: 10, blamed: 1, sent: 4, received: 6 },
+      { url: 'a', day: '2026-11-03', total: 99, blamed: 99, sent: 1, received: 1 },
+      { url: 'b', day: '2026-11-30', total: 5, blamed: 1, sent: 2, received: 3 },
+    ]
+    const out = sumPaymentWindow(rows, '2026-12-01')
+    expect(out.get('a')).toEqual({ url: 'a', total: 30, blamed: 13, days: 21, sent: null, received: null })
+    expect(out.has('b')).toBe(false)
+  })
+})
+
+describe('the Nostr article', () => {
+  const r = (over: Partial<MonthlyReport>): MonthlyReport => ({
+    ...buildMonthlyReport(base('2026-11', { mints: [mint('https://a.example', 'Alpha')], days: days('https://a.example', '2026-11', () => ({ up: 288, score: 90 })) })),
+    ...over,
+  })
+
+  it('is published only with a frozen previous month and at least 3 facts; a baseline only when asked for', () => {
+    const facts = { joined: 0, wentQuiet: 1, cameBack: 0, movers: 1, upgrades: 0, nutChanges: 0, uptimeChange: 0, paymentFailures: 0, total: 2 }
+    expect(decidePublish({ baseline: false, facts })).toMatchObject({ publish: false })
+    expect(decidePublish({ baseline: false, facts: { ...facts, total: 3 } })).toEqual({ publish: true })
+    expect(decidePublish({ baseline: true, facts: { ...facts, total: 9 } })).toMatchObject({ publish: false })
+    expect(decidePublish({ baseline: true, facts }, { allowBaseline: true })).toEqual({ publish: true })
+  })
+
+  it('escapes mint names so a name cannot become Markdown, and links the report page', () => {
+    expect(escapeMarkdown('[x](https://evil) **b** # h <i>\nnext')).toBe('\\[x\\](https://evil) \\*\\*b\\*\\* # h \\<i\\> next')
+    expect(escapeMarkdown('lnwallet.app')).toBe('lnwallet.app')
+    const a = buildReportArticle(r({ joined: [{ url: 'u', name: '![img](http://x)', firstSeen: '2026-11-22T00:00:00Z', version: null, endScore: 70, daysOnline: 8 }] }))
+    expect(a.content).toContain('\\!\\[img\\](http://x) (22 Nov)')
+    expect(a.content).not.toContain('![img]')
+    const v = buildReportArticle(r({ software: { lines: [], upgrades: [{ url: 'u', name: 'A', from: '0.1', to: '0.2](http://x)', at: '2026-11-02T00:00:00Z' }], upgradesTotal: 1 } }))
+    expect(v.content).toContain('A 0.1 to 0.2\\](http://x)')
+    expect(a.identifier).toBe('mintradar-report-2026-11')
+    expect(a.title).toBe('State of Cashu mints: November 2026')
+    expect(a.tags).toContainEqual(['r', 'https://mintradar.org/reports/2026-11'])
+    expect(a.content).toContain('https://mintradar.org/reports/2026-11')
+    expect(a.content).toContain('first monthly report')
+  })
+
+  it('formats durations', () => {
+    expect(formatDuration(17 * DAY)).toBe('17 d')
+    expect(formatDuration(2 * DAY + 6 * 3_600_000)).toBe('2 d 6 h')
+    expect(formatDuration(5 * 3_600_000)).toBe('5 h')
+    expect(formatDuration(20 * 60_000)).toBe('20 min')
+  })
+})
+
+describe('report routes outside the builder', () => {
+  it('the SPA head: /reports is a static page, /reports/YYYY-MM is 200 only for a stored month', async () => {
+    const { resolveSpaHead } = await import('../spaHtml.js')
+    const months = new Set(['2026-10'])
+    expect(resolveSpaHead('/reports', [], months)).toMatchObject({ status: 200, canonical: 'https://mintradar.org/reports' })
+    expect(resolveSpaHead('/reports/2026-10', [], months)).toMatchObject({
+      status: 200, canonical: 'https://mintradar.org/reports/2026-10', title: 'Cashu mints in October 2026: monthly report | MintRadar',
+    })
+    expect(resolveSpaHead('/reports/2026-11', [], months)).toMatchObject({ status: 404, title: 'Report not found | MintRadar' })
+    expect(resolveSpaHead('/reports/october', [], months).status).toBe(404)
+  })
+
+  it('both report endpoints use the read rate-limit budget', async () => {
+    const { usesReadRateLimit } = await import('../rateLimits.js')
+    expect(usesReadRateLimit('/api/reports')).toBe(true)
+    expect(usesReadRateLimit('/api/reports/2026-10')).toBe(true)
+    expect(usesReadRateLimit('/api/reports/2026-10/x')).toBe(false)
+  })
+})

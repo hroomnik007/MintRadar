@@ -804,3 +804,6 @@ nothing is picked (disabled), then "Compare N mints" with N including the base m
 B1: the list is the containing block of its `.sr-only` score words and the overlay never scrolls (they had stretched the
 overlay by 2285 px on a phone); the dialog is at most 90dvh. Tests: `mintComparePicker.test.tsx`,
 `e2e/compare-picker-keyboard.spec.ts`, `e2e/compare-mobile-layout.spec.ts` ("picker's overlay").
+
+## Monthly report entry and month lines (2026-11-29)
+Between the page head and the board: `MonthlyReportEntry` (card on desktop, one row up to 640 px, a link 14 days after the month closed), data from `/api/stats` `latestReport`, so it arrives with the panels. The score chart draws a dotted line and an "Oct report" label (class `stats-trend-month`) on the first day of each month with a report; the list comes from `/api/reports` (no retries; every e2e mock set answers it with an empty list). The panel description is unchanged on purpose: a longer sentence wrapped on phones and changed the measured board heights. The Stats layout-shift fixture has no `latestReport`, so its reservations are unchanged. Details: `docs/claude/monthly-reports.md`.

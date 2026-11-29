@@ -17,3 +17,6 @@ export const ForWallets = lazy(() => import('@/pages/ForWallets'))
 // import nostr-tools directly; lazy, so the Nostr vendor bundle is not in the initial payload (src/core/nostr/lazy.ts).
 export const Watchlist = lazy(() => import('@/pages/Watchlist'))
 export const MintNaddr = lazy(() => import('@/pages/MintNaddr'))
+// The monthly report pages (/reports, /reports/YYYY-MM): read now and then, not in the initial payload.
+export const Reports = lazy(() => import('@/pages/Reports'))
+export const MonthlyReport = lazy(() => import('@/pages/MonthlyReport'))

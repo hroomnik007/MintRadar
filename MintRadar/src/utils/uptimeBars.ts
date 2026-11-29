@@ -9,8 +9,9 @@ export function dayTone(pct: number | null): 'ok' | 'warn' | 'down' | 'none' {
 }
 
 /** One sentence for assistive tech: how many of the probed days (or hours, the home cards) were fine and the lowest. */
-export function uptimeBarsSummary(days: ReadonlyArray<number | null>, unit: 'day' | 'hour' = 'day'): string {
-  const head = unit === 'hour' ? 'Uptime per hour, last 24 hours' : 'Uptime per day, last 30 days'
+export function uptimeBarsSummary(days: ReadonlyArray<number | null>, unit: 'day' | 'hour' = 'day', headText?: string): string {
+  // headText: the period in words when it is not the last 30 days / 24 hours (the monthly report: "Uptime per day, November 2026").
+  const head = headText ?? (unit === 'hour' ? 'Uptime per hour, last 24 hours' : 'Uptime per day, last 30 days')
   const word = unit === 'hour' ? 'hour' : 'day'
   const probed = days.filter((d): d is number => d !== null)
   if (probed.length === 0) return `${head}: no checks yet`

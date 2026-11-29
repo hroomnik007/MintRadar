@@ -74,6 +74,10 @@ export const ROUTE_META_BY_PATH = {
   },
   '/methodology': { title: PAGE_META['/methodology'].title, description: PAGE_META['/methodology'].description },
   '/for-wallets': { title: PAGE_META['/for-wallets'].title, description: PAGE_META['/for-wallets'].description },
+  '/reports': {
+    title: 'Monthly reports on Cashu mints | MintRadar',
+    description: 'One page per month: which Cashu mints joined or went quiet, score changes, outages, software upgrades and failed payments.',
+  },
 } as const satisfies Record<string, RouteMeta>
 
 export type RouteMetaPath = keyof typeof ROUTE_META_BY_PATH
@@ -101,6 +105,17 @@ export function mintDetailMeta(
       : `Live Reliability Score, uptime, latency and NUT support for the Cashu mint ${host} on MintRadar.`,
   }
 }
+
+// A monthly report page (src/pages/MonthlyReport.tsx, /reports/YYYY-MM). `month` is a valid YYYY-MM.
+const REPORT_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+export function monthlyReportMeta(month: string): { title: string; description: string } {
+  const label = `${REPORT_MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? ''} ${month.slice(0, 4)}`
+  return {
+    title: `Cashu mints in ${label}: monthly report | MintRadar`,
+    description: `What changed among Cashu mints in ${label}: mints that joined or went quiet, score changes, outages, software upgrades and failed payments.`,
+  }
+}
+export const MONTHLY_REPORT_NOT_FOUND_TITLE = 'Report not found | MintRadar'
 
 // Server-side only (backend/src/spaHtml.ts): the head of a /mint/ address that is not a tracked mint, or not a
 // valid mint address at all. The page itself renders its own "not tracked" / "invalid" state in the browser.

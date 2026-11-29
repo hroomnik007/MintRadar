@@ -12,6 +12,7 @@ import { isTestMint } from '../testMints.js'
 import { isArchivedMint } from '../archived.js'
 import { LEARN_MODULES } from '../shared/learnModules.js'
 import { IS_DEV } from '../serverConfig.js'
+import { getReportsCached } from '../monthlyReportStore.js'
 
 export const router = Router()
 
@@ -81,6 +82,7 @@ export const SITEMAP_STATIC_PATHS: Array<{ loc: string; changefreq: string; prio
   { loc: '/about', changefreq: 'monthly', priority: '0.5' },
   { loc: '/methodology', changefreq: 'monthly', priority: '0.6', lastmod: METHODOLOGY_LASTMOD },
   { loc: '/for-wallets', changefreq: 'monthly', priority: '0.6', lastmod: FOR_WALLETS_PAGE_LASTMOD },
+  { loc: '/reports', changefreq: 'monthly', priority: '0.6' },
 ]
 
 // Dynamically includes every tracked mint's /mint/:url page (excluding test mints) —
@@ -90,14 +92,14 @@ export const SITEMAP_STATIC_PATHS: Array<{ loc: string; changefreq: string; prio
 router.get('/sitemap.xml', (_req: Request, res: Response): void => {
   // Archived mints (archived.ts, the same rule as the `archived` flag of /api/mints/known) are left out: their page
   // stays reachable, but a mint gone for 30+ days is not a page to ask a search engine to crawl.
-  pool.query(`
+  Promise.all([pool.query(`
     SELECT m.url, m.last_online_at, latest.online AS latest_online
       FROM mints m
       LEFT JOIN LATERAL (
         SELECT online FROM mint_history WHERE url = m.url ORDER BY checked_at DESC, id DESC LIMIT 1
       ) latest ON true
-     ORDER BY m.url`)
-    .then(result => {
+     ORDER BY m.url`), getReportsCached().then(c => c.list).catch(() => [])])
+    .then(([result, reports]) => {
       const mintUrls = (result.rows as { url: string; last_online_at?: Date | string | null; latest_online?: boolean | null }[])
         .filter(r => !isArchivedMint(r.last_online_at, r.latest_online))
         .map(r => r.url)
@@ -112,8 +114,12 @@ router.get('/sitemap.xml', (_req: Request, res: Response): void => {
       const mintXml = mintUrls
         .map(u => urlEntry(`https://mintradar.org/mint/${encodeURIComponent(u)}`, 'daily', '0.4'))
         .join('\n')
+      // Frozen monthly reports (monthlyReportStore.ts): a page that never changes once frozen.
+      const reportXml = reports
+        .map(r => urlEntry(`https://mintradar.org/reports/${r.month}`, 'yearly', '0.5', r.frozenAt.slice(0, 10)))
+        .join('\n')
 
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${staticXml}\n${mintXml}\n</urlset>\n`
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${staticXml}\n${reportXml ? `${reportXml}\n` : ''}${mintXml}\n</urlset>\n`
       res.set('Content-Type', 'application/xml; charset=utf-8')
       res.set('Cache-Control', 'public, max-age=3600')
       res.send(xml)

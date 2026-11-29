@@ -15,6 +15,7 @@ import { publishServiceProfile } from './nostrService.js'
 import { startAttestations } from './healthPublisher.js'
 import { readinessGate, isReady, openGateAfter } from './readiness.js'
 import { loadSpaTemplate, renderSpaHtml, resolveSpaHead, type SpaKnownMint } from './spaHtml.js'
+import { getReportsCached } from './monthlyReportStore.js'
 import { isPublicCorsPath, PUBLIC_CORS_EXPOSE_HEADERS, sendWalletError } from './walletApi.js'
 import { isAllowlistMode } from './allowlist.js'
 import { IS_DEV, ALLOWED_ORIGINS } from './serverConfig.js'
@@ -24,6 +25,7 @@ import { stats, RELIABILITY_TREND_REFRESH_MS, refreshReliabilityTrendCache } fro
 import { router as metaRouter } from './routes/meta.js'
 import { router as mintsRouter } from './routes/mints.js'
 import { router as statsRouter } from './routes/stats.js'
+import { router as reportsRouter } from './routes/reports.js'
 import { router as walletRouter } from './routes/wallet.js'
 import { router as submitRouter } from './routes/submit.js'
 import { router as notificationsRouter } from './routes/notifications.js'
@@ -136,6 +138,7 @@ app.use(rateLimitMiddleware)
 app.use(metaRouter)
 app.use(mintsRouter)
 app.use(statsRouter)
+app.use(reportsRouter)
 app.use(walletRouter)
 app.use(submitRouter)
 app.use(notificationsRouter)
@@ -161,10 +164,15 @@ app.use((req: Request, res: Response, next: NextFunction): void => {
   if (!isReady()) { unavailable(); return }
   let timer: NodeJS.Timeout | undefined
   const timeout = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), SPA_SNAPSHOT_WAIT_MS) })
-  Promise.all([loadSpaTemplate(), Promise.race([loadKnownMints(), timeout])])
-    .then(([template, snap]) => {
+  // The report months only matter for /reports/YYYY-MM; a failed or slow read is an empty set (that page then gets the
+  // 404 head, the page itself still loads its report in the browser).
+  const reportMonths = /^\/reports\//i.test(req.path)
+    ? Promise.race([getReportsCached().then(c => new Set(c.list.map(r => r.month))).catch(() => new Set<string>()), timeout.then(() => new Set<string>())])
+    : Promise.resolve(new Set<string>())
+  Promise.all([loadSpaTemplate(), Promise.race([loadKnownMints(), timeout]), reportMonths])
+    .then(([template, snap, months]) => {
       if (template === null || snap === null || !Array.isArray(snap.data)) { unavailable(); return }
-      const head = resolveSpaHead(req.path, snap.data as SpaKnownMint[])
+      const head = resolveSpaHead(req.path, snap.data as SpaKnownMint[], months)
       res.status(head.status)
       res.set('Content-Type', 'text/html; charset=utf-8')
       // index.html is never cached (the hashed assets are); same for its server-rendered form.
