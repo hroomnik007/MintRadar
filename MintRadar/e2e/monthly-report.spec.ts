@@ -28,7 +28,7 @@ const NOVEMBER = {
   },
   outages: [{ url: 'https://charlie.mint.example', name: 'Charlie Mint', longestMs: 17 * 86_400_000, startedAt: '2026-11-13T08:30:12.642Z', ongoing: true, daily: bars(30) }],
   software: { lines: [nutshell], upgrades: [{ url: 'https://delta.mint.example', name: 'Delta Mint', from: '0.21.0', to: '0.22.1', at: '2026-11-12T00:00:00.000Z' }], upgradesTotal: 2 },
-  nuts: { counts: { '29': 43 }, changes: [{ nut: '29', count: 43, delta: 5 }] },
+  nuts: { counts: { '29': 43 }, known: 50, changes: [{ nut: '29', count: 43, delta: 5 }] },
   reviews: { newCount: 41, total: 371, byMint: [{ url: 'https://alpha.mint.example', name: 'Alpha Mint', count: 9 }] },
   payments: {
     days: 28, from: '2026-11-03', to: '2026-11-30', total: 1502, blamed: 196, failedPct: 13,
@@ -70,6 +70,12 @@ for (const width of [1280, 390]) {
     await expect(page.locator('.rp-tile').nth(1)).toContainText('−0.4 pt from October')
     await expect(page.locator('.rp-table tbody tr')).toHaveCount(2)
     await expect(page.locator('.rp-table tbody tr').first()).toContainText('23 of 29')
+    // NUT counts carry their denominator (owner 2026-11-30: a bare "43" was unclear)
+    await expect(page.locator('.rp-nutr').first()).toContainText('43 of 50')
+    await expect(page.locator('#rp-nuts + .rp-pd')).toContainText('out of the 50 live mints whose NUT list we know')
+    // no method paragraph and no operator-review note on the report page (owner 2026-11-30)
+    await expect(page.locator('main')).not.toContainText('How this is measured')
+    await expect(page.locator('main')).not.toContainText('own operator')
     await expect(page.getByRole('link', { name: 'Read on Nostr' })).toHaveAttribute('href', `https://njump.me/${NADDR}`)
     await expect(page.getByRole('link', { name: 'October 2026' })).toHaveAttribute('href', '/reports/2026-10')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

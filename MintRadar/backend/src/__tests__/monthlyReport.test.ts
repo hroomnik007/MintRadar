@@ -126,6 +126,7 @@ describe('buildMonthlyReport', () => {
     expect(nov.software.upgrades.map(u => [u.name, u.from, u.to])).toEqual([['Alpha', '0.21.0', '0.22.1']])
     expect(nov.software.lines[0]).toMatchObject({ line: '0.22', onLine: 3, total: 3, prevOnLine: 2, prevTotal: 3 })
     expect(nov.nuts.changes).toEqual([{ nut: '29', count: 4, delta: 3 }, { nut: '4', count: 4, delta: 1 }])
+    expect(nov.nuts.known).toBe(4)
     expect(nov.outages[0]).toMatchObject({ name: 'Beta', ongoing: true, longestMs: 20 * DAY })
     expect(nov.facts).toMatchObject({ cameBack: 1, movers: 2, wentQuiet: 1, upgrades: 0, nutChanges: 1, joined: 0 })
     expect(nov.facts.total).toBe(nov.facts.joined + nov.facts.wentQuiet + nov.facts.cameBack + nov.facts.movers + nov.facts.upgrades + nov.facts.nutChanges + nov.facts.uptimeChange + nov.facts.paymentFailures)
@@ -162,6 +163,10 @@ describe('buildMonthlyReport', () => {
     expect(reportSummary({ ...r, joined: [], software: { ...r.software, lines: [] }, network: { ...r.network, avgUptimePct: null } })).toBe('3 mints answered in October.')
     expect('perMint' in publicReport(r)).toBe(false)
     expect(r.perMint.length).toBeGreaterThan(0)
+    // A report frozen before nuts.known existed gets it from its per-mint rows (live with a known NUT list).
+    const old = { ...r, nuts: { counts: r.nuts.counts, changes: r.nuts.changes } }
+    expect(publicReport(old).nuts.known).toBe(r.perMint.filter(m => m.live && m.nuts !== null).length)
+    expect(publicReport(r).nuts.known).toBe(r.nuts.known)
   })
 
   it('rebuilt = frozen more than a day after the month closed', () => {

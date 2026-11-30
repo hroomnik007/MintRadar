@@ -91,6 +91,9 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   const prevLabel = r.prevMonth ? monthName(r.prevMonth) : ''
   const nostrUrl = njumpNaddrUrl(naddr)
   const p = r.prev
+  // NUT counts read as "48 of 48": the denominator is the live mints whose NUT list is known at month end.
+  const nutsKnown = typeof r.nuts.known === 'number' ? r.nuts.known : null
+  const nutOf = (c: number) => (nutsKnown === null ? String(c) : `${c} of ${nutsKnown}`)
   const copy = () => {
     const url = `https://mintradar.org/reports/${r.month}`
     navigator.clipboard.writeText(url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }).catch(() => {})
@@ -267,16 +270,20 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
             {r.software.upgradesTotal > r.software.upgrades.length && <p className="rp-sub2">{r.software.upgradesTotal - r.software.upgrades.length} more upgrades.</p>}
           </section>
           <section className="rp-panel" aria-labelledby="rp-nuts">
-            <h2 id="rp-nuts" className="rp-pt">NUT support changes</h2>
-            <p className="rp-pd">{r.nuts.changes ? 'Only NUTs where the number of live mints changed.' : `Live mints supporting each NUT at the end of ${name}.`}</p>
+            <h2 id="rp-nuts" className="rp-pt">{r.nuts.changes ? 'NUT support changes' : 'NUT support'}</h2>
+            <p className="rp-pd">{nutsKnown === null
+              ? (r.nuts.changes ? `NUTs whose number of supporting live mints changed in ${name}.` : `Live mints supporting each NUT at the end of ${name}.`)
+              : r.nuts.changes
+                ? `NUTs whose number of supporting mints changed in ${name}, out of the ${nutsKnown} live mints whose NUT list we know.`
+                : `How many of the ${nutsKnown} live mints whose NUT list we know support each NUT at the end of ${name}.`}</p>
             {r.nuts.changes === null
               ? Object.entries(r.nuts.counts).sort((a, b) => Number(a[0]) - Number(b[0])).map(([k, c]) => (
-                  <div className="rp-nutr" key={k}><span className="rp-tag">NUT-{k.padStart(2, '0')}</span><span>{NUT_NAMES[`NUT-${k.padStart(2, '0')}`] ?? ''}</span><span className="rp-val">{c}</span></div>
+                  <div className="rp-nutr" key={k}><span className="rp-tag">NUT-{k.padStart(2, '0')}</span><span>{NUT_NAMES[`NUT-${k.padStart(2, '0')}`] ?? ''}</span><span className="rp-val">{nutOf(c)}</span></div>
                 ))
               : r.nuts.changes.length === 0
                 ? <p className="rp-empty">No change in any of the 14 tracked NUTs.</p>
                 : r.nuts.changes.map(c => (
-                    <div className="rp-nutr" key={c.nut}><span className="rp-tag">NUT-{c.nut.padStart(2, '0')}</span><span>{NUT_NAMES[`NUT-${c.nut.padStart(2, '0')}`] ?? ''}</span><span className="rp-val">{c.count} <span className={`rp-chg ${c.delta > 0 ? 'is-up' : 'is-down'}`}>{signed(c.delta)}</span></span></div>
+                    <div className="rp-nutr" key={c.nut}><span className="rp-tag">NUT-{c.nut.padStart(2, '0')}</span><span>{NUT_NAMES[`NUT-${c.nut.padStart(2, '0')}`] ?? ''}</span><span className="rp-val">{nutOf(c.count)} <span className={`rp-chg ${c.delta > 0 ? 'is-up' : 'is-down'}`}>{signed(c.delta)}</span></span></div>
                   ))}
           </section>
           <section className="rp-panel" aria-labelledby="rp-rev">
@@ -286,7 +293,6 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
             {r.reviews.byMint.map(m => (
               <div className="rp-upg" key={m.url}><Link to={`/mint/${encodeURIComponent(m.url)}#reviews`}>{namer(m).name}</Link><span>+{m.count}</span></div>
             ))}
-            <p className="rp-sub2">Reviews by a mint's own operator are not counted, as on Mint Detail.</p>
           </section>
         </div>
 
@@ -302,7 +308,6 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           </div>
         )}
 
-        <p className="rp-method">How this is measured: every mint is checked every 5 minutes from Nuremberg. A mint is live in a month if it answered at least once. Scores are the average of the daily Reliability Scores (methodology v{r.methodologyVersion}). Test mints are left out. The page was {r.rebuilt ? 'built from the stored history after' : 'frozen when'} the month closed and does not change. <Link to="/methodology">Methodology</Link></p>
         <nav className="rp-pager" aria-label="Other months">
           {older ? <Link to={`/reports/${older}`}>{monthLabel(older)}</Link> : <span />}
           {newer

@@ -175,7 +175,9 @@ export interface MonthlyReport {
     upgrades: Array<ReportMintRef & { from: string; to: string; at: string }>
     upgradesTotal: number
   }
-  nuts: { counts: Record<string, number>; changes: Array<{ nut: string; count: number; delta: number }> | null }
+  /** known: live mints whose NUT list at month end is known, the denominator of every count (absent in reports frozen
+   *  before 2026-11-30; publicReport fills it from perMint). */
+  nuts: { counts: Record<string, number>; known?: number; changes: Array<{ nut: string; count: number; delta: number }> | null }
   reviews: { newCount: number; total: number; byMint: Array<ReportMintRef & { count: number }> }
   payments: {
     days: number
@@ -406,9 +408,11 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
   // NUTs at the month's end, live mints with a known set.
   const counts: Record<string, number> = {}
   for (const k of REPORT_NUT_KEYS) counts[k] = 0
+  let nutsKnown = 0
   for (const a of live) {
     const set = input.nutsAtEnd.get(a.url)
     if (!set) continue
+    nutsKnown++
     for (const k of set) if (k in counts) counts[k] = (counts[k] ?? 0) + 1
   }
   const nutChanges = prev
@@ -502,7 +506,7 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
     movers,
     outages,
     software: { lines, upgrades: upgrades.slice(0, UPGRADES_LIST_MAX), upgradesTotal: upgrades.length },
-    nuts: { counts, changes: nutChanges },
+    nuts: { counts, known: nutsKnown, changes: nutChanges },
     reviews,
     payments,
     silentAllMonth: silent.map(a => ref(a.url)).sort((a, b) => a.name.localeCompare(b.name)),
@@ -540,5 +544,9 @@ export function reportSummary(r: MonthlyReport): string {
 export function publicReport(r: MonthlyReport): Omit<MonthlyReport, 'perMint'> {
   const rest: Partial<MonthlyReport> = { ...r }
   delete rest.perMint
+  // Reports frozen before nuts.known existed: the same count, from the stored per-mint rows.
+  if (r.nuts.known === undefined && Array.isArray(r.perMint)) {
+    rest.nuts = { ...r.nuts, known: r.perMint.filter(m => m.live && m.nuts !== null).length }
+  }
   return rest as Omit<MonthlyReport, 'perMint'>
 }

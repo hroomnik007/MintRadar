@@ -25,6 +25,7 @@ Consequences: October 2026 has no payment table; November covers 3 weeks (8 to 3
 - Software: per family (Nutshell, cdk-mintd) the newest stable line that at least 2 live mints run at month end (`newestStableByFamily`), share on it, and the previous month's share on the same line.
 - Payments: live mints with at least 10 payments and a failure on the mint, sorted by failures on the mint (M4), top 10. The headline ratio is sum(blamed) / sum(total) over all tracked mints; a payment between two tracked mints counts once for each.
 - **Baseline**: no frozen previous month. No comparisons, no movers, no "came back", NUT section shows counts instead of changes.
+- NUT counts are shown as "48 of 48": the denominator `nuts.known` = live mints whose NUT list at month end is known (reports frozen before 2026-11-30 lack it; `publicReport` fills it from `perMint`).
 - **Rebuilt**: frozen more than a day after the month closed ("Built from history" in the archive, its own line on the page).
 - **Facts** (the delta rule, N1): joined with 7+ days online, went quiet, came back, movers, upgrades (only when 2 or more), NUTs changed by 2+ mints, average uptime moved 0.5+ points, payment rows with 50 %+ failed on the mint.
 
@@ -42,6 +43,7 @@ Consequences: October 2026 has no payment table; November covers 3 weeks (8 to 3
 
 ## Pages
 - `src/pages/MonthlyReport.tsx`, `src/pages/Reports.tsx`, `src/pages/Reports.css`, charts in `src/components/reports/ReportCharts.tsx` (plain SVG, no recharts). Names: the frozen name, duplicates get the host (backend) and the website's `displayName` rule; icons from the known list (`MintFavicon`).
+- No method paragraph and no operator-review note on the report page (owner 2026-11-30); the Methodology page stays linked from Stats.
 - Server head: `spaHtml.ts` answers `/reports` (ROUTE_META_BY_PATH) and `/reports/YYYY-MM` (200 only for a stored month, `monthlyReportMeta`), sitemap lists `/reports` and every month (`lastmod` = frozen date).
 - Stats entry (`src/components/stats/MonthlyReportEntry.tsx`, P4): for 14 days after the month closed (`REPORT_ENTRY_FRESH_DAYS`) a card on desktop (month, joined, went quiet, newest software line with its change, "All reports", "Read the report") and on phones up to 640 px one row "November 2026 report  Read" without facts; after that only the link "Monthly report: November 2026" under the heading. The rebuilt October 2026 was already past its 14 days on arrival, so it starts as the link.
 - Score chart (P2): a dotted line on the first day of every month with a report and an underlined "Oct report" label at the foot (methodology labels stay at the top). Class `stats-trend-month`, not `stats-trend-marker` (that one is the methodology spec's).
