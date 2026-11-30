@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type Locator } from '@playwright/test'
 import { installApiMocks, mockRelays } from './fixtures/mocks'
 
 // Owner review of 2026-11-29:
@@ -135,6 +135,13 @@ test.describe('mouse, 1440px: nothing grows', () => {
   })
 })
 
+/** The border colour once the highlight's 180 ms transition has ended (read mid-transition it is a blend that differs
+ *  from run to run). The highlight lasts 2.8 s, so this reads it well before it fades. */
+const settledBorder = (card: Locator) => card.evaluate(async e => {
+  await Promise.all(e.getAnimations().map(a => a.finished.catch(() => undefined)))
+  return getComputedStyle(e).borderColor
+})
+
 test.describe('Learn module 3 → Tools wizard', () => {
   for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]] as const) {
     test(`${label}: "Find a mint for me" opens /tools#pick and the wizard lights up and takes focus, like on the home page`, async ({ page }) => {
@@ -151,7 +158,7 @@ test.describe('Learn module 3 → Tools wizard', () => {
       await expect(pick).toBeFocused()
       await expect(pick.getByText('Find a mint for me')).toBeInViewport()
       // the same ring colour as from the home page
-      const learnRing = await pick.locator('.tool-card').evaluate(e => getComputedStyle(e).borderColor)
+      const learnRing = await settledBorder(pick.locator('.tool-card'))
 
       await page.goto('/')
       await expect(page.locator('.mint-card').first()).toBeVisible()
@@ -159,7 +166,7 @@ test.describe('Learn module 3 → Tools wizard', () => {
       await expect(page).toHaveURL(/\/tools#pick$/)
       await expect(page.locator('#pick')).toHaveClass(/tool-anchor-hl/)
       await expect(page.locator('#pick')).toBeFocused()
-      expect(await page.locator('#pick .tool-card').evaluate(e => getComputedStyle(e).borderColor)).toBe(learnRing)
+      expect(await settledBorder(page.locator('#pick .tool-card'))).toBe(learnRing)
       expect(await noHorizontalScroll(page)).toBe(true)
     })
   }
