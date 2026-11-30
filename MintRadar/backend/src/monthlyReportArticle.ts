@@ -135,7 +135,7 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
     out.push(`- ${r.reviews.newCount} new Nostr reviews (NIP-87), ${r.reviews.total} in total.`)
   }
 
-  out.push(`Full tables, outages and the method: ${reportPageUrl(r.month)}`)
+  out.push(`Full tables, charts and every outage: ${reportPageUrl(r.month)}`)
 
   const title = `State of Cashu mints: ${label}`
   return {
