@@ -39,7 +39,7 @@ export interface MonthlyReport {
   cameBack: ReportMintRef[] | null
   movers: { rose: ReportMover[]; fell: ReportMover[]; total: number } | null
   outages: Array<ReportMintRef & { longestMs: number; startedAt: string; ongoing: boolean; daily: Array<number | null> }>
-  software: { lines: SoftwareLine[]; upgrades: Array<ReportMintRef & { from: string; to: string; at: string }>; upgradesTotal: number }
+  software: { lines: SoftwareLine[]; upgrades: Array<ReportMintRef & { from: string; to: string; at: string; software?: string }>; upgradesTotal: number }
   /** known: live mints with a known NUT list at month end, the denominator of the counts. */
   nuts: { counts: Record<string, number>; known?: number; changes: Array<{ nut: string; count: number; delta: number }> | null }
   reviews: { newCount: number; total: number; byMint: Array<ReportMintRef & { count: number }> }

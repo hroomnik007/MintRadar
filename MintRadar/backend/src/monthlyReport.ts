@@ -172,7 +172,9 @@ export interface MonthlyReport {
   outages: Array<ReportMintRef & { longestMs: number; startedAt: string; ongoing: boolean; daily: Array<number | null> }>
   software: {
     lines: Array<{ label: string; line: string; onLine: number; total: number; prevOnLine: number | null; prevTotal: number | null }>
-    upgrades: Array<ReportMintRef & { from: string; to: string; at: string }>
+    /** software: the family's display name ("Nutshell", "cdk-mintd"); absent in reports frozen before 2026-11-30
+     *  (publicReport fills it from perMint). */
+    upgrades: Array<ReportMintRef & { from: string; to: string; at: string; software?: string }>
     upgradesTotal: number
   }
   /** known: live mints whose NUT list at month end is known, the denominator of every count (absent in reports frozen
@@ -224,6 +226,13 @@ function lineOf(version: string | null, family: string): string | null {
   if (canonicalSoftwareName(software) !== family) return null
   const p = parseVersion(versionNumber)
   return p ? `${p.major}.${p.minor}` : null
+}
+
+/** Display name of a version string's software: the REPORT_SOFTWARE label, else the software part as given. */
+export function softwareLabel(version: string): string {
+  const { software } = splitVersionString(version)
+  const fam = canonicalSoftwareName(software)
+  return REPORT_SOFTWARE.find(s => s.family === fam)?.label ?? software
 }
 
 function shortVersion(version: string): string {
@@ -400,7 +409,7 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
       const f2 = canonicalSoftwareName(splitVersionString(cur.version).software)
       if (!f1 || f1 !== f2) continue
       if (compareMintVersionNumbers(splitVersionString(cur.version).versionNumber, splitVersionString(before.version).versionNumber) <= 0) continue
-      upgrades.push({ ...ref(a.url), from: shortVersion(before.version), to: shortVersion(cur.version), at: cur.firstSeenAt.toISOString() })
+      upgrades.push({ ...ref(a.url), from: shortVersion(before.version), to: shortVersion(cur.version), at: cur.firstSeenAt.toISOString(), software: softwareLabel(cur.version) })
     }
   }
   upgrades.sort((x, y) => x.at.localeCompare(y.at))
@@ -547,6 +556,19 @@ export function publicReport(r: MonthlyReport): Omit<MonthlyReport, 'perMint'> {
   // Reports frozen before nuts.known existed: the same count, from the stored per-mint rows.
   if (r.nuts.known === undefined && Array.isArray(r.perMint)) {
     rest.nuts = { ...r.nuts, known: r.perMint.filter(m => m.live && m.nuts !== null).length }
+  }
+  // ... and before upgrades carried their software: the mint's version at month end names it (an upgrade never
+  // crosses families).
+  if (Array.isArray(r.perMint) && r.software.upgrades.some(u => u.software === undefined)) {
+    const endVersion = new Map(r.perMint.map(m => [m.url, m.version]))
+    rest.software = {
+      ...r.software,
+      upgrades: r.software.upgrades.map(u => {
+        if (u.software !== undefined) return u
+        const v = endVersion.get(u.url)
+        return v ? { ...u, software: softwareLabel(v) } : u
+      }),
+    }
   }
   return rest as Omit<MonthlyReport, 'perMint'>
 }

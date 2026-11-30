@@ -94,6 +94,17 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   // NUT counts read as "48 of 48": the denominator is the live mints whose NUT list is known at month end.
   const nutsKnown = typeof r.nuts.known === 'number' ? r.nuts.known : null
   const nutOf = (c: number) => (nutsKnown === null ? String(c) : `${c} of ${nutsKnown}`)
+  // Upgrades grouped by software (Nutshell, cdk-mintd, then any other), each group by date (owner 2026-11-30: the
+  // flat list did not say which software a version belongs to).
+  const upgradeGroups: Array<{ software: string; rows: Report['software']['upgrades'] }> = []
+  for (const u of r.software.upgrades) {
+    const key = u.software ?? ''
+    const g = upgradeGroups.find(x => x.software === key)
+    if (g) g.rows.push(u)
+    else upgradeGroups.push({ software: key, rows: [u] })
+  }
+  const groupRank = (s: string) => { const i = ['Nutshell', 'cdk-mintd'].indexOf(s); return i === -1 ? (s ? 2 : 3) : i }
+  upgradeGroups.sort((a, b) => groupRank(a.software) - groupRank(b.software) || a.software.localeCompare(b.software))
   const copy = () => {
     const url = `https://mintradar.org/reports/${r.month}`
     navigator.clipboard.writeText(url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }).catch(() => {})
@@ -251,21 +262,27 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
 
         <div className="rp-grid3">
           <section className="rp-panel" aria-labelledby="rp-sw">
-            <h2 id="rp-sw" className="rp-pt">Software upgrades</h2>
-            <p className="rp-pd">Share on the newest release line at the month's end{r.prev ? `; the tick marks ${prevLabel}` : ''}.</p>
+            <h2 id="rp-sw" className="rp-pt">Software</h2>
+            <p className="rp-pd">How many mints of each software ran its newest release line at the end of {name}{r.prev ? `; the tick marks ${prevLabel}` : ''}.</p>
             {r.software.lines.map(l => (
               <div className="rp-swr" key={l.label}>
                 <span className="rp-swn">{l.label} {l.line}</span>
-                <span className="rp-val">{l.onLine} of {l.total}{l.prevOnLine !== null && l.onLine - l.prevOnLine !== 0 && <span className={`rp-chg ${l.onLine > l.prevOnLine ? 'is-up' : 'is-down'}`}> {signed(l.onLine - l.prevOnLine)}</span>}</span>
+                <span className="rp-val">{l.onLine} of {l.total} mints{l.prevOnLine !== null && l.onLine - l.prevOnLine !== 0 && <span className={`rp-chg ${l.onLine > l.prevOnLine ? 'is-up' : 'is-down'}`}> {signed(l.onLine - l.prevOnLine)}</span>}</span>
                 <span className="rp-track" aria-hidden="true">
                   <i style={{ width: `${l.total > 0 ? (l.onLine / l.total) * 100 : 0}%` }} />
                   {l.prevOnLine !== null && l.prevTotal ? <b style={{ left: `${(l.prevOnLine / l.prevTotal) * 100}%` }} /> : null}
                 </span>
               </div>
             ))}
+            <h3 className="rp-ph">Upgrades in {name}</h3>
             {r.software.upgrades.length === 0 && <p className="rp-empty">No upgrade seen in {name}.</p>}
-            {r.software.upgrades.map(u => (
-              <div className="rp-upg" key={`${u.url}-${u.to}`}><Link to={`/mint/${encodeURIComponent(u.url)}`}>{namer(u).name}</Link><span>{u.from} to {u.to}</span></div>
+            {upgradeGroups.map(g => (
+              <div className="rp-upgg" key={g.software}>
+                {(upgradeGroups.length > 1 || g.software !== '') && <h4 className="rp-upgh">{g.software || 'Other software'}</h4>}
+                {g.rows.map(u => (
+                  <div className="rp-upg" key={`${u.url}-${u.to}`}><Link to={`/mint/${encodeURIComponent(u.url)}`}>{namer(u).name}</Link><span>{u.from} to {u.to}</span></div>
+                ))}
+              </div>
             ))}
             {r.software.upgradesTotal > r.software.upgrades.length && <p className="rp-sub2">{r.software.upgradesTotal - r.software.upgrades.length} more upgrades.</p>}
           </section>

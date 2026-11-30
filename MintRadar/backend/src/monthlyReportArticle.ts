@@ -103,7 +103,7 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
     }
     if (r.software.upgradesTotal > 0) {
       // Versions come from the mints' own /v1/info too: escaped like the names.
-      const shown = r.software.upgrades.slice(0, 5).map(u => `${n(u.name)} ${n(u.from)} to ${n(u.to)}`)
+      const shown = r.software.upgrades.slice(0, 5).map(u => `${n(u.name)} (${u.software ? `${n(u.software)} ` : ''}${n(u.from)} to ${n(u.to)})`)
       const more = r.software.upgradesTotal - shown.length
       s.push(`- Upgrades in ${name}: ${list(shown)}${more > 0 ? ` and ${more} more` : ''}.`)
     }

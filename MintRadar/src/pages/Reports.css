@@ -127,6 +127,9 @@
 .rp-track { grid-column: 1 / -1; position: relative; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .08); }
 .rp-track i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 2px; }
 .rp-track b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text3); }
+/* Upgrades under the release lines: a sub-heading, then one group per software. */
+.rp-ph { font-size: var(--fs-sm); font-weight: 620; color: var(--text); margin: 18px 0 2px; }
+.rp-upgh { font-size: var(--fs-label); font-weight: 600; color: var(--text2); margin: 10px 0 0; padding-bottom: 4px; }
 .rp-upg { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); font-size: var(--fs-label); color: var(--text3); }
 .rp-upg span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rp-nutr { display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm); }

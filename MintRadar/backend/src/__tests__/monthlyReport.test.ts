@@ -123,7 +123,7 @@ describe('buildMonthlyReport', () => {
     expect(nov.movers?.fell.map(m => [m.name, m.delta])).toEqual([['Beta', -33]])
     expect(nov.wentQuiet.map(q => [q.name, q.offlineSince, q.endScore])).toEqual([['Beta', '2026-11-11T00:00:00.000Z', 40]])
     expect(nov.offlineAtEnd).toEqual([])
-    expect(nov.software.upgrades.map(u => [u.name, u.from, u.to])).toEqual([['Alpha', '0.21.0', '0.22.1']])
+    expect(nov.software.upgrades.map(u => [u.name, u.software, u.from, u.to])).toEqual([['Alpha', 'Nutshell', '0.21.0', '0.22.1']])
     expect(nov.software.lines[0]).toMatchObject({ line: '0.22', onLine: 3, total: 3, prevOnLine: 2, prevTotal: 3 })
     expect(nov.nuts.changes).toEqual([{ nut: '29', count: 4, delta: 3 }, { nut: '4', count: 4, delta: 1 }])
     expect(nov.nuts.known).toBe(4)
@@ -167,6 +167,9 @@ describe('buildMonthlyReport', () => {
     const old = { ...r, nuts: { counts: r.nuts.counts, changes: r.nuts.changes } }
     expect(publicReport(old).nuts.known).toBe(r.perMint.filter(m => m.live && m.nuts !== null).length)
     expect(publicReport(r).nuts.known).toBe(r.nuts.known)
+    // ... and upgrades without their software get it from the mint's version at month end.
+    const oldUp = { ...r, software: { ...r.software, upgrades: [{ url: r.perMint[0]!.url, name: 'X', from: '0.21.0', to: '0.22.1', at: '2026-10-05T00:00:00Z' }] } }
+    expect(publicReport(oldUp).software.upgrades[0]!.software).toBe('Nutshell')
   })
 
   it('rebuilt = frozen more than a day after the month closed', () => {
@@ -227,7 +230,9 @@ describe('the Nostr article', () => {
     expect(a.content).toContain('\\!\\[img\\](http://x) (22 Nov)')
     expect(a.content).not.toContain('![img]')
     const v = buildReportArticle(r({ software: { lines: [], upgrades: [{ url: 'u', name: 'A', from: '0.1', to: '0.2](http://x)', at: '2026-11-02T00:00:00Z' }], upgradesTotal: 1 } }))
-    expect(v.content).toContain('A 0.1 to 0.2\\](http://x)')
+    expect(v.content).toContain('A (0.1 to 0.2\\](http://x))')
+    const w = buildReportArticle(r({ software: { lines: [], upgrades: [{ url: 'u', name: 'A', from: '0.21.0', to: '0.22.1', at: '2026-11-02T00:00:00Z', software: 'Nutshell' }], upgradesTotal: 1 } }))
+    expect(w.content).toContain('Upgrades in November: A (Nutshell 0.21.0 to 0.22.1).')
     expect(a.identifier).toBe('mintradar-report-2026-11')
     expect(a.title).toBe('State of Cashu mints: November 2026')
     expect(a.tags).toContainEqual(['r', 'https://mintradar.org/reports/2026-11'])
