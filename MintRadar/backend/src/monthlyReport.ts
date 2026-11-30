@@ -550,25 +550,35 @@ export function reportSummary(r: MonthlyReport): string {
 }
 
 /** The public form of a report: the per-mint table is internal (it feeds the next month's comparison). */
-export function publicReport(r: MonthlyReport): Omit<MonthlyReport, 'perMint'> {
-  const rest: Partial<MonthlyReport> = { ...r }
-  delete rest.perMint
+/** A stored report with the fields added after it was frozen filled in from its own per-mint rows (the page and the
+ *  article both read this form). */
+export function withDerivedFields(r: MonthlyReport): MonthlyReport {
+  let out = r
   // Reports frozen before nuts.known existed: the same count, from the stored per-mint rows.
   if (r.nuts.known === undefined && Array.isArray(r.perMint)) {
-    rest.nuts = { ...r.nuts, known: r.perMint.filter(m => m.live && m.nuts !== null).length }
+    out = { ...out, nuts: { ...r.nuts, known: r.perMint.filter(m => m.live && m.nuts !== null).length } }
   }
   // ... and before upgrades carried their software: the mint's version at month end names it (an upgrade never
   // crosses families).
   if (Array.isArray(r.perMint) && r.software.upgrades.some(u => u.software === undefined)) {
     const endVersion = new Map(r.perMint.map(m => [m.url, m.version]))
-    rest.software = {
-      ...r.software,
-      upgrades: r.software.upgrades.map(u => {
-        if (u.software !== undefined) return u
-        const v = endVersion.get(u.url)
-        return v ? { ...u, software: softwareLabel(v) } : u
-      }),
+    out = {
+      ...out,
+      software: {
+        ...r.software,
+        upgrades: r.software.upgrades.map(u => {
+          if (u.software !== undefined) return u
+          const v = endVersion.get(u.url)
+          return v ? { ...u, software: softwareLabel(v) } : u
+        }),
+      },
     }
   }
+  return out
+}
+
+export function publicReport(r: MonthlyReport): Omit<MonthlyReport, 'perMint'> {
+  const rest: Partial<MonthlyReport> = { ...withDerivedFields(r) }
+  delete rest.perMint
   return rest as Omit<MonthlyReport, 'perMint'>
 }
