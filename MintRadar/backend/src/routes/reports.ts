@@ -7,17 +7,21 @@ import { nip19 } from 'nostr-tools'
 import { getReportsCached } from '../monthlyReportStore.js'
 import { isReportMonth } from '../monthlyReport.js'
 import { reportArticleIdentifier } from '../monthlyReportArticle.js'
-import { getServicePubkeyHex, LONGFORM_RELAYS } from '../nostrService.js'
+import { getServicePubkeyHex } from '../nostrService.js'
 import { IS_DEV } from '../serverConfig.js'
 
 export const router = Router()
 
 const REPORTS_MAX_AGE_S = 300
 
+/** Relay hints in the naddr: relays that accept the service account's articles. Not relay.damus.io (it refuses this
+ *  server's connections, so a reader such as njump that tries the first hint finds nothing there). */
+export const REPORT_NADDR_RELAYS = ['wss://nos.lol', 'wss://relay.primal.net'] as const
+
 /** naddr of a published report article (kind 30023 by the service account), with two relay hints; null otherwise. */
 export function reportNaddr(month: string, eventId: string | null, pubkey: string | null = getServicePubkeyHex()): string | null {
   if (!eventId || !pubkey) return null
-  return nip19.naddrEncode({ kind: 30023, pubkey, identifier: reportArticleIdentifier(month), relays: LONGFORM_RELAYS.slice(0, 2) })
+  return nip19.naddrEncode({ kind: 30023, pubkey, identifier: reportArticleIdentifier(month), relays: [...REPORT_NADDR_RELAYS] })
 }
 
 router.get('/api/reports', (_req: Request, res: Response): void => {

@@ -48,7 +48,7 @@ Consequences: October 2026 has no payment table; November covers 3 weeks (8 to 3
 - e2e: `e2e/monthly-report.spec.ts`.
 
 ## Nostr article (backend/src/monthlyReportArticle.ts, monthlyReportNostr.ts)
-- kind 30023 from the service account (`NOTIFICATION_SERVICE_NSEC`, the same identity as the Learn articles, N3), `d` = `mintradar-report-YYYY-MM` (a republish replaces it), tags `title`, `summary` (the report sentence), `published_at`, `r` (the page), `t` cashu / ecash. No `p` tags (N2). Mint names are Markdown-escaped (`escapeMarkdown`).
+- kind 30023 from the service account (`NOTIFICATION_SERVICE_NSEC`, the same identity as the Learn articles, N3), `d` = `mintradar-report-YYYY-MM` (a republish replaces it), tags `title`, `summary` (the report sentence), `published_at`, `r` (the page), `t` cashu / ecash. No `p` tags (N2). Mint names are Markdown-escaped (`escapeMarkdown`). The page's "Read on Nostr" naddr carries the hints nos.lol and relay.primal.net (`REPORT_NADDR_RELAYS`), not relay.damus.io: damus refuses this server, and njump caches a miss for 20 min (5 h in the browser).
 - Rule (N1): a frozen previous month and at least 3 facts (`MIN_FACTS_FOR_ARTICLE`). A baseline month only by hand with `--baseline` (October 2026, the owner's exception).
 - Automatic (N4): 09:00 UTC on the 1st, the last closed month, once (`nostr_event_id` is stored). `MONTHLY_REPORT_NOSTR=off` in the backend env stops it. Skipped in allowlist mode.
 - By hand: `node dist/scripts/monthlyReport.js article --month=YYYY-MM` prints the article and the rule's verdict (dry run); add `--publish` (and `--baseline` / `--republish` / `--relays=`) to send.

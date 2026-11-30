@@ -257,3 +257,17 @@ describe('report routes outside the builder', () => {
     expect(usesReadRateLimit('/api/reports/2026-10/x')).toBe(false)
   })
 })
+
+describe('reportNaddr', () => {
+  it('points readers at relays that hold the article, never relay.damus.io first', async () => {
+    const { reportNaddr } = await import('../routes/reports.js')
+    const { nip19 } = await import('nostr-tools')
+    expect(reportNaddr('2026-10', null, 'd'.repeat(64))).toBeNull()
+    const naddr = reportNaddr('2026-10', 'e'.repeat(64), 'd'.repeat(64))
+    const decoded = nip19.decode(naddr!)
+    expect(decoded.type).toBe('naddr')
+    const data = decoded.data as { identifier: string; relays?: string[] }
+    expect(data.identifier).toBe('mintradar-report-2026-10')
+    expect(data.relays).toEqual(['wss://nos.lol', 'wss://relay.primal.net'])
+  })
+})
