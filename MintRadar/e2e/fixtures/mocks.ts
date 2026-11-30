@@ -386,10 +386,11 @@ export function makeCashuTokenV4(mint: string, amounts: number[], unit = 'sat'):
   })
 }
 
-/** v3 (cashuA, base64url JSON) token — the legacy encoding, built by hand. */
+/** v3 (cashuA, base64url JSON) token — the legacy encoding, built by hand. Every proof carries a keyset id: NUT-00
+ *  requires it and cashu-ts 4.14 rejects a cashuA proof without one ("keyset id must be a non-empty string"). */
 export function makeCashuToken(mint: string, amounts: number[], unit = 'sat', memo?: string): string {
   const payload = {
-    token: [{ mint, proofs: amounts.map(amount => ({ amount, secret: 'x', C: '02abc' })) }],
+    token: [{ mint, proofs: amounts.map(amount => ({ id: '009a1f293253e41e', amount, secret: 'x', C: '02abc' })) }],
     unit,
     ...(memo ? { memo } : {}),
   }
