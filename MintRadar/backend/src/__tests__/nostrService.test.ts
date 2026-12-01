@@ -147,7 +147,11 @@ describe('publishServiceProfile', () => {
     expect(verifyEvent(list)).toBe(true)
     expect(list.tags).toEqual(svc.SERVICE_RELAY_LIST.map(url => ['r', url]))
     expect(list.tags.some(t => t[1] === 'wss://relay.damus.io')).toBe(false)
-    expect(relays).toEqual(svc.META_RELAYS)
+    expect(list.tags[0]).toEqual(['r', 'wss://nostr.mintradar.org'])
+    expect(relays).toEqual(['wss://nostr.mintradar.org', ...svc.META_RELAYS])
+    // long-form articles go to our own relay too (it was in no list before 2026-12-01)
+    expect(svc.LONGFORM_RELAYS[0]).toBe('wss://nostr.mintradar.org')
+    expect(svc.LONGFORM_RELAYS).not.toContain('wss://purplepag.es')
   })
 })
 
@@ -199,7 +203,7 @@ describe('publishServiceProfile per-relay log', () => {
         `[notify-service] accepted by: ${accepted}`,
         `[notify-service] ${host(1)} rejected: blocked: not allowed`,
         `[notify-service] ${host(2)} rejected: timeout`,
-        `[notify-service] published kind:10002 relay list (${n - 2} succeeded, 2 failed)`,
+        `[notify-service] published kind:10002 relay list (${n + 1 - 2} succeeded, 2 failed)`,
       ])
     } finally {
       log.mockRestore()
@@ -679,11 +683,12 @@ describe('publishToRelays per-relay results', () => {
 })
 
 describe('publishLongFormArticle relays', () => {
-  it('LONGFORM_RELAYS is META_RELAYS without purplepag.es; META_RELAYS is unchanged', async () => {
+  it('LONGFORM_RELAYS is our own relay plus META_RELAYS without purplepag.es; META_RELAYS is unchanged', async () => {
     const svc = await loadWithNsec(undefined)
     expect(svc.META_RELAYS).toContain('wss://purplepag.es')
+    expect(svc.META_RELAYS).not.toContain('wss://nostr.mintradar.org')
     expect(svc.LONGFORM_RELAYS).not.toContain('wss://purplepag.es')
-    expect([...svc.LONGFORM_RELAYS]).toEqual(svc.META_RELAYS.filter(u => u !== 'wss://purplepag.es'))
+    expect([...svc.LONGFORM_RELAYS]).toEqual(['wss://nostr.mintradar.org', ...svc.META_RELAYS.filter(u => u !== 'wss://purplepag.es')])
   })
 
   it('publishes a signed kind:30023 to LONGFORM_RELAYS by default and returns the event and per-relay results', async () => {

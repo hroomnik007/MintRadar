@@ -77,10 +77,14 @@ export const META_RELAYS = [
   'wss://nostr.cypherpunk.today',
 ]
 
-// Relays for NIP-23 long-form articles (kind:30023, publishLongFormArticle): META_RELAYS without
-// purplepag.es, which keeps only profile/relay-list kinds and failed every Learn article publish
-// (2026-10-28: none of the five modules was stored there). kind:0 and DMs keep their own lists.
-export const LONGFORM_RELAYS: readonly string[] = META_RELAYS.filter(url => url !== 'wss://purplepag.es')
+/** Our own relay. Its write policy accepts any kind from the service key (deploy/strfry/privileged-pubkeys.txt). */
+export const OWN_RELAY = 'wss://nostr.mintradar.org'
+
+// Relays for NIP-23 long-form articles (kind:30023, publishLongFormArticle): our own relay (since 2026-12-01; before,
+// no article reached it because it was in no list) plus META_RELAYS without purplepag.es, which keeps only
+// profile/relay-list kinds and failed every Learn article publish (2026-10-28: none of the five modules was stored
+// there). kind:0 and DMs keep their own lists.
+export const LONGFORM_RELAYS: readonly string[] = [OWN_RELAY, ...META_RELAYS.filter(url => url !== 'wss://purplepag.es')]
 
 // Mirrors the frontend's NOTIFICATION_RELAYS (src/hooks/useWatchlistNotifications.ts)
 // — same no-workspace caveat as above. Used as the fallback/redundancy set unioned
@@ -198,19 +202,19 @@ export function profilePublishLogLines(summary: { results?: RelayPublishResult[]
 }
 
 // The service account's NIP-65 relay list (kind:10002): where its long-form articles (Learn modules, monthly reports)
-// can be found, so clients that follow the outbox model look there. Only relays that held the articles when checked
-// (2026-12-01: nos.lol, offchain.pub, nostr.bitcoiner.social had both report articles; relay.primal.net is the naddr's
-// second hint and held October's). Not relay.damus.io (refuses this server) and not our own relay (its write policy
-// takes long-form only from privileged keys, and this key is not one). No read/write marker: both.
+// can be found, so clients that follow the outbox model look there. Our own relay, then relays that held the articles
+// when checked (2026-12-01: nos.lol, offchain.pub, nostr.bitcoiner.social had both report articles). Not relay.damus.io
+// (refuses this server) and not relay.primal.net (timed out on every write of the November article and never stored
+// it). No read/write marker: both.
 export const SERVICE_RELAY_LIST: readonly string[] = [
+  OWN_RELAY,
   'wss://nos.lol',
-  'wss://relay.primal.net',
   'wss://offchain.pub',
   'wss://nostr.bitcoiner.social',
 ]
 
-/** Publishes SERVICE_RELAY_LIST as the service account's kind:10002 to META_RELAYS (purplepag.es keeps relay lists).
- *  Called by publishServiceProfile, so it is refreshed with the profile. */
+/** Publishes SERVICE_RELAY_LIST as the service account's kind:10002 to our own relay and META_RELAYS (purplepag.es
+ *  keeps relay lists). Called by publishServiceProfile, so it is refreshed with the profile. */
 export async function publishServiceRelayList(): Promise<void> {
   if (!serviceSecretKey) return
   try {
@@ -218,7 +222,7 @@ export async function publishServiceRelayList(): Promise<void> {
       { kind: 10002, content: '', tags: SERVICE_RELAY_LIST.map(url => ['r', url]), created_at: Math.floor(Date.now() / 1000) },
       serviceSecretKey
     )
-    const summary = await publishToRelays(META_RELAYS, event)
+    const summary = await publishToRelays([OWN_RELAY, ...META_RELAYS], event)
     console.log(`[notify-service] published kind:10002 relay list (${summary.succeeded} succeeded, ${summary.failed} failed)`)
   } catch (err) {
     console.error('[notify-service] kind:10002 publish error:', err)
