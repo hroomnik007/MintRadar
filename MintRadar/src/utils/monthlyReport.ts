@@ -50,6 +50,14 @@ export function formatOutage(ms: number): string {
   return `${Math.max(1, Math.round(ms / 60_000))} min`
 }
 
+/** The change of a software line's mint count against the previous month, or null when there is nothing to compare:
+ *  no previous month, or a new release line came out (prevNewest: last month's newest line was another one, so
+ *  "+13 on 0.22" would only say that 0.22 did not exist yet). */
+export function softwareLineDelta(l: { onLine: number; prevOnLine: number | null; prevNewest?: unknown }): number | null {
+  if (l.prevNewest || l.prevOnLine === null) return null
+  return l.onLine - l.prevOnLine
+}
+
 /** "+3", "−2" (minus sign), "0". */
 export function signed(n: number, digits = 0): string {
   const v = digits > 0 ? Math.abs(n).toFixed(digits) : String(Math.abs(Math.round(n)))

@@ -23,9 +23,12 @@ Approximate yields (as of 2026-06-29): kind:38172 ~33 mints, kind:38000 ~37 mint
 
 `src/constants/testMints.ts` (frontend) + `backend/src/testMints.ts` (manually-synced mirror,
 same no-workspace caveat as `auditScore.ts`/`reliabilityScore.ts`) hold `TEST_MINT_URLS` — a
-**manually curated set of 6 known dev/test-only mint URLs** (`8333.space:3338`,
+**manually curated set of 7 known dev/test-only mint URLs** (`8333.space:3338`,
 `testnut.cashu.space`, `nofee.testnut.cashu.space`, `rugs.cashu.exchange`,
-`rugs01.cashu.exchange`, `cashu.centurymetadata.org`) — and `isTestMint(url)`.
+`rugs01.cashu.exchange`, `cashu.centurymetadata.org`, and since 2026-12-01
+`mint-f8xsif6.cdv.be-bop.dev`: "Mint A (identified)", "Test mint: tokens have no value", CHF units
+with `transfer`/`issuance` methods, no Lightning; it had been counted as a new mint in the November 2026
+report) — and `isTestMint(url)`.
 
 The two copies are compared by `src/__tests__/sharedModules.test.ts` (same URLs, same `isTestMint` answers). Server-side users of the backend copy: the `/api/stats` leaderboards and, since 2026-10-09, `/api/stats/reliability-movers` (test mints never take a Risers/Fallers slot).
 

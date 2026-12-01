@@ -11,6 +11,7 @@ export const TEST_MINT_URLS = new Set([
   'https://rugs.cashu.exchange',
   'https://rugs01.cashu.exchange',
   'https://cashu.centurymetadata.org',
+  'https://mint-f8xsif6.cdv.be-bop.dev',
 ])
 
 export function isTestMint(url: string): boolean {

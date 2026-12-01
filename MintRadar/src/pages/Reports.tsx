@@ -4,7 +4,7 @@ import { LoadError, LoadingNote } from '@/components/LoadError'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useMonthlyReportList, type ReportListEntry } from '@/hooks/useMonthlyReports'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
-import { monthLabel, signed } from '@/utils/monthlyReport'
+import { monthLabel, signed, softwareLineDelta } from '@/utils/monthlyReport'
 import './Reports.css'
 
 // The archive of monthly reports, /reports (docs/claude/monthly-reports.md): one row per frozen month, newest first, with
@@ -46,7 +46,7 @@ export default function Reports() {
                         <span className="rp-fact is-down"><b>{r.wentQuiet}</b> went quiet</span>
                         {r.topSoftware && (
                           <span className="rp-fact">{r.topSoftware.label} {r.topSoftware.line} on <b>{r.topSoftware.onLine} of {r.topSoftware.total}</b>
-                            {r.topSoftware.prevOnLine !== null && r.topSoftware.onLine !== r.topSoftware.prevOnLine && <> ({signed(r.topSoftware.onLine - r.topSoftware.prevOnLine)})</>}
+                            {(() => { const dl = softwareLineDelta(r.topSoftware); return dl !== null && dl !== 0 && <> ({signed(dl)})</> })()}
                           </span>
                         )}
                       </span>

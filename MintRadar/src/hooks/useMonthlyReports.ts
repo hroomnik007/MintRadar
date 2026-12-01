@@ -10,7 +10,12 @@ export interface ReportFacts {
   joined: number; wentQuiet: number; cameBack: number; movers: number; upgrades: number; nutChanges: number
   uptimeChange: number; paymentFailures: number; total: number
 }
-export interface SoftwareLine { label: string; line: string; onLine: number; total: number; prevOnLine: number | null; prevTotal: number | null }
+/** prevOnLine / prevTotal: the previous month on this same line. prevNewest: the previous month's own newest line when it
+ *  was another one (a new release line came out this month); absent in reports frozen before 2026-12-01. */
+export interface SoftwareLine {
+  label: string; line: string; onLine: number; total: number; prevOnLine: number | null; prevTotal: number | null
+  prevNewest?: { line: string; onLine: number; total: number } | null
+}
 
 export interface MonthlyReport {
   formatVersion: number
@@ -32,7 +37,8 @@ export interface MonthlyReport {
     avgScore: number | null
     daily: Array<{ day: string; uptimePct: number | null }>
   }
-  prev: { liveCount: number; avgUptimePct: number | null; mintsAt999: number; avgScore: number | null; paymentsFailedPct: number | null } | null
+  /** baseline / rebuilt: the previous report's own flags (absent before 2026-12-01). */
+  prev: { liveCount: number; avgUptimePct: number | null; mintsAt999: number; avgScore: number | null; paymentsFailedPct: number | null; baseline?: boolean; rebuilt?: boolean } | null
   joined: Array<ReportMintRef & { firstSeen: string; version: string | null; endScore: number | null; daysOnline: number }>
   wentQuiet: Array<ReportMintRef & { offlineSince: string; endScore: number | null }>
   offlineAtEnd: Array<ReportMintRef & { offlineSince: string }>
@@ -40,8 +46,9 @@ export interface MonthlyReport {
   movers: { rose: ReportMover[]; fell: ReportMover[]; total: number } | null
   outages: Array<ReportMintRef & { longestMs: number; startedAt: string; ongoing: boolean; daily: Array<number | null> }>
   software: { lines: SoftwareLine[]; upgrades: Array<ReportMintRef & { from: string; to: string; at: string; software?: string }>; upgradesTotal: number }
-  /** known: live mints with a known NUT list at month end, the denominator of the counts. */
-  nuts: { counts: Record<string, number>; known?: number; changes: Array<{ nut: string; count: number; delta: number }> | null }
+  /** known: live mints with a known NUT list at month end, the denominator of the counts. compared: mints live with a
+   *  known NUT list in both months; the deltas are changes among them (absent before 2026-12-01). */
+  nuts: { counts: Record<string, number>; known?: number; compared?: number; changes: Array<{ nut: string; count: number; delta: number }> | null }
   reviews: { newCount: number; total: number; byMint: Array<ReportMintRef & { count: number }> }
   payments: {
     days: number

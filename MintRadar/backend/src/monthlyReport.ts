@@ -7,10 +7,15 @@
 //   mints (testMints.ts) are left out of everything. Averages use live mints only; mints silent all month are listed once.
 // - The month's score of a mint is the mean of its daily mean scores (M1); movers compare it with the previous month's.
 // - "Went quiet": live in the month and, at the month's last probe, offline for at least QUIET_DAYS (M2). Shorter
-//   trailing outages are "offline at month end". "Joined" lists every mint first seen in the month; it is a delta fact
+//   trailing outages are "offline at month end". A mint that was live in the previous month but did not answer at all
+//   in this one also went quiet (in this month's report), unless the previous report already listed it as quiet. "Joined" lists every mint first seen in the month; it is a delta fact
 //   only after JOINED_FACT_DAYS days with a successful probe.
 // - Payments (M3/M4): cashu.info's own attribution, the 4 weekly 7-day snapshots ending on the month's last day
 //   (audit_cz_daily, the same long window as the audit part of the score), sorted by failures on the mint.
+// - NUT changes compare the same mints: those live with a known NUT list in both months (a mint that joins or leaves
+//   changes the counts, not the support).
+// - Software: this month's newest line per family; when the previous month's newest line was another one, the
+//   comparison is with that line (prevNewest), not with this month's line a month earlier.
 // - A first month with no frozen previous month is a BASELINE: no comparisons, no movers, no "came back".
 import { isTestMint } from './testMints.js'
 import { splitVersionString, canonicalSoftwareName, parseVersion, compareMintVersionNumbers, newestStableByFamily } from './shared/versionRule.js'
@@ -163,7 +168,8 @@ export interface MonthlyReport {
     /** Mean daily uptime of the live mints that were probed that day, one per day of the month. */
     daily: Array<{ day: string; uptimePct: number | null }>
   }
-  prev: { liveCount: number; avgUptimePct: number | null; mintsAt999: number; avgScore: number | null; paymentsFailedPct: number | null } | null
+  /** baseline / rebuilt: whether the previous report was itself a baseline / built from history (absent before 2026-12-01). */
+  prev: { liveCount: number; avgUptimePct: number | null; mintsAt999: number; avgScore: number | null; paymentsFailedPct: number | null; baseline?: boolean; rebuilt?: boolean } | null
   joined: Array<ReportMintRef & { firstSeen: string; version: string | null; endScore: number | null; daysOnline: number }>
   wentQuiet: Array<ReportMintRef & { offlineSince: string; endScore: number | null }>
   offlineAtEnd: Array<ReportMintRef & { offlineSince: string }>
@@ -171,15 +177,20 @@ export interface MonthlyReport {
   movers: { rose: ReportMover[]; fell: ReportMover[]; total: number } | null
   outages: Array<ReportMintRef & { longestMs: number; startedAt: string; ongoing: boolean; daily: Array<number | null> }>
   software: {
-    lines: Array<{ label: string; line: string; onLine: number; total: number; prevOnLine: number | null; prevTotal: number | null }>
+    /** prevOnLine / prevTotal: the previous month on this same line. prevNewest: the previous month's own newest line of
+     *  the family when it was another line (a new release line came out); the page then compares with it and shows no
+     *  +/- on the same line. Absent in reports frozen before 2026-12-01. */
+    lines: Array<{ label: string; line: string; onLine: number; total: number; prevOnLine: number | null; prevTotal: number | null; prevNewest?: { line: string; onLine: number; total: number } | null }>
     /** software: the family's display name ("Nutshell", "cdk-mintd"); absent in reports frozen before 2026-11-30
      *  (publicReport fills it from perMint). */
     upgrades: Array<ReportMintRef & { from: string; to: string; at: string; software?: string }>
     upgradesTotal: number
   }
   /** known: live mints whose NUT list at month end is known, the denominator of every count (absent in reports frozen
-   *  before 2026-11-30; publicReport fills it from perMint). */
-  nuts: { counts: Record<string, number>; known?: number; changes: Array<{ nut: string; count: number; delta: number }> | null }
+   *  before 2026-11-30; publicReport fills it from perMint). compared: mints live with a known NUT list in both this
+   *  and the previous month; each change's delta is (gained - lost) among them, count is out of `known` (absent in
+   *  reports frozen before 2026-12-01, whose deltas were plain count differences). */
+  nuts: { counts: Record<string, number>; known?: number; compared?: number; changes: Array<{ nut: string; count: number; delta: number }> | null }
   reviews: { newCount: number; total: number; byMint: Array<ReportMintRef & { count: number }> }
   payments: {
     days: number
@@ -338,6 +349,17 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
   }
   const prevLive = prev ? new Set(prev.perMint.filter(p => p.live).map(p => p.url)) : null
   const prevKnown = prev ? new Set(prev.perMint.map(p => p.url)) : null
+  // Live last month, silent all of this one: it went quiet between the two reports. The previous report named it as
+  // "offline at month end" (shorter than QUIET_DAYS then) or not at all; one it already listed as quiet is not repeated.
+  if (prev && prevLive) {
+    const prevQuiet = new Set(prev.wentQuiet.map(q => q.url))
+    const prevOffSince = new Map(prev.offlineAtEnd.map(o => [o.url, o.offlineSince]))
+    const extra = silent
+      .filter(a => prevLive.has(a.url) && !prevQuiet.has(a.url))
+      .map(a => ({ ...ref(a.url), offlineSince: prevOffSince.get(a.url) ?? start.toISOString(), endScore: lastScore(a.url) }))
+    wentQuiet.push(...extra)
+    wentQuiet.sort((a, b) => a.offlineSince.localeCompare(b.offlineSince) || a.name.localeCompare(b.name))
+  }
   // Came back: silent all of the previous month (tracked, no successful probe), live now.
   const cameBack = prev && prevLive && prevKnown
     ? live.filter(a => prevKnown.has(a.url) && !prevLive.has(a.url)).map(a => ref(a.url))
@@ -396,7 +418,9 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
       prevTotal = pf.length
       prevOnLine = pf.filter(([, v]) => lineOf(v, family) === line).length
     }
-    lines.push({ label, line, onLine, total: fam.length, prevOnLine, prevTotal })
+    const pl = prev?.software.lines.find(x => x.label === label) ?? null
+    const prevNewest = prev ? (pl && pl.line !== line ? { line: pl.line, onLine: pl.onLine, total: pl.total } : null) : null
+    lines.push({ label, line, onLine, total: fam.length, prevOnLine, prevTotal, prevNewest })
   }
   const upgrades: MonthlyReport['software']['upgrades'] = []
   for (const a of live) {
@@ -424,11 +448,26 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
     nutsKnown++
     for (const k of set) if (k in counts) counts[k] = (counts[k] ?? 0) + 1
   }
-  const nutChanges = prev
-    ? REPORT_NUT_KEYS.map(k => ({ nut: k, count: counts[k] ?? 0, delta: (counts[k] ?? 0) - (prev.nuts.counts[k] ?? 0) }))
-        .filter(c => c.delta !== 0)
-        .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || Number(a.nut) - Number(b.nut))
-    : null
+  // Changes among the same mints: live with a known NUT list in both months.
+  let nutsCompared: number | undefined
+  let nutChanges: MonthlyReport['nuts']['changes'] = null
+  if (prev) {
+    const prevNuts = new Map(prev.perMint.filter(p => p.live && p.nuts !== null).map(p => [p.url, new Set(p.nuts!)]))
+    const delta: Record<string, number> = {}
+    for (const k of REPORT_NUT_KEYS) delta[k] = 0
+    nutsCompared = 0
+    for (const a of live) {
+      const now = input.nutsAtEnd.get(a.url)
+      const before = prevNuts.get(a.url)
+      if (!now || !before) continue
+      nutsCompared++
+      const nowSet = new Set(now)
+      for (const k of REPORT_NUT_KEYS) delta[k]! += (nowSet.has(k) ? 1 : 0) - (before.has(k) ? 1 : 0)
+    }
+    nutChanges = REPORT_NUT_KEYS.map(k => ({ nut: k, count: counts[k] ?? 0, delta: delta[k] ?? 0 }))
+      .filter(c => c.delta !== 0)
+      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || Number(a.nut) - Number(b.nut))
+  }
 
   // Reviews (the counting rule of reviewsSync.ts: empty events and the operator's own reviews do not count).
   const counted = input.reviews.filter(r => {
@@ -507,6 +546,7 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
     prev: prev ? {
       liveCount: prev.network.liveCount, avgUptimePct: prev.network.avgUptimePct, mintsAt999: prev.network.mintsAt999,
       avgScore: prev.network.avgScore, paymentsFailedPct: prev.payments?.failedPct ?? null,
+      baseline: prev.baseline, rebuilt: prev.rebuilt,
     } : null,
     joined,
     wentQuiet,
@@ -515,7 +555,7 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
     movers,
     outages,
     software: { lines, upgrades: upgrades.slice(0, UPGRADES_LIST_MAX), upgradesTotal: upgrades.length },
-    nuts: { counts, known: nutsKnown, changes: nutChanges },
+    nuts: { counts, known: nutsKnown, ...(nutsCompared !== undefined ? { compared: nutsCompared } : {}), changes: nutChanges },
     reviews,
     payments,
     silentAllMonth: silent.map(a => ref(a.url)).sort((a, b) => a.name.localeCompare(b.name)),

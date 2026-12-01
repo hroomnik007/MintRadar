@@ -4,6 +4,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { dayMonth } from '@/utils/monthlyReport'
 
+/** The bottom of the day-by-day uptime axis: 90 %, or lower in steps of 5 when a day was lower. The page names it in the
+ *  panel's description (the axis does not start at 0). */
+export function dailyAxisFloor(daily: ReadonlyArray<{ uptimePct: number | null }>): number {
+  const vals = daily.map(d => d.uptimePct).filter((v): v is number => v !== null)
+  const min = vals.length > 0 ? Math.min(...vals) : 100
+  return Math.min(90, Math.floor(min / 5) * 5)
+}
+
 /** Bars of the mean daily uptime of the live mints, on a 90-100 % axis (or lower when a day was lower). The worst day is
  *  named above its bar. */
 export function NetworkDailyChart({ daily, label }: { daily: ReadonlyArray<{ day: string; uptimePct: number | null }>; label: string }) {
@@ -23,7 +31,7 @@ export function NetworkDailyChart({ daily, label }: { daily: ReadonlyArray<{ day
   const H = narrow ? 150 : 170, L = 38, R = 2, T = 22, B = 22
   const vals = daily.map(d => d.uptimePct).filter((v): v is number => v !== null)
   const min = vals.length > 0 ? Math.min(...vals) : 100
-  const lo = Math.min(90, Math.floor(min / 5) * 5)
+  const lo = dailyAxisFloor(daily)
   const n = daily.length || 1
   const gap = narrow ? 2 : 4
   const bw = Math.max(1, (W - L - R - gap * (n - 1)) / n)

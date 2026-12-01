@@ -24,6 +24,7 @@ export const TEST_MINT_URLS = new Set([
   'https://rugs.cashu.exchange',       // "DEVELOPMENT MINT... DO NOT deposit real funds!"
   'https://rugs01.cashu.exchange',
   'https://cashu.centurymetadata.org', // "Century Metadata Test Mint" — experimental, testing-only
+  'https://mint-f8xsif6.cdv.be-bop.dev', // "Mint A (identified)": "Test mint: tokens have no value", CHF units, no Lightning
 ])
 
 export function isTestMint(url: string): boolean {

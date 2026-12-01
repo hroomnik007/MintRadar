@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useNow } from '@/hooks/useNow'
-import { monthLabel, reportEntryState, signed } from '@/utils/monthlyReport'
+import { monthLabel, reportEntryState, signed, softwareLineDelta } from '@/utils/monthlyReport'
 import type { SoftwareLine } from '@/hooks/useMonthlyReports'
 import '@/pages/Reports.css'
 
@@ -32,7 +32,7 @@ export function MonthlyReportEntry({ report, now: nowProp }: { report: LatestRep
     )
   }
   const sw = report.topSoftware
-  const swDelta = sw && sw.prevOnLine !== null ? sw.onLine - sw.prevOnLine : null
+  const swDelta = sw ? softwareLineDelta(sw) : null
   return (
     <section className="rp-entry" aria-label={`${label} report`}>
       <div className="rp-card">

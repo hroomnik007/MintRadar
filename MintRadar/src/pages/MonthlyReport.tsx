@@ -5,12 +5,12 @@ import { useMonthlyReport, ReportNotFoundError, type MonthlyReport as Report, ty
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { monthlyReportMeta, MONTHLY_REPORT_NOT_FOUND_TITLE } from '@/utils/pageMeta'
 import { computeDuplicateMintNames, displayName } from '@/utils/mintFormatting'
-import { isReportMonth, monthLabel, monthName, dayMonth, frozenStamp, formatOutage, signed } from '@/utils/monthlyReport'
+import { isReportMonth, monthLabel, monthName, dayMonth, frozenStamp, formatOutage, signed, softwareLineDelta } from '@/utils/monthlyReport'
 import { njumpNaddrUrl } from '@/utils/nostrLinks'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { LoadError, LoadingNote } from '@/components/LoadError'
-import { NetworkDailyChart, ScoreSpark } from '@/components/reports/ReportCharts'
+import { NetworkDailyChart, ScoreSpark, dailyAxisFloor } from '@/components/reports/ReportCharts'
 import { NUT_NAMES } from '@/constants/nuts'
 import './Reports.css'
 
@@ -105,6 +105,8 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   }
   const groupRank = (s: string) => { const i = ['Nutshell', 'cdk-mintd'].indexOf(s); return i === -1 ? (s ? 2 : 3) : i }
   upgradeGroups.sort((a, b) => groupRank(a.software) - groupRank(b.software) || a.software.localeCompare(b.software))
+  // The sent / received column only when at least one row has the counts (stored since 2026-11-22).
+  const hasSentReceived = r.payments?.rows.some(x => x.sent !== null && x.received !== null) ?? false
   const copy = () => {
     const url = `https://mintradar.org/reports/${r.month}`
     navigator.clipboard.writeText(url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }).catch(() => {})
@@ -121,7 +123,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
         <header className="rp-hero">
           <div className="rp-hero-text">
             <p className="rp-frozen"><i aria-hidden="true" />{r.rebuilt
-              ? `Final. Built from our stored history on ${frozenStamp(r.frozenAt)}`
+              ? `Final. Built from stored history on ${frozenStamp(r.frozenAt)}`
               : `Final. Frozen on ${frozenStamp(r.frozenAt)}`}</p>
             <h1 className="rp-month">{monthLabel(r.month)}<span className="sr-only">: monthly report on Cashu mints</span></h1>
             <p className="rp-summary">{r.summary}</p>
@@ -134,7 +136,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
 
         <section className="rp-panel" aria-labelledby="rp-days">
           <h2 id="rp-days" className="rp-pt">Uptime of live mints, day by day</h2>
-          <p className="rp-pd">Average of the mints that answered at least once in {name}.</p>
+          <p className="rp-pd">Average of the mints that answered at least once in {name}. The axis starts at {dailyAxisFloor(r.network.daily)}%, not at 0.</p>
           <NetworkDailyChart daily={r.network.daily} label={`Average uptime per day, ${monthLabel(r.month)}`} />
           <div className="rp-tiles">
             <div className="rp-tile"><div className="rp-tv">{r.network.liveCount}</div><div className="rp-tl">live mints</div><Delta cur={r.network.liveCount} prev={p?.liveCount} prevLabel={prevLabel} /></div>
@@ -143,6 +145,12 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
             <div className="rp-tile"><div className="rp-tv">{r.network.avgScore ?? '—'}</div><div className="rp-tl">average Reliability Score</div><Delta cur={r.network.avgScore} prev={p?.avgScore} prevLabel={prevLabel} /></div>
           </div>
           {r.baseline && <p className="rp-note">This is the first month of the archive, so there is no earlier month to compare with.</p>}
+          {!r.baseline && p && (
+            <p className="rp-note">
+              The averages count only the mints that answered at least once in the month: a mint that stops answering still pulls down the month it stopped in, and is left out of the months after.
+              {p.baseline && p.rebuilt && ` ${prevLabel} is the archive's first month, built later from stored history.`}
+            </p>
+          )}
         </section>
 
         <section className="rp-ledger" aria-label={`What changed in ${name}`}>
@@ -196,7 +204,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                       {r.movers![side].map(m => (
                         <div className="rp-mover" key={m.url}>
                           <MintName m={m} namer={namer} />
-                          <span className="rp-sub">{m.prevScore} to {m.score}</span>
+                          <span className="rp-sub">Month average {m.prevScore} to {m.score}</span>
                           <ScoreSpark daily={m.daily} direction={side === 'rose' ? 'up' : 'down'} />
                           <span className={`rp-md is-${side}`}>{signed(m.delta)}</span>
                         </div>
@@ -237,43 +245,49 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                 : (
                   <div className="rp-tablewrap">
                     <table className="rp-table">
-                      <thead><tr><th scope="col"><span className="sr-only">Rank</span></th><th scope="col">Mint</th><th scope="col">Uptime</th><th scope="col">Sent / received</th><th scope="col">Failed on the mint</th><th scope="col">Share of its payments</th></tr></thead>
+                      <thead><tr><th scope="col"><span className="sr-only">Rank</span></th><th scope="col">Mint</th><th scope="col">Uptime</th>{hasSentReceived && <th scope="col">Sent / received</th>}<th scope="col">Failed on the mint</th><th scope="col">Share of its payments</th></tr></thead>
                       <tbody>
                         {r.payments.rows.map((row, i) => (
                           <tr key={row.url}>
                             <td className="rp-rank">{i + 1}</td>
-                            <td><Link to={`/mint/${encodeURIComponent(row.url)}#audit`}>{namer(row).name}</Link></td>
-                            <td className={row.uptimePct !== null && row.uptimePct < 99 ? 'is-warn' : ''}>{row.uptimePct !== null ? `${row.uptimePct}%` : '—'}</td>
-                            <td>{row.sent !== null && row.received !== null ? `${row.sent} / ${row.received}` : '—'}</td>
-                            <td><b>{row.blamed}</b> of {row.total}</td>
-                            <td><span className="rp-share"><span className="rp-share-track"><i className={row.failedPct >= 50 ? 'is-bad' : row.failedPct >= 20 ? 'is-warn' : ''} style={{ width: `${row.failedPct}%` }} /></span><span>{row.failedPct}%</span></span></td>
+                            <td className="rp-c-name"><Link to={`/mint/${encodeURIComponent(row.url)}#audit`}>{namer(row).name}</Link></td>
+                            <td className={`rp-c-up${row.uptimePct !== null && row.uptimePct < 99 ? ' is-warn' : ''}`} data-label="Uptime">{row.uptimePct !== null ? `${row.uptimePct}%` : '—'}</td>
+                            {hasSentReceived && <td className="rp-c-sr" data-label="Sent / received">{row.sent !== null && row.received !== null ? `${row.sent} / ${row.received}` : '—'}</td>}
+                            <td className="rp-c-fail"><b>{row.blamed}</b> of {row.total}</td>
+                            <td className="rp-c-share"><span className="rp-share"><span className="rp-share-track"><i className={row.failedPct >= 50 ? 'is-bad' : row.failedPct >= 20 ? 'is-warn' : ''} style={{ width: `${row.failedPct}%` }} /></span><span>{row.failedPct}%</span></span></td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 )}
-              <p className="rp-sub2">Mints with fewer than 10 payments in the period are left out. Source: cashu.info; uptime is our own.{r.payments.rows.some(x => x.sent === null) ? ' Sent / received is stored since 22 November 2026.' : ''}</p>
+              <p className="rp-sub2">Mints with fewer than 10 payments in the period are left out. Source: cashu.info; uptime is measured by MintRadar.{!hasSentReceived
+                ? ' Sent and received counts are stored since 22 November 2026, so this period has none.'
+                : r.payments.rows.some(x => x.sent === null) ? ' Sent / received is stored since 22 November 2026.' : ''}</p>
             </>
           ) : (
-            <p className="rp-empty">No payment data for {name}: we store cashu.info's payment results since 14 November 2026.</p>
+            <p className="rp-empty">No payment data for {name}: cashu.info's payment results are stored since 14 November 2026.</p>
           )}
         </section>
 
         <div className="rp-grid3">
           <section className="rp-panel" aria-labelledby="rp-sw">
             <h2 id="rp-sw" className="rp-pt">Software</h2>
-            <p className="rp-pd">How many mints of each software ran its newest release line at the end of {name}{r.prev ? `; the tick marks ${prevLabel}` : ''}.</p>
-            {r.software.lines.map(l => (
-              <div className="rp-swr" key={l.label}>
-                <span className="rp-swn">{l.label} {l.line}</span>
-                <span className="rp-val">{l.onLine} of {l.total} mints{l.prevOnLine !== null && l.onLine - l.prevOnLine !== 0 && <span className={`rp-chg ${l.onLine > l.prevOnLine ? 'is-up' : 'is-down'}`}> {signed(l.onLine - l.prevOnLine)}</span>}</span>
-                <span className="rp-track" aria-hidden="true">
-                  <i style={{ width: `${l.total > 0 ? (l.onLine / l.total) * 100 : 0}%` }} />
-                  {l.prevOnLine !== null && l.prevTotal ? <b style={{ left: `${(l.prevOnLine / l.prevTotal) * 100}%` }} /> : null}
-                </span>
-              </div>
-            ))}
+            <p className="rp-pd">How many live mints of each software ran its newest release line at the end of {name}, out of those whose version is known{r.software.lines.some(l => softwareLineDelta(l) !== null && l.prevTotal) ? `; the tick marks ${prevLabel}` : ''}.</p>
+            {r.software.lines.map(l => {
+              const dl = softwareLineDelta(l)
+              return (
+                <div className="rp-swr" key={l.label}>
+                  <span className="rp-swn">{l.label} {l.line}</span>
+                  <span className="rp-val">{l.onLine} of {l.total} mints{dl !== null && dl !== 0 && <span className={`rp-chg ${dl > 0 ? 'is-up' : 'is-down'}`}> {signed(dl)}</span>}</span>
+                  <span className="rp-track" aria-hidden="true">
+                    <i style={{ width: `${l.total > 0 ? (l.onLine / l.total) * 100 : 0}%` }} />
+                    {dl !== null && l.prevOnLine !== null && l.prevTotal ? <b style={{ left: `${(l.prevOnLine / l.prevTotal) * 100}%` }} /> : null}
+                  </span>
+                  {l.prevNewest && <span className="rp-swprev">New release line in {name}. {prevLabel}'s newest, {l.label} {l.prevNewest.line}: {l.prevNewest.onLine} of {l.prevNewest.total} mints.</span>}
+                </div>
+              )
+            })}
             <h3 className="rp-ph">Upgrades in {name}</h3>
             {r.software.upgrades.length === 0 && <p className="rp-empty">No upgrade seen in {name}.</p>}
             {upgradeGroups.map(g => (
@@ -291,14 +305,16 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
             <p className="rp-pd">{nutsKnown === null
               ? (r.nuts.changes ? `NUTs whose number of supporting live mints changed in ${name}.` : `Live mints supporting each NUT at the end of ${name}.`)
               : r.nuts.changes
-                ? `NUTs whose number of supporting mints changed in ${name}, out of the ${nutsKnown} live mints whose NUT list we know.`
-                : `How many of the ${nutsKnown} live mints whose NUT list we know support each NUT at the end of ${name}.`}</p>
+                ? typeof r.nuts.compared === 'number'
+                  ? `NUTs that mints added or dropped in ${name}, among the ${r.nuts.compared} mints live in both ${prevLabel} and ${name} with a known NUT list. The count is out of all ${nutsKnown} live mints whose NUT list is known.`
+                  : `NUTs whose number of supporting mints changed in ${name}, out of the ${nutsKnown} live mints whose NUT list is known.`
+                : `How many of the ${nutsKnown} live mints whose NUT list is known support each NUT at the end of ${name}.`}</p>
             {r.nuts.changes === null
               ? Object.entries(r.nuts.counts).sort((a, b) => Number(a[0]) - Number(b[0])).map(([k, c]) => (
                   <div className="rp-nutr" key={k}><span className="rp-tag">NUT-{k.padStart(2, '0')}</span><span>{NUT_NAMES[`NUT-${k.padStart(2, '0')}`] ?? ''}</span><span className="rp-val">{nutOf(c)}</span></div>
                 ))
               : r.nuts.changes.length === 0
-                ? <p className="rp-empty">No change in any of the 14 tracked NUTs.</p>
+                ? <p className="rp-empty">No mint added or dropped any of the 14 tracked NUTs.</p>
                 : r.nuts.changes.map(c => (
                     <div className="rp-nutr" key={c.nut}><span className="rp-tag">NUT-{c.nut.padStart(2, '0')}</span><span>{NUT_NAMES[`NUT-${c.nut.padStart(2, '0')}`] ?? ''}</span><span className="rp-val">{nutOf(c.count)} <span className={`rp-chg ${c.delta > 0 ? 'is-up' : 'is-down'}`}>{signed(c.delta)}</span></span></div>
                   ))}

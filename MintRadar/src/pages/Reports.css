@@ -118,6 +118,26 @@
 .rp-share-track i.is-warn { background: var(--amber); }
 .rp-share-track i.is-bad { background: var(--red); }
 .rp-share > span:last-child { width: 40px; text-align: right; color: var(--text); font-weight: 600; }
+/* Phones: each payment row is stacked, so the failure columns are never
+   pushed off the screen: mint and failures, the share bar, then uptime (and sent / received) in small type with its own
+   label. The column heads stay for screen readers only. */
+@media (max-width: 640px) {
+  .rp-tablewrap { overflow-x: visible; }
+  .rp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .rp-table tr { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .rp-table tr:last-child { border-bottom: 0; }
+  .rp-table td { padding: 0; border-bottom: 0; }
+  .rp-table .rp-rank { grid-column: 1; grid-row: 1; width: auto; }
+  .rp-table .rp-c-name { grid-column: 2; grid-row: 1; white-space: normal; min-width: 0; }
+  .rp-table .rp-c-fail { grid-column: 3; grid-row: 1; text-align: right; }
+  .rp-table .rp-c-up, .rp-table .rp-c-sr { grid-column: 2 / 4; font-size: var(--fs-label); color: var(--text3); }
+  .rp-table .rp-c-up { grid-row: 3; }
+  .rp-table .rp-c-sr { grid-row: 4; }
+  .rp-table .rp-c-up::before, .rp-table .rp-c-sr::before { content: attr(data-label) " "; }
+  .rp-table .rp-c-up.is-warn { color: var(--amber); }
+  .rp-table .rp-c-share { grid-column: 2 / 4; grid-row: 2; }
+  .rp-table .rp-share { min-width: 0; }
+}
 
 /* Software, NUTs, reviews */
 .rp-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -127,6 +147,7 @@
 .rp-track { grid-column: 1 / -1; position: relative; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .08); }
 .rp-track i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 2px; }
 .rp-track b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text3); }
+.rp-swprev { grid-column: 1 / -1; font-size: var(--fs-label); color: var(--text3); }
 /* Upgrades under the release lines: a sub-heading, then one group per software. */
 .rp-ph { font-size: var(--fs-sm); font-weight: 620; color: var(--text); margin: 18px 0 2px; }
 .rp-upgh { font-size: var(--fs-label); font-weight: 600; color: var(--text2); margin: 10px 0 0; padding-bottom: 4px; }

@@ -35,7 +35,7 @@ const NOVEMBER = {
     ],
     upgradesTotal: 2,
   },
-  nuts: { counts: { '29': 43 }, known: 50, changes: [{ nut: '29', count: 43, delta: 5 }] },
+  nuts: { counts: { '29': 43 }, known: 50, compared: 48, changes: [{ nut: '29', count: 43, delta: 5 }] },
   reviews: { newCount: 41, total: 371, byMint: [{ url: 'https://alpha.mint.example', name: 'Alpha Mint', count: 9 }] },
   payments: {
     days: 28, from: '2026-11-03', to: '2026-11-30', total: 1502, blamed: 196, failedPct: 13,
@@ -54,13 +54,13 @@ const LIST = [
 const LATEST = { month: '2026-11', frozenAt: NOVEMBER.frozenAt, joined: 1, wentQuiet: 1, topSoftware: nutshell }
 const NADDR = naddrEncode({ kind: 30023, pubkey: 'd'.repeat(64), identifier: 'mintradar-report-2026-11' })
 
-async function open(page: Page, path: string, width: number, now = '2026-12-03T10:00:00Z') {
+async function open(page: Page, path: string, width: number, now = '2026-12-03T10:00:00Z', report: typeof NOVEMBER = NOVEMBER) {
   await page.clock.install({ time: new Date(now) })
   await mockRelays(page)
   await installApiMocks(page)
   await page.route('**/api/stats', route => route.fulfill({ json: { ...MOCK_STATS, latestReport: LATEST } }))
   await page.route('**/api/reports', route => route.fulfill({ json: { reports: LIST } }))
-  await page.route('**/api/reports/2026-11', route => route.fulfill({ json: { report: NOVEMBER, naddr: NADDR, newerMonth: null, olderMonth: '2026-10' } }))
+  await page.route('**/api/reports/2026-11', route => route.fulfill({ json: { report, naddr: NADDR, newerMonth: null, olderMonth: '2026-10' } }))
   await page.route('**/api/reports/2026-07', route => route.fulfill({ status: 404, json: { error: 'No report for this month' } }))
   await resize(page, width, 900)
   await page.goto(path)
@@ -79,7 +79,11 @@ for (const width of [1280, 390]) {
     await expect(page.locator('.rp-table tbody tr').first()).toContainText('23 of 29')
     // NUT counts carry their denominator (owner 2026-11-30: a bare "43" was unclear)
     await expect(page.locator('.rp-nutr').first()).toContainText('43 of 50')
-    await expect(page.locator('#rp-nuts + .rp-pd')).toContainText('out of the 50 live mints whose NUT list we know')
+    // changes among the same mints (2026-12-01: a mint that left had shown as "−1" on every NUT)
+    await expect(page.locator('#rp-nuts + .rp-pd')).toContainText('among the 48 mints live in both October and November with a known NUT list')
+    await expect(page.locator('#rp-nuts + .rp-pd')).toContainText('out of all 50 live mints whose NUT list is known')
+    await expect(page.locator('.rp-mover').first()).toContainText('Month average 83 to 97')
+    await expect(page.locator('#rp-days + .rp-pd')).toContainText('The axis starts at 90%, not at 0.')
     // upgrades are grouped by software, Nutshell first (owner 2026-11-30: the flat list did not say which software)
     await expect(page.locator('.rp-upgh')).toHaveText(['Nutshell', 'cdk-mintd'])
     await expect(page.locator('.rp-upgg').nth(1)).toContainText('Bravo Mint')
@@ -91,9 +95,30 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole('link', { name: 'October 2026' })).toHaveAttribute('href', '/reports/2026-10')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
+    // the failures of every payment row are on screen, also on a phone (they were pushed off at 390 px)
+    const fail = page.locator('.rp-table tbody tr').first().locator('.rp-c-fail')
+    const fb = await fail.boundingBox()
+    expect(fb && fb.x + fb.width).toBeLessThanOrEqual(width)
     await expect(page).toHaveTitle('Cashu mints in November 2026: monthly report | MintRadar')
   })
 }
+
+test('payments: no sent / received column while no row has the counts', async ({ page }) => {
+  const rows = NOVEMBER.payments.rows.map(r => ({ ...r, sent: null, received: null }))
+  await open(page, '/reports/2026-11', 1280, undefined, { ...NOVEMBER, payments: { ...NOVEMBER.payments, rows } } as unknown as typeof NOVEMBER)
+  await expect(page.locator('.rp-table thead th')).toHaveCount(5)
+  await expect(page.locator('.rp-table')).not.toContainText('Sent / received')
+  await expect(page.locator('#rp-pay ~ .rp-sub2')).toContainText('so this period has none')
+})
+
+test('software: a new release line is compared with the previous month\'s newest line, without a +/- on the new line', async ({ page }) => {
+  const lines = [{ ...nutshell, prevOnLine: 0, prevTotal: 33, prevNewest: { line: '0.21', onLine: 14, total: 33 } }]
+  await open(page, '/reports/2026-11', 1280, undefined, { ...NOVEMBER, software: { ...NOVEMBER.software, lines } } as unknown as typeof NOVEMBER)
+  const row = page.locator('.rp-swr').first()
+  await expect(row.locator('.rp-val')).toHaveText('13 of 29 mints')
+  await expect(row.locator('.rp-swprev')).toHaveText("New release line in November. October's newest, Nutshell 0.21: 14 of 33 mints.")
+  await expect(row.locator('.rp-track b')).toHaveCount(0)
+})
 
 test('a month without a report says so and links the archive', async ({ page }) => {
   await open(page, '/reports/2026-07', 1280)

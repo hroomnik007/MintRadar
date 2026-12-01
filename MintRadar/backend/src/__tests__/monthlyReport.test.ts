@@ -87,7 +87,7 @@ describe('buildMonthlyReport', () => {
     expect(r.nuts.changes).toBeNull()
     expect(r.prev).toBeNull()
     expect(r.perMint.map(p => p.url)).not.toContain(T)
-    expect(r.software.lines).toEqual([{ label: 'Nutshell', line: '0.22', onLine: 2, total: 3, prevOnLine: null, prevTotal: null }])
+    expect(r.software.lines).toEqual([{ label: 'Nutshell', line: '0.22', onLine: 2, total: 3, prevOnLine: null, prevTotal: null, prevNewest: null }])
     expect(r.facts.joined).toBe(1)
   })
 
@@ -124,12 +124,98 @@ describe('buildMonthlyReport', () => {
     expect(nov.wentQuiet.map(q => [q.name, q.offlineSince, q.endScore])).toEqual([['Beta', '2026-11-11T00:00:00.000Z', 40]])
     expect(nov.offlineAtEnd).toEqual([])
     expect(nov.software.upgrades.map(u => [u.name, u.software, u.from, u.to])).toEqual([['Alpha', 'Nutshell', '0.21.0', '0.22.1']])
-    expect(nov.software.lines[0]).toMatchObject({ line: '0.22', onLine: 3, total: 3, prevOnLine: 2, prevTotal: 3 })
-    expect(nov.nuts.changes).toEqual([{ nut: '29', count: 4, delta: 3 }, { nut: '4', count: 4, delta: 1 }])
+    expect(nov.software.lines[0]).toMatchObject({ line: '0.22', onLine: 3, total: 3, prevOnLine: 2, prevTotal: 3, prevNewest: null })
+    // NUT changes among the same mints (A, B, Newbie: live with a known list in both months): Beta and Newbie added
+    // NUT-29. Gamma came back with NUT-4 and NUT-29: it raises the counts but is not a change of support.
+    expect(nov.nuts.changes).toEqual([{ nut: '29', count: 4, delta: 2 }])
     expect(nov.nuts.known).toBe(4)
+    expect(nov.nuts.compared).toBe(3)
+    expect(nov.prev).toMatchObject({ baseline: true, rebuilt: false })
     expect(nov.outages[0]).toMatchObject({ name: 'Beta', ongoing: true, longestMs: 20 * DAY })
     expect(nov.facts).toMatchObject({ cameBack: 1, movers: 2, wentQuiet: 1, upgrades: 0, nutChanges: 1, joined: 0 })
     expect(nov.facts.total).toBe(nov.facts.joined + nov.facts.wentQuiet + nov.facts.cameBack + nov.facts.movers + nov.facts.upgrades + nov.facts.nutChanges + nov.facts.uptimeChange + nov.facts.paymentFailures)
+  })
+
+  it('a mint that joins or leaves moves the NUT counts but is not a NUT change', () => {
+    const oct = buildMonthlyReport(base('2026-10', {
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta')],
+      days: [...days(A, '2026-10', () => ({ up: 288 })), ...days(B, '2026-10', () => ({ up: 288 }))],
+      nutsAtEnd: new Map([[A, ['4', '5', '19']], [B, ['4', '5']]]),
+    }))
+    // Beta is gone in November (no probes); Alpha drops nothing, Beta's leaving lowers NUT-4/5 by one in the counts.
+    const nov = buildMonthlyReport(base('2026-11', {
+      prev: oct,
+      mints: [mint(A, 'Alpha')],
+      days: days(A, '2026-11', () => ({ up: 288 })),
+      nutsAtEnd: new Map([[A, ['4', '5', '19']]]),
+    }))
+    expect(nov.nuts.counts['4']).toBe(1)
+    expect(nov.nuts.changes).toEqual([])
+    expect(nov.nuts.compared).toBe(1)
+  })
+
+  it('a mint live last month and silent all of this one went quiet; one already listed as quiet is not repeated', () => {
+    const oct = buildMonthlyReport(base('2026-10', {
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma')],
+      days: [
+        ...days(A, '2026-10', i => ({ up: i < 28 ? 288 : 0 })),
+        ...days(B, '2026-10', i => ({ up: i < 10 ? 288 : 0 })),
+        ...days(C, '2026-10', () => ({ up: 288 })),
+      ],
+      offlineRuns: [
+        { url: A, start: d('2026-10-29T00:00:00Z'), end: null },
+        { url: B, start: d('2026-10-11T00:00:00Z'), end: null },
+      ],
+    }))
+    expect(oct.offlineAtEnd.map(o => o.name)).toEqual(['Alpha'])
+    expect(oct.wentQuiet.map(q => q.name)).toEqual(['Beta'])
+    const nov = buildMonthlyReport(base('2026-11', {
+      prev: oct,
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma')],
+      days: [
+        ...days(A, '2026-11', () => ({ up: 0 })),
+        ...days(B, '2026-11', () => ({ up: 0 })),
+        ...days(C, '2026-11', () => ({ up: 0 })),
+      ],
+      lastScores: new Map([[A, 31]]),
+    }))
+    // Alpha: offline at October's end (under 7 days), silent in November -> quiet since 29 Oct. Gamma: online to the
+    // end of October, silent in November -> quiet since the month's start. Beta was October's news.
+    expect(nov.wentQuiet.map(q => [q.name, q.offlineSince, q.endScore])).toEqual([
+      ['Alpha', '2026-10-29T00:00:00.000Z', 31],
+      ['Gamma', '2026-11-01T00:00:00.000Z', null],
+    ])
+    expect(nov.silentAllMonth.map(m => m.name)).toEqual(['Alpha', 'Beta', 'Gamma'])
+    expect(nov.facts.wentQuiet).toBe(2)
+    expect(nov.summary).toContain('2 mints went quiet')
+  })
+
+  it('a new release line compares with the previous month\'s newest line, not with the new line a month earlier', () => {
+    const oct = buildMonthlyReport(base('2026-10', {
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma')],
+      days: [...days(A, '2026-10', () => ({ up: 288 })), ...days(B, '2026-10', () => ({ up: 288 })), ...days(C, '2026-10', () => ({ up: 288 }))],
+      versions: [
+        { url: A, version: 'Nutshell/0.21.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: B, version: 'Nutshell/0.21.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: C, version: 'Nutshell/0.20.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+      ],
+    }))
+    expect(oct.software.lines[0]).toMatchObject({ line: '0.21', onLine: 2, total: 3 })
+    const nov = buildMonthlyReport(base('2026-11', {
+      prev: oct,
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma')],
+      days: [...days(A, '2026-11', () => ({ up: 288 })), ...days(B, '2026-11', () => ({ up: 288 })), ...days(C, '2026-11', () => ({ up: 288 }))],
+      versions: [
+        { url: A, version: 'Nutshell/0.21.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: A, version: 'Nutshell/0.22.0', firstSeenAt: d('2026-11-03T00:00:00Z') },
+        { url: B, version: 'Nutshell/0.21.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: B, version: 'Nutshell/0.22.0', firstSeenAt: d('2026-11-04T00:00:00Z') },
+        { url: C, version: 'Nutshell/0.20.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+      ],
+    }))
+    expect(nov.software.lines[0]).toMatchObject({ line: '0.22', onLine: 2, total: 3, prevOnLine: 0, prevNewest: { line: '0.21', onLine: 2, total: 3 } })
+    const a = buildReportArticle(nov)
+    expect(a.content).toContain('Nutshell 0.22 runs on 2 of 3 Nutshell mints (October: 0.21, the newest line then, on 2 of 3).')
   })
 
   it('a trailing outage shorter than 7 days is "offline at month end", not "went quiet"', () => {
@@ -155,6 +241,7 @@ describe('buildMonthlyReport', () => {
     expect(r.payments).toMatchObject({ days: 28, from: '2026-11-03', to: '2026-11-30', total: 124, blamed: 51 })
     expect(r.payments!.rows.map(p => [p.name, p.blamed, p.total, p.failedPct])).toEqual([['Beta', 23, 29, 79], ['Alpha', 19, 86, 22]])
     expect(r.facts.paymentFailures).toBe(1)
+    expect(buildReportArticle(r).content).toContain('- Of the 124 payments that tracked mints took part in, 51 (41.1%) failed because of the mint.')
   })
 
   it('the summary sentence names the facts, and the public form has no per-mint table', () => {
@@ -234,7 +321,8 @@ describe('the Nostr article', () => {
     const w = buildReportArticle(r({ software: { lines: [], upgrades: [{ url: 'u', name: 'A', from: '0.21.0', to: '0.22.1', at: '2026-11-02T00:00:00Z', software: 'Nutshell' }], upgradesTotal: 1 } }))
     expect(w.content).toContain('Upgrades in November: A (Nutshell 0.21.0 to 0.22.1).')
     expect(a.identifier).toBe('mintradar-report-2026-11')
-    expect(a.title).toBe('State of Cashu mints: November 2026')
+    expect(a.title).toBe('Cashu mints in November 2026: monthly report')
+    expect(a.content.trim().endsWith('The Reliability Score is a health signal, not a measure of solvency. How it is computed: https://mintradar.org/methodology')).toBe(true)
     expect(a.tags).toContainEqual(['r', 'https://mintradar.org/reports/2026-11'])
     expect(a.content).toContain('https://mintradar.org/reports/2026-11')
     expect(a.content).toContain('first monthly report')

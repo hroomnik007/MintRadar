@@ -14,6 +14,14 @@ export function reportPageUrl(month: string): string {
   return `${SITE_ORIGIN}/reports/${month}`
 }
 
+/** The article's title: the same words as the report page's title (src/utils/pageMeta.ts monthlyReportMeta). */
+export function reportArticleTitle(month: string): string {
+  return `Cashu mints in ${monthLabel(month)}: monthly report`
+}
+
+/** The article's last paragraph: what the score is not, and where its method is. */
+export const REPORT_ARTICLE_SCORE_NOTE = `The Reliability Score is a health signal, not a measure of solvency. How it is computed: ${SITE_ORIGIN}/methodology`
+
 export type PublishDecision = { publish: true } | { publish: false; reason: string }
 
 export function decidePublish(r: Pick<MonthlyReport, 'baseline' | 'facts'>, opts: { allowBaseline?: boolean } = {}): PublishDecision {
@@ -98,7 +106,10 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
     out.push('## Software')
     const s: string[] = []
     for (const l of r.software.lines) {
-      const before = l.prevOnLine !== null && l.prevTotal !== null ? ` (${prevName}: ${l.prevOnLine} of ${l.prevTotal})` : ''
+      // A new release line this month: compare with the previous month's newest line, not with this line a month ago.
+      const before = l.prevNewest
+        ? ` (${prevName}: ${l.prevNewest.line}, the newest line then, on ${l.prevNewest.onLine} of ${l.prevNewest.total})`
+        : l.prevOnLine !== null && l.prevTotal !== null ? ` (${prevName}: ${l.prevOnLine} of ${l.prevTotal})` : ''
       s.push(`- ${l.label} ${l.line} runs on ${l.onLine} of ${l.total} ${l.label} mints${before}.`)
     }
     if (r.software.upgradesTotal > 0) {
@@ -112,7 +123,9 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
 
   if (r.nuts.changes && r.nuts.changes.length > 0) {
     out.push('## NUT support')
-    out.push(`- ${list(r.nuts.changes.slice(0, 6).map(c => `NUT-${c.nut.padStart(2, '0')} ${signed(c.delta)} (now ${c.count})`))}.`)
+    const nuts = [`- ${list(r.nuts.changes.slice(0, 6).map(c => `NUT-${c.nut.padStart(2, '0')} ${signed(c.delta)} (now ${c.count}${typeof r.nuts.known === 'number' ? ` of ${r.nuts.known}` : ''})`))}.`]
+    if (typeof r.nuts.compared === 'number') nuts.push(`- Changes among the ${r.nuts.compared} mints that were live with a known NUT list in both ${prevName} and ${name}.`)
+    out.push(nuts.join('\n'))
   }
 
   if (r.outages.length > 0) {
@@ -125,7 +138,7 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
     const pct = r.payments.failedPct
     const prevPct = r.prev?.paymentsFailedPct
     const s: string[] = []
-    if (pct !== null) s.push(`- ${pct}% of the payments tracked mints took part in failed on the mint${prevPct != null ? ` (${prevName}: ${prevPct}%)` : ''}. Real Lightning payments between mints by the cashu.info auditor, ${r.payments.days / 7} weeks to ${shortDate(r.payments.to + 'T00:00:00Z')}.`)
+    if (pct !== null) s.push(`- Of the ${r.payments.total.toLocaleString('en-US')} payments that tracked mints took part in, ${r.payments.blamed.toLocaleString('en-US')} (${pct}%) failed because of the mint${prevPct != null ? ` (${prevName}: ${prevPct}%)` : ''}. Real Lightning payments between mints by the cashu.info auditor, ${r.payments.days / 7} weeks to ${shortDate(r.payments.to + 'T00:00:00Z')}.`)
     s.push(`- Most failures on the mint: ${list(r.payments.rows.slice(0, 3).map(p => `${n(p.name)} ${p.blamed} of ${p.total}`))}.`)
     out.push(s.join('\n'))
   }
@@ -136,8 +149,9 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
   }
 
   out.push(`The full report with tables and charts: ${reportPageUrl(r.month)}`)
+  out.push(REPORT_ARTICLE_SCORE_NOTE)
 
-  const title = `State of Cashu mints: ${label}`
+  const title = reportArticleTitle(r.month)
   return {
     identifier: reportArticleIdentifier(r.month),
     title,
