@@ -137,9 +137,10 @@ describe('publishServiceProfile', () => {
     const content: unknown = JSON.parse(event.content)
     expect(content).toEqual({
       name: 'MintRadar Alerts',
-      about: expect.stringContaining('mintradar.org') as unknown,
+      about: 'Cashu mint alerts, monthly reports and guides from mintradar.org.',
       website: 'https://mintradar.org',
       picture: 'https://mintradar.org/profile/radar-512.png',
+      banner: 'https://mintradar.org/profile/banner-alerts-1500x500.png',
     })
     const [relays, list] = publishMock.mock.calls[1] as [string[], NostrEvent]
     expect(list.kind).toBe(10002)

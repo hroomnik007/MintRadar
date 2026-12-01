@@ -244,9 +244,13 @@ export async function publishServiceProfile(): Promise<void> {
         kind: 0,
         content: JSON.stringify({
           name: 'MintRadar Alerts',
-          about: 'Automated Cashu mint status notifications from mintradar.org. Replies are not monitored — manage your subscriptions in the app.',
+          // Owner 2026-12-01: names all three things the account publishes (DM alerts, monthly reports, Learn guides).
+          about: 'Cashu mint alerts, monthly reports and guides from mintradar.org.',
           website: 'https://mintradar.org',
           picture: 'https://mintradar.org/profile/radar-512.png',
+          // 1500 x 500 (3 : 1), owner choice 2026-12-01 (variant C, ~/Claude/refs/mintradar-profile-banner-1201). A new
+          // picture gets a new file name: /profile/ is served immutable for a year and clients cache by path.
+          banner: 'https://mintradar.org/profile/banner-alerts-1500x500.png',
         }),
         tags: [],
         created_at: Math.floor(Date.now() / 1000),
