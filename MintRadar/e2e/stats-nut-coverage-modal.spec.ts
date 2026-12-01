@@ -36,9 +36,9 @@ test.describe('Stats NUT coverage modal', () => {
     await expect(rows.nth(2)).toContainText('Bravo Mint')
     await expect(modal(page).getByText('Charlie Mint')).toHaveCount(0)
 
-    // footer online/offline + sort note
-    await expect(modal(page).locator('.nut-modal-footer')).toHaveText(/^3 of 3 online mints offer this NUT\s*Sorted by/)
-    await expect(modal(page).locator('.nut-modal-footer')).toContainText('Sorted by Reliability Score')
+    // the count in the head, one line of foot (review 2026-12-01, M3)
+    await expect(modal(page).locator('.nut-modal-count')).toHaveText('3 of 3 online mints')
+    await expect(modal(page).locator('.nut-modal-foot1')).toHaveText('Highest score first. Offline mints are not counted.')
   })
 
   test('the denominator is every online mint, including one without NUT data', async ({ page }) => {
@@ -48,9 +48,8 @@ test.describe('Stats NUT coverage modal', () => {
     await page.locator('.stats-nut-row', { hasText: 'NUT-09' }).click()
 
     await expect(modal(page).locator('.nut-modal-header')).toContainText('3 of 4')
-    await expect(modal(page).locator('.nut-modal-footer')).toContainText('3 of 4 online mints offer this NUT')
-    await expect(modal(page).locator('.nut-modal-footer')).toContainText('Sorted by Reliability Score')
-    await expect(modal(page).getByText('Offline mints are not counted.')).toBeVisible()
+    await expect(modal(page).locator('.nut-modal-count')).toHaveText('3 of 4 online mints')
+    await expect(modal(page).locator('.nut-modal-foot1')).toHaveText('Highest score first. Offline mints are not counted.')
     await expect(modal(page).locator('.nut-modal-row')).toHaveCount(3)
   })
 
@@ -76,7 +75,7 @@ test.describe('Stats NUT coverage modal', () => {
     await expect(rows.nth(2)).toContainText('Bravo Mint')
     // the mint without NUT data is in neither list; one plain line says so
     await expect(modal(page).getByText('Echo Mint')).toHaveCount(0)
-    await expect(modal(page).locator('.nut-modal-note')).toHaveText(['1 online mint has no NUT data yet.', 'Offline mints are not counted.'])
+    await expect(modal(page).locator('.nut-modal-note')).toHaveText(['1 online mint has no NUT data yet.'])
   })
 
   test('no "no NUT data" line and no collapsed section when nothing applies', async ({ page }) => {
@@ -110,7 +109,10 @@ test.describe('Stats NUT coverage modal', () => {
     await page.locator('.stats-nut-row', { hasText: 'NUT-09' }).click()
     await expect(modal(page)).toBeVisible()
 
-    await modal(page).locator('.nut-modal-row-name', { hasText: 'Alpha Mint' }).click()
+    // A real link (B3, review 2026-12-01): reachable with Tab, and it carries the way back to Stats.
+    const link = modal(page).getByRole('link', { name: /Alpha Mint/ })
+    await expect(link).toHaveAttribute('href', `/mint/${encodeURIComponent('https://alpha.mint.example')}`)
+    await link.click()
 
     await expect(page).toHaveURL(new RegExp(`/mint/${encodeURIComponent('https://alpha.mint.example')}$`))
     await expect(modal(page)).toHaveCount(0)
@@ -150,9 +152,9 @@ test.describe('Stats NUT coverage modal', () => {
     }
 
     for (const width of [390, 360, 320]) {
-      test(`${width}px: the count badge is one line and sits on the first line of the title`, async ({ page }) => {
+      test(`${width}px: the count is one line and sits on the first line of the title`, async ({ page }) => {
         await open(page, width)
-        const [badge] = await boxes(page, '.nut-modal-count-badge')
+        const [badge] = await boxes(page, '.nut-modal-count')
         const [title] = await boxes(page, '.nut-modal-title')
         expect(badge!.h).toBeLessThanOrEqual(badge!.lh + 8)
         expect(Math.abs(badge!.y - title!.y)).toBeLessThanOrEqual(3)
@@ -160,18 +162,20 @@ test.describe('Stats NUT coverage modal', () => {
       })
     }
 
-    test('390px: footer items are stacked and "offer this NUT" is one line', async ({ page }) => {
+    test('390px: the dialog is a bottom sheet (full width, on the bottom edge), the foot is one line of text', async ({ page }) => {
       await open(page, 390)
-      const items = await boxes(page, '.nut-modal-footer > span')
-      expect(items).toHaveLength(2)
-      expect(items[1]!.y).toBeGreaterThan(items[0]!.y + items[0]!.h - 1)
-      expect(items[0]!.h).toBeLessThanOrEqual(items[0]!.lh + 2)
+      const box = (await modal(page).boundingBox())!
+      expect(Math.round(box.x)).toBe(0)
+      expect(Math.round(box.width)).toBe(390)
+      expect(Math.round(box.y + box.height)).toBe(800)
+      await expect(modal(page).locator('.nut-modal-foot1')).toHaveText('Highest score first. Offline mints are not counted.')
     })
 
-    test('1440px: footer items share one row', async ({ page }) => {
+    test('1440px: the dialog is a centred box', async ({ page }) => {
       await open(page, 1440)
-      const items = await boxes(page, '.nut-modal-footer > span')
-      expect(Math.abs(items[0]!.y - items[1]!.y)).toBeLessThan(2)
+      const box = (await modal(page).boundingBox())!
+      expect(Math.abs(box.x + box.width / 2 - 720)).toBeLessThan(2)
+      expect(box.y + box.height).toBeLessThan(800)
     })
 
     test('320px: no horizontal overflow, description spans the content width', async ({ page }) => {

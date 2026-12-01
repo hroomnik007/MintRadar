@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { ReliabilityMoversPanel, type ReliabilityMoversData } from '../components/stats/ReliabilityMoversPanel'
 
 const sample: ReliabilityMoversData = {
@@ -20,7 +21,8 @@ function renderPanel(overrides: Partial<React.ComponentProps<typeof ReliabilityM
       getDisplayName={m => m.name ?? m.url}
       getIconUrl={() => null}
       {...overrides}
-    />
+    />,
+    { wrapper: MemoryRouter },
   )
   return { onPeriodChange, onMintClick, ...utils }
 }
@@ -108,6 +110,19 @@ describe('ReliabilityMoversPanel', () => {
       const { onMintClick } = renderPanel()
       fireEvent.click(screen.getByText('Riser Mint'))
       expect(onMintClick).toHaveBeenCalledWith('https://riser.example.com')
+    })
+
+    it('each row is a link to its Mint Detail (B3, review 2026-12-01)', () => {
+      renderPanel()
+      const link = screen.getByText('Riser Mint').closest('a')!
+      expect(link).toHaveAttribute('href', '/mint/https%3A%2F%2Friser.example.com')
+    })
+
+    it('the last word and the status dot stay together (B1)', () => {
+      const { container } = renderPanel({ getCurrent: () => ({ score: 80, online: true }) })
+      const tail = container.querySelector('.stats-name-tail')!
+      expect(tail.textContent).toBe('Mint')
+      expect(tail.querySelector('.stats-movers-dot.on')).not.toBeNull()
     })
 
     it('uses getDisplayName to render the row label', () => {

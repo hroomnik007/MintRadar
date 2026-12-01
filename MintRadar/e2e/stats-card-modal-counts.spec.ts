@@ -7,7 +7,8 @@ import { networkQuiet } from './fixtures/settle'
 // Fixture: 3 online mints (Alpha, Bravo, Delta) plus an OFFLINE twin of each with the same software version, the same
 // NUTs and the same location, so a modal that lists offline mints too has more rows than its card.
 
-const NOTE = 'Offline mints are not counted.'
+// One line of foot since the review of 2026-12-01 (M3).
+const FOOT = 'Highest score first. Offline mints are not counted.'
 const known = () => {
   const online = MOCK_KNOWN_MINTS.filter(m => m.online)
   const twins = online.map(m => ({ ...m, url: m.url.replace('.mint.', '-off.mint.'), name: `${m.name} Offline`, online: false }))
@@ -42,25 +43,23 @@ test('NUT coverage: the modal lists the mints the card counts, not the offline o
   await row.click()
   await expect(modal(page).locator('.nut-modal-row')).toHaveCount(nut09)
   await expect(modal(page).getByText('Offline', { exact: false }).filter({ hasText: /Mint Offline/ })).toHaveCount(0)
-  await expect(modal(page).locator('.nut-modal-note')).toHaveText(NOTE)
-  await expect(modal(page).locator('.nut-modal-footer')).toHaveText(new RegExp(`^${nut09} of ${online} online mints offer this NUT\\s*Sorted by Reliability Score$`))
-  await expect(modal(page).locator('.nut-modal-footer')).not.toContainText('offline')
+  await expect(modal(page).locator('.nut-modal-count')).toHaveText(`${nut09} of ${online} online mints`)
+  await expect(modal(page).locator('.nut-modal-foot1')).toHaveText(FOOT)
 })
 
 test('Software in use: the mint list of a version holds the online mints the version list counts', async ({ page }) => {
   await open(page)
   await page.locator('.sw-row', { hasText: 'Nutshell' }).click()
   // Nutshell/0.16.0: Alpha online, Alpha Offline twin
-  const versionRow = modal(page).locator('.nut-modal-row', { hasText: '0.16.0' })
+  const versionRow = modal(page).locator('.stats-vrow', { hasText: '0.16.0' })
   await expect(versionRow).toContainText('1')
   await versionRow.click()
   await expect(modal(page).locator('.nut-modal-title')).toHaveText('Nutshell 0.16.0')
   await expect(modal(page).locator('.nut-modal-row')).toHaveCount(1)
   await expect(modal(page).locator('.nut-modal-row')).toContainText('Alpha Mint')
+  await expect(modal(page).locator('.nut-modal-count')).toHaveText('1 online mint')
   await expect(modal(page).locator('.nut-modal-row', { hasText: 'Offline' })).toHaveCount(0)
-  await expect(modal(page).locator('.nut-modal-note')).toHaveText(NOTE)
-  await expect(modal(page).locator('.nut-modal-footer')).toHaveText(/^\d+ online\s*Sorted by Reliability Score$/)
-  await expect(modal(page).locator('.nut-modal-footer')).not.toContainText('offline')
+  await expect(modal(page).locator('.nut-modal-foot1')).toHaveText(FOOT)
 })
 
 test('Geographic distribution: the modal of a place lists the online mints the card counts', async ({ page }) => {
@@ -70,9 +69,7 @@ test('Geographic distribution: the modal of a place lists the online mints the c
   await row.click()
   await expect(modal(page).locator('.nut-modal-row')).toHaveCount(online)
   await expect(modal(page).locator('.nut-modal-row', { hasText: 'Offline' })).toHaveCount(0)
-  await expect(modal(page).locator('.nut-modal-note')).toHaveText(NOTE)
-  await expect(modal(page).locator('.nut-modal-footer')).toHaveText(/^\d+ online\s*Sorted by Reliability Score$/)
-  await expect(modal(page).locator('.nut-modal-footer')).not.toContainText('offline')
+  await expect(modal(page).locator('.nut-modal-foot1')).toHaveText(FOOT)
 })
 
 test('the Software in use hint says what a click does', async ({ page }) => {

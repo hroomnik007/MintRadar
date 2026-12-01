@@ -20,27 +20,66 @@ export function methodologyChangesInWindow(days: number, now: number = Date.now(
   return methodologyChangesInRange(iso(now - days * DAY_MS), iso(now), changes)
 }
 
+/**
+ * Versions that did not change how the score is computed, so the score chart draws no line for them (review 2026-12-01,
+ * N2). v6 (2026-10-28) only changed the recommendation gate: "the score formula is unchanged" (METHODOLOGY_CHANGES).
+ */
+export const SCORE_UNCHANGED_VERSIONS: ReadonlySet<number> = new Set([6])
+
+/** Changes this close together (days from the first of a group) share one line on the score chart (N2). */
+export const MARKER_GROUP_DAYS = 7
+
 export interface TrendMarker {
+  /** The first version of the group (the React key). */
   version: number
-  /** The change date, YYYY-MM-DD. */
+  /** Every version on this line, oldest first (one, or several released within MARKER_GROUP_DAYS). */
+  versions: number[]
+  /** The changes, oldest first. */
+  changes: MethodologyChange[]
+  /** The first change date, YYYY-MM-DD. */
   date: string
-  /** The chart point the marker sits on: the first data date on or after the change date. */
+  /** The chart point the marker sits on: the first data date on or after the first change date. */
   at: string
+  /** "v2", "v2–3", "v4, v6". */
+  label: string
 }
 
-/** Markers for a chart whose category dates are `dates` (ascending): changes inside the shown period only. */
+function markerLabel(versions: readonly number[]): string {
+  if (versions.length === 1) return `v${versions[0]}`
+  const consecutive = versions.every((v, i) => i === 0 || v === versions[i - 1]! + 1)
+  return consecutive ? `v${versions[0]}\u2013${versions[versions.length - 1]}` : versions.map(v => `v${v}`).join(', ')
+}
+
+/**
+ * Markers for a chart whose category dates are `dates` (ascending): changes inside the shown period only, without the
+ * versions that left the score as it was, and with changes released within MARKER_GROUP_DAYS of each other on one line.
+ */
 export function trendMarkers(dates: readonly string[], changes: readonly MethodologyChange[] = METHODOLOGY_CHANGES): TrendMarker[] {
   const first = dates[0]
   const last = dates[dates.length - 1]
   if (first === undefined || last === undefined) return []
-  return methodologyChangesInRange(first, last, changes).map(c => ({ version: c.version, date: c.date, at: dates.find(d => d >= c.date) ?? last }))
+  const shown = methodologyChangesInRange(first, last, changes).filter(c => !SCORE_UNCHANGED_VERSIONS.has(c.version))
+  const groups: MethodologyChange[][] = []
+  for (const c of shown) {
+    const g = groups[groups.length - 1]
+    if (g && (Date.parse(c.date) - Date.parse(g[0]!.date)) / DAY_MS <= MARKER_GROUP_DAYS) g.push(c)
+    else groups.push([c])
+  }
+  return groups.map(g => {
+    const versions = g.map(c => c.version)
+    return { version: versions[0]!, versions, changes: g, date: g[0]!.date, at: dates.find(d => d >= g[0]!.date) ?? last, label: markerLabel(versions) }
+  })
 }
 
 const shortDate = (date: string): string => formatDate(date, { year: false })
 
+function joinAnd(parts: readonly string[]): string {
+  return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+}
+
 /** Text alternative of the chart markers; '' when there are none. */
 export function trendMarkersSummary(markers: readonly TrendMarker[]): string {
-  return markers.map(m => `Methodology changed to v${m.version} on ${shortDate(m.date)}.`).join(' ')
+  return markers.map(m => `Methodology changed to ${joinAnd(m.changes.map(c => `v${c.version} on ${shortDate(c.date)}`))}.`).join(' ')
 }
 
 /** The muted line under the movers; '' when the window holds no change. */

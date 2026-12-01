@@ -737,7 +737,7 @@ Supersedes "Learn index cards" above. `Learn.tsx` / `Learn.css`, `LearnModule.ts
 ## Mint Detail, 2026-11-19 mockup alignment (owner: "not everything looks like the design; the buttons as in the design")
 
 Blocks "Mockup alignment, 2026-11-19" at the end of `MintDetail.css`; `mint.html` of the approved mockups.
-- **Header:** "‹ All mints" is a link to `/` (it was "← Back" through the history); the three actions are 36 px outlined
+- **Header:** "‹ All mints" is a link to `/` (it was "← Back" through the history; since 2026-12-01 a mint opened from Stats shows "‹ Stats" instead, see `stats-dashboard-watchlist-ui.md`, D1); the three actions are 36 px outlined
   buttons with 16 px lucide icons (Mint QR, Open in Cashu.me, Compare; icons hidden below 420 px as before); the watch
   star is an outlined 36 px icon button; the URL shows without its scheme with a copy icon (the click still copies the
   share link); `firstSeenLabel` reads "First seen by MintRadar in June 2026" (full month).

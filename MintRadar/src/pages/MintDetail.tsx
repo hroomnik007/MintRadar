@@ -3,6 +3,7 @@ import { njumpEventUrl, mintAnnounceNaddr } from '@/utils/nostrLinks'
 import { nip87AnnouncementOf } from '@/utils/nip87Announcement'
 import { NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
 import { useParams, useNavigate, useLocation, Navigate, Link } from 'react-router-dom'
+import { isFromStats, BACK_TO_STATS } from '@/utils/statsReturn'
 import { Fragment, useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
@@ -518,7 +519,8 @@ function MintDetailContent({ url }: { url: string }) {
     if (tab !== 'history') setHistoryFocus(null)
     setActiveTab(tab)
     const newHash = `#${tab}`
-    if (window.location.hash !== newHash) window.history.replaceState(null, '', newHash)
+    // Keeps the router's state (D1: a mint opened from Stats keeps its "Stats" back link after a reload).
+    if (window.location.hash !== newHash) window.history.replaceState(window.history.state, '', newHash)
   }
   // cashu.info view: each of the two swap tables expands on its own.
   // Keysets card: inactive keysets are folded by default. Keyed by mint like reviewsPageState, so switching mints folds them again without a reset effect.
@@ -1230,7 +1232,7 @@ function MintDetailContent({ url }: { url: string }) {
           the shareable URL and "first seen" under it | the actions on the right (under the name on phones). */}
       <div className="md-header md-dh">
         {/* "All mints" to the list (mockup alignment 2026-11-19; it was "← Back" through the browser history). */}
-        <BackLink className="md-back md-back-compact" to="/" label="All mints" />
+        <MintBackLink className="md-back md-back-compact" />
         <div className="md-dh-main">
           <MintFavicon url={url} name={data?.info?.name ?? knownMint?.name} iconUrl={data?.info?.icon_url ?? knownMint?.iconUrl ?? null} size={isMobile ? 48 : 64} radius={isMobile ? 12 : 14} className="md-hdr-favicon" />
           <div className="md-namebox">
@@ -2048,6 +2050,15 @@ function safeDecode(raw: string): string | null {
   try { return decodeURIComponent(raw) } catch { return null }
 }
 
+// D1 (review 2026-12-01): opened from Stats, the back link is "Stats" and Stats comes back where it was left
+// (utils/statsReturn.ts); otherwise "All mints" to the list.
+function MintBackLink({ className }: { className: string }) {
+  const { state } = useLocation()
+  return isFromStats(state)
+    ? <BackLink className={className} to="/stats" label="Stats" state={BACK_TO_STATS} />
+    : <BackLink className={className} to="/" label="All mints" />
+}
+
 function MintNotTracked({ slug, suggestion }: { slug: string; suggestion: string | null }) {
   const navigate = useNavigate()
   // Own title (it kept the previous page's title), no canonical link, noindex: the same tags as the 404 page.
@@ -2121,7 +2132,7 @@ export default function MintDetail() {
     return (
       <div className="mint-detail mint-detail-pending">
         <div className="md-header">
-          <BackLink className="md-back" to="/" label="All mints" />
+          <MintBackLink className="md-back" />
         </div>
         <h1 className="sr-only">Mint details</h1>
         {knownError ? <LoadError message={MINT_LIST_ERROR} onRetry={() => void refetchKnown()} /> : <LoadingNote />}

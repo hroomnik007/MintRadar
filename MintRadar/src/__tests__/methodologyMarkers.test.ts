@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { METHODOLOGY_CHANGES, type MethodologyChange } from '@/utils/methodology'
 import {
   methodologyChangesInRange, methodologyChangesInWindow, trendMarkers, trendMarkersSummary, moversMethodologyNote, placeMarkerLabels,
+  SCORE_UNCHANGED_VERSIONS,
 } from '@/utils/methodologyMarkers'
 
 const CHANGES: MethodologyChange[] = [
@@ -40,23 +41,49 @@ describe('methodologyChangesInWindow', () => {
 describe('trendMarkers', () => {
   it('marks the changes inside the shown period on a data date', () => {
     const d30 = days('2026-09-21', 30) // 21 Sep .. 20 Oct
-    expect(trendMarkers(d30, CHANGES).map(m => [m.version, m.at])).toEqual([[2, '2026-10-08'], [3, '2026-10-09']])
+    expect(trendMarkers(d30, CHANGES).map(m => [m.versions, m.at, m.label])).toEqual([[[2, 3], '2026-10-08', 'v2\u20133']])
+  })
+  it('changes within MARKER_GROUP_DAYS of the first of a group share one line (N2, review 2026-12-01)', () => {
+    const c: MethodologyChange[] = [
+      { version: 1, date: '2026-09-12', summary: '' },
+      { version: 2, date: '2026-10-01', summary: '' },
+      { version: 3, date: '2026-10-08', summary: '' }, // 7 days after v2: same line
+      { version: 4, date: '2026-10-09', summary: '' }, // 8 days after v2: a new line
+    ]
+    const m = trendMarkers(days('2026-09-20', 30), c)
+    expect(m.map(x => [x.label, x.at])).toEqual([['v2\u20133', '2026-10-01'], ['v4', '2026-10-09']])
+  })
+  it('a version that did not change the score (v6, the recommendation gate) draws no line', () => {
+    expect(SCORE_UNCHANGED_VERSIONS.has(6)).toBe(true)
+    const real = trendMarkers(days('2026-10-15', 40))
+    expect(real.flatMap(x => x.versions)).not.toContain(6)
+    expect(real.map(x => x.label)).toEqual(['v4\u20135', 'v7\u20139'])
+  })
+  it('a group whose versions are not consecutive lists them', () => {
+    const c: MethodologyChange[] = [
+      { version: 1, date: '2026-09-12', summary: '' },
+      { version: 5, date: '2026-10-27', summary: '' },
+      { version: 6, date: '2026-10-28', summary: '' },
+      { version: 7, date: '2026-10-29', summary: '' },
+    ]
+    expect(trendMarkers(days('2026-10-20', 20), c).map(x => x.label)).toEqual(['v5, v7'])
   })
   it('a change before the first data date or after the last is not marked', () => {
-    expect(trendMarkers(days('2026-10-09', 5), CHANGES).map(m => m.version)).toEqual([3])
+    expect(trendMarkers(days('2026-10-09', 5), CHANGES).map(m => m.versions)).toEqual([[3]])
     expect(trendMarkers(days('2026-10-10', 5), CHANGES)).toEqual([])
     expect(trendMarkers(days('2026-09-20', 10), CHANGES)).toEqual([])
     expect(trendMarkers([], CHANGES)).toEqual([])
   })
   it('a change on a day without data sits on the next data date', () => {
-    expect(trendMarkers(['2026-10-07', '2026-10-09', '2026-10-10'], CHANGES).map(m => [m.version, m.at])).toEqual([[2, '2026-10-09'], [3, '2026-10-09']])
+    expect(trendMarkers(['2026-10-07', '2026-10-09', '2026-10-10'], CHANGES).map(m => [m.versions, m.at])).toEqual([[[2, 3], '2026-10-09']])
   })
 })
 
 describe('texts', () => {
   it('the chart summary names version and day', () => {
     const m = trendMarkers(days('2026-09-21', 30), CHANGES)
-    expect(trendMarkersSummary(m)).toBe('Methodology changed to v2 on 8 Oct. Methodology changed to v3 on 9 Oct.')
+    expect(trendMarkersSummary(m)).toBe('Methodology changed to v2 on 8 Oct and v3 on 9 Oct.')
+    expect(trendMarkersSummary(trendMarkers(days('2026-10-09', 5), CHANGES))).toBe('Methodology changed to v3 on 9 Oct.')
     expect(trendMarkersSummary([])).toBe('')
   })
   it('the movers note', () => {

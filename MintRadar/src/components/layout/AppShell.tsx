@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { prefetchStats, scheduleStatsWarmup } from '@/core/mint/prefetch'
+import { keepsScroll } from '@/utils/statsReturn'
 import { QRCodeSVG } from 'qrcode.react'
 import { KeyRound, TriangleAlert, Menu, X } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
@@ -115,7 +116,7 @@ const NEW_TO_NOSTR_APPS: readonly { name: string; href: string; desc: string }[]
 export function AppShell() {
   const queryClient = useQueryClient()
   const warmStats = useCallback(() => prefetchStats(queryClient), [queryClient])
-  const { pathname } = useLocation()
+  const { pathname, state: locationState } = useLocation()
   // Idle warm-up so even a first click without a prior hover (keyboard, fast tap) finds the Stats chunk + data already
   // loaded. It starts after the mint list has rendered, not at app start (scheduleStatsWarmup), except on /stats itself
   // where there is nothing to wait for, and runs once.
@@ -124,7 +125,10 @@ export function AppShell() {
     if (statsWarmed.current) return
     return scheduleStatsWarmup(queryClient, () => { statsWarmed.current = true; warmStats() }, pathname !== '/stats')
   }, [pathname, queryClient, warmStats])
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // A new page starts at the top, except the way back to Stats from a mint opened there (D1, utils/statsReturn.ts):
+  // Stats restores its own position.
+  const keepScroll = keepsScroll(locationState)
+  useEffect(() => { if (!keepScroll) window.scrollTo(0, 0) }, [pathname, keepScroll])
   // Phones (<=640px, CSS): the page links sit behind a menu button (2026-11-18 redesign, phase 2). It closes on a new page,
   // on Escape (focus back to the button) and on a click outside the navbar.
   // Open = opened on THIS page: a new pathname closes it without an effect.

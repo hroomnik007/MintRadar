@@ -72,7 +72,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await expect(page.locator('.nm .nm-fact', { hasText: 'Offered by' }).locator('a')).toHaveCount(0)
       await page.goto('/stats')
       await page.locator('.stats-nut-row', { hasText: 'NUT-09' }).click()
-      await expect(page.locator('.nut-modal-footer')).toContainText('3 of 3 online mints offer this NUT')
+      await expect(page.locator('.nut-modal-count')).toHaveText('3 of 3 online mints')
     })
   })
 }

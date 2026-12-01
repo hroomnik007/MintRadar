@@ -2,15 +2,22 @@ import { UptimeBars } from '@/components/mint/UptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
 import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { clickableProps } from '@/utils/clickableProps'
+import { StatsMintRow } from '@/components/stats/StatsMintRow'
+import { statsScoreColor } from '@/utils/statsScoreColor'
+import { groupVersionsByLine, LINE_WORDS } from '@/utils/versionLines'
+import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@/utils/statsReturn'
+import { averageUptime24h, formatUptimePct, hoursBelowText, mintsWithFailedCheck, mintUptime24h, networkHourly24 } from '@/utils/networkUptime24h'
+import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { methodologyChangesInWindow, moversMethodologyNote } from '@/utils/methodologyMarkers'
 import { IcClose } from '@/components/IcClose'
 import { ReliabilityTrendView } from '@/components/stats/ReliabilityTrendChart'
 import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
 import { useModalFocus } from '@/hooks/useModalFocus'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 import { ReliabilityMoversPanel } from '@/components/stats/ReliabilityMoversPanel'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { trackedCount, onlineCount as countOnline } from '@/utils/mintCounts'
@@ -101,125 +108,120 @@ interface SoftwareVersionEntry {
   badgeBorder: string
   /** True when the rule could classify this version (recognised software with a readable version and a latest). */
   classifiable: boolean
+  /** Release line "0.22" (major.minor), null when the version is not readable (M2, review 2026-12-01). */
+  line: string | null
+  /** Minor versions behind the newest stable line (classifyVersion), null when not comparable. */
+  minorsBehind: number | null
 }
 
-// Mint-list drill-down level of SoftwareModal (rows, Reliability Score, age badge, "Show all",
-// "X online · Y offline", "Sorted by Reliability Score").
-// Kept as its own component so the call site can `key` it by version, which
-// resets `showAll` when the user backs out and drills into a different one.
-function VersionMintsView({ sw, ver, mints, onBack, onClose, duplicateDisplayNames }: {
-  sw: string
-  ver: string
-  mints: KnownMint[]
-  onBack: () => void
-  onClose: () => void
-  duplicateDisplayNames?: ReadonlySet<string> | undefined
-}) {
-  const navigate = useNavigate()
+// Dialog parts shared by the Stats dialogs (review 2026-12-01, M1/M3): the count as plain text after the title (it was a
+// mono box), "Show all" as an outlined copper button (it was mono text), one line of footer. On phones (CSS, 767 px and
+// below) every Stats dialog is a bottom sheet like Compare.
+function ShowAllButton({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <button type="button" className="stats-showall" onClick={e => { e.stopPropagation(); onClick() }}>
+      Show all {count} mints
+    </button>
+  )
+}
+
+const BY_SCORE = (a: KnownMint, b: KnownMint) => (b.reliabilityScore ?? 0) - (a.reliabilityScore ?? 0)
+const SCORE_FOOT = 'Highest score first. Offline mints are not counted.'
+
+function scoreRow(m: KnownMint, duplicateDisplayNames: ReadonlySet<string> | undefined) {
+  const score = m.reliabilityScore ?? null
+  return <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={score !== null ? String(score) : '—'} valueColor={statsScoreColor(score)} />
+}
+
+/** Up to 10 rows, then "Show all N mints". */
+function MintRows({ mints, row }: { mints: readonly KnownMint[]; row: (m: KnownMint) => ReactNode }) {
   const [showAll, setShowAll] = useState(false)
-
-  const sorted = useMemo(() =>
-    [...mints].sort((a, b) => (b.reliabilityScore ?? 0) - (a.reliabilityScore ?? 0))
-  , [mints])
-
-  const title = ver ? `${sw} ${ver}` : sw
-  const displayed = showAll ? sorted : sorted.slice(0, 10)
-  const onlineCount = mints.filter(m => m.online === true).length
-
   return (
     <>
-      <div className="nut-modal-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-          <button type="button" className="nut-modal-back" onClick={onBack} aria-label={`Back to ${sw} versions`}>‹</button>
-          <span className="nut-modal-title">{title}</span>
-          <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--text3)', background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px' }}>{mints.length} mint{mints.length !== 1 ? 's' : ''}</span>
-        </div>
-      </div>
-      <div className="nut-modal-list" tabIndex={0} role="group" aria-label="Mints">
-        {displayed.map(m => {
-            const score = m.reliabilityScore ?? null
-            const scoreColor = score != null ? (score >= 70 ? 'var(--accent)' : score >= 40 ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))') : 'var(--text3)'
-            return (
-              <div
-                key={m.url}
-                className="nut-modal-row"
-                style={{ cursor: 'pointer' }}
-                onClick={() => { onClose(); navigate(`/mint/${encodeURIComponent(m.url)}`) }}
-              >
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: m.online === true ? 'var(--accent)' : 'var(--red)', display: 'inline-block', flexShrink: 0 }} />
-                <div className="nut-modal-row-info" style={{ flex: 1 }}>
-                  <span className="nut-modal-row-name mint-link">{displayName(m, duplicateDisplayNames)}</span>
-                </div>
-                <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', fontWeight: 700, color: scoreColor, flexShrink: 0 }}>
-                  {score != null ? score : '—'}
-                </span>
-              </div>
-            )
-          })}
-        {!showAll && sorted.length > 10 && (
-          <button
-            type="button"
-            onClick={e => { e.stopPropagation(); setShowAll(true) }}
-            style={{ width: '100%', background: 'none', border: 'none', color: 'var(--action)', fontSize: 12, fontFamily: 'var(--font-mono)', cursor: 'pointer', padding: '8px 0' }}
-          >
-            Show all {sorted.length} mints
-          </button>
-        )}
-        {sorted.length === 0 && <div className="nut-modal-empty">No mints</div>}
-      </div>
-      <div className="nut-modal-footer nut-modal-footer--between">
-        <span>{onlineCount} online</span>
-        <span>Sorted by Reliability Score</span>
-      </div>
-      <div className="nut-modal-note">Offline mints are not counted.</div>
+      {(showAll ? mints : mints.slice(0, 10)).map(row)}
+      {!showAll && mints.length > 10 && <ShowAllButton count={mints.length} onClick={() => setShowAll(true)} />}
+      {mints.length === 0 && <div className="nut-modal-empty">No mints</div>}
     </>
   )
 }
 
-// Version-list level of SoftwareModal. Replaces the inline accordion that used
-// to expand inside the Software in Use panel (which stretched the panel and
-// left the neighbouring fixed-height panels with dead space). Same data the
-// accordion showed — version, mint count, latest/outdated badge — restyled
-// onto the .nut-modal-row/.sw-badge vocabulary the mint-list level already uses.
-function SoftwareVersionsView({ sw, versions, total, accentColor, onSelectVersion }: {
+function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onClose])
+}
+
+// Mint-list level of SoftwareModal: the online mints running one version, highest score first.
+function VersionMintsView({ sw, ver, mints, onBack, duplicateDisplayNames }: {
   sw: string
-  versions: SoftwareVersionEntry[]
-  total: number
-  accentColor: string
-  onSelectVersion: (v: SoftwareVersionEntry) => void
+  ver: string
+  mints: KnownMint[]
+  onBack: () => void
+  duplicateDisplayNames?: ReadonlySet<string> | undefined
 }) {
+  const sorted = useMemo(() => [...mints].sort(BY_SCORE), [mints])
+  const title = ver ? `${sw} ${ver}` : sw
   return (
     <>
       <div className="nut-modal-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-          <span className="nut-modal-title">{sw}</span>
-          <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--text3)', background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px' }}>{versions.length} version{versions.length !== 1 ? 's' : ''}</span>
+        <div className="nut-modal-head-row nut-modal-head-row--plain">
+          <button type="button" className="nut-modal-back" onClick={onBack} aria-label={`Back to ${sw} versions`}>‹</button>
+          <span className="nut-modal-title">{title}</span>
+          <span className="nut-modal-count">{pluralize(mints.length, 'online mint')}</span>
         </div>
       </div>
-      <div className="nut-modal-list" tabIndex={0} role="group" aria-label="Mints">
-        {versions.map(v => {
-          const vPct = total > 0 ? Math.round(v.count / total * 100) : 0
-          return (
-            <div
-              key={v.ver}
-              className="nut-modal-row"
-              style={{ cursor: 'pointer' }}
-              onClick={() => onSelectVersion(v)}
-            >
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text2)', flexShrink: 0, minWidth: 90 }}>{v.ver || '—'}</span>
-              <div className="dist-track" style={{ flex: 1, height: 3 }}>
-                <div className="dist-fill" style={{ width: `${vPct}%`, background: accentColor, opacity: 0.55 }} />
-              </div>
-              <span style={{ fontSize: 12, fontFamily: 'var(--font-mono-data)', color: 'var(--text2)', flexShrink: 0 }}>{v.count}</span>
-              {v.badge && <span className="sw-badge" style={{ color: v.badgeColor, borderColor: v.badgeBorder, background: v.badgeBg }}>{v.badge}</span>}
+      <div className="nut-modal-list" role="group" aria-label="Mints">
+        <MintRows mints={sorted} row={m => scoreRow(m, duplicateDisplayNames)} />
+      </div>
+      <div className="nut-modal-foot1">{SCORE_FOOT}</div>
+    </>
+  )
+}
+
+// Version-list level of SoftwareModal (review 2026-12-01, M2): versions under one heading per release line ("0.22 ·
+// current line", "0.21 · one behind, full points", "0.20 · outdated"), each version a button with a chevron (it opens the
+// version's mints). The bars share one scale (the largest version) and one column, so their lengths compare (the
+// badges of different widths made them uneven).
+function SoftwareVersionsView({ sw, versions, total, latest, onSelectVersion }: {
+  sw: string
+  versions: SoftwareVersionEntry[]
+  total: number
+  latest: string | null
+  onSelectVersion: (v: SoftwareVersionEntry) => void
+}) {
+  const groups = useMemo(() => groupVersionsByLine(versions), [versions])
+  const max = Math.max(1, ...versions.map(v => v.count))
+  return (
+    <>
+      <div className="nut-modal-header">
+        <div className="nut-modal-head-row nut-modal-head-row--plain">
+          <span className="nut-modal-title">{sw}</span>
+          <span className="nut-modal-count">{pluralize(total, 'online mint')}, {pluralize(versions.length, 'version')}</span>
+        </div>
+      </div>
+      <div className="nut-modal-list" role="group" aria-label="Versions">
+        {groups.map(g => (
+          <div key={g.line} className="stats-vgroup" data-tone={g.tone ?? 'none'}>
+            <div className="stats-vgroup-head">
+              <span className="stats-vgroup-line">{g.line}{g.tone && <> · {LINE_WORDS[g.tone]}</>}</span>
+              <span className="stats-vgroup-count">{pluralize(g.count, 'mint')}</span>
             </div>
-          )
-        })}
+            {g.versions.map(v => (
+              <button key={v.ver} type="button" className="stats-vrow" onClick={() => onSelectVersion(v)} aria-label={`${v.ver || sw}: ${pluralize(v.count, 'mint')}`}>
+                <span className="stats-vrow-ver">{v.ver || '—'}</span>
+                <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(v.count / max) * 100}%` }} /></span>
+                <span className="stats-vrow-count" aria-hidden="true">{v.count}</span>
+                <span className="stats-vrow-chev" aria-hidden="true">›</span>
+              </button>
+            ))}
+          </div>
+        ))}
         {versions.length === 0 && <div className="nut-modal-empty">No versions</div>}
       </div>
-      <div className="nut-modal-footer nut-modal-footer--between">
-        <span>{total} mint{total !== 1 ? 's' : ''} running {sw}</span>
-        <span>Newest version first</span>
+      <div className="nut-modal-foot1">
+        {latest ? `Outdated means two or more minor versions behind ${latest}. ` : ''}Open a version to see its mints.
       </div>
     </>
   )
@@ -229,23 +231,19 @@ function SoftwareVersionsView({ sw, versions, total, accentColor, onSelectVersio
 // and one close button. Close (✕ / overlay click / Escape) always tears down
 // the whole modal regardless of the level; only the mint-list level's "‹"
 // steps back up, and it never closes the modal.
-function SoftwareModal({ sw, versions, total, accentColor, allMints, onClose, duplicateDisplayNames }: {
+function SoftwareModal({ sw, versions, total, latest, allMints, onClose, duplicateDisplayNames }: {
   sw: string
   versions: SoftwareVersionEntry[]
   total: number
-  accentColor: string
+  latest: string | null
   allMints: KnownMint[]
   onClose: () => void
   duplicateDisplayNames?: ReadonlySet<string> | undefined
 }) {
   const [drilled, setDrilled] = useState<SoftwareVersionEntry | null>(null)
-
   const dialogRef = useModalFocus()
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
+  const swipe = useSheetSwipe(onClose)
+  useEscape(onClose)
 
   const drilledMints = useMemo(
     // Online mints only: the Software in use card and the version list count online mints.
@@ -255,7 +253,7 @@ function SoftwareModal({ sw, versions, total, accentColor, allMints, onClose, du
 
   return (
     <div className="nut-modal-overlay" onClick={onClose}>
-      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={drilled ? `${sw} ${drilled.ver}` : `${sw} versions`} ref={dialogRef}>
+      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={drilled ? `${sw} ${drilled.ver}` : `${sw} versions`} ref={dialogRef} {...swipe}>
         <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         {drilled ? (
           <VersionMintsView
@@ -264,18 +262,48 @@ function SoftwareModal({ sw, versions, total, accentColor, allMints, onClose, du
             ver={drilled.ver}
             mints={drilledMints}
             onBack={() => setDrilled(null)}
-            onClose={onClose}
             duplicateDisplayNames={duplicateDisplayNames}
           />
         ) : (
-          <SoftwareVersionsView
-            sw={sw}
-            versions={versions}
-            total={total}
-            accentColor={accentColor}
-            onSelectVersion={setDrilled}
-          />
+          <SoftwareVersionsView sw={sw} versions={versions} total={total} latest={latest} onSelectVersion={setDrilled} />
         )}
+      </div>
+    </div>
+  )
+}
+
+// A list of mints in one dialog: a city or the CDN bucket (highest score first), or the mints with a failed check in
+// the last 24 h (N1, lowest uptime first, the row ends with the 24 h uptime).
+function MintListModal({ label, flag, heading, countText, note, mints, row, foot, onClose }: {
+  label: string
+  flag?: string | undefined
+  heading: string
+  countText: string
+  note?: string | undefined
+  mints: KnownMint[]
+  row: (m: KnownMint) => ReactNode
+  foot: string
+  onClose: () => void
+}) {
+  const dialogRef = useModalFocus()
+  const swipe = useSheetSwipe(onClose)
+  useEscape(onClose)
+  return (
+    <div className="nut-modal-overlay" onClick={onClose}>
+      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={label} ref={dialogRef} {...swipe}>
+        <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
+        <div className="nut-modal-header">
+          <div className="nut-modal-head-row nut-modal-head-row--plain">
+            {flag && <span className="nut-modal-flag" aria-hidden="true">{flag}</span>}
+            <span className="nut-modal-title">{heading}</span>
+            <span className="nut-modal-count">{countText}</span>
+          </div>
+        </div>
+        {note && <div className="nut-modal-note">{note}</div>}
+        <div className="nut-modal-list" role="group" aria-label="Mints">
+          <MintRows mints={mints} row={row} />
+        </div>
+        <div className="nut-modal-foot1">{foot}</div>
       </div>
     </div>
   )
@@ -287,84 +315,25 @@ function CityMintsModal({ loc, mints, onClose, duplicateDisplayNames }: {
   onClose: () => void
   duplicateDisplayNames?: ReadonlySet<string> | undefined
 }) {
-  const navigate = useNavigate()
-  const [showAll, setShowAll] = useState(false)
-
-  const dialogRef = useModalFocus()
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
-
-  const sorted = useMemo(() =>
-    [...mints].sort((a, b) => (b.reliabilityScore ?? 0) - (a.reliabilityScore ?? 0))
-  , [mints])
-
+  const sorted = useMemo(() => [...mints].sort(BY_SCORE), [mints])
   const { display, flag } = geoLabel(loc)
-  const displayed = showAll ? sorted : sorted.slice(0, 10)
-  const onlineCount = mints.filter(m => m.online === true).length
-
   return (
-    <div className="nut-modal-overlay" onClick={onClose}>
-      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={display} ref={dialogRef}>
-        <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
-        <div className="nut-modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            {flag && <span style={{ fontSize: 20 }}>{flag}</span>}
-            <span className="nut-modal-title">{display}</span>
-            <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--text3)', background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px' }}>{pluralize(mints.length, 'mint')}</span>
-          </div>
-        </div>
-        {display === CDN_BUCKET && <div className="nut-modal-note">CDN / anycast addresses are not a city</div>}
-        <div className="nut-modal-list" tabIndex={0} role="group" aria-label="Mints">
-          {displayed.map(m => {
-            const score = m.reliabilityScore ?? null
-            const scoreColor = score != null ? (score >= 70 ? 'var(--green-bright)' : score >= 40 ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))') : 'var(--text3)'
-            return (
-              <div
-                key={m.url}
-                className="nut-modal-row"
-                style={{ cursor: 'pointer' }}
-                onClick={() => { onClose(); navigate(`/mint/${encodeURIComponent(m.url)}`) }}
-              >
-                <span
-                  style={{ width: 8, height: 8, borderRadius: '50%', background: m.online === true ? 'var(--green-bright)' : 'var(--red)', display: 'inline-block', flexShrink: 0 }}
-                />
-                <div className="nut-modal-row-info" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <span className="nut-modal-row-name mint-link">{displayName(m, duplicateDisplayNames)}</span>
-                </div>
-                <span style={{ fontSize: 12, fontFamily: 'var(--font-mono-data)', fontWeight: 700, color: scoreColor, flexShrink: 0 }}>
-                  {score != null ? score : '—'}
-                </span>
-              </div>
-            )
-          })}
-          {!showAll && sorted.length > 10 && (
-            <button
-              type="button"
-              onClick={() => setShowAll(true)}
-              style={{ width: '100%', background: 'none', border: 'none', color: 'var(--action)', fontSize: 12, fontFamily: 'var(--font-mono)', cursor: 'pointer', padding: '8px 0' }}
-            >
-              Show all {sorted.length} mints
-            </button>
-          )}
-          {sorted.length === 0 && <div className="nut-modal-empty">No mints</div>}
-        </div>
-        <div className="nut-modal-footer nut-modal-footer--between">
-          <span>{onlineCount} online</span>
-          <span>Sorted by Reliability Score</span>
-        </div>
-        <div className="nut-modal-note">Offline mints are not counted.</div>
-      </div>
-    </div>
+    <MintListModal
+      label={display}
+      flag={flag || undefined}
+      heading={display}
+      countText={pluralize(mints.length, 'online mint')}
+      note={display === CDN_BUCKET ? 'CDN / anycast addresses are not a city' : undefined}
+      mints={sorted}
+      row={m => scoreRow(m, duplicateDisplayNames)}
+      foot={SCORE_FOOT}
+      onClose={onClose}
+    />
   )
 }
 
-// Mints supporting one NUT — opened from the "NUT Coverage Across the Network"
-// panel. Same overlay/row/footer vocabulary as SoftwareModal / CityMintsModal;
-// a plain mint list (displayName link + Reliability %), no age badges, no
-// "Show on Dashboard" — the row is the only action and it goes to Mint Detail.
+// Mints supporting one NUT, opened from the NUT coverage panel. The count is in the header ("48 of 49 online mints"),
+// the footer is one line.
 function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, onClose, duplicateDisplayNames }: {
   nut: string
   /** Online mints that offer the NUT. */
@@ -378,75 +347,30 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, onClose, dupl
   onClose: () => void
   duplicateDisplayNames?: ReadonlySet<string> | undefined
 }) {
-  const navigate = useNavigate()
-  const [showAll, setShowAll] = useState(false)
   const [lackingOpen, setLackingOpen] = useState(false)
-  const [showAllLacking, setShowAllLacking] = useState(false)
-
   const dialogRef = useModalFocus()
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
+  const swipe = useSheetSwipe(onClose)
+  useEscape(onClose)
 
-  const sorted = useMemo(() =>
-    [...mints].sort((a, b) => (b.reliabilityScore ?? 0) - (a.reliabilityScore ?? 0))
-  , [mints])
-
-  const sortedLacking = useMemo(() =>
-    [...lacking].sort((a, b) => (b.reliabilityScore ?? 0) - (a.reliabilityScore ?? 0))
-  , [lacking])
-
+  const sorted = useMemo(() => [...mints].sort(BY_SCORE), [mints])
+  const sortedLacking = useMemo(() => [...lacking].sort(BY_SCORE), [lacking])
   const meta = NUT_META[nut]
-  const displayed = showAll ? sorted : sorted.slice(0, 10)
-  const displayedLacking = showAllLacking ? sortedLacking : sortedLacking.slice(0, 10)
-
-  const renderRow = (m: KnownMint) => {
-    const score = m.reliabilityScore ?? null
-    const scoreColor = score != null ? (score >= 70 ? 'var(--green-bright)' : score >= 40 ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))') : 'var(--text3)'
-    return (
-      <div
-        key={m.url}
-        className="nut-modal-row"
-        style={{ cursor: 'pointer' }}
-        onClick={() => { onClose(); navigate(`/mint/${encodeURIComponent(m.url)}`) }}
-      >
-        <span style={{ width: 8, height: 8, borderRadius: '50%', background: m.online === true ? 'var(--green-bright)' : 'var(--red)', display: 'inline-block', flexShrink: 0 }} />
-        <div className="nut-modal-row-info" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <span className="nut-modal-row-name mint-link">{displayName(m, duplicateDisplayNames)}</span>
-        </div>
-        <span style={{ fontSize: 12, fontFamily: 'var(--font-mono-data)', fontWeight: 700, color: scoreColor, flexShrink: 0 }}>
-          {score != null ? score : '—'}
-        </span>
-      </div>
-    )
-  }
+  const row = (m: KnownMint) => scoreRow(m, duplicateDisplayNames)
 
   return (
     <div className="nut-modal-overlay" onClick={onClose}>
-      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`${nut}${meta ? ` · ${meta.short}` : ''}`} ref={dialogRef}>
+      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`${nut}${meta ? ` · ${meta.short}` : ''}`} ref={dialogRef} {...swipe}>
         <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         <div className="nut-modal-header nut-modal-header--full">
           <div className="nut-modal-head-row">
             <span className="nut-modal-title">{nut}{meta ? ` · ${meta.short}` : ''}</span>
-            <span className="nut-modal-count-badge">{mints.length} of {onlineTotal}</span>
+            <span className="nut-modal-count" data-testid="nut-modal-count">{mints.length} of {onlineTotal} online mints</span>
           </div>
           <NutDescription nut={nut} />
           <NutSpecLink nut={nut} />
         </div>
-        <div className="nut-modal-list" tabIndex={0} role="group" aria-label="Mints">
-          {displayed.map(renderRow)}
-          {!showAll && sorted.length > 10 && (
-            <button
-              type="button"
-              onClick={() => setShowAll(true)}
-              style={{ width: '100%', background: 'none', border: 'none', color: 'var(--action)', fontSize: 12, fontFamily: 'var(--font-mono)', cursor: 'pointer', padding: '8px 0' }}
-            >
-              Show all {sorted.length} mints
-            </button>
-          )}
-          {sorted.length === 0 && <div className="nut-modal-empty">No mints</div>}
+        <div className="nut-modal-list" role="group" aria-label="Mints">
+          <MintRows mints={sorted} row={row} />
           {sortedLacking.length > 0 && (
             <>
               <button
@@ -457,29 +381,12 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, onClose, dupl
               >
                 <span aria-hidden="true">{lackingOpen ? '▾' : '▸'}</span> Online mints without this NUT ({sortedLacking.length})
               </button>
-              {lackingOpen && (
-                <>
-                  {displayedLacking.map(renderRow)}
-                  {!showAllLacking && sortedLacking.length > 10 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllLacking(true)}
-                      style={{ width: '100%', background: 'none', border: 'none', color: 'var(--action)', fontSize: 12, fontFamily: 'var(--font-mono)', cursor: 'pointer', padding: '8px 0' }}
-                    >
-                      Show all {sortedLacking.length} mints
-                    </button>
-                  )}
-                </>
-              )}
+              {lackingOpen && <MintRows mints={sortedLacking} row={row} />}
             </>
           )}
         </div>
-        <div className="nut-modal-footer nut-modal-footer--split">
-          <span>{mints.length} of {onlineTotal} online mints offer this NUT</span>
-          <span>Sorted by Reliability Score</span>
-        </div>
+        <div className="nut-modal-foot1">{SCORE_FOOT}</div>
         {noData > 0 && <div className="nut-modal-note">{noData} online mint{noData !== 1 ? 's have' : ' has'} no NUT data yet.</div>}
-        <div className="nut-modal-note">Offline mints are not counted.</div>
       </div>
     </div>
   )
@@ -491,50 +398,35 @@ function MoreLocationsModal({ locations, onClose, onSelectLocation }: {
   onSelectLocation: (loc: string) => void
 }) {
   const dialogRef = useModalFocus()
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
-
+  const swipe = useSheetSwipe(onClose)
+  useEscape(onClose)
   const total = locations.reduce((sum, l) => sum + l.count, 0)
 
   return (
     <div className="nut-modal-overlay" onClick={onClose}>
-      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Other locations" ref={dialogRef}>
+      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Other locations" ref={dialogRef} {...swipe}>
         <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         <div className="nut-modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+          <div className="nut-modal-head-row nut-modal-head-row--plain">
             <span className="nut-modal-title">Other locations</span>
-            <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--text3)', background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 7px' }}>{locations.length} locations</span>
+            <span className="nut-modal-count">{pluralize(locations.length, 'location')}</span>
           </div>
         </div>
-        <div className="nut-modal-list" tabIndex={0} role="group" aria-label="Mints">
+        <div className="nut-modal-list" role="group" aria-label="Locations">
+          {/* Buttons (B3): they were click-only rows the keyboard could not reach. */}
           {locations.map(({ loc, count }) => {
-            const { display, flag, color: geoColor } = geoLabel(loc)
+            const { display, flag } = geoLabel(loc)
             return (
-              <div
-                key={loc}
-                className="nut-modal-row"
-                style={{ cursor: 'pointer' }}
-                onClick={() => onSelectLocation(loc)}
-              >
-                <div className="nut-modal-row-info" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <span className="nut-modal-row-name" style={geoColor ? { color: geoColor } : undefined}>
-                    {flag ? `${flag} ${display}` : display}
-                  </span>
-                </div>
-                <span style={{ fontSize: 12, fontFamily: 'var(--font-mono-data)', fontWeight: 700, color: 'var(--text2)', flexShrink: 0 }}>
-                  {count}
-                </span>
-              </div>
+              <button key={loc} type="button" className="stats-vrow stats-locrow" onClick={() => onSelectLocation(loc)}>
+                <span className="stats-vrow-ver">{flag ? `${flag} ${display}` : display}</span>
+                <span className="stats-vrow-count">{count}</span>
+                <span className="stats-vrow-chev" aria-hidden="true">›</span>
+              </button>
             )
           })}
           {locations.length === 0 && <div className="nut-modal-empty">No locations</div>}
         </div>
-        <div className="nut-modal-footer">
-          <span>{pluralize(total, 'mint')} across {pluralize(locations.length, 'location')}</span>
-        </div>
+        <div className="nut-modal-foot1">{pluralize(total, 'mint')} across {pluralize(locations.length, 'location')}</div>
       </div>
     </div>
   )
@@ -599,7 +491,8 @@ export default function Stats() {
     refetchInterval: 2 * 60 * 1000,
   })
 
-  const { data: knownMintsData } = useKnownMints()
+  // dataUpdatedAt: when the list (and its hourly bars, aligned to that hour) was fetched; the network bars' hour labels.
+  const { data: knownMintsData, dataUpdatedAt: knownFetchedAt } = useKnownMints()
   // Month lines in the score chart (monthly reports): the archive list, fetched once; a failed fetch just draws no lines.
   const { data: reportList } = useMonthlyReportList({ quiet: true })
   const reportMonths = useMemo(() => new Set((reportList ?? []).map(r => r.month)), [reportList])
@@ -609,13 +502,13 @@ export default function Stats() {
   // should only collapse a title when a real sibling-name collision exists).
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMintsData ?? []), [knownMintsData])
 
-  const avgUptime24h = useMemo(() => {
-    if (!knownMintsData || knownMintsData.length === 0) return null
-    const active = knownMintsData.filter(m => m.degraded !== true && m.uptimePct24h != null)
-    if (active.length === 0) return null
-    const sum = active.reduce((acc, m) => acc + (m.uptimePct24h as number), 0)
-    return Math.round(sum / active.length)
-  }, [knownMintsData])
+  // B4/N1 (review 2026-12-01): one decimal rounded down (it was Math.round of whole percentages: 100 % while mints had
+  // failed checks), the mints with a failed check in 24 h and the network's 24 hourly bars, all over one population
+  // (utils/networkUptime24h.ts).
+  const avgUptime24h = useMemo(() => averageUptime24h(knownMintsData ?? []), [knownMintsData])
+  const failedCheckMints = useMemo(() => mintsWithFailedCheck(knownMintsData ?? []), [knownMintsData])
+  const networkHours = useMemo(() => networkHourly24(knownMintsData ?? []), [knownMintsData])
+  const [failedModal, setFailedModal] = useState(false)
 
   // Back to top 5 (was briefly top 4, matching row-1 siblings before those
   // siblings got their own height fixes — see the row-1 height
@@ -766,12 +659,15 @@ export default function Stats() {
         const sumB = [...b[1].values()].reduce((s, n) => s + n, 0)
         return sumB - sumA
       })
-      .map(([sw, vmap], swIdx) => {
+      .map(([sw, vmap]) => {
         const versions = [...vmap.entries()]
           .sort((a, b) => semverCmp(a[0], b[0]))
           .map(([ver, count]): SoftwareVersionEntry => {
-            const c = classifyVersion(sw, ver, latestBySw.get(sw))
+            const latest = latestBySw.get(sw)
+            const c = classifyVersion(sw, ver, latest)
             const badge = c.label
+            // A line newer than the newest stable one (a pre-release) gets no line word (M2).
+            const ahead = c.parsed !== null && latest !== undefined && (c.parsed.major > latest.major || (c.parsed.major === latest.major && c.parsed.minor > latest.minor))
             return {
               ver,
               count,
@@ -781,11 +677,13 @@ export default function Stats() {
               badgeBg: badge === 'latest' ? 'var(--green-soft)' : 'var(--amber-soft)',
               badgeBorder: badge === 'latest' ? 'var(--green-soft-strong)' : 'var(--amber-soft-strong)',
               classifiable: c.minorsBehind !== null,
+              line: c.parsed ? `${c.parsed.major}.${c.parsed.minor}` : null,
+              minorsBehind: ahead ? null : c.minorsBehind,
             }
           })
         const total = versions.reduce((s, v) => s + v.count, 0)
-        const accentColor = swIdx % 2 === 0 ? 'var(--green)' : 'var(--copper)'
-        return { sw, total, versions, accentColor }
+        const lt = latestBySw.get(sw)
+        return { sw, total, versions, latest: lt ? `${lt.major}.${lt.minor}` : null }
       })
   }, [knownMintsData])
 
@@ -856,6 +754,16 @@ export default function Stats() {
   // same condition that shows the note: the selected movers window holds a methodology change. The number of changes
   // (the note's length: 1, 2, 3 or more) picks the line count per width band there.
   const pageClass = moversNote === '' ? 'stats-page' : `stats-page has-movers-note movers-note-n${Math.min(moversChanges.length, 5)}`
+
+  // D1 (review 2026-12-01): back from a mint opened here ("‹ Stats" on Mint Detail), the page returns to where it was
+  // left. The board's heights are reserved (Layout shift rule), so the position is right as soon as the board is drawn.
+  const location = useLocation()
+  const boardReady = data !== undefined
+  useLayoutEffect(() => {
+    if (!boardReady || !keepsScroll(location.state)) return
+    const y = takeStatsScroll()
+    if (y !== null) window.scrollTo(0, y)
+  }, [boardReady, location.state])
 
   if (isLoading) return (
     <div className={pageClass}>
@@ -940,7 +848,7 @@ export default function Stats() {
               <span className="stat-note">of {trackedCount(knownMintsData ?? []) || data.totalMints} tracked</span>
             </div>
             <div className="stat-card">
-              <div className="stat-figure"><span className="stat-value" style={{color: avgUptime24h != null ? uptimeColor(avgUptime24h) : undefined}}>{avgUptime24h != null ? `${avgUptime24h}%` : '—'}</span></div>
+              <div className="stat-figure"><span className="stat-value" style={{color: avgUptime24h != null ? uptimeColor(avgUptime24h) : undefined}}>{avgUptime24h != null ? formatUptimePct(avgUptime24h) : '—'}</span></div>
               <div className="stat-label">average uptime</div>
               <span className="stat-note">last 24 h</span>
             </div>
@@ -952,11 +860,33 @@ export default function Stats() {
               <div className="stat-label">median latency</div>
               <span className="stat-note">from {PROBE_LOCATION}</span>
             </div>
-            <div className="stat-card">
-              <div className="stat-figure"><span className="stat-value">{TRACKED_NUTS.length}</span></div>
-              <div className="stat-label">NUTs tracked</div>
-              <span className="stat-note">of the Cashu spec</span>
+            {/* N1 (review 2026-12-01): replaces "14 NUTs tracked of the Cashu spec", a constant. The number opens the list. */}
+            <div className="stat-card" data-testid="failed-check-tile">
+              <div className="stat-figure">
+                {knownMintsData
+                  ? failedCheckMints.length > 0
+                    ? <button type="button" className="stat-value stat-value-link" onClick={() => setFailedModal(true)} aria-label={`${pluralize(failedCheckMints.length, 'mint')} with a failed check in the last 24 h: show them`}>{failedCheckMints.length}</button>
+                    : <span className="stat-value">0</span>
+                  : <span className="stat-value">—</span>}
+              </div>
+              <div className="stat-label">failed a check</div>
+              <span className="stat-note">last 24 h</span>
             </div>
+          </div>
+          {/* N1: the whole network per hour, in the bars of the mint cards (the reserved height is the same while the
+              mint list loads, so nothing moves when it lands). */}
+          <div className="stats-net24" data-testid="network-24h">
+            <div className="stats-net24-head">
+              <span>Network, last 24 hours</span>
+              {/* Always present (a blank while the mint list loads), so the line does not wrap only once the data lands. */}
+              <span>{networkHours.length > 0 ? hoursBelowText(networkHours) : '\u00a0'}</span>
+            </div>
+            <div className="stats-net24-bars">
+              {networkHours.length > 0 && (
+                <UptimeBars days={networkHours} unit="hour" summaryHead="Network uptime per hour, last 24 hours" readouts={uptimeHourReadouts(networkHours, knownFetchedAt)} />
+              )}
+            </div>
+            <div className="uptime-scale" aria-hidden="true"><span>24 h ago</span><span>Now</span></div>
           </div>
           <div className="stats-now-behind">
       {swFreshnessSummary.total > 0 && (
@@ -1014,7 +944,7 @@ export default function Stats() {
                 const uptime = mint.uptimePct7d ?? 0
                 const color = uptimeColor(uptime)
                 return (
-                  <div key={mint.url} {...clickableProps(() => navigate(`/mint/${encodeURIComponent(mint.url)}`))} className="stats-top5-row">
+                  <Link key={mint.url} to={`/mint/${encodeURIComponent(mint.url)}`} state={FROM_STATS} onClick={rememberStatsScroll} className="stats-top5-row">
                     <span className="stats-top5-rank">{idx+1}</span>
                     {/* The mint's icon, as in the movers rows (logo, else initials). */}
                     <MintFavicon url={mint.url} name={mint.name} iconUrl={mint.iconUrl} size={22} />
@@ -1024,7 +954,7 @@ export default function Stats() {
                     {/* The mint's last 30 days, the site's own bar strip (G-D, review 2026-11-27): in the row, so its height stays. */}
                     <UptimeBars days={mint.uptimeDaily30} className="stats-top5-bars" />
                     <span className="stats-top5-value" style={{color}}>{uptime}%</span>
-                  </div>
+                  </Link>
                 )
               })
             ) : (
@@ -1034,7 +964,7 @@ export default function Stats() {
                 const score = mint.reliabilityScore ?? 0
                 const color = score >= 70 ? 'var(--accent)' : score >= 40 ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))'
                 return (
-                  <div key={mint.url} {...clickableProps(() => navigate(`/mint/${encodeURIComponent(mint.url)}`))} className="stats-top5-row">
+                  <Link key={mint.url} to={`/mint/${encodeURIComponent(mint.url)}`} state={FROM_STATS} onClick={rememberStatsScroll} className="stats-top5-row">
                     <span className="stats-top5-rank">{idx+1}</span>
                     {/* The mint's icon, as in the movers rows (logo, else initials). */}
                     <MintFavicon url={mint.url} name={mint.name} iconUrl={mint.iconUrl} size={22} />
@@ -1044,7 +974,7 @@ export default function Stats() {
                     {/* The mint's last 30 days, the site's own bar strip (G-D, review 2026-11-27): in the row, so its height stays. */}
                     <UptimeBars days={mint.uptimeDaily30} className="stats-top5-bars" />
                     <span className="stats-top5-value" style={{color}}>{score}</span>
-                  </div>
+                  </Link>
                 )
               })
             )}
@@ -1143,8 +1073,9 @@ export default function Stats() {
         <div className="stats-panel stats-geo-panel">
           <div className="stats-panel-head">
             <div>
-              <div className="stats-panel-title">Where the servers are</div>
-              <div className="stats-panel-desc">City from the IP address, not where the operator is.</div>
+              {/* G1 (owner, 2026-12-01): the numbers are mints, so the title says mints; the line says where the city comes from. */}
+              <div className="stats-panel-title">Where the mints are</div>
+              <div className="stats-panel-desc">Online mints per city, from the server's IP address. Not where the operator is.</div>
             </div>
           </div>
           <div className="stats-geo-fill">
@@ -1208,7 +1139,6 @@ export default function Stats() {
           data={moversShown}
           loading={moversLoading}
           refreshing={moversRefreshing}
-          onMintClick={url => navigate(`/mint/${encodeURIComponent(url)}`)}
           getDisplayName={m => displayName(m, duplicateDisplayNames)}
           getIconUrl={m => knownMintsData?.find(km => km.url === m.url)?.iconUrl ?? null}
           getCurrent={m => {
@@ -1234,7 +1164,7 @@ export default function Stats() {
               <button type="button" className={`stats-tab-btn${trendDays === 90 ? ' active' : ''}`} onClick={() => setTrendDays(90)}>90d</button>
             </div>
           </div>
-          <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} />
+          <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} onOpenMethodology={() => navigate('/methodology#change-log')} />
           {trendSummary && (
             <div className="trend-summary-row">
               <span className="trend-summary-item"><span className="trend-summary-label">Current</span><span style={{color:'var(--accent)',fontWeight:700}}>{trendSummary.current}</span></span>
@@ -1256,6 +1186,20 @@ export default function Stats() {
           mints={cityMints}
           onClose={() => setCityModal(null)}
           duplicateDisplayNames={duplicateDisplayNames}
+        />
+      )}
+      {failedModal && (
+        <MintListModal
+          label="Mints with a failed check"
+          heading="Failed checks, last 24 h"
+          countText={pluralize(failedCheckMints.length, 'mint')}
+          mints={failedCheckMints}
+          row={m => {
+            const up = mintUptime24h(m)
+            return <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={up !== null ? formatUptimePct(up) : '—'} valueColor={up !== null && up < 95 ? 'var(--amber)' : 'var(--text)'} />
+          }}
+          foot="Lowest uptime first. Mints offline for more than 24 h are left out."
+          onClose={() => setFailedModal(false)}
         />
       )}
       {nutModal !== null && (
@@ -1284,7 +1228,7 @@ export default function Stats() {
             sw={entry.sw}
             versions={entry.versions}
             total={entry.total}
-            accentColor={entry.accentColor}
+            latest={entry.latest}
             allMints={knownMintsData ?? []}
             onClose={() => setSoftwareModal(null)}
             duplicateDisplayNames={duplicateDisplayNames}

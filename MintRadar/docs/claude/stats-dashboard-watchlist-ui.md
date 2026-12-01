@@ -807,3 +807,49 @@ overlay by 2285 px on a phone); the dialog is at most 90dvh. Tests: `mintCompare
 
 ## Monthly report entry and month lines (2026-11-29)
 Between the page head and the board: `MonthlyReportEntry` (card on desktop, one split row up to 640 px with Read and All reports, a link 14 days after the month closed), data from `/api/stats` `latestReport`, so it arrives with the panels. The score chart draws a dotted line and an "Oct report" label (class `stats-trend-month`) on the first day of each month with a report; the list comes from `/api/reports` (no retries; every e2e mock set answers it with an empty list). The panel description is unchanged on purpose: a longer sentence wrapped on phones and changed the measured board heights. The Stats layout-shift fixture has no `latestReport`, so its reservations are unchanged. Details: `docs/claude/monthly-reports.md`.
+
+## Review fixes on Stats and its click-throughs (2026-12-01, owner approved every point of `~/Claude/refs/mintradar-stats-review-1201`)
+
+Supersedes the modal head / footer descriptions in "Stats modals: footers and the CDN row" and "NUT coverage modal" above.
+- **B1:** a mint name and its status dot (`components/stats/MintNameWithDot.tsx`): the last word and the dot sit in one
+  `.stats-name-tail` (`white-space: nowrap`, only for a last word of up to 16 characters), so the dot never lands alone on
+  its own line (Score movers, 30d). Used by the movers rows and by every dialog row.
+- **B3:** every row that opens a mint is a real link (`<Link>` to `/mint/<encoded url>`): Most reliable, Score movers
+  (`ReliabilityMoversPanel`, `onMintClick` is now an optional callback) and the rows of all Stats dialogs
+  (`components/stats/StatsMintRow.tsx`). Keyboard reachable, Ctrl / middle click opens a tab (the dialog then stays
+  open; a plain click leaves the page and the dialog goes with it). Version rows and the Other locations rows are buttons.
+- **B4 / N1 (The network right now):** the average uptime is one decimal rounded DOWN (`averageUptime24h()`,
+  `utils/networkUptime24h.ts`; Math.round of whole percentages showed 100 % while mints had failed checks). The fourth
+  tile "14 NUTs tracked of the Cashu spec" (a constant) is now "N failed a check, last 24 h": the mints whose 24 h uptime
+  is below 100 % (`mintsWithFailedCheck()`); the number is a button that opens them in a dialog ("Failed checks, last
+  24 h", lowest uptime first, the row ends with the 24 h uptime). Under the tiles "Network, last 24 hours": the mean of the
+  mints' `uptimeHourly24` per hour (`networkHourly24()`, one decimal down) in the home cards' `UptimeBars` (hour unit,
+  readouts, 99.5 / 95 thresholds) with "N hours below 99.5%" (always rendered, a blank while the list loads; two lines up
+  to 400 px so the height never depends on the text). One population for all three: not degraded and with a 24 h figure,
+  test mints included (the old tile's). No API change.
+- **N2 (score chart):** `trendMarkers()` groups changes released within `MARKER_GROUP_DAYS` (7) of the first of a group
+  into ONE line, labelled "v2–3" (or "v4, v6" when not consecutive), and leaves out `SCORE_UNCHANGED_VERSIONS` (v6: only
+  the recommendation gate changed). The label is a link to `/methodology#change-log` (aria-label "Methodology v2 to 3:
+  change log"). The movers note is unchanged (it still lists single versions).
+- **G1:** the geography card is "Where the mints are" with "Online mints per city, from the server's IP address. Not where
+  the operator is." (owner: the numbers are mints).
+- **M1:** one dialog row (`StatsMintRow`): the mint's picture, the name with its dot, the 30 daily bars, the value in the
+  readout face (score colour rule `statsScoreColor()`).
+- **M2 (Software dialog):** versions under one heading per release line (`groupVersionsByLine()`, `utils/versionLines.ts`):
+  "0.22 · current line", "0.21 · one behind, full points", "0.20 · outdated" (the version rule: classifyVersion
+  `minorsBehind`); a line newer than the newest stable one (a pre-release) has no word. No more `latest` / `outdated`
+  chips. Each version is a button with a chevron; the bars share one column and the largest version's scale. Foot:
+  "Outdated means two or more minor versions behind 0.22. Open a version to see its mints."
+- **M3 (all Stats dialogs):** the count is plain text after the title (`.nut-modal-count`: "6 online mints", "48 of 49 online
+  mints", "26 online mints, 8 versions"), "Show all N mints" is an outlined copper button (`.stats-showall`), one line of
+  foot (`.nut-modal-foot1`: "Highest score first. Offline mints are not counted."). Up to 767 px the dialogs are bottom
+  sheets (like Compare) with a grip; pulling the top 48 px down by more than 80 px closes them (`hooks/useSheetSwipe.ts`).
+- **D1 (back to Stats):** links from Stats carry `FROM_STATS` router state and remember the scroll position
+  (`utils/statsReturn.ts`, memory only). Mint Detail's back link is then "‹ Stats" (`MintBackLink`), which goes to
+  `/stats` with `BACK_TO_STATS`: AppShell skips its scroll-to-top for that state and Stats restores the position once its
+  board is drawn. Tabs keep the router state (`replaceState(history.state, …)`). Without the state: "‹ All mints" as before.
+- **Layout shift:** re-measured (1 px sweep): row 1 is set by The network right now below 1224 px; reservations and the
+  spec's `LOADED` follow (values in the `Stats.css` comment).
+- Tests: `src/__tests__/statsReview1201.test.ts`, `methodologyMarkers.test.ts`, `ReliabilityMoversPanel.test.tsx`;
+  e2e `stats-software-modal`, `stats-nut-coverage-modal`, `stats-card-modal-counts`, `stats-widgets`,
+  `stats-methodology-marker`, `stats-layout-shift`, `badge-contrast`.

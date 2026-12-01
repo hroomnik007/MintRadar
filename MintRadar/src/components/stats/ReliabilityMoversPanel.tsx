@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
-import { clickableProps } from '@/utils/clickableProps'
+import { Link } from 'react-router-dom'
+import { FROM_STATS, rememberStatsScroll } from '../../utils/statsReturn'
+import { MintNameWithDot } from './MintNameWithDot'
 import { MintFavicon } from '../mint/MintFavicon'
 
 export interface ReliabilityMover {
@@ -25,7 +27,8 @@ interface ReliabilityMoversPanelProps {
   // or the 7d↔30d switch while keepPreviousData holds the old rows) — dims the
   // existing rows slightly instead of blanking them.
   refreshing?: boolean
-  onMintClick: (url: string) => void
+  /** Called on a click on a row, before the link leaves the page (optional; the row is a link to Mint Detail). */
+  onMintClick?: (url: string) => void
   getDisplayName: (mover: ReliabilityMover) => string
   getIconUrl: (mover: ReliabilityMover) => string | null
   /** The mint's current score and state from the mint list (review 2026-11-28, S2): "before → now" and the status dot. */
@@ -84,22 +87,18 @@ export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, 
       const cur = getCurrent?.(m) ?? null
       const now = cur?.score ?? null
       return (
-        <div key={m.url} className="stats-top5-row" {...clickableProps(() => onMintClick(m.url))}>
+        // A real link (B3, review 2026-12-01): it opens in a new tab with Ctrl or the middle button. The last word of the
+        // name and the status dot stay together (B1).
+        <Link key={m.url} to={`/mint/${encodeURIComponent(m.url)}`} state={FROM_STATS} className="stats-top5-row" onClick={() => { rememberStatsScroll(); onMintClick?.(m.url) }}>
           <MintFavicon url={m.url} name={name} iconUrl={getIconUrl(m)} size={22} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="stats-movers-name">
-              {name}
-              {cur && cur.online !== null && (
-                <>
-                  <span className={`stats-movers-dot${cur.online ? ' on' : ''}`} aria-hidden="true" />
-                  <span className="sr-only">{cur.online ? 'online' : 'offline'}</span>
-                </>
-              )}
+              <MintNameWithDot name={name} online={cur?.online ?? null} />
             </div>
             {now !== null && <div className="stats-movers-fromto" data-testid="movers-from-to">{now - m.delta} → {now}</div>}
           </div>
           <span className={`stats-movers-delta ${direction}`}>{direction === 'up' ? '+' : ''}{m.delta}</span>
-        </div>
+        </Link>
       )
     })
   }

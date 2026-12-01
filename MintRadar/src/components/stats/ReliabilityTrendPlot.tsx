@@ -14,17 +14,21 @@ import { monthStartOf, monthShort } from '@/utils/monthlyReport'
 const AXIS_TICK = { fontSize: 12, fill: 'var(--text3)', fontFamily: 'var(--font-body)' } as const
 // One marker label row: the text box of a 12px label is 17px tall, so rows are 18px apart (9px labels had 12px).
 const MARKER_ROW_PX = 18
-// Width of a "v<N>" label at 12px (the helper's default of 16 was for the 9px label).
+// Width of a "v<N>" label at 12px (the helper's default of 16 was for the 9px label); a grouped label ("v7–9", N2) is
+// wider, about 7px per character.
 const MARKER_LABEL_PX = 20
+const markerLabelPx = (label: string): number => Math.max(MARKER_LABEL_PX, label.length * 7 + 2)
 // The chart margin (left -28) and the Y axis (width 60) leave the plot 32px in from the left edge, and the right margin
 // is 4px: the first-to-last-point span is the container width minus 36.
 const PLOT_INSET = 36
 
-function ReliabilityTrendPlot({ data, reportMonths, onOpenReport }: {
+function ReliabilityTrendPlot({ data, reportMonths, onOpenReport, onOpenMethodology }: {
   data: readonly TrendPoint[]
   /** Months with a frozen monthly report (Stats passes them); none = no month lines. */
   reportMonths?: ReadonlySet<string> | undefined
   onOpenReport?: ((month: string) => void) | undefined
+  /** The version labels open the methodology change log (N2, review 2026-12-01). */
+  onOpenMethodology?: (() => void) | undefined
 }) {
   const [width, setWidth] = useState(0)
   const dates = useMemo(() => data.map(d => d.date), [data])
@@ -47,7 +51,7 @@ function ReliabilityTrendPlot({ data, reportMonths, onOpenReport }: {
   // Version labels next to their lines; they never leave the plot or touch each other (placeMarkerLabels).
   const pxPerIndex = dates.length > 1 ? (width - PLOT_INSET) / (dates.length - 1) : 0
   const labelPlaces = useMemo(
-    () => placeMarkerLabels(markers.map(m => dates.indexOf(m.at) * pxPerIndex), width - PLOT_INSET, MARKER_LABEL_PX),
+    () => placeMarkerLabels(markers.map(m => dates.indexOf(m.at) * pxPerIndex), width - PLOT_INSET, Math.max(MARKER_LABEL_PX, ...markers.map(m => markerLabelPx(m.label)))),
     [markers, dates, pxPerIndex, width],
   )
 
@@ -93,10 +97,18 @@ function ReliabilityTrendPlot({ data, reportMonths, onOpenReport }: {
             label={({ viewBox }: { viewBox?: { x?: number; y?: number } }) => {
               const { side, row } = labelPlaces[i] ?? { side: 'right', row: 0 }
               const left = side === 'left'
+              // N2 (review 2026-12-01): the label is a link to the change log on /methodology.
               return (
-                <text x={(viewBox?.x ?? 0) + (left ? -3 : 3)} y={(viewBox?.y ?? 0) + 10 + row * MARKER_ROW_PX} textAnchor={left ? 'end' : 'start'} {...AXIS_TICK} fill="var(--copper)">
-                  {`v${m.version}`}
-                </text>
+                <a
+                  href="/methodology#change-log"
+                  className="stats-trend-marker-link"
+                  aria-label={`Methodology ${m.label.replace('\u2013', ' to ')}: change log`}
+                  onClick={e => { if (onOpenMethodology) { e.preventDefault(); onOpenMethodology() } }}
+                >
+                  <text x={(viewBox?.x ?? 0) + (left ? -3 : 3)} y={(viewBox?.y ?? 0) + 10 + row * MARKER_ROW_PX} textAnchor={left ? 'end' : 'start'} {...AXIS_TICK} fill="var(--action)" textDecoration="underline">
+                    {m.label}
+                  </text>
+                </a>
               )
             }}
           />

@@ -17,9 +17,11 @@ async function open(page: Page, width: number, series: (days: 30 | 90) => unknow
   await page.locator('.stats-trend-panel').scrollIntoViewIfNeeded()
 }
 
+// Review 2026-12-01 (N2): changes released within 7 days of each other share ONE line, labelled "v2–3", and the label
+// is a link to the change log on /methodology. v6 (the recommendation gate, the score formula unchanged) draws no line.
 for (const width of [1440, 768, 390, 320]) {
   for (const days of [30, 90] as const) {
-    test(`markers for v2 and v3 on the ${days}d trend at ${width}px, inside the chart, labels apart`, async ({ page }) => {
+    test(`one marker for v2 and v3 on the ${days}d trend at ${width}px, its label inside the chart`, async ({ page }) => {
       await open(page, width)
       const panel = page.locator('.stats-trend-panel')
       if (days === 90) {
@@ -27,29 +29,30 @@ for (const width of [1440, 768, 390, 320]) {
         await expect(panel.locator('.trend-summary-label').filter({ hasText: '90d High' })).toHaveCount(1)
       }
       const markers = panel.locator('.stats-trend-marker')
-      await expect(markers).toHaveCount(2)
-      const labels = markers.locator('text')
-      await expect(labels).toHaveText(['v2', 'v3'])
+      await expect(markers).toHaveCount(1)
+      const label = markers.locator('text')
+      await expect(label).toHaveText('v2\u20133')
 
       const container = (await panel.locator('.recharts-responsive-container').boundingBox())!
-      const boxes = await labels.evaluateAll(nodes => nodes.map(n => { const r = n.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }))
-      for (const b of boxes) {
-        expect(b.left).toBeGreaterThanOrEqual(container.x)
-        expect(b.right).toBeLessThanOrEqual(container.x + container.width)
-      }
-      const [a, b] = [boxes[0]!, boxes[1]!]
-      expect(b.left >= a.right || a.left >= b.right || b.top >= a.bottom || a.top >= b.bottom, 'the v2 and v3 labels do not overlap').toBe(true)
-
-      const lines = markers.locator('line')
-      await expect(lines).toHaveCount(2)
-      const xs = await lines.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().x))
-      expect(xs[1]!, 'v3 is one day right of v2').toBeGreaterThan(xs[0]!)
+      const b = (await label.boundingBox())!
+      expect(b.x).toBeGreaterThanOrEqual(container.x)
+      expect(b.x + b.width).toBeLessThanOrEqual(container.x + container.width)
+      await expect(markers.locator('line')).toHaveCount(1)
 
       // The text alternative names both changes.
-      await expect(panel.locator('.sr-only')).toHaveText('Methodology changed to v2 on 8 Oct. Methodology changed to v3 on 9 Oct.')
+      await expect(panel.locator('.sr-only')).toHaveText('Methodology changed to v2 on 8 Oct and v3 on 9 Oct.')
     })
   }
 }
+
+test('the version label opens the change log on /methodology', async ({ page }) => {
+  await open(page, 1440)
+  const link = page.locator('.stats-trend-panel a.stats-trend-marker-link')
+  await expect(link).toHaveAttribute('href', '/methodology#change-log')
+  await expect(link).toHaveAttribute('aria-label', 'Methodology v2 to 3: change log')
+  await link.click()
+  await expect(page).toHaveURL(/\/methodology#change-log$/)
+})
 
 test('no marker when the shown period holds no change, and none on an empty chart', async ({ page }) => {
   await open(page, 1440, days => {

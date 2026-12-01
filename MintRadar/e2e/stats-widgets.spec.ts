@@ -122,7 +122,8 @@ test('Geographic distribution: the CDN / anycast explanation is a visible senten
   await page.goto('/stats')
   await page.locator('.stats-geo-cdn').click()
   await expect(page.locator('.nut-modal .nut-modal-note').first()).toHaveText('CDN / anycast addresses are not a city')
-  await expect(page.locator('.nut-modal-footer')).toHaveText(/^2 online\s*Sorted by Reliability Score$/)
+  await expect(page.locator('.nut-modal-count')).toHaveText('2 online mints')
+  await expect(page.locator('.nut-modal-foot1')).toHaveText('Highest score first. Offline mints are not counted.')
 })
 
 test('Geographic distribution: description, CDN / anycast as the last cell of the city grid, balanced columns, rows still open the modal', async ({ page }) => {
@@ -132,7 +133,9 @@ test('Geographic distribution: description, CDN / anycast as the last cell of th
   await page.goto('/stats')
 
   const geo = page.locator('.stats-geo-panel')
-  await expect(geo.locator('.stats-panel-desc')).toHaveText('City from the IP address, not where the operator is.')
+  // G1 (owner, 2026-12-01): the numbers are mints, so is the title.
+  await expect(geo.locator('.stats-panel-title')).toHaveText('Where the mints are')
+  await expect(geo.locator('.stats-panel-desc')).toHaveText("Online mints per city, from the server's IP address. Not where the operator is.")
   const cdn = geo.locator('.stats-geo-cdn')
   await expect(cdn).toHaveCount(1)
   await expect(cdn.locator('.dist-label')).toHaveText('CDN / anycast')
