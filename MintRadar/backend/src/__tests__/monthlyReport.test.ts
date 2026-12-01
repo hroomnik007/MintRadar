@@ -366,6 +366,6 @@ describe('reportNaddr', () => {
     expect(decoded.type).toBe('naddr')
     const data = decoded.data as { identifier: string; relays?: string[] }
     expect(data.identifier).toBe('mintradar-report-2026-10')
-    expect(data.relays).toEqual(['wss://nos.lol', 'wss://relay.primal.net'])
+    expect(data.relays).toEqual(['wss://nos.lol', 'wss://offchain.pub'])
   })
 })

@@ -15,8 +15,10 @@ export const router = Router()
 const REPORTS_MAX_AGE_S = 300
 
 /** Relay hints in the naddr: relays that accept the service account's articles. Not relay.damus.io (it refuses this
- *  server's connections, so a reader such as njump that tries the first hint finds nothing there). */
-export const REPORT_NADDR_RELAYS = ['wss://nos.lol', 'wss://relay.primal.net'] as const
+ *  server's connections, so a reader such as njump that tries the first hint finds nothing there), and since 2026-12-01
+ *  not relay.primal.net (it timed out on every write of the November article, from the server and from elsewhere, and
+ *  never stored it); offchain.pub held both report articles when checked. */
+export const REPORT_NADDR_RELAYS = ['wss://nos.lol', 'wss://offchain.pub'] as const
 
 /** naddr of a published report article (kind 30023 by the service account), with two relay hints; null otherwise. */
 export function reportNaddr(month: string, eventId: string | null, pubkey: string | null = getServicePubkeyHex()): string | null {
