@@ -286,3 +286,21 @@
   .rp-spark { width: 70px; }
   .rp-outage-name .rp-sub, .rp-row .rp-sub, .rp-mover .rp-sub { padding-left: 0; }
 }
+
+/* D2 + B2 (review 2026-12-01): the whole archive row is the link (the month link's ::after covers it), the bars share one
+   scale and say what they are, the state label sits at the top right of the row (on phones it stretched over the full
+   width under the facts). */
+.rp-arow { position: relative; padding-inline: 10px; border-radius: 10px; }
+.rp-arow:hover { background: var(--surface-2); }
+.rp-am::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+.rp-am:focus-visible { outline: none; }
+.rp-am:focus-visible::after { outline: 2px solid var(--action); outline-offset: -2px; }
+.rp-arow .rp-state { justify-self: end; }
+.rp-mini-wrap { display: grid; gap: 4px; min-width: 0; }
+.rp-mini-cap { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-xs); color: var(--text3); }
+@media (max-width: 900px) {
+  .rp-arch { display: grid; gap: 12px; }
+  .rp-arow { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface); }
+  .rp-arow .rp-state { grid-column: 2; grid-row: 1; }
+  .rp-arow .rp-mini-wrap { grid-column: 1 / -1; }
+}

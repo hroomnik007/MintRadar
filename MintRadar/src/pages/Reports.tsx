@@ -4,7 +4,7 @@ import { LoadError, LoadingNote } from '@/components/LoadError'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useMonthlyReportList, type ReportListEntry } from '@/hooks/useMonthlyReports'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
-import { monthLabel, signed, softwareLineDelta } from '@/utils/monthlyReport'
+import { archiveScaleLow, monthLabel, signed, softwareLineDelta } from '@/utils/monthlyReport'
 import './Reports.css'
 
 // The archive of monthly reports, /reports (docs/claude/monthly-reports.md): one row per frozen month, newest first, with
@@ -12,10 +12,9 @@ import './Reports.css'
 
 const LIST_ERROR = 'Could not load the reports. Please try again.'
 
-/** The month's days as small bars on a 90-100 % scale (decorative: the sentence is in the row). */
-function MiniDays({ daily }: { daily: ReportListEntry['daily'] }) {
+/** The month's days as small bars on the shared scale (decorative: the sentence is in the row). */
+function MiniDays({ daily, lo }: { daily: ReportListEntry['daily']; lo: number }) {
   const vals = daily.map(d => d.uptimePct)
-  const lo = Math.min(90, ...vals.filter((v): v is number => v !== null).map(v => Math.floor(v / 5) * 5))
   return (
     <span className="rp-mini" aria-hidden="true">
       {vals.map((v, i) => <i key={i} style={{ height: v === null ? '0%' : `${Math.max(8, ((v - lo) / (100 - lo)) * 100)}%` }} />)}
@@ -27,6 +26,7 @@ export default function Reports() {
   const meta = ROUTE_META_BY_PATH['/reports']
   useDocumentMeta(meta.title, meta.description)
   const { data, isPending, error, refetch } = useMonthlyReportList()
+  const scaleLow = data ? archiveScaleLow(data) : 90
   return (
     <div className="rp-page">
       <PageHead title="Monthly reports" description="One page per month that has ended, frozen when it closed. For today's numbers, see Stats." />
@@ -38,9 +38,13 @@ export default function Reports() {
               : (
                 <ul className="rp-arch">
                   {data.map(r => (
+                    // D2 (review 2026-12-01): the month link stretches over the whole row, so the row is the link.
                     <li key={r.month} className="rp-arow">
                       <Link to={`/reports/${r.month}`} className="rp-am">{monthLabel(r.month)}</Link>
-                      <MiniDays daily={r.daily} />
+                      <span className="rp-mini-wrap">
+                        <MiniDays daily={r.daily} lo={scaleLow} />
+                        <span className="rp-mini-cap" aria-hidden="true"><span>Uptime per day</span><span>{scaleLow}–100%</span></span>
+                      </span>
                       <span className="rp-facts">
                         <span className="rp-fact is-up"><b>{r.joined}</b> joined</span>
                         <span className="rp-fact is-down"><b>{r.wentQuiet}</b> went quiet</span>

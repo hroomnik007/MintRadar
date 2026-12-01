@@ -149,3 +149,11 @@ export function mergeUpgrades<U extends { url: string; from: string; to: string;
   const rank = (s: string | undefined) => { const i = ['Nutshell', 'cdk-mintd'].indexOf(s ?? ''); return i === -1 ? (s ? 2 : 3) : i }
   return [...by.values()].sort((a, b) => rank(a.software) - rank(b.software) || a.at.localeCompare(b.at))
 }
+
+/** The bottom of the bar scale, ONE for every row (D2, review 2026-12-01): 90 %, or lower in steps of 5 when a day of
+ *  any month was lower. Each row used to pick its own (November 90-100 %, October 85-100 %), so two months could not be
+ *  compared by eye. */
+export function archiveScaleLow(rows: ReadonlyArray<{ daily: ReadonlyArray<{ uptimePct: number | null }> }>): number {
+  const vals = rows.flatMap(r => r.daily.map(d => d.uptimePct)).filter((v): v is number => v !== null)
+  return Math.min(90, ...vals.map(v => Math.floor(v / 5) * 5))
+}
