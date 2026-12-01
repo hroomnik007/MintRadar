@@ -99,7 +99,7 @@ for (const width of [1280, 390]) {
     const fail = page.locator('.rp-table tbody tr').first().locator('.rp-c-fail')
     const fb = await fail.boundingBox()
     expect(fb && fb.x + fb.width).toBeLessThanOrEqual(width)
-    await expect(page).toHaveTitle('Cashu mints in November 2026: monthly report | MintRadar')
+    await expect(page).toHaveTitle('State of Cashu mints: November 2026 | MintRadar')
   })
 }
 

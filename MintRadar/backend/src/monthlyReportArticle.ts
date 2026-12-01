@@ -14,9 +14,10 @@ export function reportPageUrl(month: string): string {
   return `${SITE_ORIGIN}/reports/${month}`
 }
 
-/** The article's title: the same words as the report page's title (src/utils/pageMeta.ts monthlyReportMeta). */
+/** The article's title: the same words as the report page's title (src/utils/pageMeta.ts monthlyReportMeta, without
+ *  " | MintRadar"). The owner chose this form on 2026-12-01: it reads as a recurring column in a feed. */
 export function reportArticleTitle(month: string): string {
-  return `Cashu mints in ${monthLabel(month)}: monthly report`
+  return `State of Cashu mints: ${monthLabel(month)}`
 }
 
 /** The article's last paragraph: what the score is not, and where its method is. */

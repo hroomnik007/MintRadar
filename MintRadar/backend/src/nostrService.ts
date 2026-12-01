@@ -197,9 +197,37 @@ export function profilePublishLogLines(summary: { results?: RelayPublishResult[]
   return lines
 }
 
-// Publishes the "MintRadar Alerts" kind:0 profile. Called once at startup
-// and re-published daily (cron.ts) since it's a cheap, idempotent
-// replaceable event — keeps it fresh on relays with short retention.
+// The service account's NIP-65 relay list (kind:10002): where its long-form articles (Learn modules, monthly reports)
+// can be found, so clients that follow the outbox model look there. Only relays that held the articles when checked
+// (2026-12-01: nos.lol, offchain.pub, nostr.bitcoiner.social had both report articles; relay.primal.net is the naddr's
+// second hint and held October's). Not relay.damus.io (refuses this server) and not our own relay (its write policy
+// takes long-form only from privileged keys, and this key is not one). No read/write marker: both.
+export const SERVICE_RELAY_LIST: readonly string[] = [
+  'wss://nos.lol',
+  'wss://relay.primal.net',
+  'wss://offchain.pub',
+  'wss://nostr.bitcoiner.social',
+]
+
+/** Publishes SERVICE_RELAY_LIST as the service account's kind:10002 to META_RELAYS (purplepag.es keeps relay lists).
+ *  Called by publishServiceProfile, so it is refreshed with the profile. */
+export async function publishServiceRelayList(): Promise<void> {
+  if (!serviceSecretKey) return
+  try {
+    const event = finalizeEvent(
+      { kind: 10002, content: '', tags: SERVICE_RELAY_LIST.map(url => ['r', url]), created_at: Math.floor(Date.now() / 1000) },
+      serviceSecretKey
+    )
+    const summary = await publishToRelays(META_RELAYS, event)
+    console.log(`[notify-service] published kind:10002 relay list (${summary.succeeded} succeeded, ${summary.failed} failed)`)
+  } catch (err) {
+    console.error('[notify-service] kind:10002 publish error:', err)
+  }
+}
+
+// Publishes the "MintRadar Alerts" kind:0 profile, then the relay list (kind:10002). Called once at startup
+// and re-published daily (cron.ts) since both are cheap, idempotent
+// replaceable events — keeps them fresh on relays with short retention.
 export async function publishServiceProfile(): Promise<void> {
   if (!serviceSecretKey) return
   try {
@@ -223,6 +251,7 @@ export async function publishServiceProfile(): Promise<void> {
   } catch (err) {
     console.error('[notify-service] kind:0 publish error:', err)
   }
+  await publishServiceRelayList()
 }
 
 // Publishes a NIP-23 long-form article (kind:30023). `identifier` is the

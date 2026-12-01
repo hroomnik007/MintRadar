@@ -321,7 +321,7 @@ describe('the Nostr article', () => {
     const w = buildReportArticle(r({ software: { lines: [], upgrades: [{ url: 'u', name: 'A', from: '0.21.0', to: '0.22.1', at: '2026-11-02T00:00:00Z', software: 'Nutshell' }], upgradesTotal: 1 } }))
     expect(w.content).toContain('Upgrades in November: A (Nutshell 0.21.0 to 0.22.1).')
     expect(a.identifier).toBe('mintradar-report-2026-11')
-    expect(a.title).toBe('Cashu mints in November 2026: monthly report')
+    expect(a.title).toBe('State of Cashu mints: November 2026')
     expect(a.content.trim().endsWith('The Reliability Score is a health signal, not a measure of solvency. How it is computed: https://mintradar.org/methodology')).toBe(true)
     expect(a.tags).toContainEqual(['r', 'https://mintradar.org/reports/2026-11'])
     expect(a.content).toContain('https://mintradar.org/reports/2026-11')
@@ -342,7 +342,7 @@ describe('report routes outside the builder', () => {
     const months = new Set(['2026-10'])
     expect(resolveSpaHead('/reports', [], months)).toMatchObject({ status: 200, canonical: 'https://mintradar.org/reports' })
     expect(resolveSpaHead('/reports/2026-10', [], months)).toMatchObject({
-      status: 200, canonical: 'https://mintradar.org/reports/2026-10', title: 'Cashu mints in October 2026: monthly report | MintRadar',
+      status: 200, canonical: 'https://mintradar.org/reports/2026-10', title: 'State of Cashu mints: October 2026 | MintRadar',
     })
     expect(resolveSpaHead('/reports/2026-11', [], months)).toMatchObject({ status: 404, title: 'Report not found | MintRadar' })
     expect(resolveSpaHead('/reports/october', [], months).status).toBe(404)

@@ -128,7 +128,8 @@ describe('publishServiceProfile', () => {
 
     await svc.publishServiceProfile()
 
-    expect(publishMock).toHaveBeenCalledTimes(1)
+    // kind:0, then the relay list (kind:10002)
+    expect(publishMock).toHaveBeenCalledTimes(2)
     const [, event] = publishMock.mock.calls[0] as [string[], NostrEvent]
     expect(event.kind).toBe(0)
     expect(event.pubkey).toBe(expectedPubkey)
@@ -140,6 +141,13 @@ describe('publishServiceProfile', () => {
       website: 'https://mintradar.org',
       picture: 'https://mintradar.org/profile/radar-512.png',
     })
+    const [relays, list] = publishMock.mock.calls[1] as [string[], NostrEvent]
+    expect(list.kind).toBe(10002)
+    expect(list.pubkey).toBe(expectedPubkey)
+    expect(verifyEvent(list)).toBe(true)
+    expect(list.tags).toEqual(svc.SERVICE_RELAY_LIST.map(url => ['r', url]))
+    expect(list.tags.some(t => t[1] === 'wss://relay.damus.io')).toBe(false)
+    expect(relays).toEqual(svc.META_RELAYS)
   })
 })
 
@@ -191,6 +199,7 @@ describe('publishServiceProfile per-relay log', () => {
         `[notify-service] accepted by: ${accepted}`,
         `[notify-service] ${host(1)} rejected: blocked: not allowed`,
         `[notify-service] ${host(2)} rejected: timeout`,
+        `[notify-service] published kind:10002 relay list (${n - 2} succeeded, 2 failed)`,
       ])
     } finally {
       log.mockRestore()

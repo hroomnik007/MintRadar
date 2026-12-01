@@ -112,8 +112,8 @@ const REPORT_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'Jun
 export function monthlyReportMeta(month: string): { title: string; description: string } {
   const label = `${REPORT_MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? ''} ${month.slice(0, 4)}`
   return {
-    title: `Cashu mints in ${label}: monthly report | MintRadar`,
-    description: `What changed among Cashu mints in ${label}: mints that joined or went quiet, score changes, outages, software upgrades and failed payments.`,
+    title: `State of Cashu mints: ${label} | MintRadar`,
+    description: `The monthly report on Cashu mints in ${label}: mints that joined or went quiet, score changes, outages, software upgrades and failed payments.`,
   }
 }
 export const MONTHLY_REPORT_NOT_FOUND_TITLE = 'Report not found | MintRadar'
