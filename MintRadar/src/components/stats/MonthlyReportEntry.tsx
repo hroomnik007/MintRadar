@@ -5,8 +5,9 @@ import type { SoftwareLine } from '@/hooks/useMonthlyReports'
 import '@/pages/Reports.css'
 
 // The way from Stats to the newest monthly report (owner P4, 2026-11-29; docs/claude/monthly-reports.md). For
-// REPORT_ENTRY_FRESH_DAYS after the month closed: a card on desktop (the month, three facts, two buttons) and one row on
-// a phone ("November 2026 report" and Read, no facts). After that only a small link under the page heading. The data
+// REPORT_ENTRY_FRESH_DAYS after the month closed: a card on desktop (the month, three facts, two buttons) and one split row
+// on a phone ("November 2026 report  Read" | "All reports", no facts; owner chose variant B of the 2026-12-01 mockup). Two
+// sibling links, since a link cannot hold another. After that only a small link under the page heading. The data
 // comes with /api/stats (`latestReport`), so the entry appears together with the panels and nothing below it moves.
 
 export interface LatestReport {
@@ -48,7 +49,10 @@ export function MonthlyReportEntry({ report, now: nowProp }: { report: LatestRep
           <Link to={to} className="rp-btn is-fill">Read the report</Link>
         </div>
       </div>
-      <Link to={to} className="rp-erow"><b>{label} report</b><span>Read</span></Link>
+      <div className="rp-erow">
+        <Link to={to} className="rp-erow-main"><b>{label} report</b><span>Read</span></Link>
+        <Link to="/reports" className="rp-erow-all">All reports</Link>
+      </div>
     </section>
   )
 }

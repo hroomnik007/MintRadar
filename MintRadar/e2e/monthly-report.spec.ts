@@ -4,7 +4,7 @@ import { resize, networkQuiet } from './fixtures/settle'
 import { naddrEncode } from 'nostr-tools/nip19'
 
 // Monthly reports (docs/claude/monthly-reports.md): the frozen report page, the archive, and the Stats entry (card on
-// desktop, one row on a phone, a small link 14 days after the month closed).
+// desktop, one split row on a phone, a small link 14 days after the month closed).
 
 const daily = (month: string, n: number) => Array.from({ length: n }, (_, i) => ({ day: `${month}-${String(i + 1).padStart(2, '0')}`, uptimePct: i === 17 ? 93.1 : 97.5 }))
 const bars = (n: number) => Array.from({ length: n }, (_, i) => (i > 12 ? 0 : 100))
@@ -107,7 +107,7 @@ test('the archive lists every frozen month, newest first, and marks a rebuilt on
   await expect(page.locator('.rp-arow').nth(1).locator('.rp-state')).toHaveText('Built from history')
 })
 
-test('Stats: the fresh entry is a card on desktop and one row without facts on a phone', async ({ page }) => {
+test('Stats: the fresh entry is a card on desktop and one split row without facts on a phone', async ({ page }) => {
   await open(page, '/stats', 1280)
   const card = page.locator('.rp-card')
   await expect(card).toBeVisible()
@@ -118,8 +118,14 @@ test('Stats: the fresh entry is a card on desktop and one row without facts on a
   await expect(card).toBeHidden()
   const row = page.locator('.rp-erow')
   await expect(row).toBeVisible()
-  await expect(row).toHaveText(/November 2026 report\s*Read/)
+  await expect(row.locator('.rp-erow-main')).toHaveText(/November 2026 report\s*Read/)
+  await expect(row.locator('.rp-erow-main')).toHaveAttribute('href', '/reports/2026-11')
+  await expect(row.getByRole('link', { name: 'All reports' })).toHaveAttribute('href', '/reports')
   await expect(row).not.toContainText('joined')
+  // Still one line at 360 px (common Android width); at 320 px the month wraps onto a second line inside the row.
+  await resize(page, 360, 740)
+  const box = await row.boundingBox()
+  expect(box?.height).toBeLessThanOrEqual(50)
 })
 
 test('Stats: 14 days after the month closed only a small link is left', async ({ page }) => {

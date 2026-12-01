@@ -166,16 +166,21 @@
 .rp-card-mo { font-size: 24px; font-weight: 700; font-stretch: 85%; line-height: 1; margin: 0; }
 .rp-card-sub { display: block; font-size: 12.5px; font-weight: 500; font-stretch: 100%; color: var(--text3); margin-top: 4px; }
 .rp-card-btns { display: flex; gap: 8px; }
-.rp-erow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--action) 45%, var(--border)); background: color-mix(in srgb, var(--action) 6%, var(--surface)); border-radius: 12px; color: var(--text); text-decoration: none; box-sizing: border-box; }
-.rp-erow b { font-weight: 620; font-size: var(--fs-sm); }
-.rp-erow span { color: var(--action); font-weight: 600; font-size: var(--fs-sm); }
-.rp-erow:hover span { text-decoration: underline; }
+/* Phone row (owner, 2026-12-01, mockup variant B): the report link takes the row, a divided end segment opens the archive */
+.rp-erow { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 48px; border: 1px solid color-mix(in srgb, var(--action) 45%, var(--border)); background: color-mix(in srgb, var(--action) 6%, var(--surface)); border-radius: 12px; box-sizing: border-box; overflow: hidden; }
+.rp-erow-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; color: var(--text); text-decoration: none; min-width: 0; }
+.rp-erow-main b { font-weight: 620; font-size: var(--fs-sm); }
+.rp-erow-main span { color: var(--action); font-weight: 600; font-size: var(--fs-sm); }
+.rp-erow-main:hover span { text-decoration: underline; }
+.rp-erow-all { display: flex; align-items: center; padding: 0 14px; border-left: 1px solid color-mix(in srgb, var(--action) 30%, var(--border)); color: var(--text2); font-size: var(--fs-label); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.rp-erow-all:hover { color: var(--action-ink); background: var(--action-soft); }
+.rp-erow-main:focus-visible, .rp-erow-all:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; border-radius: 11px; }
 .rp-elink { display: inline-block; font-size: var(--fs-sm); color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
 .rp-entry.is-link { padding-top: 2px; }
 .rp-entry .rp-erow { display: none; }
 @media (max-width: 640px) {
   .rp-entry .rp-card { display: none; }
-  .rp-entry .rp-erow { display: flex; }
+  .rp-entry .rp-erow { display: grid; }
 }
 
 @media (max-width: 900px) {
