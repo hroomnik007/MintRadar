@@ -20,6 +20,12 @@ export function reportArticleTitle(month: string): string {
   return `State of Cashu mints: ${monthLabel(month)}`
 }
 
+/** The article's cover (NIP-23 `image` tag): one static 1200 x 630 picture for every month, "State of Cashu mints /
+ *  Monthly report" beside the radar (owner choice 2026-12-01, variant A of ~/Claude/refs/mintradar-report-cover-1201).
+ *  Kept in /profile/ (served immutable, left out of the service worker precache), so a new picture needs a new name. A
+ *  per-month picture with the month's figures is S1, later. */
+export const REPORT_ARTICLE_IMAGE_URL = `${SITE_ORIGIN}/profile/report-cover-1200x630.png`
+
 /** The article's last paragraph: what the score is not, and where its method is. */
 export const REPORT_ARTICLE_SCORE_NOTE = `The Reliability Score is a health signal, not a measure of solvency. How it is computed: ${SITE_ORIGIN}/methodology`
 
@@ -158,7 +164,7 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
     title,
     summary: r.summary,
     content: out.join('\n\n'),
-    tags: [['r', reportPageUrl(r.month)], ['t', 'cashu'], ['t', 'ecash']],
+    tags: [['image', REPORT_ARTICLE_IMAGE_URL], ['r', reportPageUrl(r.month)], ['t', 'cashu'], ['t', 'ecash']],
   }
 }
 

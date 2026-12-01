@@ -324,6 +324,7 @@ describe('the Nostr article', () => {
     expect(a.title).toBe('State of Cashu mints: November 2026')
     expect(a.content.trim().endsWith('The Reliability Score is a health signal, not a measure of solvency. How it is computed: https://mintradar.org/methodology')).toBe(true)
     expect(a.tags).toContainEqual(['r', 'https://mintradar.org/reports/2026-11'])
+    expect(a.tags).toContainEqual(['image', 'https://mintradar.org/profile/report-cover-1200x630.png'])
     expect(a.content).toContain('https://mintradar.org/reports/2026-11')
     expect(a.content).toContain('first monthly report')
   })
