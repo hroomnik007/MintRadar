@@ -195,15 +195,15 @@ describe('publishServiceProfile per-relay log', () => {
     try {
       await svc.publishServiceProfile()
       const lines = log.mock.calls.map(c => String(c[0])).filter(l => l.startsWith('[notify-service]'))
-      const n = svc.META_RELAYS.length
-      const host = (i: number) => svc.META_RELAYS[i]!.replace(/^wss?:\/\//, '')
-      const accepted = svc.META_RELAYS.map((_, i) => i).filter(i => i !== 1 && i !== 2).map(host).join(', ')
+      const n = svc.SERVICE_PROFILE_RELAYS.length
+      const host = (i: number) => svc.SERVICE_PROFILE_RELAYS[i]!.replace(/^wss?:\/\//, '')
+      const accepted = svc.SERVICE_PROFILE_RELAYS.map((_, i) => i).filter(i => i !== 1 && i !== 2).map(host).join(', ')
       expect(lines).toEqual([
         `[notify-service] published kind:0 profile (${n - 2} succeeded, 2 failed)`,
         `[notify-service] accepted by: ${accepted}`,
         `[notify-service] ${host(1)} rejected: blocked: not allowed`,
         `[notify-service] ${host(2)} rejected: timeout`,
-        `[notify-service] published kind:10002 relay list (${n + 1 - 2} succeeded, 2 failed)`,
+        `[notify-service] published kind:10002 relay list (${n - 2} succeeded, 2 failed)`,
       ])
     } finally {
       log.mockRestore()
@@ -709,9 +709,9 @@ describe('publishLongFormArticle relays', () => {
     expect(publishMock.mock.calls[0]?.[0]).toEqual(['wss://relay.damus.io'])
   })
 
-  it('kind:0 service profile still goes to META_RELAYS (incl. purplepag.es)', async () => {
+  it('kind:0 service profile goes to our own relay and META_RELAYS (incl. purplepag.es)', async () => {
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     await svc.publishServiceProfile()
-    expect(publishMock.mock.calls[0]?.[0]).toEqual(svc.META_RELAYS)
+    expect(publishMock.mock.calls[0]?.[0]).toEqual(['wss://nostr.mintradar.org', ...svc.META_RELAYS])
   })
 })

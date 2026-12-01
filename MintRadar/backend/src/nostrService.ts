@@ -80,6 +80,10 @@ export const META_RELAYS = [
 /** Our own relay. Its write policy accepts any kind from the service key (deploy/strfry/privileged-pubkeys.txt). */
 export const OWN_RELAY = 'wss://nostr.mintradar.org'
 
+/** Where the service account's profile (kind:0) and relay list (kind:10002) go: our own relay (since 2026-12-01, so a
+ *  reader of an article there also finds its author) and META_RELAYS. */
+export const SERVICE_PROFILE_RELAYS: readonly string[] = [OWN_RELAY, ...META_RELAYS]
+
 // Relays for NIP-23 long-form articles (kind:30023, publishLongFormArticle): our own relay (since 2026-12-01; before,
 // no article reached it because it was in no list) plus META_RELAYS without purplepag.es, which keeps only
 // profile/relay-list kinds and failed every Learn article publish (2026-10-28: none of the five modules was stored
@@ -213,8 +217,8 @@ export const SERVICE_RELAY_LIST: readonly string[] = [
   'wss://nostr.bitcoiner.social',
 ]
 
-/** Publishes SERVICE_RELAY_LIST as the service account's kind:10002 to our own relay and META_RELAYS (purplepag.es
- *  keeps relay lists). Called by publishServiceProfile, so it is refreshed with the profile. */
+/** Publishes SERVICE_RELAY_LIST as the service account's kind:10002 to SERVICE_PROFILE_RELAYS (purplepag.es keeps
+ *  relay lists). Called by publishServiceProfile, so it is refreshed with the profile. */
 export async function publishServiceRelayList(): Promise<void> {
   if (!serviceSecretKey) return
   try {
@@ -222,7 +226,7 @@ export async function publishServiceRelayList(): Promise<void> {
       { kind: 10002, content: '', tags: SERVICE_RELAY_LIST.map(url => ['r', url]), created_at: Math.floor(Date.now() / 1000) },
       serviceSecretKey
     )
-    const summary = await publishToRelays([OWN_RELAY, ...META_RELAYS], event)
+    const summary = await publishToRelays(SERVICE_PROFILE_RELAYS, event)
     console.log(`[notify-service] published kind:10002 relay list (${summary.succeeded} succeeded, ${summary.failed} failed)`)
   } catch (err) {
     console.error('[notify-service] kind:10002 publish error:', err)
@@ -249,7 +253,7 @@ export async function publishServiceProfile(): Promise<void> {
       },
       serviceSecretKey
     )
-    const summary = await publishToRelays(META_RELAYS, event)
+    const summary = await publishToRelays(SERVICE_PROFILE_RELAYS, event)
     console.log(`[notify-service] published kind:0 profile (${summary.succeeded} succeeded, ${summary.failed} failed)`)
     for (const line of profilePublishLogLines(summary)) console.log(`[notify-service] ${line}`)
   } catch (err) {
