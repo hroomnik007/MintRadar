@@ -33,7 +33,8 @@ Consequences: October 2026 has no payment table; November covers 3 weeks (10 to 
 ## Storage and jobs (backend/src/monthlyReportStore.ts)
 - Table `monthly_reports (month PK 'YYYY-MM', frozen_at, report JSONB, nostr_event_id, nostr_published_at)`, created in `db.ts`, never pruned. Mint facts only (aggregates, versions, NUT lists, review counts); no pubkeys, no review text, nothing about visitors.
 - `ensureMonthlyReports()` at 02:05 UTC daily and 90 s after start: freezes every missing closed month from `FIRST_REPORT_MONTH` ('2026-10') whose start is within 90 days, oldest first. 02:05 is after the cashu.info detail runs that store the 1st's snapshots and before the 03:00 prune.
-- A correction: `node dist/scripts/monthlyReport.js freeze --month=YYYY-MM --force` in the backend container (rebuilds and replaces).
+- A correction: `node dist/scripts/monthlyReport.js freeze --month=YYYY-MM --force` in the backend container (rebuilds and replaces). Back up the row first (`SELECT row_to_json(m) FROM monthly_reports m WHERE month = ...`).
+- **Known limit of a re-freeze: reviews.** `mint_reviews` keeps only the newest review per author and mint, so a review replaced after the month closed is gone from the month (2026-12-01: the "NutCheck" bot republished 17 reviews at 07:44 and the re-frozen November dropped from 61 to 43 new reviews). After a re-freeze, compare `report->'reviews'` with the backup and put the close-time values back with `jsonb_set` when only the replacement explains the difference (November 2026: 60 new / 365 total = the close-time 61 / 366 minus the one review on the test mint, `byMint` unchanged). Then wait up to 10 minutes: the API's read cache is per process and the CLI's freeze does not reach it.
 - Read cache: 10 minutes, invalidated by a freeze. `/api/stats` reads only the cached copy (`peekLatestReport`, no query).
 
 ## API (internal, no stability guarantee; docs/API.md)
