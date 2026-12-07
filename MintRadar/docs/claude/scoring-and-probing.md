@@ -248,6 +248,14 @@ wallet API exposes it: `keysets` / `keysetsCheckedAt` (keysets of the latest suc
   `last_checked_at` stay as they were. A keyset that disappears from the list stays in the table (only `last_seen_at`
   stops advancing, its `active` is the value last seen). A failed `/v1/keys/{id}` keeps the row and leaves the stored `id_valid`
   (the upsert never replaces a verdict with NULL). One log line per tick, counts only (no URL, no body).
+- **Keysets v3 (`02…`, 2026-12-07; NUT-02 after cashubtc/nuts#443, BLS12-381 keys):** `classifyKeysetId` is deliberately
+  unchanged, so a v3 id is stored as `id_version = 'unknown'`, `id_valid = NULL` and the meaning of the stored columns and of
+  the existing kind 30385 counts is unchanged. The job also fetches `/v1/keys/{id}` for every
+  *active* v3 keyset and checks it with `keysetId.ts` `verifyKeysetIdV3` (length-framed preimage over the 96-byte G2 keys,
+  unit and fee; `final_expiry` not committed; the four spec vectors are in `__tests__/fixtures/nut02V3Vectors.ts`); the
+  verdict goes into the separate nullable column `mint_keysets.id_valid_v3` (same two-check rule, COALESCE upsert). The wallet
+  API serves such an id as `idVersion: 'v3'` with that verdict (`walletApi.ts` `keysetsOf`) and the Nostr tag `mint_keysets_v3`
+  counts them; nothing feeds the score.
 - **ID verification** (`keysetId.ts`, pure, unit-tested with the vectors of `cashubtc/nuts` `tests/02-tests.md` and compared with
   cashu-ts `deriveKeysetId`): v1 = `00` + first 14 hex of sha256 over the raw keys sorted by amount; v2 = `01` + sha256 of
   `amount:key` pairs joined by `,` + `|unit:` + (`|input_fee_ppk:` if non-zero) + (`|final_expiry:` if non-zero). `id_valid` is

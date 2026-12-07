@@ -245,6 +245,31 @@ describe('planCycle — a recorded change never causes a publication (mint_last_
   })
 })
 
+describe('planCycle — the keysets v3 tags never cause a publication', () => {
+  const SEC = Math.floor(NOW / 1000)
+  const fresh = (over: Partial<PublishedState> = {}): PublishedState => ({ lastCreatedAt: SEC - 3600, lastRank: 80, lastStatus: 'online', lastMethodology: METHODOLOGY_VERSION, ...over })
+  const V3 = '02' + 'c'.repeat(64)
+  const extras = new Map([['https://mint1.example.com', {
+    probes24h: 288, downSince: null, scoreBreakdown: null, changes: [], keysetsCheckedAt: new Date(NOW - 600_000).toISOString(),
+    keysets: [{ id: V3, unit: 'sat', active: true, inputFeePpk: 0, finalExpiry: null, idVersion: 'unknown', idValid: null }],
+  }]])
+  const withLeaves = row(1, { nutsLimits: { '10': { supported: true, leaves: ['0001', '0002'] } } })
+
+  it('a mint with v3 keysets and NUT-10 leaves is not due before its usual refresh', () => {
+    const states = new Map([['https://mint1.example.com', fresh()]])
+    expect(planCycle([withLeaves], states, NOW, { extras }).due).toEqual([])
+  })
+
+  it('the tags appear in the next event published for another reason', () => {
+    const states = new Map([['https://mint1.example.com', fresh({ lastCreatedAt: SEC - 25 * 3600 })]])
+    const due = planCycle([withLeaves], states, NOW, { extras }).due
+    expect(due.map(p => p.reason)).toEqual(['periodic'])
+    const t = Object.fromEntries(due[0]!.template.tags.map(x => [x[0], x[1]]))
+    expect(t['mint_keysets_v3']).toBe('1')
+    expect(t['mint_nut10_leaves']).toBe('0001,0002')
+  })
+})
+
 describe('planCycle', () => {
   it('skips null-score and archived mints, publishes offline and test mints', () => {
     const rows = [

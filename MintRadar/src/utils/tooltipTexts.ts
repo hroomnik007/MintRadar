@@ -176,6 +176,12 @@ export const FEE_PER_COIN_TEXT = 'Your balance is made of many small coins. The 
 /** Mint Detail, Keysets panel: the "150 ppk" chip of a keyset (the panel says "coins" where the wallet API says "proofs"). */
 export const KEYSET_FEE_TEXT = 'Input fee in parts per thousand of the smallest unit, charged per coin spent from this keyset (150 ppk = 0.15 of a unit per coin).'
 
+/** Mint Detail, Keysets panel: the "v3" mark of a keyset whose id starts with 02 (NUT-02 keysets v3). */
+export const KEYSET_V3_TEXT = 'Keysets v3: a newer NUT-02 keyset format (id version 02, BLS12-381 keys). A wallet needs keysets v3 support to receive or spend coins from this keyset.'
+
+/** Stats, NUT coverage panel: the keysets v3 line (from MintRadar's hourly keysets check). */
+export const STATS_KEYSETS_V3_TEXT = "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check."
+
 /** Compare modal. */
 export const INPUT_FEE_TEXT = "Fee per 1000 coins spent, from the active keyset of the mint's main unit (NUT-02 input_fee_ppk). \"free\" = none, n/a = not reported."
 export function compareAuditSuccessText(): string {

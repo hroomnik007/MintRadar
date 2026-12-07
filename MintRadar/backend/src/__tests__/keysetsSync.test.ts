@@ -8,6 +8,8 @@ import {
   type KeysetsDeps, type StoredKeyset,
 } from '../keysetsSync.js'
 import { NUT02_VECTORS as V } from './fixtures/nut02Vectors.js'
+import { NUT02_V3_VECTORS as V3 } from './fixtures/nut02V3Vectors.js'
+import { UPSERT_KEYSETS_SQL } from '../keysetsSync.js'
 
 const MINT = 'https://mint.example.com'
 
@@ -152,6 +154,50 @@ describe('collectMintKeysets', () => {
     expect(stored.map(s => s.rows[0]!.idValid)).toEqual([null, true, null])
   })
 
+  describe('keysets v3 ("02")', () => {
+    const v3Entry = (v: typeof V3.v3_1, active = true) => ({ id: v.id, unit: v.unit, active, input_fee_ppk: v.fee, final_expiry: v.expiry ?? undefined })
+
+    it('fetches the keys of an ACTIVE v3 keyset and stores the v3 verdict apart: id_version unknown, id_valid null', async () => {
+      const { deps, requested, stored } = fakeDeps({
+        [listUrl]: { keysets: [v2Entry(V.v2_1), v3Entry(V3.v3_1), v3Entry(V3.v3_2), v3Entry(V3.v3_3, false)] },
+        [keysUrl(V.v2_1.id)]: keysBody(V.v2_1.id, 'sat', V.v2_1.keys),
+        [keysUrl(V3.v3_1.id)]: keysBody(V3.v3_1.id, 'sat', V3.v3_1.keys),
+        [keysUrl(V3.v3_2.id)]: keysBody(V3.v3_2.id, 'sat', V3.v3_2.keys),
+      })
+      const r = await collectMintKeysets(MINT, deps)
+      expect(r).toMatchObject({ ok: true, requests: 4, keysets: 4, verified: 1, invalid: 0, v3: 3, v3Verified: 2, v3Invalid: 0 })
+      expect(requested).toEqual([listUrl, keysUrl(V.v2_1.id), keysUrl(V3.v3_1.id), keysUrl(V3.v3_2.id)])
+      expect(stored[0]!.rows.map(x => [x.idVersion, x.idValid, x.idValidV3])).toEqual([
+        ['v2', true, null], ['unknown', null, true], ['unknown', null, true], ['unknown', null, null],
+      ])
+    })
+
+    it('a v3 mismatch is stored as false only when the next check agrees (the same two-check rule)', async () => {
+      const { deps, stored } = fakeDeps({
+        [listUrl]: { keysets: [v3Entry(V3.v3_1)] },
+        [keysUrl(V3.v3_1.id)]: keysBody(V3.v3_1.id, 'sat', V3.v3_3.keys),
+      })
+      expect((await collectMintKeysets(MINT, deps)).v3Invalid).toBe(0)
+      expect((await collectMintKeysets(MINT, deps)).v3Invalid).toBe(1)
+      expect(stored.map(s => [s.rows[0]!.idValid, s.rows[0]!.idValidV3])).toEqual([[null, null], [null, false]])
+    })
+
+    it('a failed keys fetch or malformed v3 keys leave the verdict null (the stored one is kept)', async () => {
+      const { deps, stored } = fakeDeps({
+        [listUrl]: { keysets: [v3Entry(V3.v3_1), v3Entry(V3.v3_4)] },
+        [keysUrl(V3.v3_4.id)]: keysBody(V3.v3_4.id, 'auth', { '1': '02' + 'ab'.repeat(32) }),
+      })
+      const r = await collectMintKeysets(MINT, deps)
+      expect(r).toMatchObject({ ok: true, requests: 3, v3: 2, v3Verified: 0, v3Invalid: 0 })
+      expect(stored[0]!.rows.map(x => x.idValidV3)).toEqual([null, null])
+    })
+
+    it('the upsert writes id_valid_v3 and keeps a stored verdict when the new one is null', () => {
+      expect(UPSERT_KEYSETS_SQL).toContain('id_valid_v3 = COALESCE(EXCLUDED.id_valid_v3, mint_keysets.id_valid_v3)')
+      expect(UPSERT_KEYSETS_SQL).toContain('$9::boolean[]')
+    })
+  })
+
   it('a keyset that disappears from the list is never deleted: the job only upserts what is listed', async () => {
     const { deps, stored } = fakeDeps({ [listUrl]: { keysets: [v2Entry(V.v2_3, false)] } })
     await collectMintKeysets(MINT, deps)
@@ -239,6 +285,7 @@ describe('slots and the tick', () => {
     })
     expect(lines).toHaveLength(1)
     expect(lines[0]).toMatch(/^\[keysets\] slot \d+: mints 1, ok 1, failed 0, requests 1, keysets 1/)
+    expect(lines[0]).toMatch(/, v3 0$/)
     expect(lines[0]).not.toContain('example.com')
   })
 

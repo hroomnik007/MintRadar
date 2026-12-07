@@ -1,7 +1,7 @@
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
-import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
+import { outdatedSoftwareText, TRACKING_HISTORY_TEXT, STATS_KEYSETS_V3_TEXT } from '@/utils/tooltipTexts'
 import { useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -59,6 +59,8 @@ interface StatsData {
   top5ByReliabilityScore: Array<{ url: string; name: string | null; reliabilityScore: number }>
   /** Newest frozen monthly report (absent on an older API, null when there is none). */
   latestReport?: LatestReport | null
+  /** Online mints with an active keysets v3 keyset, of the online mints with a keysets check (absent on an older API). */
+  keysetsV3?: { mints: number; checkedMints: number }
 }
 
 function uptimeColor(pct: number): string {
@@ -1180,6 +1182,15 @@ export default function Stats() {
           )}
         </div>
       </div>
+      {/* Keysets v3 (2026-12-07): one row under the board, outside it, so the board's reserved heights (Layout shift rule)
+          are unchanged; it is below the first screen at every width. */}
+      {data.keysetsV3 && (
+        <div className="stats-keysets-v3" data-testid="stats-keysets-v3">
+          <span className="stats-keysets-v3-label">Keysets v3</span>
+          <InfoTooltip about="Keysets v3" text={STATS_KEYSETS_V3_TEXT} width={260} iconSize={13} />
+          <span className="stats-keysets-v3-count"><b>{data.keysetsV3.mints}</b> of {data.keysetsV3.checkedMints} checked online mints</span>
+        </div>
+      )}
       {cityModal !== null && (
         <CityMintsModal
           loc={cityModal}

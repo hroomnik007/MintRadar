@@ -11,8 +11,8 @@
 | Reliability Score, `prober.ts`, degraded/offline detection, NUT list / NUT tracking scope, score donut arc, Reliability vs Community Rating | `docs/claude/scoring-and-probing.md` |
 | Mint discovery pipeline, relay lists, test-mint detection, "Most Reliable" panel, recommendation age gate | `docs/claude/discovery-and-relays.md` |
 | Deploy pipeline, GitHub Actions, nginx/CSP/headers, service worker/PWA, OG tags, bundle/chunk-load recovery, dependency versions, backups | `docs/claude/deploy-and-infra.md` |
-| `MintCard`, card badges, Mint Detail (sidebar, Keysets, Version History, route canonicalization), `mintFormatting.ts` helpers | `docs/claude/card-and-mint-detail-ui.md` |
-| Dashboard filters/default view, Watchlist UI, Compare feature, Stats page layout | `docs/claude/stats-dashboard-watchlist-ui.md` |
+| `MintCard`, card badges, Mint Detail (sidebar, Keysets incl. the v3 chip, Version History, route canonicalization), `mintFormatting.ts` helpers | `docs/claude/card-and-mint-detail-ui.md` |
+| Dashboard filters/default view, Watchlist UI, Compare feature, Stats page layout (incl. the keysets v3 row) | `docs/claude/stats-dashboard-watchlist-ui.md` |
 | Monthly reports (`/reports`, `/reports/YYYY-MM`, `monthly_reports` table, the Stats entry and month lines, the monthly Nostr article) | `docs/claude/monthly-reports.md` |
 | Colors and tokens (`--copper`, `--bg`, palette), typography, `--dash-chrome-max` page width, **badge/chip text must reach 4.5:1 (derive tones with color-mix from tokens)** | `docs/claude/design-palette-and-chrome.md` |
 | Tools page, Best Mint Wizard, Token Inspector | `docs/claude/tools-page.md` |
