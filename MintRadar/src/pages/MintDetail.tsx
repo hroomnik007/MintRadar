@@ -19,7 +19,7 @@ import {
   reviewSurgeText, uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT,
   versionRowText, contactRowText, scoreFormulaText,
   HTTP_ERROR_EXPLANATIONS, NON_HTTP_ERROR_EXPLANATIONS, operatorExcludedText,
-  KEYSETS_HINT, KEYSET_FEE_TEXT, newMintBadgeText, newMintCapNote,
+  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V3_TEXT, newMintBadgeText, newMintCapNote,
   UPTIME_ROW_LABEL, AUDIT_ROW_LABEL, NUT_ROW_LABEL, VERSION_ROW_LABEL, CONTACT_ROW_LABEL,
   UPTIME_POINTS, AUDIT_POINTS, NUT_POINTS, VERSION_POINTS, CONTACT_POINTS,
   auditTooFewDetail, auditTooOldDetail, OUTAGES_WINDOW_DAYS, TEST_MINT_TEXT, AUDIT_WINDOW_DAYS,
@@ -37,6 +37,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { InfoTooltip } from '@/components/InfoTooltip'
+import { isV3KeysetId } from '@/utils/keysetVersion'
 import { supportedNutKeys, offeredNutKeys } from '@/utils/nutSupport'
 import { NutDescription, NutSpecLink } from '@/components/NutSpec'
 import { nutOfferBreakdown } from '@/utils/nutFilters'
@@ -1173,6 +1174,9 @@ function MintDetailContent({ url }: { url: string }) {
                   <span className={`md-ks-dot${ks.active ? ' is-on' : ''}`} aria-hidden="true" />
                   <span className="md-ks-unit">{ks.unit}</span>
                   <span className="sr-only">{ks.active ? 'Active' : 'Inactive'}</span>
+                  {isV3KeysetId(ks.id) && (
+                    <InfoTooltip text={KEYSET_V3_TEXT} width={240} className="md-ks-v3-tip"><span className="md-ks-v3" data-testid="keyset-v3-chip">v3</span></InfoTooltip>
+                  )}
                   {typeof ks.input_fee_ppk === 'number' && (
                     <InfoTooltip text={KEYSET_FEE_TEXT} width={200} className="md-keyset-fee-tip"><span className="md-ks-fee">{keysetFeeText(ks.input_fee_ppk, ks.unit)}</span></InfoTooltip>
                   )}

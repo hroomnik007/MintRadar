@@ -853,3 +853,10 @@ Supersedes the modal head / footer descriptions in "Stats modals: footers and th
 - Tests: `src/__tests__/statsReview1201.test.ts`, `methodologyMarkers.test.ts`, `ReliabilityMoversPanel.test.tsx`;
   e2e `stats-software-modal`, `stats-nut-coverage-modal`, `stats-card-modal-counts`, `stats-widgets`,
   `stats-methodology-marker`, `stats-layout-shift`, `badge-contrast`.
+
+## Keysets v3 row (2026-12-07)
+
+- One row under the board (after `.stats-board-grid`, before the modals): "Keysets v3 ⓘ · **N** of M checked online mints" (`STATS_KEYSETS_V3_TEXT`), `.stats-keysets-v3`, `data-testid="stats-keysets-v3"`, same width and centring as the board's panels. Source: `/api/stats` `keysetsV3 { mints, checkedMints }` (`routes/stats.ts`: per mint, the count of active `mint_keysets` rows whose id matches `^02[0-9a-f]{64}$` in the latest keysets check, the same `last_seen_at >= keysets_checked_at - 10 min` window as the wallet API; NULL when never checked). Population: online mints with a keysets check.
+- **Why outside the board:** a line inside the NUT coverage panel made row 2 taller and broke every reserved height of the Layout shift rule (`stats-layout-shift` "loaded board" / "loaded stack" at all widths). Under the board it changes no reservation and is below the first screen at every width (the board is at least 1445 px tall).
+- Hidden when the API has no `keysetsV3` (older backend). The shared e2e `MOCK_STATS` carries it, so `stats-layout-shift` and the other layout specs run with the row.
+- Tests: `backend/src/__tests__/integration/stats.test.ts` (keysetsV3), `e2e/keysets-v3-ui.spec.ts`; the new ⓘ text is in `e2e/fixtures/tooltip-texts.json` (stats states only regenerated with `TT_WRITE_TEXTS=1`).

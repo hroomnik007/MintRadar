@@ -900,10 +900,11 @@
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
+      "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check.",
       "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
       "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "stats-software-modal@390": {
     "texts": [
@@ -912,10 +913,11 @@
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
+      "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check.",
       "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
       "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "stats@1440": {
     "texts": [
@@ -924,10 +926,11 @@
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
+      "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check.",
       "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
       "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "stats@390": {
     "texts": [
@@ -936,10 +939,11 @@
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
+      "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check.",
       "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
       "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "submit-modal@1440": {
     "texts": [

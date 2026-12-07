@@ -2938,6 +2938,7 @@ button[aria-label^="Copy"] { min-width: 24px; min-height: 24px; display: inline-
 .mint-detail .md-ks-unit { font-size: 14.5px; font-weight: 600; color: var(--text); }
 .mint-detail .md-keyset-row.is-inactive .md-ks-unit { color: var(--text2); font-weight: 500; }
 .mint-detail .md-ks-top .md-keyset-fee-tip { margin-left: auto; }
+.mint-detail .md-ks-v3 { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.4; color: var(--text2); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .mint-detail .md-ks-fee { font-family: var(--font-body); font-size: 13px; color: var(--text2); white-space: nowrap; }
 .mint-detail .md-ks-bot .md-keyset-id { font-size: 13px; color: var(--text2); }
 .mint-detail .md-ks-bot .md-keyset-dates { flex-basis: auto; margin-left: auto; justify-content: flex-end; text-align: right; }
