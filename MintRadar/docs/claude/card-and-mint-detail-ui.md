@@ -128,7 +128,7 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   as a condensed 44px readout in its band colour (>= 70 green, >= 40 amber, below red, muted when offline) and one word
   under it: High / Moderate / Low (also when offline: the state is said once, in the foot), "No score yet" without a score
   (the number is then "–"). `.card-name` carries `title` = `nameFull ?? displayName`.
-- **Bars:** 24 hourly bars (owner, 2026-11-22; see `stats-dashboard-watchlist-ui.md`, "Follow-ups (2026-11-22)"), drawn by
+- **Bars:** 24 hourly bars (owner, 2026-11-22; see `stats-dashboard-watchlist-ui.md`, "Mints page follow-ups"), drawn by
   `components/mint/UptimeBars.tsx` (helpers `utils/uptimeBars.ts`): quiet green for a bucket >= 99.5 %, amber >= 95 %, red
   below (drawn as tall as the uptime, at least a stub), a faint stub without probes; one entrance animation (off with
   reduced motion); `role="img"` with a one-sentence summary. **Readouts:** hover (mouse) or tap / slide (touch) shows
