@@ -137,7 +137,7 @@ for (const width of [390, 1440]) {
 // On a phone the right column (Units and methods) is stacked BELOW the tab. While "Loading audit data…" was a one-line text
 // it sat at y 706 of 844, and the audit card (631 to 855 px) pushed it out of the first screen: 0.137 on the live page at
 // 390 px (minibits, CDP run with delayed answers), 0.059 on this fixture. `.md-audit-loading { min-height: 480px }` (stacked
-// layout only) keeps it under the fold. Docs: card-and-mint-detail-ui.md ("Audit deep link, Task Z3").
+// layout only) keeps it under the fold. Docs: card-and-mint-detail-ui.md ("Audit deep link").
 const AUDIT_LIMIT = 0.05
 
 test('Mint Detail #audit deep link at 390px: no side column on the Audit tab, shift below 0.05 while the audit data is held', async ({ page }) => {
