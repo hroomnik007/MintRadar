@@ -44,7 +44,14 @@ export async function computeStats(): Promise<object> {
         -- probe has stored it (the first probe cycle after the deploy), so such a mint is not in the top 5 meanwhile.
         CASE WHEN jsonb_typeof(m.score_breakdown->'uptimeInputs'->'uptime30dExactPct') = 'number'
           THEN (m.score_breakdown->'uptimeInputs'->>'uptime30dExactPct')::numeric END AS uptime_30d_pct,
-        latest.online AS online, latest.latency_ms, latest.checked_at
+        latest.online AS online, latest.latency_ms, latest.checked_at,
+        -- Keysets v3 (NUT-02 id version 02, 2026-12-07): active such keysets in the mint's latest successful keysets check
+        -- (the same window the wallet API uses); NULL when its keysets were never checked.
+        CASE WHEN m.keysets_checked_at IS NOT NULL THEN (
+          SELECT COUNT(*)::int FROM mint_keysets k
+           WHERE k.url = m.url AND k.active AND k.keyset_id ~ '^02[0-9a-f]{64}$'
+             AND k.last_seen_at >= m.keysets_checked_at - INTERVAL '10 minutes'
+        ) END AS keysets_v3_active
       FROM mints m
       LEFT JOIN LATERAL (
         SELECT online, latency_ms, checked_at FROM mint_history
@@ -61,7 +68,7 @@ export async function computeStats(): Promise<object> {
         AND latency_ms < 10000
     `),
   ])
-  type MintRow = { url: string; name: string | null; last_reliability_score: number | null; nuts_limits: Record<string, unknown> | null; discovered_at: string | Date | null; uptime_30d_pct: string | number | null; online: boolean | null; latency_ms: number | null; checked_at: string | Date | null }
+  type MintRow = { url: string; name: string | null; last_reliability_score: number | null; nuts_limits: Record<string, unknown> | null; discovered_at: string | Date | null; keysets_v3_active?: number | null; uptime_30d_pct: string | number | null; online: boolean | null; latency_ms: number | null; checked_at: string | Date | null }
   const rows = mintsResult.rows as MintRow[]
   const online = rows.filter(r => r.online === true)
   const offline = rows.filter(r => r.online === false)
@@ -112,7 +119,10 @@ export async function computeStats(): Promise<object> {
   // No database read here: the last cache fill (monthlyReportStore.ts peekLatestReport).
   const r = peekLatestReport()
   const latestReport = r ? { month: r.month, frozenAt: r.frozenAt, joined: r.joined, wentQuiet: r.wentQuiet, topSoftware: r.topSoftware } : null
-  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport }
+  // Keysets v3 over the online mints whose keysets were checked: how many have at least one active v3 keyset.
+  const keysetsChecked = online.filter(r => typeof r.keysets_v3_active === 'number')
+  const keysetsV3 = { mints: keysetsChecked.filter(r => (r.keysets_v3_active as number) > 0).length, checkedMints: keysetsChecked.length }
+  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3 }
   return data
 }
 

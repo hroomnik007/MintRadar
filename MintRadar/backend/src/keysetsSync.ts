@@ -12,10 +12,13 @@
 // last_checked_at stay as they were. A keyset that is no longer listed stays in the table; only last_seen_at stops
 // advancing. A verdict of "id does not match the keys" is stored only after two consecutive checks agree (a
 // single odd response must never become a stored conclusion); until then the previous id_valid stays.
+//
+// Keysets v3 ("02"): id_version stays 'unknown' and id_valid NULL for them (unchanged outputs everywhere); an active v3
+// keyset's keys are fetched too and the v3 verdict goes into id_valid_v3 under the same two-check rule.
 import { createHash } from 'node:crypto'
 import { pool } from './db.js'
 import { safeFetch, readJsonLimited, RESPONSE_CAPS } from './ssrf.js'
-import { classifyKeysetId, verifyKeysetId, type KeysetIdVersion, type KeysetKeys } from './keysetId.js'
+import { classifyKeysetId, verifyKeysetId, isV3KeysetId, verifyKeysetIdV3, type KeysetIdVersion, type KeysetKeys } from './keysetId.js'
 import { recordKeysetsObservation } from './mintChanges.js'
 
 export const KEYSETS_SLOTS_PER_HOUR = 12
@@ -132,6 +135,8 @@ export interface KeysetsDeps {
 export interface StoredKeyset extends ParsedKeyset {
   /** true/false = both id and keys were obtained in this check; null = not checked now (the stored verdict stays). */
   idValid: boolean | null
+  /** The same for a v3 ("02") id (id_valid_v3); null for every other id. */
+  idValidV3: boolean | null
 }
 
 export interface MintKeysetsResult {
@@ -143,11 +148,15 @@ export interface MintKeysetsResult {
   invalid: number
   skipped: number
   ignored: number
+  /** v3 ("02") keysets in the answer, and of the active ones how many ids matched / did not match (confirmed). */
+  v3: number
+  v3Verified: number
+  v3Invalid: number
 }
 
-const EMPTY: MintKeysetsResult = { ok: false, requests: 0, keysets: 0, verified: 0, legacy: 0, invalid: 0, skipped: 0, ignored: 0 }
+const EMPTY: MintKeysetsResult = { ok: false, requests: 0, keysets: 0, verified: 0, legacy: 0, invalid: 0, skipped: 0, ignored: 0, v3: 0, v3Verified: 0, v3Invalid: 0 }
 
-/** One mint: at most 1 + (number of active v1/v2 keysets) requests. Never throws. */
+/** One mint: at most 1 + (number of active v1/v2/v3 keysets) requests. Never throws. */
 export async function collectMintKeysets(url: string, deps: KeysetsDeps): Promise<MintKeysetsResult> {
   let requests = 1
   const listRaw = await deps.fetchJson(`${url}/v1/keysets`, RESPONSE_CAPS.mintKeysets)
@@ -158,24 +167,41 @@ export async function collectMintKeysets(url: string, deps: KeysetsDeps): Promis
   let verified = 0
   let legacy = 0
   let invalid = 0
+  let v3 = 0
+  let v3Verified = 0
+  let v3Invalid = 0
+  /** The verdict to store under the two-check rule: false only when the previous check disagreed too. */
+  const confirmed = (id: string, verdict: boolean | null): boolean | null => {
+    const pendingKey = `${url}\n${id}`
+    if (verdict === false) {
+      if (deps.pendingMismatch.has(pendingKey)) return false
+      deps.pendingMismatch.add(pendingKey)
+      return null
+    }
+    deps.pendingMismatch.delete(pendingKey)
+    return verdict
+  }
   for (const ks of parsed.keysets) {
     let idValid: boolean | null = null
+    let idValidV3: boolean | null = null
     if (ks.idVersion === 'legacy') legacy++
-    if (ks.active && (ks.idVersion === 'v1' || ks.idVersion === 'v2')) {
+    const isV3 = isV3KeysetId(ks.id)
+    if (isV3) v3++
+    if (ks.active && (ks.idVersion === 'v1' || ks.idVersion === 'v2' || isV3)) {
       requests++
       const keysRaw = await deps.fetchJson(`${url}/v1/keys/${encodeURIComponent(ks.id)}`, RESPONSE_CAPS.mintKeys)
       const keys = keysRaw === null ? null : parseKeysResponse(keysRaw, ks.id)
-      const verdict = keys === null ? null : verifyKeysetId(ks.id, keys, ks.unit, ks.inputFeePpk, ks.finalExpiry)
-      const pendingKey = `${url}\n${ks.id}`
-      if (verdict === false) {
-        if (deps.pendingMismatch.has(pendingKey)) { idValid = false; invalid++ } else deps.pendingMismatch.add(pendingKey)
+      if (isV3) {
+        idValidV3 = confirmed(ks.id, keys === null ? null : verifyKeysetIdV3(ks.id, keys, ks.unit, ks.inputFeePpk))
+        if (idValidV3 === true) v3Verified++
+        if (idValidV3 === false) v3Invalid++
       } else {
-        deps.pendingMismatch.delete(pendingKey)
-        idValid = verdict
-        if (verdict === true) verified++
+        idValid = confirmed(ks.id, keys === null ? null : verifyKeysetId(ks.id, keys, ks.unit, ks.inputFeePpk, ks.finalExpiry))
+        if (idValid === true) verified++
+        if (idValid === false) invalid++
       }
     }
-    rows.push({ ...ks, idValid })
+    rows.push({ ...ks, idValid, idValidV3 })
   }
 
   try {
@@ -184,7 +210,7 @@ export async function collectMintKeysets(url: string, deps: KeysetsDeps): Promis
     return { ...EMPTY, requests }
   }
   await deps.onObserved?.(url, parsed)
-  return { ok: true, requests, keysets: rows.length, verified, legacy, invalid, skipped: parsed.skipped, ignored: parsed.ignored }
+  return { ok: true, requests, keysets: rows.length, verified, legacy, invalid, skipped: parsed.skipped, ignored: parsed.ignored, v3, v3Verified, v3Invalid }
 }
 
 // ── Defaults (network, database) ────────────────────────────────────────────
@@ -200,14 +226,14 @@ async function defaultFetchJson(url: string, capBytes: number): Promise<unknown 
 }
 
 // One statement, so a mint's rows are replaced atomically. A new id_valid of NULL keeps the stored one (the same id
-// always has the same content, so an earlier verdict stays true when this check could not repeat it).
+// always has the same content, so an earlier verdict stays true when this check could not repeat it). id_valid_v3 the same.
 export const UPSERT_KEYSETS_SQL = `INSERT INTO mint_keysets
-       (url, keyset_id, unit, active, input_fee_ppk, final_expiry, id_version, id_valid, first_seen_at, last_seen_at, last_checked_at)
+       (url, keyset_id, unit, active, input_fee_ppk, final_expiry, id_version, id_valid, id_valid_v3, first_seen_at, last_seen_at, last_checked_at)
      SELECT $1, t.keyset_id, t.unit, t.active, t.input_fee_ppk,
             CASE WHEN t.final_expiry IS NULL THEN NULL ELSE to_timestamp(t.final_expiry) END,
-            t.id_version, t.id_valid, NOW(), NOW(), NOW()
-       FROM unnest($2::text[], $3::text[], $4::boolean[], $5::integer[], $6::bigint[], $7::text[], $8::boolean[])
-            AS t(keyset_id, unit, active, input_fee_ppk, final_expiry, id_version, id_valid)
+            t.id_version, t.id_valid, t.id_valid_v3, NOW(), NOW(), NOW()
+       FROM unnest($2::text[], $3::text[], $4::boolean[], $5::integer[], $6::bigint[], $7::text[], $8::boolean[], $9::boolean[])
+            AS t(keyset_id, unit, active, input_fee_ppk, final_expiry, id_version, id_valid, id_valid_v3)
      ON CONFLICT (url, keyset_id) DO UPDATE SET
        unit = EXCLUDED.unit,
        active = EXCLUDED.active,
@@ -215,6 +241,7 @@ export const UPSERT_KEYSETS_SQL = `INSERT INTO mint_keysets
        final_expiry = EXCLUDED.final_expiry,
        id_version = EXCLUDED.id_version,
        id_valid = COALESCE(EXCLUDED.id_valid, mint_keysets.id_valid),
+       id_valid_v3 = COALESCE(EXCLUDED.id_valid_v3, mint_keysets.id_valid_v3),
        last_seen_at = NOW(),
        last_checked_at = NOW()`
 
@@ -228,6 +255,7 @@ async function defaultStore(url: string, rows: StoredKeyset[]): Promise<void> {
     rows.map(r => (r.finalExpiry !== null && r.finalExpiry <= MAX_STORED_EXPIRY_S ? r.finalExpiry : null)),
     rows.map(r => r.idVersion),
     rows.map(r => r.idValid),
+    rows.map(r => r.idValidV3),
   ])
   await pool.query('UPDATE mints SET keysets_checked_at = NOW() WHERE url = $1', [url])
 }
@@ -285,6 +313,8 @@ export interface KeysetsTickStats {
   legacy: number
   invalid: number
   ignored: number
+  /** v3 ("02") keysets seen (active or not). */
+  v3: number
 }
 
 const defaultSleep = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms))
@@ -329,7 +359,7 @@ export async function runKeysetsTick(opts: KeysetsTickOptions = {}): Promise<Key
   const deps = opts.deps ?? { fetchJson: defaultFetchJson, store: defaultStore, pendingMismatch: sharedPending, onObserved: recordKeysetsObservation }
   const slot = keysetsSlotAt(now().getMinutes())
   const stats: KeysetsTickStats = {
-    skipped: null, slot, mints: 0, ok: 0, failed: 0, requests: 0, keysets: 0, verified: 0, legacy: 0, invalid: 0, ignored: 0,
+    skipped: null, slot, mints: 0, ok: 0, failed: 0, requests: 0, keysets: 0, verified: 0, legacy: 0, invalid: 0, ignored: 0, v3: 0,
   }
 
   const outageAt = (opts.lastVantageOutageAt ?? (() => null))()
@@ -364,6 +394,7 @@ export async function runKeysetsTick(opts: KeysetsTickOptions = {}): Promise<Key
         stats.legacy += r.legacy
         stats.invalid += r.invalid
         stats.ignored += r.ignored
+        stats.v3 += r.v3
       } else {
         stats.failed++
       }
@@ -376,7 +407,7 @@ export async function runKeysetsTick(opts: KeysetsTickOptions = {}): Promise<Key
   }
   log(
     `[keysets] slot ${slot}: mints ${stats.mints}, ok ${stats.ok}, failed ${stats.failed}, requests ${stats.requests}, ` +
-    `keysets ${stats.keysets}, verified ${stats.verified}, legacy ${stats.legacy}, invalid ${stats.invalid}, ignored ${stats.ignored}`,
+    `keysets ${stats.keysets}, verified ${stats.verified}, legacy ${stats.legacy}, invalid ${stats.invalid}, ignored ${stats.ignored}, v3 ${stats.v3}`,
   )
   return stats
 }

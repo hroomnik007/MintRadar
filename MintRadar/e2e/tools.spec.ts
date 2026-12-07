@@ -25,7 +25,7 @@ test.describe('Tools', () => {
     await expect(grid).toContainText('Online')       // mint status from known mints
   })
 
-  test('Token Inspector decodes a v4 (cashuB) token', async ({ page }) => {
+  test('Token Inspector decodes a cashuB token', async ({ page }) => {
     const token = makeCashuTokenV4(MOCK_MINTS[0]!.url, [21, 8])
 
     await page.locator('.token-input').fill(token)
@@ -35,7 +35,7 @@ test.describe('Tools', () => {
     await expect(grid).toBeVisible()
     await expect(grid).toContainText('Alpha Mint')
     await expect(page.getByTestId('token-amount')).toHaveText('29 sat')
-    await expect(page.getByTestId('token-row-format')).toContainText('v4 (cashuB)')
+    await expect(page.getByTestId('token-row-format')).toContainText('cashuB')
   })
 
   test('Token Inspector offers verified wallet + redeem deep links', async ({ page }) => {
@@ -361,7 +361,7 @@ test.describe('Tools', () => {
   // the page shows one calm sentence and keeps them out of the DOM.
   const TECHNICAL = /UTF-8|Unexpected|Malformed|position \d|base64|Unsupported length|Byte string|end of data|\bEOF\b|Unterminated|simple or float/i
   const BAD_TOKENS: Array<[string, string, string]> = [
-    ['random text', 'this-is-not-a-cashu-token', 'Not a Cashu token — expected a string starting with cashuA (v3) or cashuB (v4).'],
+    ['random text', 'this-is-not-a-cashu-token', 'Not a Cashu token — expected a string starting with cashuB or cashuA.'],
     ['a truncated cashuA token', makeCashuToken(MOCK_MINTS[0]!.url, [21, 8]).slice(0, 60), 'This does not look like a valid Cashu token.'],
     ['a cashuA token that is not JSON', 'cashuA' + Buffer.from('not json at all').toString('base64url'), 'This does not look like a valid Cashu token.'],
     ['a cashuB token with bad CBOR', 'cashuB' + Buffer.from([0xa1, 0x61, 0x74, 0x9f]).toString('base64url'), 'This does not look like a valid Cashu token.'],
@@ -393,8 +393,8 @@ test.describe('Tools', () => {
     await page.keyboard.press('Escape')
     // The separate line under the action buttons is gone — its content lives in the line above.
     await expect(page.getByText('These open cashu.me with your full token in the link.')).toHaveCount(0)
-    await expect(page.getByPlaceholder('v4 token (cashuB…) or v3 token (cashuA…)')).toBeVisible()
-    await expect(page.locator('.tool-subtitle', { hasText: 'Paste a Cashu token (v4 or v3)' })).toBeVisible()
+    await expect(page.getByPlaceholder('cashuB… or cashuA… token')).toBeVisible()
+    await expect(page.locator('.tool-subtitle', { hasText: 'Paste a Cashu token (cashuB or cashuA)' })).toBeVisible()
 
     // The two notes about the buttons are the ⓘ after them (owner, 2026-11-28), not visible lines.
     await page.locator('.token-input').fill(makeCashuToken(MOCK_MINTS[0]!.url, [21]))

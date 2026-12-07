@@ -6,7 +6,7 @@ import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { useNow } from '@/hooks/useNow'
-import { parseCashuToken, formatTokenAmount, decodeTokenWithMint, checkTokenSpentState, classifySignatureCheck, classifySpentCheck, tokenActionState, amountCarriesCurrencySymbol, stripTokenWhitespace, InvalidMintUrlError, tokenFeeFacts, localProofKeysetIds, unspentConfidence, unknownKeysetIds, type SignatureCheck, type TokenInfo, type TokenSpentCheck, type TokenFeeFacts } from '@/utils/cashuToken'
+import { parseCashuToken, formatTokenAmount, decodeTokenWithMint, checkTokenSpentState, classifySignatureCheck, classifySpentCheck, tokenActionState, amountCarriesCurrencySymbol, stripTokenWhitespace, InvalidMintUrlError, UnsupportedKeysetError, tokenFeeFacts, localProofKeysetIds, unspentConfidence, unknownKeysetIds, type SignatureCheck, type TokenInfo, type TokenSpentCheck, type TokenFeeFacts } from '@/utils/cashuToken'
 import { feeUnitLabel, formatFeeRate } from '@/utils/feesLimits'
 import { startTokenRun, classifyRunError, createRunGuard, type TokenRun } from '@/utils/tokenRun'
 import { normalizeMintUrl, reliabilityColor, reliabilityScoreInfo, displayName as mintDisplayName, cardReliabilityLabel, cardLightningLabel, computeDuplicateMintNames } from '@/utils/mintFormatting'
@@ -19,7 +19,7 @@ import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/u
 import { weightsFor, reviewsScore, latencyPart, softwarePreferenceCredit, whyBestReasons, whyBestText, type WizardCheck, type SizeOption, type WizardParts } from '@/utils/wizardScoring'
 import { softwareChoices, rankWizardRecs, matchesPreferredSoftware, wizardReasonText, reasonMentionsLatency, latencyLimitNote, latencyLimitEmptyText, LATENCY_LIMITS, type LatencyLimit } from '@/utils/wizardPick'
 import { wizardOffersUnit } from '@/utils/wizardUnits'
-import { tokenVerdict, signatureState } from '@/utils/tokenVerdict'
+import { tokenVerdict, signatureState, UNSUPPORTED_KEYSET_SENTENCE } from '@/utils/tokenVerdict'
 import { revealResult } from '@/utils/revealResult'
 import { sortUnits } from '@/utils/sortUnits'
 import { formatDateTimeUtc } from '@/utils/formatDate'
@@ -39,6 +39,7 @@ type VerifyResult =
   | SignatureCheck
   | { status: 'unreachable' }
   | { status: 'bad-mint-url'; message: string }
+  | { status: 'unsupported-keyset' }
 
 // The combined flow runs two phases back to back: a synchronous local parse, then a
 // live DLEQ check against the mint. Tracked separately from VerifyResult so the button
@@ -55,6 +56,7 @@ type SpentCheckResult =
   | { status: 'ok'; data: TokenSpentCheck }
   | { status: 'error'; message: string }
   | { status: 'bad-mint-url'; message: string }
+  | { status: 'unsupported-keyset' }
 
 // One result line in the Signature check / spent check panels. The tone is the whole
 // visual ladder: ok = green, bad = red (a real finding against the token), unknown =
@@ -139,6 +141,7 @@ function signatureSentence(v: VerifyResult): { tone: ResultTone; text: string; s
     case 'no-dleq': return { tone: 'neutral', text: "This token has no signature proofs attached. That doesn't mean it's bad." }
     case 'unreachable': return { tone: 'unknown', text: 'Could not reach the mint (try again later). This says nothing about the token itself.' }
     case 'bad-mint-url': return { tone: 'bad', text: `${v.message} A legitimate Cashu token points at a public https:// mint.` }
+    case 'unsupported-keyset': return { tone: 'neutral', text: UNSUPPORTED_KEYSET_SENTENCE, sub: 'The mint, amount and coins shown here were read from the token itself; no request was made to the mint.' }
   }
 }
 
@@ -233,8 +236,9 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     mintName: mintLabel, mintHost: result ? getHostname(result.mint) : '',
   })
   const sig = signatureState(verify, phase === 'verifying', mintLabel)
-  const askedSig = verify !== null && verify.status !== 'bad-mint-url' && verifiedAt !== null
-  const askedSpent = spentResult !== null && spentResult.status !== 'bad-mint-url' && spentAt !== null
+  // No request was made for a bad mint URL or a keyset format the inspector cannot check yet: no "Asked … at" line.
+  const askedSig = verify !== null && verify.status !== 'bad-mint-url' && verify.status !== 'unsupported-keyset' && verifiedAt !== null
+  const askedSpent = spentResult !== null && spentResult.status !== 'bad-mint-url' && spentResult.status !== 'unsupported-keyset' && spentAt !== null
   const actionsNote = actions.showOpenInWallet ? `${CHECK_SPENT_NOTE} ${OPEN_IN_WALLET_NOTE}` : CHECK_SPENT_NOTE
 
   const handleInspectAndVerify = async () => {
@@ -288,6 +292,9 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
         // non-public host) — a positive finding about the token, not a transport
         // problem. No network request was made.
         outcome = { status: 'bad-mint-url', message: err.message }
+      } else if (err instanceof UnsupportedKeysetError) {
+        // Keysets v3: the library cannot resolve these ids yet. Not a transport problem and not a finding about the token.
+        outcome = { status: 'unsupported-keyset' }
       } else if (classifyRunError(err, run) === 'ignore') {
         outcome = null // edit / new run / unmount: silent, no state writes
       } else {
@@ -328,6 +335,8 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
         // No network request was made — the token names a mint URL we refuse to
         // contact. This IS a finding about the token.
         outcome = { status: 'bad-mint-url', message: err.message }
+      } else if (err instanceof UnsupportedKeysetError) {
+        outcome = { status: 'unsupported-keyset' }
       } else {
         switch (classifyRunError(err, run)) {
           case 'ignore':
@@ -368,12 +377,12 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     <div className="tool-card">
       <div className="tool-header">
         <div className="tool-title">Token inspector<InfoTooltip label="Where the token goes" text={TOKEN_PRIVACY_TEXT} iconSize={13} width={260} /></div>
-        <div className="tool-subtitle">Paste a Cashu token (v4 or v3) to see its mint, amount and reliability before you redeem it.</div>
+        <div className="tool-subtitle">Paste a Cashu token (cashuB or cashuA) to see its mint, amount and reliability before you redeem it.</div>
       </div>
 
       <textarea
         className="token-input"
-        placeholder="v4 token (cashuB…) or v3 token (cashuA…)"
+        placeholder="cashuB… or cashuA… token"
         value={input}
         onChange={e => { invalidateRuns(); setInput(e.target.value); setInspected(false); setResult(null); setParseError(null); setVerify(null); setFeeFacts(null); setVerifiedAt(null); setPhase('idle'); setSpentResult(null); setSpentAt(null); setCheckingSpent(false) }}
         rows={3}
@@ -462,7 +471,7 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
             </div>
           </section>
 
-          {verify && verify.status !== 'bad-mint-url' && unknownIds.length > 0 && (
+          {verify && verify.status !== 'bad-mint-url' && verify.status !== 'unsupported-keyset' && unknownIds.length > 0 && (
             <div className="token-unknown-keyset" role="alert" data-testid="token-unknown-keyset">
               <TriangleAlert size={15} aria-hidden="true" className="tv-icon" />
               <span>
@@ -545,7 +554,7 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
                   })()}
                 </dd>
               </div>
-              {verify && verify.status !== 'bad-mint-url' && !allSpent && (
+              {verify && verify.status !== 'bad-mint-url' && verify.status !== 'unsupported-keyset' && !allSpent && (
                 feeFacts
                   ? <ClaimFee facts={feeFacts} unit={result.unit} source="mint" />
                   : storedFeeFacts

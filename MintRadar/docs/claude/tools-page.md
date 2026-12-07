@@ -362,6 +362,20 @@ Desktop (>=901px): left column (`.tools-col`, a flex column) = Token inspector, 
 
 NUT-00 calls `cashuB` the V4 token and `cashuA` the V3 token (deprecated). The Token inspector subtitle now reads "Paste a Cashu token (v4 or v3) to check its mint, amount and reliability before redeeming." and the textarea placeholder "v4 token (cashuB…) or v3 token (cashuA…)" (it may wrap to two lines on a phone). The textarea has no aria-label. The "Not a Cashu token" message and the result's version cell already name both ("cashuA (v3) or cashuB (v4)", "v4 (cashuB)") and are unchanged. Pinned in `e2e/tools.spec.ts`.
 
+## Token inspector: cashuB / cashuA names and keysets v3 tokens (2026-12-07)
+
+Keysets v3 (NUT-02 version byte `02`, cashubtc/nuts#443) made "v3" ambiguous, so the format is named by its prefix only:
+the Format row reads `cashuB` / `cashuA`, the subtitle "Paste a Cashu token (cashuB or cashuA) …", the placeholder
+"cashuB… or cashuA… token" and the not-a-token message "… starting with cashuB or cashuA." (supersedes the v4/v3 names of
+Task T1 below). `utils/tokenKeysetIds.ts` reads the keyset ids from the token text alone (cashuA JSON, a minimal CBOR
+reader for cashuB, which carries 8-byte short ids) and `unsupportedKeysetIds` flags ids above
+`MAX_SUPPORTED_KEYSET_VERSION_BYTE` (1 = what cashu-ts 4.x decodes; `tokenKeysetIds.test.ts` pins it against the
+library, raise it with the upgrade). `TokenInfo.unsupportedKeysetIds`; `decodeTokenWithMint` / `checkTokenSpentState` throw
+`UnsupportedKeysetError` after the mint-URL check and BEFORE any request, so such a token used to show "Could not reach the
+mint" and now shows the neutral chip "Newer keyset format", the Signatures sentence `UNSUPPORTED_KEYSET_SENTENCE`
+(tokenVerdict.ts) and, on Check if spent, "Spent check not available … No request was made to the mint." No "Asked … at" line,
+no fee block, no unknown-keyset warning for it. e2e: `token-inspector-decode-verify.spec.ts` (no request reaches the mint).
+
 ## Payment request inspector: status dot and transports wording (Task Q1, 2026-10-22)
 
 - **Status dot.** The "Online" mark in an Accepted-mints row used to be a text glyph "●" inside `.pr-mint-status`, which is coloured `--text2`, so every status looked light grey, while the Dashboard card dot is a coloured element. It is now a 9 px `.pr-mint-dot` (`Tools.css`) whose `background` comes from `statusDotColor()` in `utils/mintFormatting.ts`, the same function `MintCard` uses for its `.status-dot` (inline style), so there is one colour definition: Online `--green-bright`, Offline and Degraded (offline 24h+) `--red`, Archived and Unknown `--text3`. The class is NOT the card's `.status-dot`: that rule lives in `Dashboard.css`, a lazy page chunk that is not loaded on a direct visit to `/tools` (see the CSS-leak section in `card-and-mint-detail-ui.md`). The Token inspector's "Mint Status" cell colours its whole "● Online" text with `--accent` (same green as `--green-bright`), so it is not grey and was left alone. Covered by `payment-request.spec.ts` (computed colour equals the card dot's) and `statusDotColor` in `mintFormatting.test.ts`.

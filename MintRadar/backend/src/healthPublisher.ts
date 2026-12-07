@@ -60,6 +60,7 @@ export function inputFromWalletMint(w: WalletMint, now: number): HealthInput {
     keysets: w.keysets,
     keysetsCheckedAt: w.keysetsCheckedAt,
     lastChangeAt: w.changes[0]?.observedAt ?? null,
+    nut10Leaves: w.nut10Leaves,
     now,
   }
 }

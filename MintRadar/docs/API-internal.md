@@ -111,7 +111,7 @@ All known mints with current online status, latency, reliability score, and meta
 
 ### `GET /api/stats`
 
-Network-wide statistics. `totalMints` counts **all mints known to the server, archived ones included** — it equals the length of the `/api/mints/known` array. `onlineMints` / `offlineMints` count mints whose latest probe succeeded / failed (a mint that was never probed is in neither). `avgReliabilityScore` is the mean over online mints (`null` when none); `reliabilityDistribution` counts online mints with a score below 40 (`low`), 40 to 69 (`moderate`) and 70 or more (`high`); `avgLatency24h` is the **median** latency in ms of successful probes in the last 24 hours (probes of 0 ms or 10 s and more are ignored); `nutAdoption` covers online mints that report NUTs; `top5ByReliabilityScore` leaves out test mints and mints first seen less than 14 days ago.
+Network-wide statistics. `totalMints` counts **all mints known to the server, archived ones included** — it equals the length of the `/api/mints/known` array. `onlineMints` / `offlineMints` count mints whose latest probe succeeded / failed (a mint that was never probed is in neither). `avgReliabilityScore` is the mean over online mints (`null` when none); `reliabilityDistribution` counts online mints with a score below 40 (`low`), 40 to 69 (`moderate`) and 70 or more (`high`); `avgLatency24h` is the **median** latency in ms of successful probes in the last 24 hours (probes of 0 ms or 10 s and more are ignored); `nutAdoption` covers online mints that report NUTs; `top5ByReliabilityScore` leaves out test mints and mints first seen less than 14 days ago. `keysetsV3` (since 2026-12-07): of the online mints whose keysets MintRadar has checked (`checkedMints`), how many have at least one active keyset with a keysets v3 id (`02` + 64 hex, NUT-02) in their latest check (`mints`).
 
 **Response:**
 ```json
@@ -127,7 +127,8 @@ Network-wide statistics. `totalMints` counts **all mints known to the server, ar
   ],
   "top5ByReliabilityScore": [
     { "url": "https://mint.example.com", "name": "Example Mint", "reliabilityScore": 93 }
-  ]
+  ],
+  "keysetsV3": { "mints": 0, "checkedMints": 70 }
 }
 ```
 
