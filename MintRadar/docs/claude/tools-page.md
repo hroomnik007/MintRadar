@@ -511,3 +511,7 @@ names no Nostr or HTTP address." when there is no transport. R1: `.tool-title` h
   the request's error) starts 12 px under the sticky navbar, unless its top is already in the upper 55 % of the screen
   (`utils/revealResult.ts`, `revealTarget()` pure + unit-tested; smooth, instant with reduced motion). e2e:
   `e2e/tools-reveal-result.spec.ts`.
+
+## cashu-ts 5 (DRAFT, 2026-12-07; do not merge until 5.0.0 is stable)
+
+Branch `ara/cashu-ts-v5` runs on `@cashu/cashu-ts@5.0.0-rc.15`. What changed in our code: `hasValidDleq` → `verifyMintSignatures` (async, batch; a proof whose keyset or keys cannot be resolved is not passed in and stays `dleqValid: null` = unresolved; a keysets v3 proof has no DLEQ and is checked by a pairing, so it counts as checkable); `getTokenMetadata().incompleteProofs` → gone, so the local keyset ids and condition kinds both come from `getDecodedToken(token, [])`; `new PaymentRequest(...)` takes one options object (tests and e2e only); `checkProofsStates` needs the proof `id` (it picks the hash-to-curve for Y). v5 decodes keysets v3 tokens itself, so the Token Inspector's own "unsupported keyset" guard (separate PR) can raise `MAX_SUPPORTED_KEYSET_VERSION_BYTE` to 2 once both are in.

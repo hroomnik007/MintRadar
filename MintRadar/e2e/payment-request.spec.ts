@@ -13,16 +13,15 @@ const POST_URL = 'https://pay.example.com/callback/abc'
 const LOCK_KEY = '02' + 'ab'.repeat(32)
 
 function encode(opts: { mints?: string[]; amount?: number; description?: string; transports?: { type: PaymentRequestTransportType; target: string }[]; lock?: boolean; id?: string } = {}): string {
-  return new PaymentRequest(
-    opts.transports,
-    opts.id ?? 'req-42',
-    opts.amount,
-    opts.amount === undefined ? undefined : 'sat',
-    opts.mints ?? [KNOWN, UNKNOWN],
-    opts.description,
-    false,
-    opts.lock ? { kind: 'P2PK', data: LOCK_KEY, tags: [['locktime', '1700000000']] } : undefined,
-  ).toEncodedCreqA()
+  return new PaymentRequest({
+    ...(opts.transports ? { transport: opts.transports } : {}),
+    id: opts.id ?? 'req-42',
+    ...(opts.amount === undefined ? {} : { amount: opts.amount, unit: 'sat' }),
+    mints: opts.mints ?? [KNOWN, UNKNOWN],
+    ...(opts.description === undefined ? {} : { description: opts.description }),
+    singleUse: false,
+    ...(opts.lock ? { nut10: { kind: 'P2PK', data: LOCK_KEY, tags: [['locktime', '1700000000']] } } : {}),
+  }).toEncodedCreqA()
 }
 
 // NUT-26 example, copied from the spec text (nuts/26.md): id demo123, 1000 sat, single use, one mint, "Coffee payment".
@@ -81,7 +80,7 @@ test('a valid request: plain facts, a known mint with its name, status and Relia
 
 test('a request without mints is valid: "No mints specified" instead of an error', async ({ page }) => {
   await open(page)
-  await input(page).fill(new PaymentRequest(undefined, 'x', 1, 'sat', undefined).toEncodedCreqA())
+  await input(page).fill(new PaymentRequest({ id: 'x', amount: 1, unit: 'sat' }).toEncodedCreqA())
   await expect(errorBox(page)).toHaveCount(0)
   await expect(result(page)).toBeVisible()
   await expect(result(page).getByTestId('pr-no-mints')).toHaveText('No mints specified')
@@ -293,10 +292,10 @@ test('a mint list always says its type: mp absent or false = strict, without sm 
 
 test('transport tags are plain text after the type (nostr · NIPs: 17); a relay hint is a plain line, never a link', async ({ page }) => {
   await open(page)
-  const encoded = new PaymentRequest(
-    [{ type: PaymentRequestTransportType.NOSTR, target: NPROFILE, tags: [['n', '17'], ['r', 'wss://relay.example.com']] }],
-    'tags-1', undefined, undefined, [KNOWN],
-  ).toEncodedCreqA()
+  const encoded = new PaymentRequest({
+    transport: [{ type: PaymentRequestTransportType.NOSTR, target: NPROFILE, tags: [['n', '17'], ['r', 'wss://relay.example.com']] }],
+    id: 'tags-1', mints: [KNOWN],
+  }).toEncodedCreqA()
   await input(page).fill(encoded)
   const row = result(page).getByTestId('pr-transport')
   await expect(row.getByTestId('pr-transport-type')).toHaveText('nostr · NIPs: 17')
@@ -571,7 +570,7 @@ test('the status dot of an online mint in the inspector has the same computed co
 // Review 2026-11-28, second pass (owner-approved mockup ~/Claude/refs/mintradar-inspectors-mockup-1128, R1-R5).
 test('summary on top: the amount large, the description, one sentence about who may pay how; the rows do not repeat them', async ({ page }) => {
   await open(page)
-  await input(page).fill(new PaymentRequest([], 'r9', 21, 'sat', [MOCK_MINTS[0]!.url], 'MintRadar test', true).toEncodedCreqA())
+  await input(page).fill(new PaymentRequest({ transport: [], id: 'r9', amount: 21, unit: 'sat', mints: [MOCK_MINTS[0]!.url], description: 'MintRadar test', singleUse: true }).toEncodedCreqA())
   await expect(page.getByTestId('pr-amount')).toHaveText('21 sat')
   await expect(page.getByTestId('pr-description')).toHaveText('· MintRadar test')
   await expect(page.getByTestId('pr-summary-line')).toHaveText('Only ecash from Alpha Mint. Can be paid once.')

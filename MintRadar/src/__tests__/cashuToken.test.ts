@@ -59,6 +59,19 @@ describe('parseCashuToken: local facts for the Decode part', () => {
     ] })
     expect(parseCashuToken(locked).info?.conditions).toEqual(['P2PK'])
   })
+  it('cashu-ts 5 reads a keysets v3 token (id version 02) locally: full id in cashuA, its short form in cashuB', () => {
+    const V3_ID = '02' + '3f'.repeat(32)
+    const v3Proofs = PROOFS.map(p => ({ ...p, id: V3_ID, amount: p.amount.toNumber() }))
+    const cashuA = 'cashuA' + Buffer.from(JSON.stringify({ token: [{ mint: MINT, proofs: v3Proofs }], unit: 'sat' })).toString('base64url')
+    const a = parseCashuToken(cashuA)
+    expect(a.error).toBeNull()
+    expect(a.info?.keysetIds).toEqual([V3_ID])
+    expect(a.info?.amount).toBe(10)
+    const b = parseCashuToken(getEncodedToken({ mint: MINT, unit: 'sat', proofs: PROOFS.map(p => ({ ...p, id: V3_ID })) }))
+    expect(b.error).toBeNull()
+    expect(b.info?.amount).toBe(10)
+    expect(b.info?.proofsCount).toBe(2)
+  })
 })
 
 describe('parseCashuToken', () => {
