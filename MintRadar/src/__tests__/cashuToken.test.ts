@@ -3,7 +3,7 @@ import { Amount, getEncodedToken, CheckStateEnum, Wallet } from '@cashu/cashu-ts
 import {
   parseCashuToken, formatTokenAmount, checkTokenSpentState, decodeTokenWithMint,
   classifySignatureCheck, classifySpentCheck, unspentConfidence, unknownKeysetIds, tokenActionState, amountCarriesCurrencySymbol, stripTokenWhitespace,
-  assertProbeableMintUrl, InvalidMintUrlError, INVALID_TOKEN_MESSAGE, tokenFeeFacts, localProofKeysetIds,
+  assertProbeableMintUrl, InvalidMintUrlError, INVALID_TOKEN_MESSAGE, tokenFeeFacts, localProofKeysetIds, UnsupportedKeysetError,
 } from '../utils/cashuToken'
 
 // checkTokenSpentState() needs a live mint (Wallet.loadMint/checkProofsStates), so the
@@ -37,8 +37,8 @@ const PROOFS = [
 
 const V4_TOKEN = getEncodedToken({ mint: MINT, unit: 'sat', proofs: PROOFS })
 
-// v3 is the legacy base64url-JSON encoding; cashu-ts only *emits* v4, so the
-// v3 fixture is built by hand the way an old wallet would have encoded it.
+// cashuA is the legacy base64url-JSON encoding; cashu-ts only *emits* cashuB, so the
+// cashuA fixture is built by hand the way an old wallet would have encoded it.
 const V3_TOKEN = 'cashuA' + Buffer.from(JSON.stringify({
   token: [{ mint: MINT, proofs: PROOFS.map(p => ({ ...p, amount: p.amount.toNumber() })) }],
   unit: 'usd',
@@ -62,16 +62,16 @@ describe('parseCashuToken: local facts for the Decode part', () => {
 })
 
 describe('parseCashuToken', () => {
-  it('decodes a v4 (cashuB) token', () => {
+  it('decodes a cashuB token', () => {
     const { info, error } = parseCashuToken(V4_TOKEN)
     expect(error).toBeNull()
-    expect(info).toMatchObject({ mint: MINT, unit: 'sat', amount: 10, proofsCount: 2, version: 'v4 (cashuB)' })
+    expect(info).toMatchObject({ mint: MINT, unit: 'sat', amount: 10, proofsCount: 2, version: 'cashuB' })
   })
 
-  it('decodes a v3 (cashuA) token, including unit and memo', () => {
+  it('decodes a cashuA token, including unit and memo', () => {
     const { info, error } = parseCashuToken(V3_TOKEN)
     expect(error).toBeNull()
-    expect(info).toMatchObject({ mint: MINT, unit: 'usd', amount: 10, proofsCount: 2, version: 'v3 (cashuA)', memo: 'lunch' })
+    expect(info).toMatchObject({ mint: MINT, unit: 'usd', amount: 10, proofsCount: 2, version: 'cashuA', memo: 'lunch' })
   })
 
   it('tolerates surrounding whitespace', () => {
@@ -129,7 +129,7 @@ describe('parseCashuToken', () => {
     }
     expect(INVALID_TOKEN_MESSAGE).toBe('This does not look like a valid Cashu token.')
     // random text keeps its own, app-written hint
-    expect(parseCashuToken('hello world').error).toBe('Not a Cashu token — expected a string starting with cashuA (v3) or cashuB (v4).')
+    expect(parseCashuToken('hello world').error).toBe('Not a Cashu token — expected a string starting with cashuB or cashuA.')
   })
 })
 
@@ -466,5 +466,35 @@ describe('unspentConfidence / unknownKeysetIds (2026-11-15 audit)', () => {
       { id: 'b', proofs: 2, status: 'unknown', inputFeePpk: null },
       { id: 'c', proofs: 1, status: 'inactive', inputFeePpk: 0 },
     ] })).toEqual(['b'])
+  })
+})
+
+describe('keysets v3 tokens (version byte 02): read locally, never sent to the mint', () => {
+  const SPEC_V3 = 'cashuBo2FtcWh0dHBzOi8vbWludC50ZXN0YXVjc2F0YXSBomFpSAIlRqsKLe6fYXCBpGFhCGFzeEIwMjQwYzE4NmYzZTE5ZjZmOGNkMDBkYjgxYzUyNjZkNWM3NGRkY2E0OGZmODQ4ZWZkMGUzZTEyNWIyODQ2ZjMwZDlhY1gwoz3U3ibqlQBgrlxFvcQI1yqvUbqfTM3u5KBA3wZ8qHx5mkBv7IjCoyi3WykOJ_e2YnNpoWFrWCCTDIitnchTHBR4YtTvnAmBIA_x9RDAqeHAJNtyWh1Wxg'
+  const v3Token = getEncodedToken({ mint: MINT, unit: 'sat', proofs: [{ id: '02' + 'cd'.repeat(32), amount: Amount.from(4), secret: 's', C: '02' + 'ab'.repeat(32) }] })
+
+  it('parseCashuToken reads mint, amount and format and lists the unsupported keyset ids', () => {
+    const { info, error } = parseCashuToken(SPEC_V3)
+    expect(error).toBeNull()
+    expect(info).toMatchObject({ mint: 'https://mint.test', amount: 8, unit: 'sat', version: 'cashuB', unsupportedKeysetIds: ['022546ab0a2dee9f'] })
+    expect(parseCashuToken(V4_TOKEN).info!.unsupportedKeysetIds).toEqual([])
+    expect(parseCashuToken(V3_TOKEN).info!.unsupportedKeysetIds).toEqual([])
+  })
+
+  it('decodeTokenWithMint and checkTokenSpentState throw UnsupportedKeysetError before creating a wallet', async () => {
+    vi.mocked(Wallet).mockClear()
+    await expect(decodeTokenWithMint(v3Token)).rejects.toBeInstanceOf(UnsupportedKeysetError)
+    await expect(checkTokenSpentState(v3Token)).rejects.toBeInstanceOf(UnsupportedKeysetError)
+    expect(Wallet).not.toHaveBeenCalled()
+    expect(mockLoadMint).not.toHaveBeenCalled()
+  })
+
+  it('a bad mint URL is still reported first (it is a finding about the token)', async () => {
+    const bad = getEncodedToken({ mint: 'http://127.0.0.1', unit: 'sat', proofs: [{ id: '02' + 'cd'.repeat(32), amount: Amount.from(4), secret: 's', C: '02' + 'ab'.repeat(32) }] })
+    await expect(decodeTokenWithMint(bad)).rejects.toBeInstanceOf(InvalidMintUrlError)
+  })
+
+  it('unspentConfidence is never "confirmed" for it', () => {
+    expect(unspentConfidence('unsupported-keyset', false)).toBe('unconfirmed')
   })
 })

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { Amount, getEncodedToken } from '@cashu/cashu-ts'
 import { installApiMocks, mockRelays, makeCashuToken, makeDleqMint, serveMintInPage, MOCK_MINTS, MOCK_KNOWN_MINTS, type DleqMintFixture } from './fixtures/mocks'
 import { layoutReady, resize } from './fixtures/settle'
 
@@ -228,4 +229,25 @@ test.describe('"Not in database" only when the known-mints list really lacks the
     await expect(statusCell(page)).toContainText('Not in database')
     await expect(page.getByTestId('token-list-state')).toHaveCount(0)
   })
+})
+
+test('a keysets v3 token (version byte 02): read locally, a calm "newer keyset format" state, no request to the mint', async ({ page }) => {
+  const mintRequests: string[] = []
+  page.on('request', r => { if (r.url().startsWith(MINT)) mintRequests.push(r.url()) })
+  await open(page)
+  const token = getEncodedToken({
+    mint: MINT, unit: 'sat',
+    proofs: [8, 2].map(a => ({ id: '02' + 'cd'.repeat(32), amount: Amount.from(a), secret: `s${a}`, C: '02' + 'ab'.repeat(32) })),
+  })
+  await inspect(page, token)
+  await expect(page.getByTestId('token-amount')).toHaveText('10 sat')
+  await expect(sigChip(page)).toHaveText('Newer keyset format')
+  await expect(sigRow(page)).toContainText('keysets v3')
+  await expect(sigRow(page)).not.toContainText('Could not reach the mint')
+  await expect(page.getByTestId('token-row-format')).toContainText('cashuB · 2 coins')
+  await expect(page.getByTestId('token-verify-source')).toHaveCount(0)
+  await page.getByTestId('token-verdict').getByRole('button', { name: 'Check if spent' }).click()
+  await expect(page.getByTestId('token-spent-chip')).toHaveText('Spent check not available')
+  await expect(page.getByTestId('token-verdict-sub')).toContainText('No request was made to the mint.')
+  expect(mintRequests).toEqual([])
 })
