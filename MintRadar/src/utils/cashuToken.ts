@@ -1,7 +1,7 @@
 // Cashu token decoding, backed by the official @cashu/cashu-ts library.
 //
-// getTokenMetadata() is the primary path: it decodes both v3 (cashuA…, base64
-// JSON) and v4 (cashuB…, CBOR) purely locally — no network request, no keysets
+// getTokenMetadata() is the primary path: it decodes both cashuA… (base64
+// JSON) and cashuB… (CBOR) tokens purely locally — no network request, no keysets
 // needed — which is exactly what the Token Inspector wants for a paste-and-look
 // tool. The heavier full decode (proofs + DLEQ) lives in decodeTokenWithMint()
 // below and needs the mint online.
@@ -9,6 +9,7 @@ import { CheckStateEnum, getDecodedToken, getTokenMetadata, verifyMintSignatures
 import { createMintWallet } from '@/utils/mintRequest'
 import type { TokenRun } from '@/utils/tokenRun'
 import { inputFeeFor } from '@/utils/feeExamples'
+import { tokenKeysetIdsRaw, unsupportedKeysetIds } from '@/utils/tokenKeysetIds'
 
 export interface TokenInfo {
   mint: string
@@ -16,13 +17,15 @@ export interface TokenInfo {
   unit: string
   /** Number of proofs in the token, or null when the encoding doesn't expose them. */
   proofsCount: number | null
-  /** Human-readable encoding version, e.g. "v4 (cashuB)". */
+  /** The token encoding by its prefix: "cashuB" or "cashuA" (not "v3"/"v4", which now also name keyset versions). */
   version: string
   memo: string | null
   /** Distinct keyset ids the proofs carry (empty when the encoding does not expose them locally). */
   keysetIds: string[]
   /** Distinct NUT-10 secret kinds the proofs are locked with ("P2PK", "HTLC", …); empty for plain secrets. */
   conditions: string[]
+  /** Keyset ids of the token in a format the inspector cannot check yet (version byte above MAX_SUPPORTED_KEYSET_VERSION_BYTE); usually empty. */
+  unsupportedKeysetIds: string[]
 }
 
 /**
@@ -57,9 +60,21 @@ export function stripTokenWhitespace(raw: string): string {
 }
 
 function tokenVersionLabel(token: string): string {
-  if (token.startsWith('cashuB')) return 'v4 (cashuB)'
-  if (token.startsWith('cashuA')) return 'v3 (cashuA)'
+  if (token.startsWith('cashuB')) return 'cashuB'
+  if (token.startsWith('cashuA')) return 'cashuA'
   return 'unknown'
+}
+
+/** Thrown before any mint request when the token's keysets use a format the inspector cannot check yet (newer than keysets v3). */
+export class UnsupportedKeysetError extends Error {
+  constructor(readonly ids: string[]) {
+    super('Unsupported keyset version')
+    this.name = 'UnsupportedKeysetError'
+  }
+}
+
+function assertSupportedKeysets(info: TokenInfo): void {
+  if (info.unsupportedKeysetIds.length > 0) throw new UnsupportedKeysetError(info.unsupportedKeysetIds)
 }
 
 export interface TokenParseResult {
@@ -141,7 +156,7 @@ export function parseCashuToken(raw: string): TokenParseResult {
   const token = stripTokenWhitespace(raw)
   if (!token) return { info: null, error: 'Paste a Cashu token first.' }
   if (!token.startsWith('cashuA') && !token.startsWith('cashuB')) {
-    return { info: null, error: 'Not a Cashu token — expected a string starting with cashuA (v3) or cashuB (v4).' }
+    return { info: null, error: 'Not a Cashu token — expected a string starting with cashuB or cashuA.' }
   }
 
   try {
@@ -156,6 +171,7 @@ export function parseCashuToken(raw: string): TokenParseResult {
         version: tokenVersionLabel(token),
         memo: meta.memo ?? null,
         ...localProofFacts(token),
+        unsupportedKeysetIds: unsupportedKeysetIds(tokenKeysetIdsRaw(token) ?? []),
       },
       error: null,
     }
@@ -325,6 +341,7 @@ export async function decodeTokenWithMint(raw: string, opts: { run?: TokenRun } 
   const { info, error } = parseCashuToken(token)
   if (!info) throw new Error(error ?? 'Invalid token')
   assertProbeableMintUrl(info.mint)
+  assertSupportedKeysets(info)
 
   const wallet = createMintWallet(info.mint, info.unit, opts.run)
   await wallet.loadMint()
@@ -421,6 +438,7 @@ export async function checkTokenSpentState(raw: string, opts: { run?: TokenRun }
   const { info, error } = parseCashuToken(token)
   if (!info) throw new Error(error ?? 'Invalid token')
   assertProbeableMintUrl(info.mint)
+  assertSupportedKeysets(info)
 
   const wallet = createMintWallet(info.mint, info.unit, opts.run)
   await wallet.loadMint()
@@ -456,7 +474,7 @@ export function classifySpentCheck({ total, unspent, spent, pending }: TokenSpen
  * verified against keysets the mint lists. Anything less (no or partial signature proofs, a check that could
  * not run, a keyset the mint does not list) gets the neutral line that only says what the mint answered.
  */
-export function unspentConfidence(signature: SignatureCheck['status'] | 'unreachable' | 'bad-mint-url' | null, hasUnknownKeyset: boolean): 'confirmed' | 'unconfirmed' {
+export function unspentConfidence(signature: SignatureCheck['status'] | 'unreachable' | 'bad-mint-url' | 'unsupported-keyset' | null, hasUnknownKeyset: boolean): 'confirmed' | 'unconfirmed' {
   return signature === 'valid' && !hasUnknownKeyset ? 'confirmed' : 'unconfirmed'
 }
 

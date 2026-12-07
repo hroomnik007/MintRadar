@@ -74,7 +74,7 @@ export function computeKnownMints(): Promise<Snapshot> {
         END AS down_since,
         (SELECT json_agg(json_build_object('id', k.keyset_id, 'unit', k.unit, 'active', k.active, 'fee', k.input_fee_ppk,
                   'expiry', to_char(k.final_expiry AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-                  'version', k.id_version, 'valid', k.id_valid) ORDER BY k.keyset_id)
+                  'version', k.id_version, 'valid', k.id_valid, 'v3valid', k.id_valid_v3) ORDER BY k.keyset_id)
            FROM mint_keysets k
           WHERE k.url = m.url AND m.keysets_checked_at IS NOT NULL AND k.last_seen_at >= m.keysets_checked_at - INTERVAL '10 minutes'
         ) AS keysets_json,

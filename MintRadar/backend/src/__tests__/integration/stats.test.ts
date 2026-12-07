@@ -269,4 +269,23 @@ describe('GET /api/stats', () => {
     const res = await request(app).get('/api/stats')
     expect(res.body.top5ByReliabilityScore.map((m: { url: string }) => m.url)).toEqual(['https://fresh.example'])
   })
+
+  it('keysetsV3: online mints with an active v3 keyset, of the online mints whose keysets were checked', async () => {
+    query
+      .mockResolvedValueOnce({
+        rows: [
+          mintRow({ url: 'https://v3.example', keysets_v3_active: 1 }),
+          mintRow({ url: 'https://classic.example', keysets_v3_active: 0 }),
+          mintRow({ url: 'https://unchecked.example', keysets_v3_active: null }),
+          mintRow({ url: 'https://offline-v3.example', online: false, keysets_v3_active: 2 }),
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [{ avg_latency: 100 }] })
+    const res = await request(app).get('/api/stats')
+    expect(res.status).toBe(200)
+    expect(res.body.keysetsV3).toEqual({ mints: 1, checkedMints: 2 })
+    const sql = String(query.mock.calls[0]?.[0])
+    expect(sql).toContain("k.keyset_id ~ '^02[0-9a-f]{64}$'")
+    expect(sql).toContain("k.last_seen_at >= m.keysets_checked_at - INTERVAL '10 minutes'")
+  })
 })

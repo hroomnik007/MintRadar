@@ -15,6 +15,7 @@ export type VerdictSpent =
   | { status: 'ok'; data: TokenSpentCheck }
   | { status: 'error'; message: string }
   | { status: 'bad-mint-url'; message: string }
+  | { status: 'unsupported-keyset' }
   | null
 
 export interface TokenVerdictInput {
@@ -34,6 +35,10 @@ export interface TokenVerdict {
   sub: string
 }
 
+/** Keysets v3 (version byte 02): the token was read, the checks that need the mint's keys cannot run yet. */
+export const UNSUPPORTED_KEYSET_SENTENCE =
+  "This token uses a newer keyset format (keysets v3) that this inspector can't check yet. This says nothing about the token itself."
+
 function coins(n: number): string {
   return `${n} ${n === 1 ? 'coin' : 'coins'}`
 }
@@ -43,6 +48,9 @@ export function tokenVerdict(i: TokenVerdictInput): TokenVerdict {
   if (i.spent === null) return { tone: 'neutral', chip: 'Spent: not checked yet', sub: '' }
   if (i.spent.status === 'bad-mint-url') {
     return { tone: 'bad', chip: 'Not a usable mint', sub: `${i.spent.message} A legitimate Cashu token points at a public https:// mint.` }
+  }
+  if (i.spent.status === 'unsupported-keyset') {
+    return { tone: 'neutral', chip: 'Spent check not available', sub: `${UNSUPPORTED_KEYSET_SENTENCE} No request was made to the mint.` }
   }
   if (i.spent.status === 'error') {
     return {
@@ -81,7 +89,7 @@ export function tokenVerdict(i: TokenVerdictInput): TokenVerdict {
 }
 
 /** The signature check as the component holds it (null before Verify answered). */
-export type SignatureState = SignatureCheck | { status: 'unreachable' } | { status: 'bad-mint-url'; message: string } | null
+export type SignatureState = SignatureCheck | { status: 'unreachable' } | { status: 'bad-mint-url'; message: string } | { status: 'unsupported-keyset' } | null
 
 /** The signature state's chip under the amount; the full sentence is the Signatures row of the details. */
 export function signatureState(v: SignatureState, verifying: boolean, mintName: string): { tone: VerdictTone; chip: string } {
@@ -92,6 +100,7 @@ export function signatureState(v: SignatureState, verifying: boolean, mintName: 
     case 'no-dleq': return { tone: 'neutral', chip: "Signatures can't be checked" }
     case 'invalid': return { tone: 'warn', chip: "Signatures don't match this mint" }
     case 'bad-mint-url': return { tone: 'bad', chip: 'Not a usable mint' }
+    case 'unsupported-keyset': return { tone: 'neutral', chip: 'Newer keyset format' }
     default: return { tone: 'warn', chip: 'Signatures not checked' }
   }
 }

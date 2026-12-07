@@ -11,6 +11,8 @@ import type { ScoreBreakdown } from './scoreBreakdown.js'
 import type { ContactCheck } from './contactChecks.js'
 import { feeExamplesOf, type FeeExampleUnit } from './shared/feeExamples.js'
 import { nip87AnnouncementOf, type Nip87AnnouncementFacts } from './shared/nip87Announcement.js'
+import { isV3KeysetId } from './keysetId.js'
+import { activeKeysetVersionsOf, nut10LeavesOf } from './keysetVersions.js'
 export { WALLET_ENVELOPE_FIELDS, WALLET_MINT_FIELDS, WALLET_QUERY_PARAMS, WALLET_ERRORS } from './shared/walletFields.js'
 
 // Public API for wallets (docs/API.md, docs/openapi/wallets-v1.yaml): a compact, fixed-shape view of the
@@ -214,6 +216,11 @@ export interface WalletMint {
   latency24h: WalletLatency24h | null
   /** Only with include=facts (additive 2026-10-30): the stored NIP-87 kind:38172 announcement (shared/nip87Announcement.ts). checkedAt is present only for "not_seen" and omitted until a discovery run has reached the relays. */
   nip87: Nip87AnnouncementFacts
+  // Additive 2026-12-07 (keysets v3), on EVERY object (default list included), appended last so no existing key moves.
+  /** The id versions of the active keysets of the latest successful check (v1, v2, v3, legacy, unknown in that order); null when never checked. */
+  activeKeysetVersions: string[] | null
+  /** The NUT-10 leaves the mint lists in /v1/info (lowercase 4-hex tags, sorted); [] when none; null when its NUTs are unknown. */
+  nut10Leaves: string[] | null
 }
 
 const HEAVY_KEYS = { facts: ['pubkey', 'firstSeenAt', 'lastOnlineAt', 'sample', 'contactChecks', 'feeExamples', 'limits', 'auditByDirection', 'auditLong', 'latency24h', 'nip87'], keysets: ['keysets', 'keysetsCheckedAt'], methods: ['methods'], breakdown: ['scoreBreakdown'], changes: ['changes', 'changesPending'] } as const
@@ -337,14 +344,18 @@ export function keysetsOf(raw: unknown): WalletKeyset[] {
   const out: WalletKeyset[] = []
   for (const e of raw as Array<Record<string, unknown> | null>) {
     if (e === null || typeof e !== 'object') continue
-    const { id, unit, active, fee, expiry, version, valid } = e
+    const { id, unit, active, fee, expiry, version, valid, v3valid } = e
     if (typeof id !== 'string' || typeof unit !== 'string' || typeof active !== 'boolean' || typeof version !== 'string') continue
+    // Keysets v3 ("02", 2026-12-07): stored as id_version 'unknown' (classifyKeysetId is unchanged), served as 'v3' with
+    // the v3 id verdict (mint_keysets.id_valid_v3). Every other id keeps its stored version and verdict.
+    const v3 = version === 'unknown' && isV3KeysetId(id)
+    const verdict = v3 ? v3valid : valid
     out.push({
       id, unit, active,
       inputFeePpk: typeof fee === 'number' && Number.isSafeInteger(fee) && fee >= 0 ? fee : null,
       finalExpiry: typeof expiry === 'string' ? toIso(expiry) : null,
-      idVersion: version,
-      idValid: typeof valid === 'boolean' ? valid : null,
+      idVersion: v3 ? 'v3' : version,
+      idValid: typeof verdict === 'boolean' ? verdict : null,
     })
   }
   return out
@@ -429,6 +440,8 @@ export function toWalletMint(m: KnownMintLike, now: number = Date.now(), reviews
     auditLong: auditLongOf(m),
     latency24h: extra?.latency24h ?? null,
     nip87: nip87AnnouncementOf({ announcedAt: m.nostrAnnouncedAt, announceD: m.nostrAnnounceD, infoPubkey: m.pubkey, checkedAt: m.nostrCheckedAt }),
+    activeKeysetVersions: activeKeysetVersionsOf(extra?.keysets ?? [], extra?.keysetsCheckedAt ?? null),
+    nut10Leaves: nut10LeavesOf(m.nutsLimits),
   }
 }
 

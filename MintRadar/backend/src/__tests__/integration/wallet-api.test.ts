@@ -103,7 +103,9 @@ const W2B_LIGHT_KEYS = ['auditNeutralReason', 'authRequired', 'downSince', 'hasO
 const W2B_HEAVY_KEYS = ['auditByDirection', 'auditLong', 'changes', 'changesPending', 'contactChecks', 'feeExamples', 'firstSeenAt', 'keysets', 'keysetsCheckedAt', 'lastOnlineAt', 'latency24h', 'limits', 'methods', 'nip87', 'pubkey', 'sample', 'scoreBreakdown']
 // 2026-10-27: NUT-04/05 switched off by the operator (`disabled: true`), on every object.
 const NUT_DISABLED_KEYS = ['meltDisabled', 'mintDisabled']
-const MINT_KEYS = [...V1_KEYS, ...W2B_LIGHT_KEYS, ...NUT_DISABLED_KEYS].sort()
+// 2026-12-07: keysets v3, on every object (appended last; wallet-api-v3-additive.test.ts checks nothing else moved).
+const V3_KEYSET_KEYS = ['activeKeysetVersions', 'nut10Leaves']
+const MINT_KEYS = [...V1_KEYS, ...W2B_LIGHT_KEYS, ...NUT_DISABLED_KEYS, ...V3_KEYSET_KEYS].sort()
 const MINT_KEYS_FULL = [...MINT_KEYS, ...W2B_HEAVY_KEYS].sort()
 
 function allKeys(v: unknown, out: string[] = []): string[] {

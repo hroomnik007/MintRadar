@@ -1607,3 +1607,25 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 @media (max-width: 360px) {
   .stats-mrow .stats-top5-bars.uptime-bars { width: 48px; }
 }
+
+/* Keysets v3 row under the board (2026-12-07), from /api/stats keysetsV3. Outside .stats-board-grid on purpose: the board's
+   reserved heights stay as measured. Same max width and centring as the board. */
+.stats-keysets-v3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  box-sizing: border-box;
+  max-width: calc(var(--dash-chrome-max) - 2 * var(--page-pad));
+  width: calc(100% - 2 * var(--page-pad));
+  margin: 0 auto 16px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  font-size: 13px;
+  color: var(--text2);
+}
+.stats-keysets-v3-label { color: var(--text); font-weight: 600; }
+.stats-keysets-v3-count { margin-left: auto; }
+.stats-keysets-v3-count b { color: var(--text); }

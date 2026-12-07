@@ -216,6 +216,10 @@ is ever set true from elsewhere.
 visible as text.** It moved into an (i) tooltip beside the panel title, and the gauge/badge
 layout changed too — see "Mint Detail sidebar rework" below for the full follow-up session.
 
+### Keysets v3 chip (2026-12-07)
+
+A keyset whose id is a keysets v3 id (`02` + 64 lowercase hex, NUT-02 after cashubtc/nuts#443, BLS12-381 keys) gets a small mono **"v3"** chip after its unit (`.md-ks-v3`, `data-testid="keyset-v3-chip"`, tooltip `KEYSET_V3_TEXT`). Read from the id client-side (`src/utils/keysetVersion.ts` `isV3KeysetId`), display only, no API field needed; classic ids (v1/v2/legacy) show nothing, so the panel of every current mint is unchanged. Tests: `e2e/keysets-v3-ui.spec.ts`, `src/__tests__/keysetVersion.test.ts`.
+
 ### Mint Detail Keysets panel (2026-09-09/10, commits `313061c`/`5e64dc7`)
 
 New panel showing the mint's keysets from the existing probe data (`data.keysets` — `id` / `unit`

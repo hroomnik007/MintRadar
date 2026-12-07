@@ -248,6 +248,14 @@ wallet API exposes it: `keysets` / `keysetsCheckedAt` (keysets of the latest suc
   `last_checked_at` stay as they were. A keyset that disappears from the list stays in the table (only `last_seen_at`
   stops advancing, its `active` is the value last seen). A failed `/v1/keys/{id}` keeps the row and leaves the stored `id_valid`
   (the upsert never replaces a verdict with NULL). One log line per tick, counts only (no URL, no body).
+- **Keysets v3 (`02…`, 2026-12-07; NUT-02 after cashubtc/nuts#443, BLS12-381 keys):** `classifyKeysetId` is deliberately
+  unchanged, so a v3 id is stored as `id_version = 'unknown'`, `id_valid = NULL` and the meaning of the stored columns and of
+  the existing kind 30385 counts is unchanged. The job also fetches `/v1/keys/{id}` for every
+  *active* v3 keyset and checks it with `keysetId.ts` `verifyKeysetIdV3` (length-framed preimage over the 96-byte G2 keys,
+  unit and fee; `final_expiry` not committed; the four spec vectors are in `__tests__/fixtures/nut02V3Vectors.ts`); the
+  verdict goes into the separate nullable column `mint_keysets.id_valid_v3` (same two-check rule, COALESCE upsert). The wallet
+  API serves such an id as `idVersion: 'v3'` with that verdict (`walletApi.ts` `keysetsOf`) and the Nostr tag `mint_keysets_v3`
+  counts them; nothing feeds the score.
 - **ID verification** (`keysetId.ts`, pure, unit-tested with the vectors of `cashubtc/nuts` `tests/02-tests.md` and compared with
   cashu-ts `deriveKeysetId`): v1 = `00` + first 14 hex of sha256 over the raw keys sorted by amount; v2 = `01` + sha256 of
   `amount:key` pairs joined by `,` + `|unit:` + (`|input_fee_ppk:` if non-zero) + (`|final_expiry:` if non-zero). `id_valid` is
@@ -281,3 +289,12 @@ Mint Detail latency tile + tooltip, Stats "from Nuremberg") comes from ONE const
 (`e2e/mint-card-badges-copy.spec.ts`, `e2e/long-text-overflow.spec.ts`) plus `src/__tests__/mintFormatting.test.ts`.
 The backend stores/returns no probe location (`serverLocation` in `/api/mints/known` is the *mint's* location), so there
 is no API field, database column or environment variable to change; historical rows are untouched.
+
+## NUT part for keysets v3 mints (methodology 10, 2026-12-07; awaiting owner sign-off)
+
+- **Rule:** on a mint whose active keysets (latest keysets check, the `mint_keysets` window `last_seen_at >= keysets_checked_at - 10 min`) are ALL keysets v3 ids (`02` + 64 hex), a NUT-10 condition leaf listed in `/v1/info` `nuts["10"].leaves` counts for the tracked NUT it replaces: `0001` (threshold) → NUT-11, `0003` (hashlock) → NUT-14. Only when NUT-10 is offered (not `supported: false`, not `disabled: true`) and the NUT does not already count directly (never counted twice). **Why:** under keysets v3 the legacy NUT-11/NUT-14 entries describe pre-v3 keysets only, so an all-v3 mint would otherwise lose those points for the same feature.
+- **Zero effect on current mints:** a mint with any non-v3 active keyset, never checked keysets, or no `leaves` array keeps its methodology-9 count; the prober only reads `mint_keysets` when `nuts["10"].leaves` is an array.
+- **Code:** `backend/src/shared/nutV3Leaves.ts` (separate on purpose, backend only), used once in `prober.ts` next to the `nutCount` line. `METHODOLOGY_VERSION` 10 in both methodology files, `METHODOLOGY_CHANGES` entry, `methodologyPage.ts` `nuts.v3Leaves`, Methodology page paragraph, `docs/API.md` table. An operational signal read from what the mint states, not a statement about solvency.
+- **Not validated against a real mint yet** (no keysets v3 mint exists). Open: NUT-12 (DLEQ) is legacy-only under keysets v3 too and is not mapped here.
+- **Republish:** a METHODOLOGY_VERSION bump republishes every kind 30385 event and changes the wallet API `methodology` integer (documented: it changes with every formula change).
+- Tests: `__tests__/nutV3Leaves.test.ts`, `__tests__/prober-nut-v3-leaves.test.ts`, `methodologyPage.test.tsx`.

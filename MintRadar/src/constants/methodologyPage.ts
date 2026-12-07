@@ -63,6 +63,12 @@ export const METHODOLOGY_PAGE = {
   nuts: {
     /** The tracked mint-side NUTs: the denominator of the component. */
     tracked: ['4', '5', '7', '8', '9', '10', '11', '12', '14', '15', '17', '19', '20', '29'],
+    /** Methodology 10: on a mint whose active keysets are all keysets v3, the NUT-10 leaf that counts for a tracked NUT
+     *  (backend/src/shared/nutV3Leaves.ts V3_LEAF_FOR_NUT). */
+    v3Leaves: [
+      { nut: '11', leaf: '0001', name: 'threshold' },
+      { nut: '14', leaf: '0003', name: 'hashlock' },
+    ],
   },
 
   version: {
