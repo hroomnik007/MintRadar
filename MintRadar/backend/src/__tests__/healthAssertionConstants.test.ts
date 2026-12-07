@@ -19,6 +19,7 @@ const full: HealthInput = {
   probes24h: 288, downSince: '2026-10-14T09:10:03.876Z', lastChangeAt: new Date(NOW - 86_400_000).toISOString(), keysetsCheckedAt: new Date(NOW - 600_000).toISOString(),
   keysets: [{ id: '00abcdef01234567', unit: 'sat', active: true, inputFeePpk: 0, finalExpiry: '2027-01-15T12:30:00Z', idVersion: 'v1', idValid: true }],
   audit: { swaps7d: 120, attributedFailures: 1, fetchedAt: new Date(NOW - 3_600_000).toISOString() },
+  nut10Leaves: ['0001', '0002'],
 }
 // The fixed list of labels a tag may carry (the table on /for-wallets prints "defined by <NIP>" or "MintRadar tag").
 const SOURCE_LABELS = ['NIP-85', 'NIP-73', 'NIP-40', 'MintRadar']

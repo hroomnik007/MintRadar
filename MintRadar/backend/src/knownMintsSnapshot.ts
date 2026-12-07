@@ -13,6 +13,7 @@ import { isArchivedMint } from './archived.js'
 import { healthRecordPublishedAtIso } from './healthAssertions.js'
 import { getDailyUptime } from './dailyUptime.js'
 import { getHourlyUptime } from './hourlyUptime.js'
+import { v3ValidOf } from './keysetVersions.js'
 import { keysetsOf, changesOf, type Snapshot, type WalletExtra, type AuditDirectionsRow, latency24hOf } from './walletApi.js'
 import { readStoredBreakdown } from './scoreBreakdown.js'
 import { readStoredContactChecks } from './contactChecks.js'
@@ -74,7 +75,7 @@ export function computeKnownMints(): Promise<Snapshot> {
         END AS down_since,
         (SELECT json_agg(json_build_object('id', k.keyset_id, 'unit', k.unit, 'active', k.active, 'fee', k.input_fee_ppk,
                   'expiry', to_char(k.final_expiry AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-                  'version', k.id_version, 'valid', k.id_valid) ORDER BY k.keyset_id)
+                  'version', k.id_version, 'valid', k.id_valid, 'v3valid', k.id_valid_v3) ORDER BY k.keyset_id)
            FROM mint_keysets k
           WHERE k.url = m.url AND m.keysets_checked_at IS NOT NULL AND k.last_seen_at >= m.keysets_checked_at - INTERVAL '10 minutes'
         ) AS keysets_json,
@@ -321,6 +322,7 @@ export function computeKnownMints(): Promise<Snapshot> {
           uptime30dExactPct: uptime30dExactPctOf(r),
           latency24h: latency24hOf(r.latency_p50_24h, r.latency_p95_24h, r.latency_samples_24h),
           keysets: keysetsOf(r.keysets_json),
+          keysetV3Valid: v3ValidOf(r.keysets_json),
           keysetsCheckedAt: r.keysets_checked_at ? new Date(r.keysets_checked_at as string | Date).toISOString() : null,
           changes: changesOf(r.changes_json),
           changesPending: pendingOf(r.pending_state_json as PendingSource | null) ?? null,

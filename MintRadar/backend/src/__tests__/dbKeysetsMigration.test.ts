@@ -43,6 +43,20 @@ describe('initDb — mint_keysets', () => {
   })
 })
 
+describe('initDb — mint_keysets.id_valid_v3 (keysets v3)', () => {
+  const COL = 'ALTER TABLE mint_keysets ADD COLUMN IF NOT EXISTS id_valid_v3 BOOLEAN'
+  it('adds a nullable boolean column without default, additively, after the table exists; idempotent', async () => {
+    await initDb()
+    expect(queries).toContain(COL)
+    expect(queries.indexOf(COL)).toBeGreaterThan(queries.findIndex(q => q.includes('CREATE TABLE IF NOT EXISTS mint_keysets')))
+    const first = queries.filter(q => q.includes('id_valid_v3'))
+    queries.length = 0
+    await initDb()
+    expect(queries.filter(q => q.includes('id_valid_v3'))).toEqual(first)
+    for (const q of first) expect(q).not.toMatch(/DROP|TRUNCATE|DELETE|RENAME|DEFAULT|NOT NULL/i)
+  })
+})
+
 describe('initDb — mints.score_breakdown', () => {
   const COL = 'ALTER TABLE mints ADD COLUMN IF NOT EXISTS score_breakdown JSONB'
 

@@ -15,6 +15,7 @@ import { pool as db } from './db.js'
 import { publishToRelays, profilePublishLogLines, META_RELAYS } from './nostrService.js'
 import { toWalletMint, type KnownMintLike, type Snapshot, type WalletExtra, type WalletMint } from './walletApi.js'
 import { METHODOLOGY_VERSION } from './shared/methodology.js'
+import { nut10LeavesOf } from './keysetVersions.js'
 import {
   ATTESTATION_MAX_EVENTS_PER_RUN, ATTESTATION_MAX_FIRST_PER_RUN, ATTESTATION_RELAYS, ATTESTATION_STATE_CHANGE_MAX_PER_HOUR, buildHealthEvent,
   buildProfileTemplate, healthIdentifier, publishReason, resolveAttestationKey,
@@ -42,7 +43,8 @@ export interface DueItem {
   reason?: PublishReason
 }
 
-export function inputFromWalletMint(w: WalletMint, now: number): HealthInput {
+/** nutsLimits: the mint's stored NUT-06 nuts object (KnownMintLike.nutsLimits), the source of mint_nut10_leaves. */
+export function inputFromWalletMint(w: WalletMint, now: number, nutsLimits?: Record<string, unknown> | null): HealthInput {
   return {
     url: w.url,
     status: w.status,
@@ -60,6 +62,7 @@ export function inputFromWalletMint(w: WalletMint, now: number): HealthInput {
     keysets: w.keysets,
     keysetsCheckedAt: w.keysetsCheckedAt,
     lastChangeAt: w.changes[0]?.observedAt ?? null,
+    nut10Leaves: nut10LeavesOf(nutsLimits),
     now,
   }
 }
@@ -102,7 +105,7 @@ export function planCycle(
   const firsts: Plan['due'] = []
   let eligible = 0
   for (const row of rows) {
-    const template = buildHealthEvent(inputFromWalletMint(toWalletMint(row, nowMs, undefined, opts.extras?.get(row.url)), nowMs))
+    const template = buildHealthEvent(inputFromWalletMint(toWalletMint(row, nowMs, undefined, opts.extras?.get(row.url)), nowMs, row.nutsLimits))
     if (template === null) continue
     const d = healthIdentifier(row.url)
     if (d === null || seen.has(d)) continue
