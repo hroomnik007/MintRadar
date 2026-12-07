@@ -215,6 +215,14 @@ export default function Methodology() {
             (NUT-23, NUT-25, NUT-30). A NUT-04 (minting) or NUT-05 (melting) entry with{' '}
             <code>&quot;disabled&quot;: true</code> does not count either: the mint has switched it off for now.
           </p>
+          <p>
+            Keysets v3 (since methodology 10): on a mint whose active keysets all use keysets v3 (NUT-02 keyset id
+            version <code>02</code>), spending conditions are NUT-10 condition leaves listed under <code>nuts[&quot;10&quot;].leaves</code>,
+            so a listed leaf counts for the NUT it replaces:{' '}
+            {M.nuts.v3Leaves.map(l => `leaf ${l.leaf} (${l.name}) for ${nutLabel(l.nut)}`).join(', ')}. A NUT counts once,
+            listed directly or through its leaf. A mint with any older keyset is counted as before. This reads what the
+            mint states, like every NUT here; it is an operational signal, not a statement about the mint's solvency.
+          </p>
 
           <h3 className="doc-h3">Software version ({w.version} points)</h3>
           <p>

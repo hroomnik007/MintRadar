@@ -27,6 +27,7 @@ import * as be from '../../backend/src/shared/reliabilityScore'
 import { METHODOLOGY_VERSION as beVersion, METHODOLOGY_CHANGES as beChanges } from '../../backend/src/shared/methodology'
 import Methodology from '@/pages/Methodology'
 
+import { V3_LEAF_FOR_NUT } from '../../backend/src/shared/nutV3Leaves'
 vi.mock('../../backend/src/db.js', () => ({ pool: { query: vi.fn() } }))
 
 const read = (rel: string) => readFileSync(resolve(__dirname, rel), 'utf8')
@@ -156,6 +157,10 @@ describe('NUT support', () => {
     expect([...M.nuts.tracked]).toEqual(be.TRACKED_NUT_KEYS)
     expect([...M.nuts.tracked]).toEqual(feTrackedNutKeys)
     expect(M.nuts.tracked.length).toBe(TRACKED_NUT_COUNT)
+  })
+  it('the keysets v3 leaves are the backend mapping, and each maps a tracked NUT', () => {
+    expect(Object.fromEntries(M.nuts.v3Leaves.map(l => [l.nut, l.leaf]))).toEqual(V3_LEAF_FOR_NUT)
+    for (const l of M.nuts.v3Leaves) expect(M.nuts.tracked).toContain(l.nut)
   })
 })
 
