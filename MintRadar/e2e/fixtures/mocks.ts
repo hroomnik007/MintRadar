@@ -165,6 +165,8 @@ export const MOCK_STATS = {
   top5ByReliabilityScore: MOCK_MINTS.filter(m => m.online && m.reliabilityScore != null)
     .sort((a, b) => (b.reliabilityScore ?? 0) - (a.reliabilityScore ?? 0))
     .map(m => ({ url: m.url, name: m.name, reliabilityScore: m.reliabilityScore as number })),
+  // Keysets v3 line of the NUT coverage panel (2026-12-07): every layout test runs with it, as production does.
+  keysetsV3: { mints: 0, checkedMints: MOCK_MINTS.filter(m => m.online).length },
 }
 
 export const MOCK_RELIABILITY_MOVERS = {
