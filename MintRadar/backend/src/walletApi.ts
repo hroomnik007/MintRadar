@@ -11,7 +11,8 @@ import type { ScoreBreakdown } from './scoreBreakdown.js'
 import type { ContactCheck } from './contactChecks.js'
 import { feeExamplesOf, type FeeExampleUnit } from './shared/feeExamples.js'
 import { nip87AnnouncementOf, type Nip87AnnouncementFacts } from './shared/nip87Announcement.js'
-import { keysetVersionsOf, type WalletKeysetVersions } from './keysetVersions.js'
+import { isV3KeysetId } from './keysetId.js'
+import { activeKeysetVersionsOf, nut10LeavesOf } from './keysetVersions.js'
 export { WALLET_ENVELOPE_FIELDS, WALLET_MINT_FIELDS, WALLET_QUERY_PARAMS, WALLET_ERRORS } from './shared/walletFields.js'
 
 // Public API for wallets (docs/API.md, docs/openapi/wallets-v1.yaml): a compact, fixed-shape view of the
@@ -81,8 +82,6 @@ export interface WalletExtra {
   latency24h?: WalletLatency24h | null
   /** Keysets present in the latest successful keysets check, ordered by id. */
   keysets: WalletKeyset[]
-  /** The stored v3 id verdicts (mint_keysets.id_valid_v3) by keyset id; only include=keysetVersions reads them. */
-  keysetV3Valid?: ReadonlyMap<string, boolean>
   keysetsCheckedAt: string | null
   /** Confirmed changes of the mint's public data (mint_changes), newest first, at most 50. */
   changes: WalletChange[]
@@ -146,12 +145,6 @@ export const WALLET_INCLUDES = ['facts', 'keysets', 'methods', 'breakdown', 'cha
 /** `include=changes` on the list returns this many newest changes per mint; the single-mint endpoint returns up to 50. */
 export const WALLET_LIST_CHANGES_CAP = 10
 export type WalletInclude = typeof WALLET_INCLUDES[number]
-/**
- * Opt-in include values that are NOT a group of WalletMint fields: each adds one extra field, only when asked for
- * (list and single-mint endpoint). Kept apart from WALLET_INCLUDES so no existing answer, include bundle or error text
- * changes. keysetVersions (keysetVersions.ts): id versions including keysets v3, the v3 id check and the NUT-10 leaves.
- */
-export const WALLET_OPT_IN_INCLUDES = ['keysetVersions'] as const
 
 /** p50/p95 of latency_ms over the successful probes of the last 24 hours (percentile_cont), rounded to whole ms. */
 export interface WalletLatency24h { p50Ms: number; p95Ms: number; samples: number }
@@ -223,6 +216,11 @@ export interface WalletMint {
   latency24h: WalletLatency24h | null
   /** Only with include=facts (additive 2026-10-30): the stored NIP-87 kind:38172 announcement (shared/nip87Announcement.ts). checkedAt is present only for "not_seen" and omitted until a discovery run has reached the relays. */
   nip87: Nip87AnnouncementFacts
+  // Additive 2026-12-07 (keysets v3), on EVERY object (default list included), appended last so no existing key moves.
+  /** The id versions of the active keysets of the latest successful check (v1, v2, v3, legacy, unknown in that order); null when never checked. */
+  activeKeysetVersions: string[] | null
+  /** The NUT-10 leaves the mint lists in /v1/info (lowercase 4-hex tags, sorted); [] when none; null when its NUTs are unknown. */
+  nut10Leaves: string[] | null
 }
 
 const HEAVY_KEYS = { facts: ['pubkey', 'firstSeenAt', 'lastOnlineAt', 'sample', 'contactChecks', 'feeExamples', 'limits', 'auditByDirection', 'auditLong', 'latency24h', 'nip87'], keysets: ['keysets', 'keysetsCheckedAt'], methods: ['methods'], breakdown: ['scoreBreakdown'], changes: ['changes', 'changesPending'] } as const
@@ -346,14 +344,18 @@ export function keysetsOf(raw: unknown): WalletKeyset[] {
   const out: WalletKeyset[] = []
   for (const e of raw as Array<Record<string, unknown> | null>) {
     if (e === null || typeof e !== 'object') continue
-    const { id, unit, active, fee, expiry, version, valid } = e
+    const { id, unit, active, fee, expiry, version, valid, v3valid } = e
     if (typeof id !== 'string' || typeof unit !== 'string' || typeof active !== 'boolean' || typeof version !== 'string') continue
+    // Keysets v3 ("02", 2026-12-07): stored as id_version 'unknown' (classifyKeysetId is unchanged), served as 'v3' with
+    // the v3 id verdict (mint_keysets.id_valid_v3). Every other id keeps its stored version and verdict.
+    const v3 = version === 'unknown' && isV3KeysetId(id)
+    const verdict = v3 ? v3valid : valid
     out.push({
       id, unit, active,
       inputFeePpk: typeof fee === 'number' && Number.isSafeInteger(fee) && fee >= 0 ? fee : null,
       finalExpiry: typeof expiry === 'string' ? toIso(expiry) : null,
-      idVersion: version,
-      idValid: typeof valid === 'boolean' ? valid : null,
+      idVersion: v3 ? 'v3' : version,
+      idValid: typeof verdict === 'boolean' ? verdict : null,
     })
   }
   return out
@@ -438,6 +440,8 @@ export function toWalletMint(m: KnownMintLike, now: number = Date.now(), reviews
     auditLong: auditLongOf(m),
     latency24h: extra?.latency24h ?? null,
     nip87: nip87AnnouncementOf({ announcedAt: m.nostrAnnouncedAt, announceD: m.nostrAnnounceD, infoPubkey: m.pubkey, checkedAt: m.nostrCheckedAt }),
+    activeKeysetVersions: activeKeysetVersionsOf(extra?.keysets ?? [], extra?.keysetsCheckedAt ?? null),
+    nut10Leaves: nut10LeavesOf(m.nutsLimits),
   }
 }
 
@@ -466,8 +470,6 @@ export interface WalletListFilter {
   maxInputFeePpk?: number
   /** The `include` query parameter: which heavier fields the list objects carry. */
   include: WalletInclude[]
-  /** include contains keysetVersions (opt-in); absent otherwise, so the memo key of every other request is unchanged. */
-  keysetVersions?: true
   /** The `changedSince` query parameter (ms): keep mints with a confirmed change observed after this time. */
   changedSince?: number
 }
@@ -553,10 +555,8 @@ export function parseWalletListQuery(q: Record<string, unknown>): QueryResult {
   if (include === null || include === '') return { ok: false, message: `include must be a single comma-separated list of: ${WALLET_INCLUDES.join(', ')}` }
   if (include !== undefined) {
     const list = include.split(',').map(v => v.trim())
-    const known: readonly string[] = [...WALLET_INCLUDES, ...WALLET_OPT_IN_INCLUDES]
-    if (!list.every(v => known.includes(v))) return { ok: false, message: `include must be a comma-separated list of: ${WALLET_INCLUDES.join(', ')}` }
+    if (!list.every(v => (WALLET_INCLUDES as readonly string[]).includes(v))) return { ok: false, message: `include must be a comma-separated list of: ${WALLET_INCLUDES.join(', ')}` }
     filter.include = WALLET_INCLUDES.filter(v => list.includes(v))
-    if (list.includes('keysetVersions')) filter.keysetVersions = true
   }
   const changedSince = single(q, 'changedSince')
   if (changedSince === null || changedSince === '') return { ok: false, message: CHANGED_SINCE_MESSAGE }
@@ -676,36 +676,16 @@ function withIncludes(m: WalletMint, include: readonly WalletInclude[]): object 
   return out
 }
 
-/** include=keysetVersions (opt-in): the keysetVersions object of one mint (keysetVersions.ts). */
-function keysetVersionsFor(snap: Snapshot, row: KnownMintLike | undefined, m: WalletMint): WalletKeysetVersions {
-  const extra = snap.walletExtra?.get(m.url)
-  return keysetVersionsOf(extra?.keysets ?? [], extra?.keysetsCheckedAt ?? null, extra?.keysetV3Valid, row?.nutsLimits ?? null)
-}
-
 export function walletListEnvelope(snap: Snapshot, filter: WalletListFilter): object {
   const now = snap.computedAt
-  const rows = snap.data as KnownMintLike[]
-  const all = rows.map(m => toMint(snap, m))
+  const all = (snap.data as KnownMintLike[]).map(m => toMint(snap, m))
   const matched = matchWalletMints(all, filter)
   const mints = matched.slice(0, filter.limit)
-  const byUrl = filter.keysetVersions ? new Map(rows.map(r => [r.url, r])) : null
   return {
     methodology: METHODOLOGY_VERSION, generatedAt: new Date(now).toISOString(),
     count: mints.length, total: matched.length, truncated: matched.length > mints.length,
-    mints: mints.map(m => byUrl === null
-      ? withIncludes(m, filter.include)
-      : { ...withIncludes(m, filter.include), keysetVersions: keysetVersionsFor(snap, byUrl.get(m.url), m) }),
+    mints: mints.map(m => withIncludes(m, filter.include)),
   }
-}
-
-/**
- * The single-mint endpoint ignores its query string, except one opt-in: an `include` value (one string, comma-separated)
- * that lists keysetVersions. Anything else (no query, other values, repeated or malformed parameters) keeps the
- * historical answer.
- */
-export function wantsKeysetVersions(q: Record<string, unknown>): boolean {
-  const v = q['include']
-  return typeof v === 'string' && v.split(',').map(x => x.trim()).includes('keysetVersions')
 }
 
 /** scheme + host and the lower-cased path of a mint URL, for the case-insensitive fallback; null when unparseable. */
@@ -729,13 +709,12 @@ export function findWalletMint(rows: KnownMintLike[], url: string): { mint: Know
   return candidates.length === 1 ? { mint: candidates[0] as KnownMintLike, canonicalUrl: (candidates[0] as KnownMintLike).url } : null
 }
 
-export function walletSingleEnvelope(snap: Snapshot, url: string, opts: { keysetVersions?: boolean } = {}): object | null {
+export function walletSingleEnvelope(snap: Snapshot, url: string): object | null {
   const found = findWalletMint(snap.data as KnownMintLike[], url)
   if (!found) return null
-  const mint = toMint(snap, found.mint)
   return {
     methodology: METHODOLOGY_VERSION, generatedAt: new Date(snap.computedAt).toISOString(),
-    mint: opts.keysetVersions === true ? { ...mint, keysetVersions: keysetVersionsFor(snap, found.mint, mint) } : mint,
+    mint: toMint(snap, found.mint),
     canonicalUrl: found.canonicalUrl,
   }
 }

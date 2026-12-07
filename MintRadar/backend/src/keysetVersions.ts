@@ -1,36 +1,19 @@
-// The opt-in `include=keysetVersions` of the wallet API and the v3 Nostr tags: which NUT-02 id version each keyset has,
-// including v3 ("02", BLS12-381 keys), the stored v3 id verdict and the NUT-10 spending-condition leaves the mint lists.
-// Pure: built from the snapshot row and WalletExtra. Nothing here changes a default output: the existing keysets field
-// keeps idVersion 'unknown' / idValid null for a v3 id (keysetId.ts classifyKeysetId), this object says 'v3'.
-import { classifyKeysetIdV3, type KeysetIdVersionV3 } from './keysetId.js'
+// Keysets v3 (NUT-02 version byte "02", BLS12-381 keys; cashubtc/nuts#443) as the wallet API and the Nostr tags show
+// them: which id versions a mint's active keysets use, and the NUT-10 spending-condition leaves it lists. Pure.
 import type { WalletKeyset } from './walletApi.js'
 
-export interface WalletKeysetVersionEntry { id: string; version: KeysetIdVersionV3; idValid: boolean | null }
-
-export interface WalletKeysetVersions {
-  /** Time of the latest successful keysets check; null when there was none. */
-  checkedAt: string | null
-  /** Active keysets by id version. */
-  active: Record<KeysetIdVersionV3, number>
-  /** Every keyset of that check, ordered by id, with its version and id verdict (v3 ids: the v3 check). */
-  keysets: WalletKeysetVersionEntry[]
-  /** NUT-10 leaves the mint lists in /v1/info ("10": { leaves }), lowercase 4-hex tags, sorted; [] when it lists none; null when its NUTs are unknown. */
-  nut10Leaves: string[] | null
-}
+/** The id versions in the order activeKeysetVersions lists them. */
+export const KEYSET_ID_VERSIONS = ['v1', 'v2', 'v3', 'legacy', 'unknown'] as const
 
 /** At most this many leaves are taken from the mint's (mint-controlled) list. */
 export const NUT10_LEAVES_MAX = 32
 const LEAF_RE = /^[0-9a-f]{4}$/i
 
-/** The v3 verdicts of the keysets_json column (key `v3valid`), by keyset id; entries without one are left out. */
-export function v3ValidOf(raw: unknown): Map<string, boolean> {
-  const out = new Map<string, boolean>()
-  if (!Array.isArray(raw)) return out
-  for (const e of raw as Array<Record<string, unknown> | null>) {
-    if (e === null || typeof e !== 'object') continue
-    if (typeof e['id'] === 'string' && typeof e['v3valid'] === 'boolean') out.set(e['id'], e['v3valid'])
-  }
-  return out
+/** The distinct idVersion values of the active keysets, in KEYSET_ID_VERSIONS order; null when never checked. */
+export function activeKeysetVersionsOf(keysets: readonly WalletKeyset[], checkedAt: string | null): string[] | null {
+  if (checkedAt === null) return null
+  const seen = new Set(keysets.filter(k => k.active).map(k => k.idVersion))
+  return KEYSET_ID_VERSIONS.filter(v => seen.has(v))
 }
 
 /** The NUT-10 leaves of a mint's NUT-06 nuts object: null when nuts are unknown, [] when NUT-10 lists none. */
@@ -46,20 +29,4 @@ export function nut10LeavesOf(nutsLimits: Record<string, unknown> | null | undef
     if (typeof v === 'string' && LEAF_RE.test(v)) leaves.add(v.toLowerCase())
   }
   return [...leaves].sort()
-}
-
-export function keysetVersionsOf(
-  keysets: readonly WalletKeyset[],
-  checkedAt: string | null,
-  v3Valid: ReadonlyMap<string, boolean> | undefined,
-  nutsLimits: Record<string, unknown> | null | undefined,
-): WalletKeysetVersions {
-  const active: Record<KeysetIdVersionV3, number> = { v1: 0, v2: 0, v3: 0, legacy: 0, unknown: 0 }
-  const entries: WalletKeysetVersionEntry[] = []
-  for (const k of keysets) {
-    const version = classifyKeysetIdV3(k.id)
-    if (k.active) active[version]++
-    entries.push({ id: k.id, version, idValid: version === 'v3' ? (v3Valid?.get(k.id) ?? null) : k.idValid })
-  }
-  return { checkedAt, active, keysets: entries, nut10Leaves: nut10LeavesOf(nutsLimits) }
 }

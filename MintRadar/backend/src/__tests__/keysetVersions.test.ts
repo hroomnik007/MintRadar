@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { keysetVersionsOf, nut10LeavesOf, v3ValidOf, NUT10_LEAVES_MAX } from '../keysetVersions.js'
-import type { WalletKeyset } from '../walletApi.js'
+import { activeKeysetVersionsOf, nut10LeavesOf, NUT10_LEAVES_MAX } from '../keysetVersions.js'
+import { keysetsOf, type WalletKeyset } from '../walletApi.js'
 
 const ks = (id: string, o: Partial<WalletKeyset> = {}): WalletKeyset =>
-  ({ id, unit: 'sat', active: true, inputFeePpk: 0, finalExpiry: null, idVersion: 'unknown', idValid: null, ...o })
+  ({ id, unit: 'sat', active: true, inputFeePpk: 0, finalExpiry: null, idVersion: 'v1', idValid: true, ...o })
 const V3A = '02' + 'a'.repeat(64)
-const V3B = '02' + 'b'.repeat(64)
 
 describe('nut10LeavesOf', () => {
   it('reads "10": { leaves } as sorted, deduplicated lowercase 4-hex tags', () => {
@@ -26,33 +25,24 @@ describe('nut10LeavesOf', () => {
   })
 })
 
-describe('v3ValidOf', () => {
-  it('keeps the boolean v3valid entries of keysets_json by id', () => {
-    expect([...v3ValidOf([{ id: V3A, v3valid: true }, { id: V3B, v3valid: null }, { id: 'x' }, null, 5])]).toEqual([[V3A, true]])
-    expect(v3ValidOf(null).size).toBe(0)
+describe('activeKeysetVersionsOf', () => {
+  it('the distinct versions of the ACTIVE keysets in a fixed order', () => {
+    expect(activeKeysetVersionsOf([ks(V3A, { idVersion: 'v3' }), ks('00a'), ks('01b', { idVersion: 'v2', active: false }), ks('x', { idVersion: 'legacy' }), ks('00c')], '2026-12-07T09:00:00.000Z'))
+      .toEqual(['v1', 'v3', 'legacy'])
+  })
+  it('[] for a checked mint without active keysets, null for a mint never checked', () => {
+    expect(activeKeysetVersionsOf([ks('00a', { active: false })], '2026-12-07T09:00:00.000Z')).toEqual([])
+    expect(activeKeysetVersionsOf([], null)).toBeNull()
   })
 })
 
-describe('keysetVersionsOf', () => {
-  it('counts active keysets by version (v3 named) and takes the v3 verdict for v3 ids', () => {
-    const out = keysetVersionsOf(
-      [ks('00aaaaaaaaaaaaaa', { idVersion: 'v1', idValid: true }), ks(V3A), ks(V3B, { active: false }), ks('I2yN+iRYfkzT', { idVersion: 'legacy' }), ks('02' + 'f'.repeat(14))],
-      '2026-12-07T09:00:00.000Z', new Map([[V3A, false]]), { '10': { leaves: ['0001'] } },
-    )
-    expect(out).toEqual({
-      checkedAt: '2026-12-07T09:00:00.000Z',
-      active: { v1: 1, v2: 0, v3: 1, legacy: 1, unknown: 1 },
-      keysets: [
-        { id: '00aaaaaaaaaaaaaa', version: 'v1', idValid: true },
-        { id: V3A, version: 'v3', idValid: false },
-        { id: V3B, version: 'v3', idValid: null },
-        { id: 'I2yN+iRYfkzT', version: 'legacy', idValid: null },
-        { id: '02' + 'f'.repeat(14), version: 'unknown', idValid: null },
-      ],
-      nut10Leaves: ['0001'],
-    })
-  })
-  it('a mint never checked: zero counts, no keysets, checkedAt null', () => {
-    expect(keysetVersionsOf([], null, undefined, null)).toEqual({ checkedAt: null, active: { v1: 0, v2: 0, v3: 0, legacy: 0, unknown: 0 }, keysets: [], nut10Leaves: null })
+describe('keysetsOf: a v3 id is served as idVersion "v3" with its v3 verdict; every other id is unchanged', () => {
+  it('maps the stored unknown/null of a 02 id to v3 and id_valid_v3', () => {
+    expect(keysetsOf([
+      { id: V3A, unit: 'sat', active: true, fee: 0, expiry: null, version: 'unknown', valid: null, v3valid: true },
+      { id: '02' + 'b'.repeat(64), unit: 'sat', active: true, fee: 0, expiry: null, version: 'unknown', valid: null, v3valid: null },
+      { id: '00aaaaaaaaaaaaaa', unit: 'sat', active: true, fee: 100, expiry: null, version: 'v1', valid: false, v3valid: true },
+      { id: '02' + 'c'.repeat(14), unit: 'sat', active: true, fee: 0, expiry: null, version: 'unknown', valid: null, v3valid: true },
+    ]).map(k => [k.idVersion, k.idValid])).toEqual([['v3', true], ['v3', null], ['v1', false], ['unknown', null]])
   })
 })

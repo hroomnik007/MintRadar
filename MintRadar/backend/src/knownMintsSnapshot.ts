@@ -13,7 +13,6 @@ import { isArchivedMint } from './archived.js'
 import { healthRecordPublishedAtIso } from './healthAssertions.js'
 import { getDailyUptime } from './dailyUptime.js'
 import { getHourlyUptime } from './hourlyUptime.js'
-import { v3ValidOf } from './keysetVersions.js'
 import { keysetsOf, changesOf, type Snapshot, type WalletExtra, type AuditDirectionsRow, latency24hOf } from './walletApi.js'
 import { readStoredBreakdown } from './scoreBreakdown.js'
 import { readStoredContactChecks } from './contactChecks.js'
@@ -322,7 +321,6 @@ export function computeKnownMints(): Promise<Snapshot> {
           uptime30dExactPct: uptime30dExactPctOf(r),
           latency24h: latency24hOf(r.latency_p50_24h, r.latency_p95_24h, r.latency_samples_24h),
           keysets: keysetsOf(r.keysets_json),
-          keysetV3Valid: v3ValidOf(r.keysets_json),
           keysetsCheckedAt: r.keysets_checked_at ? new Date(r.keysets_checked_at as string | Date).toISOString() : null,
           changes: changesOf(r.changes_json),
           changesPending: pendingOf(r.pending_state_json as PendingSource | null) ?? null,

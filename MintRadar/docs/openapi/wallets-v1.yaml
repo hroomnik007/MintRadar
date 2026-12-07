@@ -41,7 +41,7 @@ info:
     `changedSince` and the `include` value `changes`; the default list is unchanged. The mint field `contactChecks` followed
     (also 2026-10-20: single-mint endpoint and `include=facts`); the default list is unchanged. The mint fields `feeExamples`,
     `limits` and `auditByDirection` followed on 2026-10-21 (single-mint endpoint and `include=facts`); the default list is
-    unchanged. The mint field `scoreStale` (true when `status` is not `online`) was added on 2026-10-21 on every object, the default list included. On 2026-10-25 the mint field `uptime30dPct` was added on every object (the default list included) and `latency24h` with `include=facts` and on the single-mint endpoint. On 2026-10-27 the mint fields `mintDisabled` and `meltDisabled` were added on every object. On 2026-10-30 the mint field `nip87` was added with `include=facts` and on the single-mint endpoint. On 2026-12-07 the opt-in `include` value `keysetVersions` was added (list and single-mint endpoint) with the mint field `keysetVersions` (keysets v3); no default answer and no other `include` value changed. Refinement of 2026-10-27 (no field or parameter changed): the `method` filter no longer counts a NUT-04 or NUT-05 side the mint has switched off (`disabled: true`), as the mintradar.org Dashboard filter does; such a mint can drop out of a `method=` result. The integer
+    unchanged. The mint field `scoreStale` (true when `status` is not `online`) was added on 2026-10-21 on every object, the default list included. On 2026-10-25 the mint field `uptime30dPct` was added on every object (the default list included) and `latency24h` with `include=facts` and on the single-mint endpoint. On 2026-10-27 the mint fields `mintDisabled` and `meltDisabled` were added on every object. On 2026-10-30 the mint field `nip87` was added with `include=facts` and on the single-mint endpoint. On 2026-12-07 (keysets v3) the mint fields `activeKeysetVersions` and `nut10Leaves` were added on every object, appended after the existing ones, and `idVersion` in `keysets` may read `v3` (with its `idValid`) for an id with version byte `02`, which read `unknown` / `null` before; nothing else changed. Refinement of 2026-10-27 (no field or parameter changed): the `method` filter no longer counts a NUT-04 or NUT-05 side the mint has switched off (`disabled: true`), as the mintradar.org Dashboard filter does; such a mint can drop out of a `method=` result. The integer
     `methodology` changes whenever the score formula changes; scores of different methodology numbers are
     not comparable. The history is in `backend/src/shared/methodology.ts` and docs/API.md.
 
@@ -134,9 +134,8 @@ paths:
             Comma-separated list of `facts`, `keysets`, `methods`, `breakdown`, `changes`: add the heavier fields of that name to every object
             (`facts` brings `pubkey`, `firstSeenAt`, `lastOnlineAt`, `sample`, `contactChecks`, `feeExamples`, `limits`, `auditByDirection`, `auditLong`, `latency24h` and `nip87`; `keysets` brings `keysets` and `keysetsCheckedAt`; `methods` brings
             `methods`; `breakdown` brings `scoreBreakdown`; `changes` brings the newest 10 `changes` of each mint and `changesPending`).
-            The opt-in value `keysetVersions` (added 2026-12-07) brings `keysetVersions`; it is not part of any other value.
             An unknown value is a `400`. Added 2026-10-20.
-          schema: { type: string, pattern: '^(facts|keysets|methods|breakdown|changes|keysetVersions)(,(facts|keysets|methods|breakdown|changes|keysetVersions))*$' }
+          schema: { type: string, pattern: '^(facts|keysets|methods|breakdown|changes)(,(facts|keysets|methods|breakdown|changes))*$' }
           example: 'facts,keysets,methods,breakdown,changes'
         - name: changedSince
           in: query
@@ -198,6 +197,8 @@ paths:
                         hasOnion: false
                         authRequired: { clear: false, blind: false }
                         auditNeutralReason: null
+                        activeKeysetVersions: [v1]
+                        nut10Leaves: []
         '304': { $ref: '#/components/responses/NotModified' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -213,8 +214,7 @@ paths:
         any DNS lookup or outbound request. Any other scheme (`ftp://`, `javascript:`, `data:`, …) is `400 invalid_url`. A test, archived or offline mint is returned when asked for by URL; `status` and `isTest` tell
         them apart. If no mint has exactly this URL but exactly one differs from it only in the letter case of the path,
         that mint is returned and `canonicalUrl` holds its stored URL; with several candidates, or none, the answer is `404`.
-        The mint object carries every field here, including `keysets`, `keysetsCheckedAt`, `methods`, `scoreBreakdown`, `changes` and `changesPending`;
-        `keysetVersions` only with the opt-in `include=keysetVersions`. Any other query string is ignored.
+        The mint object carries every field here, including `keysets`, `keysetsCheckedAt`, `methods`, `scoreBreakdown`, `changes` and `changesPending`.
       parameters:
         - name: url
           in: path
@@ -222,12 +222,6 @@ paths:
           description: The percent-encoded mint URL.
           schema: { type: string, maxLength: 1500 }
           example: https%3A%2F%2Fmint.example.com
-        - name: include
-          in: query
-          required: false
-          description: Opt-in, added 2026-12-07. A comma-separated value that lists `keysetVersions` adds the field `keysetVersions`; any other value is ignored, as is every other query parameter.
-          schema: { type: string }
-          example: keysetVersions
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
@@ -380,7 +374,7 @@ components:
         error messages, reviewer keys, review texts or contact values. It does carry the mint's own public key (`pubkey`),
         whether it advertises a Tor address (`hasOnion`) and its probe response times (`latency24h`). The fields from `pubkey` on were added on
         2026-10-20; `pubkey`, `firstSeenAt`, `lastOnlineAt`, `sample`, `keysets`, `keysetsCheckedAt`, `methods`,
-        `scoreBreakdown`, `changes`, `changesPending`, `contactChecks`, `feeExamples`, `limits`, `auditByDirection`, `auditLong`, `latency24h` and `nip87` are only present on the single-mint endpoint and in the list with the matching `include` value. `keysetVersions` is present only with the opt-in `include=keysetVersions` (both endpoints).
+        `scoreBreakdown`, `changes`, `changesPending`, `contactChecks`, `feeExamples`, `limits`, `auditByDirection`, `auditLong`, `latency24h` and `nip87` are only present on the single-mint endpoint and in the list with the matching `include` value.
       required:
         - url
         - name
@@ -406,6 +400,8 @@ components:
         - hasOnion
         - authRequired
         - auditNeutralReason
+        - activeKeysetVersions
+        - nut10Leaves
       properties:
         url:
           type: string
@@ -578,12 +574,24 @@ components:
             Why the audit part of the score is the neutral value 12.5: `low_sample` (fewer swaps than the minimum),
             `stale` (the stored detail is older than the maximum age), `no_data` (nothing stored). Null while the audit part is
             measured. Same rules and thresholds as the score, read when the response is built.
+        activeKeysetVersions:
+          type: [array, 'null']
+          items: { type: string, enum: [v1, v2, v3, legacy, unknown] }
+          description: >-
+            On every object (added 2026-12-07). The NUT-02 id versions of the mint's active keysets in the latest successful
+            keysets check, each once, in the order v1, v2, v3, legacy, unknown (v3 = keysets v3, id version byte 02). Empty when
+            the mint has no active keyset; null when its keysets were never checked.
+        nut10Leaves:
+          type: [array, 'null']
+          items: { type: string, pattern: '^[0-9a-f]{4}$' }
+          description: >-
+            On every object (added 2026-12-07). The NUT-10 spending-condition leaves the mint lists in its /v1/info, as
+            lowercase 4-hex tags, sorted, taken as the mint lists them (not tested by MintRadar). Empty when it lists none;
+            null when its NUTs are unknown.
         keysets:
           type: array
           items: { $ref: '#/components/schemas/Keyset' }
           description: Only with `include=keysets` (always on the single-mint endpoint). The keysets the latest successful check found, ordered by id. An empty array when the mint was never checked.
-        keysetVersions:
-          $ref: '#/components/schemas/KeysetVersions'
         keysetsCheckedAt:
           type: [string, 'null']
           format: date-time
@@ -764,41 +772,8 @@ components:
         active: { type: boolean }
         inputFeePpk: { type: [integer, 'null'], minimum: 0, description: Input fee in parts per thousand of a unit; null when the mint did not state a valid fee. }
         finalExpiry: { type: [string, 'null'], format: date-time }
-        idVersion: { type: string, description: '`v1`, `v2`, `legacy` or `unknown` (any other id, keysets v3 with version byte `02` included; `include=keysetVersions` names v3).' }
-        idValid: { type: [boolean, 'null'], description: True or false after MintRadar compared the id with the keys; null when it could not be verified. }
-    KeysetVersions:
-      type: object
-      description: >-
-        Only with `include=keysetVersions` (opt-in, list and single-mint endpoint; never in a default answer or another `include` value).
-        The NUT-02 id version of every keyset, keysets v3 (version byte `02`, BLS12-381 keys) included. In `keysets` a v3 id keeps
-        `idVersion: unknown` and `idValid: null`. Added 2026-12-07.
-      required: [checkedAt, active, keysets, nut10Leaves]
-      properties:
-        checkedAt: { type: [string, 'null'], format: date-time, description: Time of the latest successful keysets check (equals `keysetsCheckedAt`); null when there was none. }
-        active:
-          type: object
-          description: The active keysets of that check counted by id version.
-          required: [v1, v2, v3, legacy, unknown]
-          properties:
-            v1: { type: integer, minimum: 0 }
-            v2: { type: integer, minimum: 0 }
-            v3: { type: integer, minimum: 0 }
-            legacy: { type: integer, minimum: 0 }
-            unknown: { type: integer, minimum: 0 }
-        keysets:
-          type: array
-          description: Every keyset of that check, ordered by id.
-          items:
-            type: object
-            required: [id, version, idValid]
-            properties:
-              id: { type: string }
-              version: { type: string, enum: [v1, v2, v3, legacy, unknown] }
-              idValid: { type: [boolean, 'null'], description: True or false after MintRadar recomputed the id from the keys (a v3 id with the v3 derivation); null when it could not be verified. }
-        nut10Leaves:
-          type: [array, 'null']
-          items: { type: string, pattern: '^[0-9a-f]{4}$' }
-          description: The NUT-10 spending-condition leaves the mint lists in its /v1/info, sorted, taken as listed (not tested by MintRadar); empty when it lists none; null when its NUTs are unknown.
+        idVersion: { type: string, enum: [v1, v2, v3, legacy, unknown], description: '`v1`, `v2`, `v3` (keysets v3, id version byte `02`, since 2026-12-07; such an id read `unknown` before), `legacy`, or `unknown` for any other id.' }
+        idValid: { type: [boolean, 'null'], description: True or false after MintRadar compared the id with the keys (a v3 id with the v3 derivation); null when it could not be verified. }
     Methods:
       type: object
       description: The payment methods the mint advertises in NUT-04 (mint) and NUT-05 (melt); null when neither is stored.

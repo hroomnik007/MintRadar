@@ -6,8 +6,9 @@
 // Anything else (old base64-style ids, unknown version bytes) cannot be checked: the caller stores id_valid = null.
 //
 // Keysets v3 ("02", NUT-02 after cashubtc/nuts#443, BLS12-381 keys): classifyKeysetId deliberately still answers
-// 'unknown' for them, so id_version / id_valid and every output built on them stay exactly as before. The v3 helpers
-// below are separate (isV3KeysetId, deriveKeysetIdV3, verifyKeysetIdV3) and their verdict is stored in its own column.
+// 'unknown' for them, so the stored id_version / id_valid keep their meaning. The v3 helpers below are separate
+// (isV3KeysetId, deriveKeysetIdV3, verifyKeysetIdV3), their verdict is stored in its own column (id_valid_v3) and the
+// wallet API serves such an id as 'v3' with that verdict (walletApi.ts keysetsOf).
 //   v3 ("02"): sha256 over len32(K) || K || len32(unit) || unit || len32(fee) || fee, where K is, for every key sorted
 //              by amount, len32(amount) || amount || len32(key) || key; len32 is a 4-byte big-endian length, amount
 //              and fee are minimal big-endian bytes (0 is empty), key is the 96-byte compressed G2 point. final_expiry
@@ -98,7 +99,7 @@ export function isV3KeysetId(id: string): boolean {
   return V3_RE.test(id)
 }
 
-/** The id version including v3, for the opt-in outputs only ('v3' where classifyKeysetId says 'unknown'). */
+/** The id version including v3 ('v3' where classifyKeysetId says 'unknown'). */
 export type KeysetIdVersionV3 = KeysetIdVersion | 'v3'
 
 export function classifyKeysetIdV3(id: string): KeysetIdVersionV3 {

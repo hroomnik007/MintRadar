@@ -3,7 +3,7 @@ import { Router } from 'express'
 import { type Request, type Response, type NextFunction } from 'express'
 import { isWellFormedMintUrl } from '../ssrf.js'
 import { normalizeUrl } from '../discovery.js'
-import { parseWalletListQuery, walletListEnvelope, walletSingleEnvelope, wantsKeysetVersions, memoizedBody, sendCachedBody, sendWalletError, queryOf } from '../walletApi.js'
+import { parseWalletListQuery, walletListEnvelope, walletSingleEnvelope, memoizedBody, sendCachedBody, sendWalletError, queryOf } from '../walletApi.js'
 import { IS_DEV } from '../serverConfig.js'
 import { loadKnownMints } from '../knownMintsSnapshot.js'
 
@@ -52,16 +52,14 @@ router.use('/api/wallets/mints/', (req: Request, res: Response, next: NextFuncti
     sendWalletError(res, 400, 'invalid_url', 'The path must be a percent-encoded https:// mint URL')
     return
   }
-  // The only query the single-mint endpoint reads: include listing keysetVersions (opt-in). Everything else is ignored as before.
-  const keysetVersions = wantsKeysetVersions(queryOf(req))
   loadKnownMints()
     .then(snap => {
-      const body = walletSingleEnvelope(snap, url, { keysetVersions })
+      const body = walletSingleEnvelope(snap, url)
       if (body === null) {
         sendWalletError(res, 404, 'mint_not_found', 'No tracked mint has this URL')
         return
       }
-      sendCachedBody(res, memoizedBody(snap, keysetVersions ? `mint|${url}|keysetVersions` : `mint|${url}`, () => body))
+      sendCachedBody(res, memoizedBody(snap, `mint|${url}`, () => body))
     })
     .catch((err: unknown) => walletInternalError(res, '[/api/wallets/mints/:url]', err))
 })

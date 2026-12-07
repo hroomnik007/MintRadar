@@ -41,7 +41,7 @@ export const WALLET_REQUEST_PARAMS: readonly WalletRequestParam[] = [
   { name: 'eligible', kind: 'tri-state', default: null },
   { name: 'method', kind: 'enum', default: null, values: ['bolt11', 'bolt12', 'onchain'] },
   { name: 'maxInputFeePpk', kind: 'integer', default: null, min: 0, max: 1_000_000 },
-  { name: 'include', kind: 'enum list', default: null, values: ['facts', 'keysets', 'methods', 'breakdown', 'changes', 'keysetVersions'] },
+  { name: 'include', kind: 'enum list', default: null, values: ['facts', 'keysets', 'methods', 'breakdown', 'changes'] },
   { name: 'changedSince', kind: 'time', default: null, maxLength: 40 },
   { name: 'limit', kind: 'integer', default: 100, min: 1, max: 200 },
 ]

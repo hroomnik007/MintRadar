@@ -160,12 +160,14 @@ function keysetTags(keysets: readonly WalletKeyset[] | undefined, checkedAtIso: 
   const checkedAt = unixSeconds(checkedAtIso ?? null)
   if (checkedAt === null || !Array.isArray(keysets)) return []
   const active = keysets.filter(k => k.active)
+  // Keysets v3 ("02", added 2026-12-07) are counted in mint_keysets_v3 only, never in the three tags before it: their
+  // meaning (NUT-02 id versions 00 and 01) and values stay as they were, although the wallet API now carries a v3 verdict.
+  const classic = active.filter(k => !isV3KeysetId(k.id))
   const tags: string[][] = [
-    ['mint_keysets_verified', String(active.filter(k => k.idValid === true).length)],
-    ['mint_keysets_legacy', String(active.filter(k => k.idVersion === 'legacy').length)],
-    ['mint_keysets_id_invalid', String(active.filter(k => k.idValid === false).length)],
-    // Keysets v3 ("02", added 2026-12-07): counted here only, never in the three tags above (their values are unchanged).
-    ['mint_keysets_v3', String(active.filter(k => isV3KeysetId(k.id)).length)],
+    ['mint_keysets_verified', String(classic.filter(k => k.idValid === true).length)],
+    ['mint_keysets_legacy', String(classic.filter(k => k.idVersion === 'legacy').length)],
+    ['mint_keysets_id_invalid', String(classic.filter(k => k.idValid === false).length)],
+    ['mint_keysets_v3', String(active.length - classic.length)],
   ]
   const expiries = active.map(k => unixSeconds(k.finalExpiry ?? null)).filter((e): e is number => e !== null)
   if (expiries.length > 0) tags.push(['mint_keyset_final_expiry', String(Math.min(...expiries))])

@@ -75,15 +75,8 @@ function flatten(m: Json): string[] {
 }
 
 describe('mint object: the field table equals the real mapper', () => {
-  // The single-mint object with the opt-in include=keysetVersions: every key the mapper and the opt-in field produce.
-  const optIn = (m: KnownMintLike, extra?: WalletExtra): Json => {
-    const snap = { data: [m], computedAt: NOW, ...(extra ? { walletExtra: new Map([[m.url, extra]]) } : {}) }
-    const one = (walletSingleEnvelope(snap, m.url, { keysetVersions: true }) as { mint: Json }).mint
-    expect(one).toEqual({ ...(toWalletMint(m, NOW, undefined, extra) as unknown as Json), keysetVersions: one.keysetVersions })
-    return one
-  }
-  const full = optIn(FULL, FULL_EXTRA)
-  const empty = optIn(EMPTY)
+  const full = toWalletMint(FULL, NOW, undefined, FULL_EXTRA) as unknown as Json
+  const empty = toWalletMint(EMPTY, NOW) as unknown as Json
   // offline with a neutral audit: the values downSince and auditNeutralReason take only then
   const down = toWalletMint({ ...FULL, online: false, auditCzTotal: 3 }, NOW, undefined, { ...FULL_EXTRA, downSince: '2026-10-13T10:00:00.000Z' }) as unknown as Json
 
