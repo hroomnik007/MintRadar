@@ -272,7 +272,7 @@ wallet API exposes it: `keysets` / `keysetsCheckedAt` (keysets of the latest suc
 
 - **`mintAgeBadge()` no longer drives the mint card or any Dashboard filter (2026-09-08).** The
   card's age signal is now the binary **"New"** badge (`isNewMint()`, < 30d); Established /
-  Veteran / OG were dropped and the "Mint age" filter block was removed (see "Card badges" and
+  Veteran / OG were dropped and the "Mint age" filter block was removed (see `card-and-mint-detail-ui.md` "Mint card" and
   "Dashboard filter panel — Mint age removed" above). `mintAgeBadge()` (shared helper + local
   copies in `ComparisonModal.tsx` and `Stats.tsx`) is **still used** by the Compare modal, the
   Stats geo/NUT modals + software-freshness count, and the Dashboard **list-view "Age" column**.
