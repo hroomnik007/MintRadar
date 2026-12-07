@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import request from 'supertest'
 import type { Express } from 'express'
+import { METHODOLOGY_VERSION } from '../../shared/methodology.js'
 
 // REGRESSION: keysets v3 (2026-12-07) is purely additive in the wallet API.
 //
@@ -10,7 +11,9 @@ import type { Express } from 'express'
 // "test: pin default wallet API responses for a fixture with v3 keysets"), for the same fixture and the same requests as
 // below; never regenerate them. Against them this test asserts, request by request:
 //   - status, Content-Type and Cache-Control are identical; the ETag keeps its format (the body grew, so its value moves);
-//   - an error body is identical byte for byte; the envelope keys, order and values are identical;
+//   - an error body is identical byte for byte; the envelope keys and order are identical, and so are the values,
+//     except `methodology`, which is the current METHODOLOGY_VERSION (it changes with every formula change, docs/API.md;
+//     the fixtures were recorded at 9, and a later bump must not be frozen to that number);
 //   - every mint object has exactly the old keys in the old order, then activeKeysetVersions and nut10Leaves, appended;
 //   - every old value is identical, except inside `keysets` for a v3 (02) id: idVersion "unknown" becomes "v3" and
 //     idValid null becomes the v3 verdict. For the mints without a v3 keyset nothing old differs at all.
@@ -145,7 +148,12 @@ async function compareAll(name: 'list' | 'single'): Promise<Map<string, Json>> {
     const now = JSON.parse(res.text) as Json
     const payload = 'mints' in was ? 'mints' : 'mint'
     expect(Object.keys(now), old.path).toEqual(Object.keys(was))
-    for (const k of Object.keys(was)) if (k !== payload) expect(now[k], `${old.path}: ${k}`).toEqual(was[k])
+    expect(was['methodology'], `${old.path}: fixture still has methodology`).toEqual(expect.any(Number))
+    expect(now['methodology'], `${old.path}: methodology`).toBe(METHODOLOGY_VERSION)
+    for (const k of Object.keys(was)) {
+      if (k === payload || k === 'methodology') continue
+      expect(now[k], `${old.path}: ${k}`).toEqual(was[k])
+    }
     const oldMints = payload === 'mints' ? was['mints'] as Json[] : [was['mint'] as Json]
     const newMints = payload === 'mints' ? now['mints'] as Json[] : [now['mint'] as Json]
     expect(newMints.map(m => m['url']), old.path).toEqual(oldMints.map(m => m['url']))
