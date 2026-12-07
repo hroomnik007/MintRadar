@@ -6,6 +6,7 @@ import { hasNulByte } from './hostnameGuard.js'
 import { checkUrlSafety, safeFetch, readJsonLimited, RESPONSE_CAPS } from './ssrf.js'
 import { computeReliabilityScore, TRACKED_NUT_KEYS, exactPct, type UptimeInput } from './shared/reliabilityScore.js'
 import { isNutOffered } from './shared/nutSupport.js'
+import { listsNut10Leaves, v3LeafNutKeys } from './shared/nutV3Leaves.js'
 import { notifySubscribers, notifyAlert, recordAlertClear, isNotificationServiceEnabled, type AlertKind } from './nostrService.js'
 import { mintMeltCondition, versionCondition, nutLossTransition, type Condition } from './alertTriggers.js'
 import { getLatestVersionsMap } from './versionCatalog.js'
@@ -528,7 +529,20 @@ export async function probeMintToDb(url: string, onDeferFailure?: (f: DeferredPr
           // part of the NUT-support score; counting all of Object.keys(nuts)
           // previously let those inflate this component. Methodology 5: a NUT-04/05 the mint has
           // switched off ("disabled": true) does not count either (shared/nutSupport.ts isNutOffered).
-          const nutCount = TRACKED_NUT_KEYS.filter(key => isNutOffered(nuts[key])).length
+          let nutCount = TRACKED_NUT_KEYS.filter(key => isNutOffered(nuts[key])).length
+          // Methodology 10 (shared/nutV3Leaves.ts): on a mint whose active keysets are all keysets v3, a listed NUT-10
+          // leaf stands in for NUT-11 / NUT-14. Only a mint that lists NUT-10 leaves costs the extra read; no mint
+          // without keysets v3 is affected.
+          if (listsNut10Leaves(nuts)) {
+            const ks = await pool.query(
+              `SELECT k.keyset_id FROM mint_keysets k JOIN mints m ON m.url = k.url
+                WHERE k.url = $1 AND k.active AND m.keysets_checked_at IS NOT NULL
+                  AND k.last_seen_at >= m.keysets_checked_at - INTERVAL '10 minutes'`,
+              [url],
+            )
+            const activeIds = (ks.rows as Array<{ keyset_id: string }>).map(r => r.keyset_id)
+            nutCount += v3LeafNutKeys(nuts, activeIds, key => isNutOffered(nuts[key])).length
+          }
           const nameRaw = typeof raw['name'] === 'string' ? raw['name'].trim().slice(0, 100) : null
           const name = nameRaw && nameRaw.length > 0 ? nameRaw : null
 

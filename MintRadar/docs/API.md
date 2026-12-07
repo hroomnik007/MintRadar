@@ -241,6 +241,7 @@ Every unknown path below `/api/v1/` is a JSON `404` in this envelope (`/api/v1/f
 | 7 | 2026-11-10 | Uptime part (40) now has four parts: last 24 hours 20, last 30 days 10, longest outage in 30 days 6, number of outages in 30 days 4. Recommendation gate: at least 95% uptime in 30 days. |
 | 8 | 2026-11-13 | Audit part: the worse result of two windows, the last 7 days and up to 28 days (four 7-day totals that do not overlap, stored from 2026-11-13 on). A failure blamed on the mint now counts for up to 28 days instead of 7; a window with fewer than 10 swaps is not used. |
 | 9 | 2026-11-15 | Contact part: only contact entries whose value is in a recognised format count (an e-mail address; a Nostr npub, nprofile, 64-character hex key or NIP-05 identifier; a Twitter handle that is not empty). An empty or malformed value no longer earns points. |
+| 10 | 2026-12-07 | NUT part, keysets v3: on a mint whose active keysets all use keysets v3 (NUT-02 id version 02), a NUT-10 condition leaf the mint lists counts for the NUT it replaces: leaf 0001 (threshold) for NUT-11, leaf 0003 (hashlock) for NUT-14. No effect on a mint with any older keyset. |
 
 - **Signed health assertions on Nostr** (kind 30385, early version, published under the key `health@mintradar.org`) carry the same `score` as `rank` and the same `methodology` integer. They are not part of this HTTP API; see [mintradar.org/for-wallets](https://mintradar.org/for-wallets#signed-health-assertions) and [nostr-health-assertions.md](nostr-health-assertions.md).
 
