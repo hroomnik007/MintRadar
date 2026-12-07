@@ -53,7 +53,7 @@ Every status below was checked against the code, the docs or the live site on 20
 | Wallet API mint-detail contract test | #200, 2026-11-12: backend integration test and e2e spec pin `GET /api/v1/wallets/mints/{url}`; `docs/API.md` says "do not break" (`wallet-api-mint-detail-contract.test.ts`, `e2e/wallet-mint-link.spec.ts`) |
 | Compare BEST tag | 2026-11-14: the best value of Reliability Score, Uptime 24h and 30d, Latency is tagged "BEST" (`stats-dashboard-watchlist-ui.md`, "BEST" per metric row) |
 | Reset-to-defaults button | #204, 2026-11-14: replaces the manual list refresh next to Add mint (commit 1c8a9df1; `stats-dashboard-watchlist-ui.md` still describes the old refresh button, see the report) |
-| Best Mint wizard ordering rule | 2026-11-14: latency only breaks ties within 2 points unless "Fast" is chosen; ties go by Reliability Score, then URL (`tools-page.md`, "latency only breaks ties, deterministic order, score once") |
+| Best Mint wizard ordering rule | 2026-11-14: latency only breaks ties within 2 points unless "Fast" is chosen; ties go by Reliability Score, then URL (`tools-page.md`, "Score" under "Best Mint Wizard") |
 
 ## Declined
 
