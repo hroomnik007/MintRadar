@@ -59,7 +59,7 @@ Every status below was checked against the code, the docs or the live site on 20
 
 | Item | Why |
 |---|---|
-| brotli on nginx | Declined 2026-10-25: needs a third-party nginx module; built-in `gzip_static` with build-time gzip -9 instead (`deploy-and-infra.md`, "Precompressed .gz assets") |
+| brotli on nginx | Declined 2026-10-25: needs a third-party nginx module; built-in `gzip_static` with build-time gzip -9 instead (`deploy-and-infra.md`, "gzip_static on;") |
 | Moving inline styles to CSS as its own task | Owner 2026-11-08: only when a component is reworked anyway (a mechanical move changes CSS precedence) |
 
 ## By feedback only
