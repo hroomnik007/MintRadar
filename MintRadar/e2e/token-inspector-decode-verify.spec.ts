@@ -231,18 +231,18 @@ test.describe('"Not in database" only when the known-mints list really lacks the
   })
 })
 
-test('a keysets v3 token (version byte 02): read locally, a calm "newer keyset format" state, no request to the mint', async ({ page }) => {
+test('a token with a keyset id version newer than keysets v3 (03): read locally, a calm "newer keyset format" state, no request to the mint', async ({ page }) => {
   const mintRequests: string[] = []
   page.on('request', r => { if (r.url().startsWith(MINT)) mintRequests.push(r.url()) })
   await open(page)
   const token = getEncodedToken({
     mint: MINT, unit: 'sat',
-    proofs: [8, 2].map(a => ({ id: '02' + 'cd'.repeat(32), amount: Amount.from(a), secret: `s${a}`, C: '02' + 'ab'.repeat(32) })),
+    proofs: [8, 2].map(a => ({ id: '03' + 'cd'.repeat(32), amount: Amount.from(a), secret: `s${a}`, C: '02' + 'ab'.repeat(32) })),
   })
   await inspect(page, token)
   await expect(page.getByTestId('token-amount')).toHaveText('10 sat')
   await expect(sigChip(page)).toHaveText('Newer keyset format')
-  await expect(sigRow(page)).toContainText('keysets v3')
+  await expect(sigRow(page)).toContainText('newer keyset format')
   await expect(sigRow(page)).not.toContainText('Could not reach the mint')
   await expect(page.getByTestId('token-row-format')).toContainText('cashuB · 2 coins')
   await expect(page.getByTestId('token-verify-source')).toHaveCount(0)
