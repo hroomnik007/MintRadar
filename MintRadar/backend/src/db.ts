@@ -536,6 +536,9 @@ export async function initDb(): Promise<void> {
        PRIMARY KEY (url, keyset_id)
      )`,
     'CREATE INDEX IF NOT EXISTS idx_mint_keysets_url ON mint_keysets(url)',
+    // The id verdict of a keysets v3 ("02") id (keysetId.ts verifyKeysetIdV3); NULL for every other id and until checked.
+    // id_version stays 'unknown' and id_valid NULL for such ids. Nullable, no default: a metadata-only change.
+    'ALTER TABLE mint_keysets ADD COLUMN IF NOT EXISTS id_valid_v3 BOOLEAN',
     // Nullable, no default: a metadata-only change, no table rewrite.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS keysets_checked_at TIMESTAMPTZ',
     // The per-component points behind last_reliability_score, written in the same UPDATE (scoreBreakdown.ts); NULL until

@@ -13,6 +13,7 @@ import { normalizeUrl } from './discovery.js'
 import { METHODOLOGY_VERSION } from './shared/methodology.js'
 import { ATTESTATION_PUBKEY_HEX } from './shared/healthAssertionConstants.js'
 import type { WalletKeyset } from './walletApi.js'
+import { isV3KeysetId } from './keysetId.js'
 
 /** Public key (hex) of the MintRadar Health attestation identity: defined in shared/healthAssertionConstants.ts (one
  *  value for the publisher and the public page). The private key is only in the owner's file and, once activated, in
@@ -92,6 +93,8 @@ export interface HealthInput {
   /** The keysets of the latest successful keysets check (wallet API keysets) and when that check ran. */
   keysets?: readonly WalletKeyset[]
   keysetsCheckedAt?: string | null
+  /** NUT-10 leaves the mint lists (keysetVersions.ts nut10LeavesOf); mint_nut10_leaves is left out when null or empty. */
+  nut10Leaves?: readonly string[] | null
   /** Time of the newest confirmed change in the mint's public data (wallet API changes[0].observedAt); the tag is left out when null. */
   lastChangeAt?: string | null
   /** Current time, ms. */
@@ -138,6 +141,15 @@ function unixSeconds(iso: string | null): number | null {
 const nonNegInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
 
 
+const LEAF_TAG_RE = /^[0-9a-f]{4}$/
+
+/** mint_nut10_leaves: the listed NUT-10 leaves, comma-separated (already validated upstream; checked again here). */
+function nut10LeavesTag(leaves: readonly string[] | null | undefined): string | null {
+  if (!Array.isArray(leaves)) return null
+  const ok = leaves.filter(l => typeof l === 'string' && LEAF_TAG_RE.test(l))
+  return ok.length > 0 ? ok.join(',') : null
+}
+
 /**
  * The keyset facts of the ACTIVE keysets of the latest successful check (all counts are over active keysets, so they
  * partition them: verified + legacy + id_invalid <= active). Nothing at all for a mint that was never checked.
@@ -148,10 +160,14 @@ function keysetTags(keysets: readonly WalletKeyset[] | undefined, checkedAtIso: 
   const checkedAt = unixSeconds(checkedAtIso ?? null)
   if (checkedAt === null || !Array.isArray(keysets)) return []
   const active = keysets.filter(k => k.active)
+  // Keysets v3 ("02", added 2026-12-07) are counted in mint_keysets_v3 only, never in the three tags before it: their
+  // meaning (NUT-02 id versions 00 and 01) and values stay as they were, although the wallet API now carries a v3 verdict.
+  const classic = active.filter(k => !isV3KeysetId(k.id))
   const tags: string[][] = [
-    ['mint_keysets_verified', String(active.filter(k => k.idValid === true).length)],
-    ['mint_keysets_legacy', String(active.filter(k => k.idVersion === 'legacy').length)],
-    ['mint_keysets_id_invalid', String(active.filter(k => k.idValid === false).length)],
+    ['mint_keysets_verified', String(classic.filter(k => k.idValid === true).length)],
+    ['mint_keysets_legacy', String(classic.filter(k => k.idVersion === 'legacy').length)],
+    ['mint_keysets_id_invalid', String(classic.filter(k => k.idValid === false).length)],
+    ['mint_keysets_v3', String(active.length - classic.length)],
   ]
   const expiries = active.map(k => unixSeconds(k.finalExpiry ?? null)).filter((e): e is number => e !== null)
   if (expiries.length > 0) tags.push(['mint_keyset_final_expiry', String(Math.min(...expiries))])
@@ -164,9 +180,11 @@ function keysetTags(keysets: readonly WalletKeyset[] | undefined, checkedAtIso: 
  * that may not appear in an event). Tags, in this order (v1 names are fixed): d, k, rank, mint_status,
  * mint_uptime_24h, mint_uptime_7d, mint_software, mint_outdated, mint_audit_swaps_7d, mint_audit_attributed_7d,
  * mint_audit_at, mint_test, mint_new_capped, mint_checked_at, mint_probes_24h, mint_down_since, mint_keysets_verified,
- * mint_keysets_legacy, mint_keysets_id_invalid, mint_keyset_final_expiry, mint_keysets_checked_at, mint_last_change, methodology,
+ * mint_keysets_legacy, mint_keysets_id_invalid, mint_keysets_v3, mint_keyset_final_expiry, mint_keysets_checked_at, mint_nut10_leaves,
+ * mint_last_change, methodology,
  * methodology_url, expiration (the seven tags between mint_checked_at and methodology were added 2026-10-20; mint_last_change, present only when
- * the mint has a confirmed change in its public data, on 2026-10-20).
+ * the mint has a confirmed change in its public data, on 2026-10-20; mint_keysets_v3 and mint_nut10_leaves, present only
+ * when the mint lists NUT-10 leaves, on 2026-12-07; neither ever causes an event of its own).
  * A tag whose value is unknown (no uptime yet, version rule cannot decide, no probe time) is omitted, never guessed.
  */
 export function buildHealthEvent(input: HealthInput): EventTemplate | null {
@@ -206,6 +224,8 @@ export function buildHealthEvent(input: HealthInput): EventTemplate | null {
   const downSince = input.status === 'online' ? null : unixSeconds(input.downSince ?? null)
   if (downSince !== null) tags.push(['mint_down_since', String(downSince)])
   tags.push(...keysetTags(input.keysets, input.keysetsCheckedAt))
+  const leaves = nut10LeavesTag(input.nut10Leaves)
+  if (leaves !== null) tags.push(['mint_nut10_leaves', leaves])
   // Informational only: it never takes part in the publish decision (publishReason), it just appears in the next event.
   const lastChange = unixSeconds(input.lastChangeAt ?? null)
   if (lastChange !== null) tags.push(['mint_last_change', String(lastChange)])

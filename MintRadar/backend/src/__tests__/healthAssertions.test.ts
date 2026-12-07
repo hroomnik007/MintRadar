@@ -126,7 +126,7 @@ describe('buildHealthEvent — probe, outage and keyset tags (added 2026-10-20)'
     const extended = buildHealthEvent(input({
       probes24h: 288, downSince: null, keysets: [keyset()], keysetsCheckedAt: CHECKED,
     }))!.tags
-    const newNames = new Set(['mint_probes_24h', 'mint_down_since', 'mint_keysets_verified', 'mint_keysets_legacy', 'mint_keysets_id_invalid', 'mint_keyset_final_expiry', 'mint_keysets_checked_at'])
+    const newNames = new Set(['mint_probes_24h', 'mint_down_since', 'mint_keysets_verified', 'mint_keysets_legacy', 'mint_keysets_id_invalid', 'mint_keysets_v3', 'mint_keyset_final_expiry', 'mint_keysets_checked_at'])
     expect(extended.filter(t => !newNames.has(t[0]!))).toEqual(old)
     // the new tags sit between mint_checked_at and methodology
     const order = extended.map(t => t[0])
@@ -643,5 +643,35 @@ describe('healthRecordPublishedAtIso (the website\'s "last published")', () => {
   })
   it('null when nothing was published or the stored value is unreadable', () => {
     for (const v of [null, undefined, '', 0, -5, 'abc', NaN, Infinity, 1e20]) expect(healthRecordPublishedAtIso(v, ok), String(v)).toBeNull()
+  })
+})
+
+describe('buildHealthEvent — keysets v3 tags (added 2026-12-07)', () => {
+  const V3A = '02' + 'a'.repeat(64)
+  const V3B = '02' + 'b'.repeat(64)
+  const v3 = (id: string, active = true) => keyset({ id, active, idVersion: 'unknown', idValid: null })
+  const tags = (over: Partial<HealthInput>) => buildHealthEvent(input(over))!.tags
+
+  it('mint_keysets_v3 counts the active v3 keysets, right after mint_keysets_id_invalid; the other counts are unchanged', () => {
+    const base = [keyset(), keyset({ id: '00bad', idValid: false })]
+    const before = tags({ keysetsCheckedAt: CHECKED, keysets: base })
+    const after = tags({ keysetsCheckedAt: CHECKED, keysets: [...base, v3(V3A), v3(V3B, false)] })
+    expect(tagMap(after)['mint_keysets_v3']).toBe('1')
+    expect(tagMap(before)['mint_keysets_v3']).toBe('0')
+    // a v3 keyset is neither verified, legacy nor id_invalid: the three existing values do not move
+    for (const n of ['mint_keysets_verified', 'mint_keysets_legacy', 'mint_keysets_id_invalid']) expect(tagMap(after)[n], n).toBe(tagMap(before)[n])
+    const order = after.map(t => t[0])
+    expect(order.indexOf('mint_keysets_v3')).toBe(order.indexOf('mint_keysets_id_invalid') + 1)
+    expect(tags({}).map(t => t[0])).not.toContain('mint_keysets_v3') // never checked: no keyset tag at all
+  })
+
+  it('mint_nut10_leaves: comma-separated, after mint_keysets_checked_at, only when the mint lists leaves', () => {
+    const t = tags({ keysetsCheckedAt: CHECKED, keysets: [v3(V3A)], nut10Leaves: ['0001', '0002', '0003', '0004'] })
+    expect(tagMap(t)['mint_nut10_leaves']).toBe('0001,0002,0003,0004')
+    const order = t.map(x => x[0])
+    expect(order.indexOf('mint_nut10_leaves')).toBe(order.indexOf('mint_keysets_checked_at') + 1)
+    for (const none of [[], null, undefined, ['xyz!', '00001']]) {
+      expect(tags({ nut10Leaves: none as string[] | null }).map(x => x[0]), String(none)).not.toContain('mint_nut10_leaves')
+    }
   })
 })
