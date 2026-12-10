@@ -6,7 +6,6 @@ import { useParams, useNavigate, useLocation, Navigate, Link } from 'react-route
 import { isFromStats, BACK_TO_STATS } from '@/utils/statsReturn'
 import { Fragment, useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { QRCodeSVG } from 'qrcode.react'
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { outageDays, utcDayOfBar, uptimeDayReadouts } from '@/utils/uptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
@@ -30,7 +29,6 @@ import { useMintReviews } from '@/hooks/useMintReviews'
 import { mergeStoredAndLiveReviews, visibleReviews, withServerProfileFallback, contactListedKeys, type ServerAuthorProfile } from '@/utils/reviewUtils'
 import { useVerifiedNip05 } from '@/hooks/useVerifiedNip05'
 import { usePendingAutoWatch } from '@/hooks/usePendingAutoWatch'
-import { submitMintReview } from '@/hooks/useSubmitReview'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { removeWatchedMint } from '@/core/nostr/removeWatchedMint'
 import { useAuthStore } from '@/stores/auth.store'
@@ -39,8 +37,6 @@ import { MintComparePicker } from '@/components/MintComparePicker'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { isV3KeysetId } from '@/utils/keysetVersion'
 import { supportedNutKeys, offeredNutKeys } from '@/utils/nutSupport'
-import { NutDescription, NutSpecLink } from '@/components/NutSpec'
-import { nutOfferBreakdown } from '@/utils/nutFilters'
 import { formatDate } from '@/utils/formatDate'
 import { displayName as mintDisplayName, isNewMint, firstSeenLabel, reliabilityScoreColor, reliabilityScoreInfo, SCORE_PENDING_INFO, SCORE_PENDING_TEXT, UPTIME_PENDING_ARIA_LABEL, SCORE_PENDING_ARIA_LABEL, auditReliabilityColor, MIN_MEANINGFUL_REVIEWS, mintHostname, resolveMintDetailUrl, computeDuplicateMintNames, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
@@ -81,18 +77,15 @@ import { HistoryTab } from './mintDetail/HistoryTab'
 
 /** How long the outage picked on the "Last 30 days" bars stays marked in History (ms). */
 const HISTORY_FOCUS_MS = 4000
-// Mint QR: the QR standard asks for a quiet zone of 4 modules around the code (it was 1); error correction M survives a
-// scratched or glared screen better than L at the same URL length. 200px keeps each module above 5px for a typical URL.
-const QR_SIZE = 240
-const QR_QUIET_ZONE_MODULES = 4
 
 import { AuditTab } from './mintDetail/AuditTab'
 import { ReviewsTab } from './mintDetail/ReviewsTab'
 import { OverviewTab } from './mintDetail/OverviewTab'
-import { shortNpub, starString, type MergedReviewCandidate } from './mintDetail/reviewFormat'
-import { avatarInitial } from '@/utils/npub'
-import { NUT_DESCRIPTIONS, type NutConfig } from './mintDetail/nutCatalog'
-import { reviewAvatarColor, avatarTextColor } from '@/utils/avatarColors'
+import { MintQrModal } from './mintDetail/MintQrModal'
+import { ReviewModal } from './mintDetail/ReviewModal'
+import { NutModal } from './mintDetail/NutModal'
+import { starString, type MergedReviewCandidate } from './mintDetail/reviewFormat'
+import { type NutConfig } from './mintDetail/nutCatalog'
 import './MintDetail.css'
 
 // Heavy, rarely needed parts load on demand: the Compare modal (only when opened). The History chart (recharts) is lazy in
@@ -101,37 +94,9 @@ const ComparisonModal = lazy(() => import('@/components/ComparisonModal').then(m
 import {
   Copy, Check, Info,
   Zap, QrCode,
-  ArrowUpRight, User, ArrowLeftRight,
+  ArrowUpRight, ArrowLeftRight,
 } from 'lucide-react'
 
-/** Soft wrap opportunities after each "/" and "." (the scheme stays whole). Same idea as the URL under the mint name. */
-function UrlBreaks({ url }: { url: string }) {
-  const m = /^(https?:\/\/)(.*)$/.exec(url)
-  const scheme = m ? m[1]! : ''
-  const rest = m ? m[2]! : url
-  return (
-    <>
-      {scheme}
-      {rest.split(/(?<=[/.])/).map((part, i) => <Fragment key={i}>{part}<wbr /></Fragment>)}
-    </>
-  )
-}
-
-// Short label for the "Signing with" row — mirrors AppShell's navbar profile
-// METHOD_BADGE so the two read identically (Extension / nsec / Remote signer).
-const METHOD_BADGE: Record<'nip07' | 'nsec' | 'remote-signer', string> = {
-  nip07: 'Extension',
-  nsec: 'nsec',
-  'remote-signer': 'Remote signer',
-}
-// One-word gloss for each star value, shown next to the chosen rating ("5: works great").
-const RATING_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
-  1: 'steer clear',
-  2: 'rough',
-  3: 'does the job',
-  4: 'solid',
-  5: 'works great',
-}
 // One row of the Reliability Score breakdown (label + info tooltip + measured
 // value + score bar). Rendered both inline on the Overview sidebar panel and
 // inside the "Reliability Score Breakdown" modal; each usage has its own tooltip.
@@ -1735,56 +1700,8 @@ function MintDetailContent({ url }: { url: string }) {
       </div>
 
       {showQr && !isArchived && (
-        <div className="qr-modal-overlay" onClick={() => setShowQr(false)}>
-          <div className="qr-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" ref={dialogRef}>
-            <div className="qr-modal-header">
-              <MintFavicon url={url} name={data?.info?.name ?? knownMint?.name} iconUrl={data?.info?.icon_url ?? null} size={38} radius={9} />
-              <div className="qr-modal-heading">
-                <div id="qr-modal-title" className="qr-modal-title">Add to wallet</div>
-                <div className="qr-modal-sub qr-modal-mint">{displayName}</div>
-              </div>
-              <button type="button" className="qr-modal-close" onClick={() => setShowQr(false)} aria-label="Close"><IcClose /></button>
-            </div>
-            {/* Q4 (owner, 2026-11-28): one amber sentence above the code only when adding this mint needs a second
-                thought; a healthy mint gets nothing extra. */}
-            {(isTestMint(url) || !isOnline) && (
-              <p className="qr-modal-warn" data-testid="qr-modal-warn">
-                {[isTestMint(url) ? 'Test mint: its ecash has no value.' : null, !isOnline ? 'This mint did not answer its last check.' : null].filter(Boolean).join(' ')}
-              </p>
-            )}
-            <div className="qr-modal-code">
-              <div className="qr-modal-code-frame">
-                <QRCodeSVG
-                  value={url}
-                  size={QR_SIZE}
-                  level="M"
-                  marginSize={QR_QUIET_ZONE_MODULES}
-                  bgColor="#ffffff"
-                  fgColor="#000000"
-                  role="img"
-                  aria-label="QR Code"
-                  style={{display:'block',width:QR_SIZE,height:QR_SIZE}}
-                />
-              </div>
-            </div>
-            {/* A phone cannot scan its own screen: there the code is for another phone (CSS shows one of the two). */}
-            <div className="qr-modal-scan"><span className="qr-scan-wide">Scan with any Cashu wallet app</span><span className="qr-scan-phone">Scan from another phone</span></div>
-            {/* Plain text, not a field: nothing to focus, no caret. Under it one full-width copper "Copy mint URL" (owner,
-                2026-11-28: the approved desktop variant at every width, the button worded and filled like the phone one). */}
-            <div className="qr-modal-url-row">
-              <div className="qr-modal-url" data-testid="qr-modal-url"><UrlBreaks url={url} /></div>
-            </div>
-            <button
-              type="button"
-              className={`qr-modal-copy${copiedUrl ? ' is-copied' : ''}`}
-              onClick={() => { void navigator.clipboard.writeText(url); setCopiedUrl(true); setTimeout(() => setCopiedUrl(false), 2000) }}
-            >
-              {copiedUrl ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              <span className="qr-modal-copy-text">{copiedUrl ? 'Copied' : 'Copy mint URL'}</span>
-            </button>
-            <span className="sr-only" role="status">{copiedUrl ? 'Copied' : ''}</span>
-          </div>
-        </div>
+        <MintQrModal url={url} name={data?.info?.name ?? knownMint?.name} iconUrl={data?.info?.icon_url ?? null} displayName={displayName}
+          isOnline={isOnline} copiedUrl={copiedUrl} setCopiedUrl={setCopiedUrl} dialogRef={dialogRef} onClose={() => setShowQr(false)} />
       )}
 
       {showWatchLoginModal && (
@@ -1834,191 +1751,20 @@ function MintDetailContent({ url }: { url: string }) {
       )}
 
       {showReviewModal && (
-        <div className="rv-modal-overlay" onClick={requestCloseReviewModal}>
-          <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Write a review" ref={dialogRef}>
-            <div className="rv-modal-head">
-              <div className="rv-modal-heading">
-                <div className="rv-modal-title">Write a review for {displayName}</div>
-                <div className="rv-modal-sub">Share your experience with this mint.</div>
-              </div>
-              <button className="rv-modal-close" onClick={requestCloseReviewModal} aria-label="Close"><IcClose /></button>
-            </div>
-
-            {/* Phase 1 + 2 share the star row. Hover/focus previews up to the
-                pointer; once a star is clicked the form below unfolds. */}
-            <div className="rv-rate">
-              <div className="rv-stars" onMouseLeave={() => setReviewHoverRating(0)}>
-                {[1, 2, 3, 4, 5].map(star => (
-                  <button
-                    key={star}
-                    type="button"
-                    className="rv-star"
-                    data-filled={star <= (reviewHoverRating || reviewRating)}
-                    aria-label={`${star} star${star > 1 ? 's' : ''}${RATING_LABELS[star as 1 | 2 | 3 | 4 | 5] ? ` — ${RATING_LABELS[star as 1 | 2 | 3 | 4 | 5]}` : ''}`}
-                    aria-pressed={reviewRating === star}
-                    onMouseEnter={() => setReviewHoverRating(star)}
-                    // Keyboard focus previews like hover; the focus the dialog moves here on open does not
-                    // (it lit stars the user had not chosen). :focus-visible tells the two apart.
-                    onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setReviewHoverRating(star) }}
-                    onBlur={() => setReviewHoverRating(0)}
-                    onClick={() => setReviewRating(star)}
-                  >
-                    ★
-                  </button>
-                ))}
-              </div>
-              <span className="rv-rate-label" data-chosen={reviewRating > 0}>
-                {reviewRating > 0
-                  ? `${reviewRating}: ${RATING_LABELS[reviewRating as 1 | 2 | 3 | 4 | 5]}`
-                  : 'Choose a rating'}
-              </span>
-            </div>
-
-            {reviewRating > 0 && (
-              <div className="rv-phase2">
-                <div className="rv-signer">
-                  {profile?.picture?.startsWith('https://')
-                    ? <img src={profile.picture} alt="" className="rv-signer-avatar" onError={e => { e.currentTarget.style.display = 'none' }} />
-                    : <div className="rv-signer-avatar rv-signer-avatar-fallback" style={{ background: reviewAvatarColor(profile?.pubkey ?? '0'), color: avatarTextColor(reviewAvatarColor(profile?.pubkey ?? '0')) }}>
-                        {avatarInitial(profile?.name) ?? <User size={15} strokeWidth={2.4} aria-hidden="true" />}
-                      </div>}
-                  <div className="rv-signer-text">
-                    <span className="rv-signer-label">Signing with</span>
-                    <span className="rv-signer-id">
-                      <span className="rv-signer-name">{profile?.name ?? (profile ? shortNpub(profile.npub) : 'Nostr account')}</span>
-                    </span>
-                  </div>
-                  {authMethod !== null && <span className="rv-signer-badge">{METHOD_BADGE[authMethod]}</span>}
-                </div>
-
-                <div className="rv-field">
-                  <label className="rv-field-label" htmlFor="rv-comment">Your review (optional)</label>
-                  <textarea
-                    id="rv-comment"
-                    aria-describedby="rv-charcount"
-                    className="rv-textarea"
-                    value={reviewComment}
-                    onChange={e => setReviewComment(e.target.value)}
-                    placeholder="What should other people know?"
-                    maxLength={500}
-                    rows={3}
-                  />
-                  <div className="rv-charcount" id="rv-charcount">{reviewComment.length} / 500 characters</div>
-                </div>
-
-                {reviewError !== null && <div className="rv-msg rv-msg-error">{reviewError}</div>}
-                {reviewSuccess && <div className="rv-msg rv-msg-success">✓ Review published!</div>}
-
-                <div className="rv-actions">
-                  <button type="button" className="rv-btn-cancel" onClick={requestCloseReviewModal}>
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="rv-btn-submit"
-                    disabled={reviewSubmitting}
-                    onClick={() => {
-                      void (async () => {
-                        setReviewSubmitting(true)
-                        setReviewError(null)
-                        try {
-                          await submitMintReview(url, reviewRating, reviewComment)
-                          setReviewSuccess(true)
-                          setTimeout(() => { closeReviewModal() }, 1500)
-                        } catch (err) {
-                          setReviewError(err instanceof Error ? err.message : 'Failed to publish review')
-                        } finally {
-                          setReviewSubmitting(false)
-                        }
-                      })()
-                    }}
-                  >
-                    {reviewSubmitting ? 'Publishing...' : 'Sign and publish'}
-                  </button>
-                </div>
-                <p className="rv-permanence-note">Published permanently to public Nostr relays.</p>
-              </div>
-            )}
-          </div>
-        </div>
+        <ReviewModal url={url} displayName={displayName} profile={profile} authMethod={authMethod} dialogRef={dialogRef}
+          form={{
+            rating: reviewRating, setRating: setReviewRating, hoverRating: reviewHoverRating, setHoverRating: setReviewHoverRating,
+            comment: reviewComment, setComment: setReviewComment, submitting: reviewSubmitting, setSubmitting: setReviewSubmitting,
+            error: reviewError, setError: setReviewError, success: reviewSuccess, setSuccess: setReviewSuccess,
+          }}
+          onRequestClose={requestCloseReviewModal} onClose={closeReviewModal} />
       )}
 
-      {selectedNut && (() => {
-        const meta = NUT_DESCRIPTIONS[selectedNut]
-        const supported = supportedNuts.includes(selectedNut)
-        const nutKey = parseInt(selectedNut.slice(4), 10).toString()
-        const rawNutConfig = data?.info?.nuts?.[nutKey] ?? knownMint?.nutsLimits?.[nutKey]
-        const nutConfig = (rawNutConfig !== null && typeof rawNutConfig === 'object') ? rawNutConfig as NutConfig : null
-        const isNutDisabled = disabledNuts.includes(selectedNut)
-        // How many online mints offer this NUT: the same client list and the same rule as the Stats NUT coverage modal.
-        const offerCounts = knownMintsData ? nutOfferBreakdown(knownMintsData, nutKey) : null
-        // Not supported: say which of the two plain facts it is (absent vs. listed with `supported: false`); unknown while no data.
-        const declaredEntry = nutsDeclared?.[nutKey]
-        const stateFact = supported || isNutDisabled || nutsDeclared == null ? null
-          : declaredEntry != null ? 'Listed, marked unsupported by this mint' : 'Not listed by this mint'
-        return (
-          <div className="nm-overlay" onClick={() => setSelectedNut(null)}>
-            <div
-              className="nm"
-              onClick={e => e.stopPropagation()}
-              role="dialog" aria-modal="true" aria-labelledby="nut-modal-title" ref={dialogRef}
-            >
-              <div className="nm-head">
-                <div className="nm-heading">
-                  <div id="nut-modal-title" className="nm-title">{meta?.short ?? selectedNut}</div>
-                  <div className="nm-code">{selectedNut}</div>
-                </div>
-                <span className={`nm-status ${isNutDisabled ? 'disabled' : supported ? 'ok' : 'off'}`}>
-                  {isNutDisabled ? '⊘ Disabled by operator' : supported ? '✓ Supported' : '– Not supported'}
-                </span>
-                <button type="button" className="rv-modal-close" onClick={() => setSelectedNut(null)} aria-label="Close"><IcClose /></button>
-              </div>
-
-              <NutDescription nut={selectedNut} />
-              {stateFact && <p className="nm-text nm-fact">{stateFact}</p>}
-              {offerCounts && offerCounts.online > 0 && (
-                <p className="nm-text nm-fact">Offered by {offerCounts.offering.length} of {offerCounts.online} online mint{offerCounts.online !== 1 ? 's' : ''}.</p>
-              )}
-
-              {meta?.features && (
-                <div className="nm-sec">
-                  <div className="nm-sec-label">What this NUT covers</div>
-                  <div className="nm-chips">
-                    {meta.features.map(f => <span key={f} className="nm-chip">{f}</span>)}
-                  </div>
-                </div>
-              )}
-
-              {meta?.useCase && (
-                <div className="nm-sec">
-                  <div className="nm-sec-label">Use case</div>
-                  <p className="nm-text">{meta.useCase}</p>
-                </div>
-              )}
-
-              {nutConfig?.methods && nutConfig.methods.length > 0 && (
-                <div className="nm-sec">
-                  <div className="nm-sec-label">Limits</div>
-                  {nutConfig.methods.map((m, i) => (
-                    <div key={i} className="nm-limit">
-                      <span className="nm-limit-method">{m.method} / {m.unit}</span>
-                      <span className="nm-limit-range">
-                        {m.min_amount == null && m.max_amount == null ? 'No limits specified' : (<>
-                          {m.min_amount != null ? m.min_amount.toLocaleString() : '—'}
-                          {' – '}
-                          {m.max_amount != null ? m.max_amount.toLocaleString() : '—'}
-                        </>)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <NutSpecLink nut={selectedNut} />
-            </div>
-          </div>
-        )
-      })()}
+      {selectedNut && (
+        <NutModal selectedNut={selectedNut} supportedNuts={supportedNuts} disabledNuts={disabledNuts} nutsDeclared={nutsDeclared}
+          rawNutConfigOf={nutKey => data?.info?.nuts?.[nutKey] ?? knownMint?.nutsLimits?.[nutKey]} knownMintsData={knownMintsData}
+          dialogRef={dialogRef} onClose={() => setSelectedNut(null)} />
+      )}
 
       {showComparePicker && (() => {
         const baseMint = knownMintsData?.find(m => m.url === url)
