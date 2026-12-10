@@ -30,10 +30,14 @@ jobs:
       # Lint and typecheck gate the deploy too (2026-12-10, analysis P3): ci.yml runs them, but the deploy does not wait
       # for it. The frontend gate is `tsc -b` + `eslint src`: e2e specs are left out on purpose (a spec type or lint
       # error must not stop a deploy; ci.yml still reports them).
+      # Both installs first: the backend lint uses the root eslint.config.js (frontend node_modules) and the frontend
+      # tsc -b type-checks backend/src (backend node_modules), like ci.yml.
+      - name: Install
+        run: cd MintRadar && npm ci && cd backend && npm ci
       - name: Backend lint, typecheck and tests
-        run: cd MintRadar/backend && npm ci && npm run lint && npm run typecheck && npm test
+        run: cd MintRadar/backend && npm run lint && npm run typecheck && npm test
       - name: Frontend lint, typecheck and tests
-        run: cd MintRadar && npm ci && npx tsc -b && npx eslint src && npm test
+        run: cd MintRadar && npx tsc -b && npx eslint src && npm test
 
   deploy:
     needs: test
