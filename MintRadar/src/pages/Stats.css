@@ -18,7 +18,7 @@
 }
 
 .stats-subtitle {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
   margin-top: 2px;
@@ -29,7 +29,7 @@
   padding: 60px 20px;
   color: var(--text3);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 /* ── Flat metric bar ─────────────────────────────────────────── */
@@ -195,14 +195,14 @@
 }
 
 .sw-chevron {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   flex-shrink: 0;
   line-height: 1;
   transition: color 150ms ease;
 }
 
 .sw-badge {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   border: 1px solid;
   border-radius: 4px;
@@ -222,7 +222,7 @@
   align-items: center;
   gap: 7px;
   font-family: var(--font-body, inherit);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   letter-spacing: 0;
   color: var(--text);
@@ -239,7 +239,7 @@
    delta badge) and the section labels above stay Movers-specific. */
 .stats-movers-delta {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 5px;
@@ -259,7 +259,7 @@
 
 .stats-movers-empty,
 .stats-movers-note {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
   padding: 3px 0;
@@ -352,18 +352,18 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
 }
 
 .trend-summary-label {
   color: var(--text3);
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .trend-summary-sep {
   color: var(--text3);
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 /* ── Panel ───────────────────────────────────────────────────── */
@@ -385,7 +385,7 @@
    0.1em letter-spacing, var(--text-dim) (--t2) — not a separate, larger
    Stats-only heading style. */
 .stats-panel-title {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -414,7 +414,7 @@
   background: none;
   border: none;
   border-radius: 5px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text3);
   padding: 5px 10px;
@@ -461,7 +461,7 @@
 }
 
 .stats-top5-rank {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text3);
   width: 20px;
@@ -548,7 +548,7 @@
 .dist-label {
   flex: 1 1 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   /* Names, not code: the body face since the 2026-11-18 type change (it was mono). */
   font-family: var(--font-body);
   color: var(--text);
@@ -602,7 +602,7 @@
 }
 
 .dist-count {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono-data);
   color: var(--text3);
   width: 28px;
@@ -612,7 +612,7 @@
 
 /* ── NUT Coverage section ────────────────────────────────────── */
 .stats-section-sublabel {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
   margin-bottom: 12px;
@@ -674,7 +674,7 @@
    pill used elsewhere, e.g. in NutMintsModal) and 11px to match
    .dist-label/.dist-count (Geographic Distribution's row text) below. */
 .snr-nut-tag {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   font-family: var(--font-mono);
   color: var(--accent);
@@ -687,7 +687,7 @@
 }
 
 .snr-nut-name {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text);
   font-family: var(--font-mono);
   overflow: hidden;
@@ -696,7 +696,7 @@
 }
 
 .snr-nut-count {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   font-weight: 600;
   text-align: right;
@@ -756,7 +756,7 @@
   background: none;
   border: 1px solid var(--border);
   color: var(--text2);
-  font-size: 15px;
+  font-size: var(--fs-md);
   line-height: 1;
   cursor: pointer;
   padding: 2px 8px 4px;
@@ -781,7 +781,7 @@
   flex-shrink: 0;
   margin-top: 1px;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text3);
   background: var(--bg3);
@@ -791,14 +791,14 @@
 }
 
 .nut-modal-title {
-  font-size: 17px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--text);
 }
 
 .nut-modal-subtitle {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text3);
   font-family: var(--font-body);
 }
@@ -808,7 +808,7 @@
   border: 1px solid var(--border);
   border-radius: 7px;
   padding: 7px 10px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text);
   font-family: var(--font-mono);
   outline: none;
@@ -867,7 +867,7 @@
 }
 
 .nut-modal-row-name {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: var(--text);
   font-weight: 500;
   white-space: nowrap;
@@ -888,7 +888,7 @@
 }
 
 .nut-modal-row-url {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
   white-space: nowrap;
@@ -908,11 +908,11 @@
   padding: 24px;
   color: var(--text3);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .nut-modal-footer {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text3);
   font-family: var(--font-body);
   padding-top: 8px;
@@ -937,7 +937,7 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  .nut-modal-count-badge { font-size: 12px; }
+  .nut-modal-count-badge { font-size: var(--fs-xs); }
 }
 
 /* Muted footnote under a modal footer ("Offline mints are not counted."). */
@@ -951,14 +951,14 @@
   border-top: 1px solid var(--border);
   color: var(--text2);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   text-align: left;
   cursor: pointer;
 }
 .nut-modal-lacking-toggle:hover { color: var(--text); }
 
 .nut-modal-note {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-body);
   padding-top: 4px;
@@ -967,7 +967,7 @@
 
 /* ── snc-nut-tag used in modal ───────────────────────────────── */
 .snc-nut-tag {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   font-family: var(--font-mono);
   color: var(--accent);
@@ -993,7 +993,7 @@
 /* ── Geographic Distribution (2026-10-07 mockup): subtitle, a separate CDN / anycast row, larger rows ── */
 .stats-geo-panel .stats-panel-title-row { margin-bottom: 4px; }
 .stats-geo-sub {
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--text3);
   font-family: var(--font-body);
@@ -1003,16 +1003,16 @@
   flex: 0 0 26px;
   width: 26px;
   text-align: center;
-  font-size: 19px;
+  font-size: var(--fs-lg);
   line-height: 1;
 }
 .stats-geo-panel .dist-row { gap: 10px; min-height: 24px; }
 .stats-geo-panel .dist-label {
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--text);
 }
-.stats-geo-panel .dist-count { font-size: 14px; }
+.stats-geo-panel .dist-count { font-size: var(--fs-sm); }
 /* Clickable, but no underline any more: the row reacts on hover (as it did) and keeps its pointer. */
 .stats-geo-cols .dist-label-city { text-decoration: none; }
 .stats-geo-cols { row-gap: 12px; }
@@ -1024,7 +1024,7 @@
   margin-bottom: 14px;
 }
 .stats-geo-cdn-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.stats-geo-cdn-note { font-size: 14px; color: var(--text3); font-family: var(--font-body); align-self: center; }
+.stats-geo-cdn-note { font-size: var(--fs-sm); color: var(--text3); font-family: var(--font-body); align-self: center; }
 /* Below 360 px the two city columns leave the label ~54 px, so "Germany" broke inside the word. A word must not break
    inside: give the label the room (smaller flag, count, gaps and type) so the longest realistic single word fits;
    a break stays possible at a space (overflow-wrap: break-word only splits a word that cannot fit a line at all). */
@@ -1033,13 +1033,13 @@
   .stats-board-grid .stats-geo-cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: none !important; grid-auto-flow: row; }
   .stats-geo-cols { column-gap: 10px; }
   .stats-geo-panel .dist-row { gap: 6px; }
-  .stats-geo-flag { flex-basis: 16px; width: 16px; font-size: 14px; }
-  .stats-geo-panel .dist-label { font-size: 12px; }
-  .stats-geo-panel .dist-count { font-size: 13px; width: 18px; }
+  .stats-geo-flag { flex-basis: 16px; width: 16px; font-size: var(--fs-sm); }
+  .stats-geo-panel .dist-label { font-size: var(--fs-xs); }
+  .stats-geo-panel .dist-count { font-size: var(--fs-sm); width: 18px; }
 }
 @media (max-width: 700px) {
   .stats-geo-cdn { grid-template-columns: 1fr; row-gap: 2px; }
-  .stats-geo-cdn-note { padding-left: 36px; font-size: 12.5px; }
+  .stats-geo-cdn-note { padding-left: 36px; font-size: var(--fs-xs); }
 }
 
 /* ═══ 2026-10-07 Stats redesign ═══════════════════════════════════════════════
@@ -1113,25 +1113,31 @@
    the waiting block (board + note) is never taller than the loaded board. Up to 767 px: 3211 (the band's smallest). */
 .stats-page {
   --stats-reserve-note: 0px;
-  --stats-reserve-board: 1445px;
-  --stats-reserve-nhi: 330px;
-  --stats-reserve-stack: 743px;
+  --stats-reserve-board: 1453px;
+  --stats-reserve-nhi: 334px;
+  --stats-reserve-stack: 746px;
 }
+/* Re-measured 2026-12-10 after the type scale cleanup (Stats uses only the six --fs-* steps plus the 72/64 px index
+   number): 1 px sweep 1600 to 320 on one loaded page, reservations off. nhi 334.1 from 1224, 349.8 at 1139-1223, 377.8 at
+   1024-1138, 414.0 at 834-1023, 433.6 at 769-833, 387.2 at 768, 418.3 at 418-767, 442.3 up to 417; stack 746.6 from 850,
+   766.2 at 769-849, 641.8 at 768, 628.6 at 378-767, 645.4 at 374-377, 662.2 up to 373. Board (with the one-line note):
+   1485.8 from 1280, 2190.9 to 2329.5 at 769-1279 (reserve = smallest - 50, the tallest note), 1882.7 at 768, 3360.4 to
+   3621.5 up to 767. The note keeps its 12 px size, so its heights below are unchanged. */
 /* Re-measured 2026-12-01 (review: the network's 24 hours under the figures, "Where the mints are" with its longer line):
    1 px sweep 1600 to 320 on one loaded page, reservations off. Row 1 is now set by The network right now from 1223 px
    down (342.7 at 1093-1223, 370.7 at 1024-1092, 402.7 at 780-1023, 420.9 at 769-779), the stack is 761.9 at 769-801.
    The board: 1839.8 at 768, 3301.8 to 3549.8 up to 767 (3301 = the band's smallest). */
-@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2128px; } }
-@media (max-width: 1223px) { .stats-page { --stats-reserve-nhi: 342px; } }
-@media (max-width: 1092px) { .stats-page { --stats-reserve-nhi: 370px; } }
-@media (max-width: 1023px) { .stats-page { --stats-reserve-nhi: 402px; } }
-@media (max-width: 801px)  { .stats-page { --stats-reserve-stack: 761px; } }
-@media (max-width: 779px)  { .stats-page { --stats-reserve-nhi: 420px; } }
-@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 1839px; --stats-reserve-nhi: 378px; --stats-reserve-stack: 641px; } }
-@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3301px; --stats-reserve-nhi: 417px; --stats-reserve-stack: 615px; } }
-@media (max-width: 417px)  { .stats-page { --stats-reserve-nhi: 441px; } }
-@media (max-width: 381px)  { .stats-page { --stats-reserve-stack: 632px; } }
-@media (max-width: 373px)  { .stats-page { --stats-reserve-stack: 650px; } }
+@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2140px; } }
+@media (max-width: 1223px) { .stats-page { --stats-reserve-nhi: 349px; } }
+@media (max-width: 1138px) { .stats-page { --stats-reserve-nhi: 377px; } }
+@media (max-width: 1023px) { .stats-page { --stats-reserve-nhi: 414px; } }
+@media (max-width: 849px)  { .stats-page { --stats-reserve-stack: 766px; } }
+@media (max-width: 833px)  { .stats-page { --stats-reserve-nhi: 433px; } }
+@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 1850px; --stats-reserve-nhi: 387px; --stats-reserve-stack: 641px; } }
+@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3328px; --stats-reserve-nhi: 418px; --stats-reserve-stack: 628px; } }
+@media (max-width: 417px)  { .stats-page { --stats-reserve-nhi: 442px; } }
+@media (max-width: 377px)  { .stats-page { --stats-reserve-stack: 645px; } }
+@media (max-width: 373px)  { .stats-page { --stats-reserve-stack: 662px; } }
 /* The note's height depends on how many lines its text takes, and the text depends on the changes the window holds.
    The change log can only produce one text per count (the window always holds the NEWEST changes), so there are five:
    n1 `15 Nov (v9)`, n2 `13 Nov (v8), 15 Nov (v9)`, n3 `10 Nov (v7)` ... `(v9)`, n4 `28 Oct (v6)` ... `(v9)`, n5 `27 Oct (v5)`
@@ -1205,7 +1211,7 @@
   margin-bottom: 16px;
 }
 .stats-panel-title {
-  font-size: 15px;
+  font-size: var(--fs-md);
   font-weight: 600;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -1213,7 +1219,7 @@
   margin-bottom: 0;
 }
 .stats-panel-desc {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
   color: var(--text3);
   margin-top: 2px;
@@ -1247,10 +1253,10 @@
 }
 .stats-now-panel .stat-card:first-child { border-left: 0; padding-left: 0; }
 .stats-now-panel .stat-figure { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
-.stats-now-panel .stat-value { font-size: 30px; line-height: 1.15; letter-spacing: -0.03em; }
-.stats-now-panel .stat-unit { font-size: 13px; color: var(--text3); }
+.stats-now-panel .stat-value { font-size: var(--fs-xl); line-height: 1.15; letter-spacing: -0.03em; }
+.stats-now-panel .stat-unit { font-size: var(--fs-sm); color: var(--text3); }
 .stats-now-panel .stat-label {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   letter-spacing: 0;
   text-transform: none;
   color: var(--text2);
@@ -1258,7 +1264,7 @@
   font-family: var(--font-body);
 }
 .stats-now-panel .stat-note {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   white-space: normal;
   overflow-wrap: break-word;
@@ -1271,10 +1277,16 @@
   .stats-now-panel .stat-card { padding: 0 0 0 14px; }
   .stats-now-panel .stat-card:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
+/* 1024-1279px: four tiles in one row; with the 44 px readout (--fs-readout, 2026-12-10 type scale) "110 ms" left its tile
+   by up to 2.6 px at 1024-1044 with 18 px sides, so the tiles keep 14 px there (as in the 2 x 2 layout). */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .stats-now-panel .stat-card { padding: 0 14px; }
+  .stats-now-panel .stat-card:first-child { padding-left: 0; }
+}
 /* In the narrow tiles (701-900px) a word longer than the tile ("Nuremberg" at 12px, since the 2026-11-18 text floor) breaks
    inside the tile instead of leaving it: the note is never wider than its tile. */
 .stats-now-panel .stat-note { max-width: 100%; }
-.stats-now-behind { font-size: 13px; }
+.stats-now-behind { font-size: var(--fs-sm); }
 /* The outdated-software bar is a boxed amber row at every width. */
 .stats-now-behind > div {
   border: 1px solid color-mix(in srgb, var(--amber) 35%, var(--border));
@@ -1306,10 +1318,10 @@
 .stats-top5-row:first-child, .sw-row:first-child { border-top: 0; }
 .stats-top5-row:hover, .sw-row:hover { background: var(--surface-2); border-color: var(--border); }
 .stats-top5-rank { width: 20px; text-align: left; }
-.stats-top5-name { flex: 1; min-width: 0; font-size: 14.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stats-top5-value { font-family: var(--font-mono-data); font-weight: 700; font-size: 14.5px; flex-shrink: 0; }
-.sw-row .dist-label { flex: 1; min-width: 0; font-size: 14px !important; font-family: var(--font-mono-data); }
-.sw-row .dist-count { font-weight: 700; font-size: 14.5px; color: var(--text) !important; }
+.stats-top5-name { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats-top5-value { font-family: var(--font-mono-data); font-weight: 700; font-size: var(--fs-sm); flex-shrink: 0; }
+.sw-row .dist-label { flex: 1; min-width: 0; font-size: var(--fs-sm) !important; font-family: var(--font-mono-data); }
+.sw-row .dist-count { font-weight: 700; font-size: var(--fs-sm); color: var(--text) !important; }
 
 /* NUT coverage: one column of 14 rows, same height as the Top + Software stack next to it. */
 .stats-nut-rows-grid {
@@ -1345,36 +1357,36 @@
 
   .stats-panel { padding: 14px; }
   .stats-panel-head { margin-bottom: 10px; }
-  .stats-panel-desc { font-size: 12.5px; }
+  .stats-panel-desc { font-size: var(--fs-xs); }
 
   .stats-now-panel .stats-metrics { grid-template-columns: 1fr 1fr; gap: 16px 0; margin: 4px 0 16px; align-items: start; }
   .stats-now-panel .stat-card { padding: 0 0 0 14px; }
   .stats-now-panel .stat-card:nth-child(odd) { padding-left: 0; border-left: 0; }
-  .stats-now-panel .stat-value { font-size: 26px; }
+  .stats-now-panel .stat-value { font-size: var(--fs-xl); }
 
   .stats-top5-row, .sw-row { padding: 8px 2px; }
   .stats-nut-row { padding: 5px 2px; }
   .stats-geo-cols { grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: 14px; row-gap: 6px; }
-  .stats-geo-panel .dist-label { font-size: 13px; }
-  .stats-geo-panel .dist-count { font-size: 13px; }
-  .stats-geo-flag { flex-basis: 22px; width: 22px; font-size: 16px; }
+  .stats-geo-panel .dist-label { font-size: var(--fs-sm); }
+  .stats-geo-panel .dist-count { font-size: var(--fs-sm); }
+  .stats-geo-flag { flex-basis: 22px; width: 22px; font-size: var(--fs-md); }
 }
 
 /* Phone text floor (2026-10-20): no HTML text below 12px at <=767px (docs/claude/mobile-and-tooltips.md). The
    `!important` ones override an inline font-size. */
 @media (max-width: 767px) {
-  .stats-tab-btn { font-size: 12px; }
-  .stats-top5-rank { font-size: 12px; }
-  .stats-movers-delta { font-size: 12px; }
-  .snr-nut-tag { font-size: 12px; }
-  .snr-nut-count { font-size: 12px; }
+  .stats-tab-btn { font-size: var(--fs-xs); }
+  .stats-top5-rank { font-size: var(--fs-xs); }
+  .stats-movers-delta { font-size: var(--fs-xs); }
+  .snr-nut-tag { font-size: var(--fs-xs); }
+  .snr-nut-count { font-size: var(--fs-xs); }
   .trend-summary-item,
   .trend-summary-label,
-  .trend-summary-sep { font-size: 12px; }
-  .stats-host-line { font-size: 12px !important; }
-  .trend-coverage { font-size: 12px !important; }
+  .trend-summary-sep { font-size: var(--fs-xs); }
+  .stats-host-line { font-size: var(--fs-xs) !important; }
+  .trend-coverage { font-size: var(--fs-xs) !important; }
   .stats-movers-empty,
-  .stats-movers-note { font-size: 12px; }
+  .stats-movers-note { font-size: var(--fs-xs); }
 }
 
 /* Trend chart axis and marker labels (2026-11-18): 12px with the face's width axis at 85 %, so the right-aligned newest
@@ -1412,14 +1424,14 @@
 /* The network right now: left-aligned figures with the unit beside the number. */
 .stats-page .stats-now-panel .stat-card { align-items: flex-start; text-align: left; }
 .stats-page .stats-now-panel .stat-value {
-  font-family: var(--font-display); font-size: 40px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1.05;
+  font-family: var(--font-display); font-size: var(--fs-readout); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1.05;
 }
 .stats-page .stats-now-panel .stat-unit { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 500; color: var(--text2); margin-left: 2px; }
 .stats-page .stats-now-panel .stat-label { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--text); text-transform: none; letter-spacing: 0; }
 .stats-page .stats-now-panel .stat-note { font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); }
 
 /* Rankings and movers: readout numbers, colour-only deltas. */
-.stats-page .stats-top5-value { font-family: var(--font-display); font-size: 26px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; }
+.stats-page .stats-top5-value { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; }
 .stats-page .stats-movers-delta {
   background: none; border: 0; padding: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 650; font-stretch: 85%;
 }
@@ -1497,20 +1509,20 @@
    S2 movers: the name may wrap (no host line), the status dot right after it, "before → now" under it. S3/S4 geography:
    one sentence over the list, the CDN row with its bar, phones show the first 8 cities. S5 NUT rows in the mockup's
    type. S7 the modal lists grow to most of the window. */
-.stats-movers-name { font-size: 13.5px; font-weight: 560; color: var(--text); line-height: 1.3; overflow-wrap: anywhere; }
+.stats-movers-name { font-size: var(--fs-sm); font-weight: 560; color: var(--text); line-height: 1.3; overflow-wrap: anywhere; }
 .stats-movers-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; background: var(--red); }
 .stats-movers-dot.on { background: var(--accent); }
-.stats-movers-fromto { font-size: 12.5px; color: var(--text3); margin-top: 1px; }
+.stats-movers-fromto { font-size: var(--fs-xs); color: var(--text3); margin-top: 1px; }
 .stats-geo-all {
   justify-self: start; margin: 8px 0 4px; min-height: 36px; padding: 0 14px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--border-strong); background: transparent; color: var(--text); font: 500 var(--fs-sm) var(--font-body);
 }
 .stats-geo-all:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.trend-summary-axis { margin-left: auto; font-size: 12px; color: var(--text3); }
+.trend-summary-axis { margin-left: auto; font-size: var(--fs-xs); color: var(--text3); }
 .snr-nut-tag { font: 600 12px var(--font-mono); color: var(--text2); border-color: var(--border-strong); padding: 0 6px; }
-.stats-page .snr-nut-name > span:first-child { font-size: 14px; color: var(--text); }
-.stats-page .snr-nut-count { font-size: 13px; color: var(--text3); }
-.stats-page .snr-nut-count b { font-size: 15px; font-weight: 620; color: var(--text); margin-right: 2px; }
+.stats-page .snr-nut-name > span:first-child { font-size: var(--fs-sm); color: var(--text); }
+.stats-page .snr-nut-count { font-size: var(--fs-sm); color: var(--text3); }
+.stats-page .snr-nut-count b { font-size: var(--fs-md); font-weight: 620; color: var(--text); margin-right: 2px; }
 .nut-modal-list { max-height: calc(80vh - 150px); }
 /* The summary sits right above the list; any spare height goes under the list (before "View others"), not between them. */
 .stats-geo-fill { justify-content: flex-start; }
@@ -1541,7 +1553,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 
 /* M3: dialog head, count, "Show all", one line of foot. */
 .nut-modal-head-row--plain { align-items: center; flex-wrap: wrap; column-gap: 10px; row-gap: 2px; }
-.nut-modal-flag { font-size: 20px; line-height: 1; }
+.nut-modal-flag { font-size: var(--fs-lg); line-height: 1; }
 .nut-modal-count { font: 500 14px var(--font-body); color: var(--text3); white-space: nowrap; }
 .nut-modal-head-row:not(.nut-modal-head-row--plain) .nut-modal-count { margin-top: 3px; }
 .stats-showall {
@@ -1550,7 +1562,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
   font: 500 var(--fs-sm) var(--font-body);
 }
 .stats-showall:hover { background: var(--action-soft); }
-.nut-modal-foot1 { font-size: 13px; color: var(--text3); border-top: 1px solid var(--border); padding-top: 12px; line-height: 1.45; }
+.nut-modal-foot1 { font-size: var(--fs-sm); color: var(--text3); border-top: 1px solid var(--border); padding-top: 12px; line-height: 1.45; }
 
 /* M1: one mint row (StatsMintRow): picture | name + dot | 30 daily bars | value. */
 .stats-mrow {
@@ -1558,21 +1570,21 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
   padding: 9px 6px; color: inherit; text-decoration: none; cursor: pointer;
 }
 .stats-mrow:hover { background: var(--surface-2); }
-.stats-mrow-name { font-size: 14px; font-weight: 560; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
+.stats-mrow-name { font-size: var(--fs-sm); font-weight: 560; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
 .stats-mrow:hover .stats-mrow-name { color: var(--action); }
 .stats-mrow .stats-top5-bars.uptime-bars { margin-inline: 0; }
 .stats-mrow-value {
-  text-align: right; font-family: var(--font-display); font-size: 19px; font-weight: 680; font-stretch: 75%;
+  text-align: right; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 680; font-stretch: 75%;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 
 /* M2: versions under one heading per release line; buttons with a chevron. */
 .stats-vgroup + .stats-vgroup { margin-top: 12px; }
-.stats-vgroup-head { display: flex; justify-content: space-between; gap: 10px; padding: 2px 6px 6px; font-size: 14px; font-weight: 600; }
+.stats-vgroup-head { display: flex; justify-content: space-between; gap: 10px; padding: 2px 6px 6px; font-size: var(--fs-sm); font-weight: 600; }
 .stats-vgroup[data-tone="current"] .stats-vgroup-line { color: var(--accent); }
 .stats-vgroup[data-tone="one"] .stats-vgroup-line { color: var(--text2); }
 .stats-vgroup[data-tone="old"] .stats-vgroup-line { color: var(--amber); }
-.stats-vgroup-count { font-weight: 500; font-size: 13px; color: var(--text3); white-space: nowrap; }
+.stats-vgroup-count { font-weight: 500; font-size: var(--fs-sm); color: var(--text3); white-space: nowrap; }
 .stats-vgroup[data-tone="old"] .stats-meter > i { background: var(--amber); }
 .stats-vrow {
   display: grid; grid-template-columns: 84px minmax(0, 1fr) 28px 12px; gap: 12px; align-items: center; width: 100%;
@@ -1623,7 +1635,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text2);
 }
 .stats-keysets-v3-label { color: var(--text); font-weight: 600; }

@@ -18,16 +18,15 @@ const TOLERANCE = 12 // a reservation may differ from the loaded height by at mo
 // `boardMin`: at 768px the movers card shares its row with the taller Geography card, so the note makes the board no taller
 // than this (the loaded board is the larger of board + note and boardMin).
 const LOADED: Record<number, { head: number; board: number; nhi: number; stack: number; boardMin?: number }> = {
-  // Re-measured 2026-12-01 after the Stats review (the network's 24 hours under the figures, the failed-check tile, "Where
-  // the mints are" with a longer line): 1 px sweep with the reservations off. Row 1 is now set by The network right now
-  // below 1224 px; the phone board grew by the 24-hour block and the geography line.
-  1440: { head: 93.6, board: 1445.0, nhi: 330.7, stack: 743.7 },
+  // Re-measured 2026-12-10 after the Stats type scale cleanup (six --fs-* steps): 1 px sweep with the reservations off.
+  // `board` = the loaded board minus the one-line note (32, 50 at 320).
+  1440: { head: 93.6, board: 1453.8, nhi: 334.1, stack: 746.6 },
   // 1024: another card in the Movers card's row is taller, so the movers note (32 or 50 px) does not make the board
-  // taller: 2236.9 with and without it. `board` is that minus the tallest note (50), so board + note never exceeds boardMin.
-  1024: { head: 93.6, board: 2186.9, nhi: 370.7, stack: 743.7, boardMin: 2236.9 },
-  768: { head: 93.6, board: 1839.8, nhi: 378.0, stack: 641.0 },
-  390: { head: 104.8, board: 3396.3, nhi: 441.0, stack: 615.0 },
-  320: { head: 104.8, board: 3549.8, nhi: 441.0, stack: 650.0 },
+  // taller: 2254.2 with and without it. `board` is that minus the tallest note (50), so board + note never exceeds boardMin.
+  1024: { head: 93.6, board: 2204.2, nhi: 377.8, stack: 746.6, boardMin: 2254.2 },
+  768: { head: 93.6, board: 1850.7, nhi: 387.2, stack: 641.8 },
+  390: { head: 104.8, board: 3420.8, nhi: 442.3, stack: 628.6 },
+  320: { head: 104.8, board: 3571.5, nhi: 442.3, stack: 662.2 },
 }
 
 // The REAL height of the movers note (px) by the number of changes it lists, as [from width, to width, height] ranges,
