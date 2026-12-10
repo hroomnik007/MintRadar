@@ -84,7 +84,9 @@ describe.skipIf(!url)('up/down DM episodes against a real Postgres', () => {
       await svc.notifySubscribers(MINT, 'up', now)
       take()
       await ago(61)
-      publishMock.mockImplementationOnce((relays: string[]) => relays.map(() => Promise.reject(new Error('down'))))
+      // Both rounds fail for the first subscriber (own relays, then the fixed fallback list, publishDm).
+      const refuse = (relays: string[]) => relays.map(() => Promise.reject(new Error('down')))
+      publishMock.mockImplementationOnce(refuse).mockImplementationOnce(refuse)
       await svc.notifySubscribers(MINT, 'down', now)
       const after = (await pool.query(
         'SELECT last_notified_state AS s FROM notification_subscriptions WHERE mint_url = $1 ORDER BY pubkey', [MINT])).rows

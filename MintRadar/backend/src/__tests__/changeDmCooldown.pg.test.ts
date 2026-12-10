@@ -59,7 +59,9 @@ describe.skipIf(!url)('change DM cooldown against a real Postgres', () => {
       // After the cooldown the next change goes out.
       await pool.query(`UPDATE notification_subscriptions SET last_notified_change_at = now() - INTERVAL '7 hours' WHERE mint_url = $1`, [MINT])
       const before = (await row()).at as Date
-      publishMock.mockImplementationOnce((relays: string[]) => relays.map(() => Promise.reject(new Error('refused'))))
+      // Both rounds refuse (own relays, then the fixed fallback list, publishDm).
+      const refuse = (relays: string[]) => relays.map(() => Promise.reject(new Error('refused')))
+      publishMock.mockImplementationOnce(refuse).mockImplementationOnce(refuse)
       await svc.notifyMintChanges(MINT, [fee(12)])
       // Undelivered: id and time are given back, so the next change is not held by a cooldown nobody was told about.
       const back = await row()
