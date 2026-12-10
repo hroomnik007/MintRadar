@@ -249,7 +249,7 @@ Current layout (owner-approved mockup v4 `~/Claude/refs/mintradar-compare-mockup
   modal is the scroll box); it takes no room of its own.
 - **Sections as panels** (headings are bands, `.cx-h` on `--raised`), each row `.cx-row[data-row=id]` = label `.cx-lbl`
   ABOVE one `.cx-val` per mint (each value starts with the mint name in `.sr-only`): Reliability (uptime 24 h, uptime 30
-  days, audit "No mint fault (7d)", community rating), Latency ("Latency (your browser)", "Latency (last check)" from Nuremberg), Deposits and
+  days, audit "No mint fault (7d)", community rating), Latency ("Latency (your browser)", "From Nuremberg, median of 24 h" since 2026-12-10, `headlineLatencyMs`), Deposits and
   withdrawals (one `method-*` row per payment method from `utils/compareMethodRows.ts`, built on `limitTable()`; Input fee;
   Units), Features (NUT count "N of 14"), Operator (software + Outdated, contact listed, NIP-87). Labels:
   `utils/compareLabels.ts`, `COMPARE_CONTACT_LABEL` / `COMPARE_NIP87_LABEL` in `compareScoreRows.ts`. Words in value cells

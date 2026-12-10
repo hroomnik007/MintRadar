@@ -191,6 +191,7 @@ describe('contract', () => {
         "lastKeysets",
         "lastKeysetsCheckedAt",
         "lastOnlineAt",
+        "latencyMedian24hMs",
         "latencyMs",
         "meltMethods",
         "mintMethods",

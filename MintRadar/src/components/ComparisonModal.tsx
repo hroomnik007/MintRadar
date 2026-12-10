@@ -14,7 +14,7 @@ import { classifyMintVersion, latestMapFor } from '@/utils/versionRule'
 import { TRACKED_NUT_KEYS, NUT_NAMES } from '@/constants/nuts'
 import { AUDIT_MIN_SAMPLES, auditDataState } from '@/utils/auditScore'
 import { auditLongOf } from '@/utils/auditWindows'
-import { auditReliabilityColor, formatTimeAgo, LOW_RELIABILITY_TEXT, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d } from '@/utils/mintFormatting'
+import { auditReliabilityColor, formatTimeAgo, LOW_RELIABILITY_TEXT, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { useNow } from '@/hooks/useNow'
 import { useIsMobile } from '@/hooks/useIsMobile'
@@ -362,8 +362,8 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
     {
       id: 'latency', section: 'speed',
       label: <>{COMPARE_LATENCY_LABEL}<InfoTooltip iconSize={11} width={200} about={COMPARE_LATENCY_LABEL} text={COMPARE_LATENCY_TITLE} /></>,
-      keys: mints.map((m, i) => (allData[i]!.isOnline && m.latencyMs != null ? String(m.latencyMs) : '—')),
-      cell: i => (allData[i]!.isOnline && mints[i]!.latencyMs != null ? `${mints[i]!.latencyMs} ms` : muted('—')),
+      keys: mints.map((m, i) => (allData[i]!.isOnline && headlineLatencyMs(m) != null ? String(headlineLatencyMs(m)) : '—')),
+      cell: i => (allData[i]!.isOnline && headlineLatencyMs(mints[i]!) != null ? `${headlineLatencyMs(mints[i]!)} ms` : muted('—')),
     },
     ...methodRows.map((r): CompareRow => ({
       id: r.id, section: 'money', label: r.label, keys: r.keys,

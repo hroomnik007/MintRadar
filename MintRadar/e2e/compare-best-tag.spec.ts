@@ -6,7 +6,7 @@ import { cmpCells, cmpNames } from './fixtures/compare'
 // Rows with a direction only (Reliability Score, Uptime 24h / 30 days higher, Latency lower); no tag on equal values,
 // on a tie at the top, or while any value is missing / pending. No overall winner.
 // Latency (2026-11-15): the tag is on the "Latency (your browser)" row, measured from the browser when Compare opens;
-// the server's "Latency (last check)" row never gets one. The dev CSP blocks real mint fetches, so /v1/info is answered
+// the server's "median of 24 h" row never gets one. The dev CSP blocks real mint fetches, so /v1/info is answered
 // in the page after a per-mint delay (null = HTTP 500, "no answer").
 
 const ALPHA = 'https://alpha.mint.example', BRAVO = 'https://bravo.mint.example', DELTA = 'https://delta.mint.example'

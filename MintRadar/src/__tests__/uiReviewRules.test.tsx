@@ -8,7 +8,7 @@ import { MintComparePicker } from '@/components/MintComparePicker'
 
 describe('probe location is said once above the cards', () => {
   it('the note names the probe location', () => {
-    expect(cardsLatencyNote()).toBe(`latency from ${PROBE_LOCATION}`)
+    expect(cardsLatencyNote()).toBe(`latency: 24 h median from ${PROBE_LOCATION}`)
   })
 })
 

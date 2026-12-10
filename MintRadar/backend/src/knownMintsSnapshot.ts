@@ -180,6 +180,9 @@ export function computeKnownMints(): Promise<Snapshot> {
           archived: isArchivedMint(r.last_online_at as Date | string | null, r.latest_online as boolean | null),
           online: r.latest_online as boolean | null,
           latencyMs: r.latest_latency_ms as number | null,
+          // Median latency of the successful probes of the last 24 hours (the wallet API's latency24h.p50Ms): the figure the
+          // website shows and sorts by since 2026-12-10, so one slow probe no longer moves a mint (analysis P4).
+          latencyMedian24hMs: latency24hOf(r.latency_p50_24h, r.latency_p95_24h, r.latency_samples_24h)?.p50Ms ?? null,
           version: r.version as string | null,
           // Latest { major, minor } of THIS mint's software family (null for unknown software).
           softwareLatest: latestOfFamily(r.version as string | null, latestVersions),

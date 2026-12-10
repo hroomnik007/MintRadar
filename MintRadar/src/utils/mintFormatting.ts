@@ -251,6 +251,15 @@ export function cardLightningLabel(mint: {
 //   "123 ms"  — a latency sample exists
 //   "timeout" — the probe timed out
 //   "n/a"     — no sample yet / any other unreachable state
+/**
+ * The latency the site shows and sorts by for a tracked mint (2026-12-10, analysis P4): the 24-hour median of our
+ * successful probes, else the latest probe (a mint with no successful probe with a latency in 24 h, or an API answer
+ * without the field). One probe was a coin toss: 8 of 47 mints were off their own median by more than 1.5x.
+ */
+export function headlineLatencyMs(m: { latencyMs: number | null; latencyMedian24hMs?: number | null | undefined }): number | null {
+  return m.latencyMedian24hMs ?? m.latencyMs
+}
+
 export function cardLatencyLabel(mint: {
   latencyMs?: number | null
   lastError?: string | null

@@ -116,11 +116,11 @@ describe('small offline fallbacks', () => {
 })
 
 describe('honest single-sample labels', () => {
-  it('Compare uptime row is the 24h figure; latency is the last check', () => {
+  it('Compare uptime row is the 24h figure; latency is the 24 h median', () => {
     // Compare redesign 2026-11-28: the windows and the source are named in words.
     expect(COMPARE_UPTIME_LABEL).toBe('Uptime 24 h')
-    expect(COMPARE_LATENCY_LABEL).toBe('From Nuremberg, our last check')
-    expect(CARD_LATENCY_LABEL).toBe('Latency (last check)')
+    expect(COMPARE_LATENCY_LABEL).toBe('From Nuremberg, median of 24 h')
+    expect(CARD_LATENCY_LABEL).toBe('Latency (median 24 h)')
   })
 })
 

@@ -7,11 +7,11 @@ import { TRACKED_NUT_KEYS } from '@/constants/nuts'
 export const COMPARE_UPTIME_LABEL = 'Uptime 24 h'
 /** The 30-day figure stored with the score (/api/mints/known uptimePct30d): the window of the score's 30-day part and of the recommendation gate. */
 export const COMPARE_UPTIME_30D_LABEL = 'Uptime 30 days'
-/** Compare and card latency is one sample: the latest check, not an average. */
-export const COMPARE_LATENCY_LABEL = `From ${PROBE_LOCATION}, our last check`
-export const COMPARE_LATENCY_TITLE = 'Latency of the last check (one sample)'
+/** Compare and card latency (since 2026-12-10): the median of our successful checks of the last 24 hours, not one sample. */
+export const COMPARE_LATENCY_LABEL = `From ${PROBE_LOCATION}, median of 24 h`
+export const COMPARE_LATENCY_TITLE = 'Median latency of our successful checks in the last 24 hours (the latest check when there is none)'
 /** The card's latency label while a measured value is shown. */
-export const CARD_LATENCY_LABEL = 'Latency (last check)'
+export const CARD_LATENCY_LABEL = 'Latency (median 24 h)'
 /** Compare's audit row (renamed 2026-10-25 from "Audit success"): the x / y of swaps WITHOUT a failure attributed to
  *  the mint in cashu.info's 7-day window — the Audit tab's "Without a failure caused by this mint" tile as a ratio, not
  *  its Deposits / Withdrawals success counts (those count every failure). Fits the 160 px desktop label column with ⓘ. */

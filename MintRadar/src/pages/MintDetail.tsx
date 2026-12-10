@@ -42,7 +42,7 @@ import { supportedNutKeys, offeredNutKeys } from '@/utils/nutSupport'
 import { NutDescription, NutSpecLink } from '@/components/NutSpec'
 import { nutOfferBreakdown } from '@/utils/nutFilters'
 import { formatDate } from '@/utils/formatDate'
-import { displayName as mintDisplayName, isNewMint, firstSeenLabel, reliabilityScoreColor, reliabilityScoreInfo, SCORE_PENDING_INFO, SCORE_PENDING_TEXT, UPTIME_PENDING_ARIA_LABEL, SCORE_PENDING_ARIA_LABEL, auditReliabilityColor, MIN_MEANINGFUL_REVIEWS, mintHostname, resolveMintDetailUrl, computeDuplicateMintNames, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d } from '@/utils/mintFormatting'
+import { displayName as mintDisplayName, isNewMint, firstSeenLabel, reliabilityScoreColor, reliabilityScoreInfo, SCORE_PENDING_INFO, SCORE_PENDING_TEXT, UPTIME_PENDING_ARIA_LABEL, SCORE_PENDING_ARIA_LABEL, auditReliabilityColor, MIN_MEANINGFUL_REVIEWS, mintHostname, resolveMintDetailUrl, computeDuplicateMintNames, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { TRACKED_NUTS } from '@/constants/nuts'
 import { isTestMint } from '@/constants/testMints'
@@ -810,7 +810,8 @@ function MintDetailContent({ url }: { url: string }) {
 
   const displayName = metaDisplayName
   const isOnline = data?.online ?? knownMint?.online ?? false
-  const latency = knownMint?.latencyMs ?? null
+  // The 24-hour median (else the latest probe), as on the cards and in the sort.
+  const latency = knownMint ? headlineLatencyMs(knownMint) : null
   const version = data?.info?.version ?? knownMint?.version ?? undefined
   // The one "latest" of this mint's software family, as the API sent it with the stored score (versionRule.ts).
   const versionLatestMap = latestMapFor(knownMint?.version, knownMint?.softwareLatest)

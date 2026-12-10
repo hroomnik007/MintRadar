@@ -142,7 +142,8 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   and the foot line are 13px (`--fs-label`); "24 h" / "Now" and the chips stay 12px.
 - **Latency location:** no "· Nuremberg" suffix on the card (it read as the mint's location). The probe location is said
   once above the cards: `cardsLatencyNote()` (`constants/probeLocation.ts`) in the Dashboard status strip ("last checked …
-  · latency from Nuremberg") and in the Watchlist summary line.
+  · latency: 24 h median from Nuremberg") and in the Watchlist summary line.
+- **Latency value = 24-hour median (2026-12-10, analysis P4):** `headlineLatencyMs(m)` (`mintFormatting.ts`) = `latencyMedian24hMs` from `/api/mints/known` (median of our successful probes of the last 24 h, the wallet API's `latency24h.p50Ms`), else the latest probe `latencyMs`. Used by the card, the Dashboard list view, the Mint Detail latency tile, Compare's server row ("From Nuremberg, median of 24 h") and the Latency sort (`mintSort.ts`), so a single slow probe no longer moves a mint (8 of 47 mints were off their own median by more than 1.5x). Browser measurements (wizard, Compare's browser row, "Show my latency", the add-mint probe) are unchanged. No "last check" line on the card (the History tab has every probe).
 - **Foot:** status dot + word (`.card-state-word`; the dot has no `title`; Degraded/offline red and bold, no Degraded
   badge), badges (`.card-pills`), units and Lightning as text ("sat, usd, Lightning"), Compare (an icon button, `.card-compare-btn`) on the
   right (`e2e/watchlist-card-action-row.spec.ts`). The foot is 43px high with or without Compare (offline cards have none).

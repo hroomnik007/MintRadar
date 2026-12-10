@@ -92,6 +92,14 @@ test.describe('MintCard — copy & reduced badge set', () => {
     await expect(card(page, 'Charlie Mint').locator('.latency-value')).toHaveText('n/a')
   })
 
+  test('the card latency is the 24 h median (latencyMedian24hMs), not the last probe', async ({ page }) => {
+    const rows = MOCK_KNOWN_MINTS.map(m => (m.name === 'Alpha Mint' ? { ...m, latencyMs: 900, latencyMedian24hMs: 120 } : m))
+    await page.route('**/api/mints/known', route => route.fulfill({ json: rows }))
+    await page.goto('/?status=all')
+    await expect(page.locator('.mint-card')).toHaveCount(4)
+    await expect(card(page, 'Alpha Mint').locator('.latency-value')).toHaveText('120ms')
+  })
+
   test('Degraded card shows Last seen from lastOnlineAt, not the last probe time', async ({ page }) => {
     const sixDaysAgo = new Date(Date.now() - 6 * 86_400_000).toISOString()
     const rows = MOCK_KNOWN_MINTS.map(m => {

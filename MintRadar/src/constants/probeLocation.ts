@@ -19,5 +19,5 @@ export function latencyCaption(location: string = PROBE_LOCATION): string {
  * measured. It used to be a "· Nuremberg" suffix on each card, which read as the mint's own location.
  */
 export function cardsLatencyNote(location: string = PROBE_LOCATION): string {
-  return `latency from ${location}`
+  return `latency: 24 h median from ${location}`
 }

@@ -23,7 +23,7 @@ import { MintCard } from '@/components/mint/MintCard'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
-import { latencyColor, reliabilityColor, uptimeColor, uptime30dShown, formatUptime30d, displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames, mintStatusLabel } from '@/utils/mintFormatting'
+import { latencyColor, headlineLatencyMs, reliabilityColor, uptimeColor, uptime30dShown, formatUptime30d, displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames, mintStatusLabel } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { parseCompareParam, buildCompareParam, resolveComparedMints } from '@/utils/compareUrlParam'
 import { listReliabilityScore } from '@/utils/reliabilitySort'
@@ -487,8 +487,8 @@ function MintListView({
                     </div>
                   </td>
                   <td className="mint-list-bars">{mint.uptimeHourly24 ? <UptimeBars days={mint.uptimeHourly24} unit="hour" readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} /> : '—'}</td>
-                  <td className="num" style={{ color: isOnline ? latencyColor(mint.latencyMs) : 'var(--text3)' }}>
-                    {isOnline && mint.latencyMs != null ? <>{mint.latencyMs}<span className="mint-list-unit">ms</span></> : '—'}
+                  <td className="num" style={{ color: isOnline ? latencyColor(headlineLatencyMs(mint)) : 'var(--text3)' }}>
+                    {isOnline && headlineLatencyMs(mint) != null ? <>{headlineLatencyMs(mint)}<span className="mint-list-unit">ms</span></> : '—'}
                   </td>
                   <td className="num" data-testid="list-uptime-24h" style={{ color: uptimeColor(uptime24h) }}>
                     {uptime24h != null ? <>{formatUptime30d(uptime24h)}<span className="mint-list-unit">%</span></> : '—'}
