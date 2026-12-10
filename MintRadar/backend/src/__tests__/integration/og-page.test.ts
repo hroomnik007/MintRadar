@@ -34,6 +34,7 @@ describe('GET /api/og/page', () => {
     expect(res.status).toBe(200)
     expect(res.headers['content-type']).toBe('text/html; charset=utf-8')
     expect(res.headers['cache-control']).toBe('public, max-age=300')
+    expect(res.headers['vary']).toMatch(/User-Agent/)
     expect(res.text).toContain(`<title>${meta.title}</title>`)
     expect(res.text).toContain(`<meta property="og:title" content="${meta.title}" />`)
     expect(res.text).toContain(`<meta property="og:description" content="${meta.description}" />`)

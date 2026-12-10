@@ -20,6 +20,14 @@ export const ALERT_COOLDOWN_HOURS: Record<AlertKind, number> = {
  */
 export const CLEAR_PROBES_TO_REARM = 12
 
+/**
+ * Public key / input fee change DMs: at most one per subscriber and mint per this many hours (2026-12-10, audit run-5
+ * hardening). The daily cap below is per subscriber across ALL mints, so a mint that flips its fee every few probes
+ * would otherwise use up a subscriber's whole day and silence the alerts of every other mint. Changes inside the
+ * cooldown are not sent; they stay on the mint's change log (/api/mints/changes, Mint Detail).
+ */
+export const CHANGE_DM_COOLDOWN_HOURS = 6
+
 /** At most this many notification DMs per subscriber pubkey (all mints, all seven types: down, up, the three "More alerts", public key change, input fee change) per window. */
 export const DM_DAILY_CAP = 40
 /** The window starts with the first DM and lasts this long; the first DM after it starts a new one. */

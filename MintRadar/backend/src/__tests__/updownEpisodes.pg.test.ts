@@ -54,7 +54,7 @@ describe.skipIf(!url)('up/down DM episodes against a real Postgres', () => {
 
       // Confirmed outage: "offline" to the down subscribers; repeated calls while down send nothing more.
       await svc.notifySubscribers(MINT, 'down', now)
-      expect(take()).toEqual(['both:⚠️', 'downOnly:⚠️'])
+      expect(take()).toEqual(['both:🔴', 'downOnly:🔴'])
       await svc.notifySubscribers(MINT, 'down', now)
       expect(take()).toEqual([])
 
@@ -76,7 +76,7 @@ describe.skipIf(!url)('up/down DM episodes against a real Postgres', () => {
       expect(take()).toEqual([])
       await ago(60)
       await svc.notifySubscribers(MINT, 'down', now)
-      expect(take()).toEqual(['both:⚠️', 'downOnly:⚠️'])
+      expect(take()).toEqual(['both:🔴', 'downOnly:🔴'])
       const states = (await pool.query('SELECT last_notified_state AS s FROM notification_subscriptions WHERE mint_url = $1', [MINT])).rows
       expect(states.map(r => r.s)).toEqual(['down', 'down', 'down'])
 

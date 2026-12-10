@@ -18,7 +18,7 @@ import { pool } from './db.js'
 import { safeLookup, isWellFormedMintUrl, isAllowedRelayPort } from './ssrf.js'
 import { reserveDmSlot, releaseDmSlot, resetSummaryFlag, type DmSlot } from './dmQuota.js'
 import {
-  ALERT_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
+  ALERT_COOLDOWN_HOURS, CHANGE_DM_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
 } from './notificationLimits.js'
 
 // Always install the 'ws' package as globalThis.WebSocket, even on Node
@@ -799,19 +799,21 @@ export async function notifyMintChanges(mintUrl: string, notices: readonly Chang
   try {
     const claimed = await pool.query(
       `WITH cand AS (
-         SELECT ns.pubkey, ns.mint_url, ns.last_notified_change_id AS prev_id
+         SELECT ns.pubkey, ns.mint_url, ns.last_notified_change_id AS prev_id, ns.last_notified_change_at AS prev_at
            FROM notification_subscriptions ns
           WHERE ns.mint_url = $1
             AND (ns.notify_on_down OR ns.notify_on_up OR ns.notify_on_mint_melt_issues
                  OR ns.notify_on_version_outdated OR ns.notify_on_nut_loss)
             AND (ns.last_notified_change_id IS NULL OR ns.last_notified_change_id < $2::bigint)
+            AND (ns.last_notified_change_at IS NULL
+                 OR ns.last_notified_change_at < now() - INTERVAL '${CHANGE_DM_COOLDOWN_HOURS} hours')
             FOR UPDATE OF ns
        )
        UPDATE notification_subscriptions ns
-          SET last_notified_change_id = $2::bigint
+          SET last_notified_change_id = $2::bigint, last_notified_change_at = now()
          FROM cand
         WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
-       RETURNING ns.pubkey, ns.relays, cand.prev_id AS prev_id`,
+       RETURNING ns.pubkey, ns.relays, cand.prev_id AS prev_id, cand.prev_at AS prev_at`,
       [mintUrl, newestId]
     )
     const rows = (claimed.rows as ClaimedRow[]).map(r => ({ ...r, claimed_at: new Date() }))
@@ -820,9 +822,9 @@ export async function notifyMintChanges(mintUrl: string, notices: readonly Chang
     const message = buildChangeDmText(mintUrl, notices)
     const releaseClaim = (row: ClaimedRow) =>
       pool.query(
-        `UPDATE notification_subscriptions SET last_notified_change_id = $4::bigint
+        `UPDATE notification_subscriptions SET last_notified_change_id = $4::bigint, last_notified_change_at = $5
          WHERE pubkey = $1 AND mint_url = $2 AND last_notified_change_id = $3::bigint`,
-        [row.pubkey, mintUrl, newestId, row.prev_id ?? null]
+        [row.pubkey, mintUrl, newestId, row.prev_id ?? null, row.prev_at ?? null]
       ).catch(err => console.error(`[notify] failed to release change claim for ${row.pubkey.slice(0, 8)}…:`, err))
 
     const count = { sent: 0, failed: 0, dropped: 0 }

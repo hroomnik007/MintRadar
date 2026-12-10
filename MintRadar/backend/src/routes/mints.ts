@@ -616,6 +616,8 @@ router.get('/api/og/mint', (req: Request, res: Response): void => {
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Cache-Control', `max-age=${Math.floor(KNOWN_MINTS_CACHE_TTL / 1000)}`)
+  // Bot-only answer of /mint/:url (nginx picks it by User-Agent): it must not be reused for a person's request.
+  res.vary('User-Agent')
 
   if (!hasValidUrl) {
     res.send(renderMintOgHtml(null, ''))
@@ -644,6 +646,7 @@ router.get('/api/og/page', (req: Request, res: Response): void => {
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Cache-Control', 'public, max-age=300')
+  res.vary('User-Agent')
   res.send(html)
 })
 

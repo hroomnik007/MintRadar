@@ -56,6 +56,14 @@ export const READ_RATE_LIMIT_PATHS = new Set([
   '/api/mints/nostr-reviews', '/api/mints/swaps', '/api/mints/audit-cz',
   '/api/stats/reliability-trend', '/api/stats/reliability-movers', '/api/reports',
 ])
+// Mint icons (/api/mint/icon, 2026-12-10 hardening, audit run-5; exempt before): their own large budget. A cold
+// Dashboard load asks for ~60 icons and nginx's resizing location asks the backend a second time for each, so one
+// load is ~120 requests; browsers then keep an icon 7 days. 600/min = 5 cold loads a minute per address, enough for a
+// NAT, and it bounds how often one client can make nginx resize (image_filter has no cache).
+export const ICON_PATH = '/api/mint/icon'
+export const ICON_RATE_LIMIT_MAX = 600
+export const iconRateLimitStore = new Map<string, RateLimitEntry>()
+
 // One frozen monthly report (/api/reports/YYYY-MM): one page load, read budget like the list.
 const REPORT_MONTH_PATH = /^\/api\/reports\/[^/]+\/?$/i
 // The server-side head of the SPA pages (spaHtml.ts, every non-/api path that reaches the backend) counts against
@@ -82,7 +90,7 @@ export function setRetryAfter(res: Response, store: Map<string, RateLimitEntry>,
 // Prevent unbounded memory growth: an entry lives at most one window, expired ones are dropped every window.
 setInterval(() => {
   const now = Date.now()
-  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore]) {
+  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore, iconRateLimitStore]) {
     for (const [ip, entry] of store) {
       if (now >= entry.resetAt) store.delete(ip)
     }
@@ -90,7 +98,7 @@ setInterval(() => {
 }, RATE_LIMIT_WINDOW_MS)
 
 // Rate limiting — exempt public read-only endpoints that sit behind Cache-Control
-export const RATE_LIMIT_EXEMPT = new Set(['/health', '/api/stats', '/api/mint/icon'])
+export const RATE_LIMIT_EXEMPT = new Set(['/health', '/api/stats'])
 
 // Stricter limiters for write endpoints that trigger outbound fetches /
 // DNS resolution. Each submit performs 2+ outbound probes; each discovered
@@ -240,6 +248,19 @@ export function rateLimitMiddleware(req: Request, res: Response, next: NextFunct
     return
   }
   const ip = rateLimitKey(req.ip ?? req.socket.remoteAddress)
+  if (req.path === ICON_PATH) {
+    const r = checkFixedWindow(iconRateLimitStore, ICON_RATE_LIMIT_MAX, ip)
+    // No X-RateLimit-* headers here: icons are cached for 7 days (a counter in them means nothing) and every "no icon"
+    // answer must stay byte-identical (mint-icon.test.ts, no oracle).
+    if (!r.allowed) {
+      // An <img> request: no JSON body, the card shows its letter fallback.
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((r.resetAt - Date.now()) / 1000))))
+      res.status(429).end()
+      return
+    }
+    next()
+    return
+  }
   if (usesWalletRateLimit(req.path)) {
     const r = checkFixedWindow(walletRateLimitStore, WALLET_RATE_LIMIT_MAX, ip)
     const retryAfterSec = setRateLimitHeaders(res, r)

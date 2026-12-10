@@ -47,6 +47,8 @@ describe('server-side head of the SPA', () => {
     expect(res.status).toBe(200)
     expect(res.headers['content-type']).toContain('text/html')
     expect(res.headers['cache-control']).toBe('no-cache')
+    // Only the paths nginx answers by User-Agent (bot HTML for social crawlers) vary on it.
+    expect(res.headers['vary'] ?? '').not.toMatch(/user-agent/i)
     expect(title(res.text)).toBe('MintRadar - Cashu Mints Directory & Reliability Score Monitor')
     expect(res.text).toContain('<link rel="canonical" href="https://mintradar.org/" />')
   })
@@ -55,6 +57,8 @@ describe('server-side head of the SPA', () => {
     const res = await request(app).get(`/mint/${encodeURIComponent('https://21mint.me')}`)
     expect(res.status).toBe(200)
     expect(title(res.text)).toBe('21Mint - Cashu Mint Reliability Score & Uptime | MintRadar')
+    expect(res.headers['vary']).toMatch(/User-Agent/)
+    expect((await request(app).get('/methodology')).headers['vary']).toMatch(/User-Agent/)
     expect(res.text).toContain(`<meta property="og:url" content="https://mintradar.org/mint/${encodeURIComponent('https://21mint.me')}" />`)
     const gone = await request(app).get(`/mint/${encodeURIComponent('https://gone.example')}`)
     expect(gone.status).toBe(200)

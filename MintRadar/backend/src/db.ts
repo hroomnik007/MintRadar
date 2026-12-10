@@ -595,6 +595,8 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS last_contacts_at TIMESTAMPTZ',
     // Newest mint_changes.id a subscriber was told about (public key / input fee DMs): the dedupe claim, one DM per change row.
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_change_id BIGINT',
+    // Cooldown of the change DMs (CHANGE_DM_COOLDOWN_HOURS, 2026-12-10).
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_change_at TIMESTAMPTZ',
     // Display history of cashu.info's 7-day snapshots (auditCzDetail.ts). Additive, nullable, no rewrite of
     // existing first-of-day rows (ON CONFLICT DO NOTHING stays). The score still reads only total, blamed and
     // the long-window sums. failed was already on the table; the rest is what the per-mint detail provides
