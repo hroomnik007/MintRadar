@@ -127,7 +127,7 @@ describe('probeMintToDb — transition detection', () => {
     await probeMintToDb(MINT)
 
     expect(notifySubscribers).toHaveBeenCalledTimes(1)
-    expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'up', expect.any(Date))
+    expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'up', expect.any(Date), expect.any(Object))
   })
 
   it('online → online: no transition, does not notify', async () => {
@@ -146,7 +146,7 @@ describe('probeMintToDb — transition detection', () => {
     await probeMintToDb(MINT)
 
     expect(notifySubscribers).toHaveBeenCalledTimes(1)
-    expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date))
+    expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date), expect.any(Object))
   })
 
   it('first-ever probe (no prior row): skips detection entirely, does not notify', async () => {

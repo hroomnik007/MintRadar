@@ -196,7 +196,10 @@ describe('probeMintToDb — a failed probe updates the stored score and runs the
 
         await probe()
         expect(notifySubscribers).toHaveBeenCalledTimes(1)
-        expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date))
+        expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date), expect.any(Object))
+        // The DM names our own label of the failure (mapped to fixed words in buildDmText), never mint text.
+        const facts = (notifySubscribers as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]![3] as { cause: unknown }
+        expect(typeof facts.cause).toBe('string')
       })
     })
   }
@@ -270,7 +273,7 @@ describe('probeMintToDb — failures held back as a suspected vantage outage', (
       }
       await held[1]!.commit()
       expect(notifySubscribers).toHaveBeenCalledTimes(1)
-      expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date))
+      expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date), expect.any(Object))
     })
   }
 })

@@ -143,7 +143,7 @@ describe('runProbeCycle — suspected vantage outage', () => {
     expect(historyInserts()).toHaveLength(50)
     expect(historyInserts().every(c => (c[1] as unknown[])[1] === false)).toBe(true)
     expect(downCalls()).toHaveLength(50)
-    expect(notifySubscribers).toHaveBeenCalledWith(urlOf(0), 'down', expect.any(Date))
+    expect(notifySubscribers).toHaveBeenCalledWith(urlOf(0), 'down', expect.any(Date), expect.any(Object))
     expect(vantageLines()).toHaveLength(0)
     expect(getLastVantageOutageAt()).toBeNull()
   })

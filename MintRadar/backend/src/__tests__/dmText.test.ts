@@ -39,15 +39,67 @@ beforeEach(async () => {
   svc = await import('../nostrService.js')
 })
 
-describe('DM templates (snapshots)', () => {
+describe('DM texts (2026-12-10): one emoji per type, facts from our own data, short link', () => {
   const url = 'https://mint.example.com'
-  const link = 'https://mintradar.org/mint/https%3A%2F%2Fmint.example.com'
-  it.each(KINDS)('%s', (kind) => {
-    expect(svc.buildDmText(kind, url)).toMatchSnapshot()
+  const link = 'https://mintradar.org/mint/mint.example.com'
+  const at = new Date('2026-12-10T18:01:00Z')
+  const t = (kind: (typeof KINDS)[number], facts: Parameters<Svc['buildDmText']>[2] = {}) => svc.buildDmText(kind, url, facts)
+
+  it('down: time in UTC and our cause; held back by the cooldown → "still offline"; no time known → plain', () => {
+    expect(t('down', { at, since: new Date('2026-12-10T17:52:00Z'), cause: 'Connection timeout' }))
+      .toBe(`🔴 mint.example.com is offline since 17:52 UTC (no response).\n${link}`)
+    expect(t('down', { at, since: new Date('2026-12-10T14:20:00Z'), cause: 'HTTP 503' }))
+      .toBe(`⏳ mint.example.com is still offline (3 h 41 min).\n${link}`)
+    expect(t('down', { at, since: new Date('2026-12-07T23:00:00Z'), cause: 'TLS/SSL error' }))
+      .toBe(`⏳ mint.example.com is still offline (2 d 19 h).\n${link}`)
+    expect(t('down', { at, since: new Date('2026-12-10T17:52:00Z'), cause: 'HTTP 503' }))
+      .toBe(`🔴 mint.example.com is offline since 17:52 UTC (HTTP 503).\n${link}`)
+    expect(t('down', { at, cause: 'something the mint said' })).toBe(`🔴 mint.example.com is offline.\n${link}`)
   })
-  it('keeps the exact wording of the original down and up messages', () => {
-    expect(svc.buildDmText('down', url)).toBe(`⚠️ mint.example.com just went offline.\nView details: ${link}`)
-    expect(svc.buildDmText('up', url)).toBe(`✅ mint.example.com is back online.\nView details: ${link}`)
+
+  it('up: duration and the range; over midnight with dates; no start known → plain', () => {
+    expect(t('up', { at, since: new Date('2026-12-10T14:20:00Z') }))
+      .toBe(`✅ mint.example.com is back online after 3 h 41 min (14:20–18:01 UTC).\n${link}`)
+    expect(t('up', { at, since: new Date('2026-12-09T23:50:00Z') }))
+      .toBe(`✅ mint.example.com is back online after 18 h 11 min (9 Dec 23:50 UTC – 18:01 UTC).\n${link}`)
+    expect(t('up', {})).toBe(`✅ mint.example.com is back online.\n${link}`)
+  })
+
+  it('mint_melt, nut_loss and version name what happened, with safe fallbacks', () => {
+    expect(t('mint_melt', { swaps: { failed: 7, total: 12 } }))
+      .toBe(`⚠️ mint.example.com: 7 of 12 test swaps this week failed on the mint's side.\n${link}`)
+    expect(t('mint_melt', { swaps: { failed: 13, total: 12 } })).toContain('most test swaps')
+    expect(t('nut_loss', { lostNuts: ['5'] })).toBe(
+      `⛔ mint.example.com stopped Lightning withdrawals (NUT-05 disabled).\n${link}`)
+    expect(t('nut_loss', { lostNuts: ['4'] })).toBe(`⛔ mint.example.com stopped Lightning deposits (NUT-04 disabled).\n${link}`)
+    expect(t('nut_loss', { lostNuts: ['4', '5'] })).toContain('deposits and withdrawals (NUT-04 and NUT-05 disabled)')
+    expect(t('nut_loss', {})).toContain('deposits or withdrawals')
+    expect(t('version_outdated', { software: { family: 'nutshell', latest: { major: 0, minor: 17 }, behind: 2 } }))
+      .toBe(`ℹ️ mint.example.com is 2 releases behind the newest Nutshell (0.17).\n${link}`)
+    expect(t('version_outdated', { software: { family: 'cdk', latest: { major: 0, minor: 13 }, behind: 1 } }))
+      .toBe(`ℹ️ mint.example.com is 1 release behind the newest cdk-mintd (0.13).\n${link}`)
+    expect(t('version_outdated', { software: { family: 'nutshell', latest: { major: 1, minor: 0 }, behind: null } }))
+      .toBe(`ℹ️ mint.example.com runs an older Nutshell than the newest (1.0).\n${link}`)
+    expect(t('version_outdated', { software: { family: 'evil https://x', latest: { major: 0, minor: 17 } } }))
+      .toBe(`ℹ️ mint.example.com runs outdated mint software.\n${link}`)
+  })
+
+  it('every type has its own emoji', () => {
+    const first = KINDS.map(k => [...t(k)][0])
+    expect(new Set(first).size).toBe(KINDS.length)
+  })
+
+  it('short link only for a mint at its host root; any path, port or query keeps the full encoded URL', () => {
+    expect(svc.dmMintLink('https://mint.example.com')).toBe(link)
+    expect(svc.dmMintLink('https://mint.example.com/')).toBe(link)
+    for (const u of ['https://mint.example.com/Bitcoin', 'https://mint.example.com:8443', 'http://mint.example.com']) {
+      expect(svc.dmMintLink(u)).toBe(`https://mintradar.org/mint/${encodeURIComponent(u)}`)
+    }
+  })
+
+  it('dmDuration', () => {
+    expect([1, 41, 60, 221, 47 * 60, 49 * 60, 72 * 60].map(m => svc.dmDuration(m * 60_000)))
+      .toEqual(['1 min', '41 min', '1 h', '3 h 41 min', '47 h', '2 d 1 h', '3 d'])
   })
 })
 
@@ -79,7 +131,7 @@ describe('hostile mint URLs never reach the DM text', () => {
         // exactly one "\n" (template), one "://" and it is the one of the mintradar.org link
         expect(text.split('\n')).toHaveLength(2)
         expect(text.match(/:\/\//g)).toHaveLength(1)
-        expect(text.endsWith(`View details: ${link}`)).toBe(true)
+        expect(text.endsWith(`\n${link}`)).toBe(true)
         const head = text.slice(0, text.length - link.length)
         expect(head).toContain(host)
         for (const f of forbidden) expect(head, `"${f}" leaked into the text`).not.toContain(f)
@@ -117,7 +169,7 @@ describe('end to end through notifyAlert / notifySubscribers: DB-held mint text 
       const text = decrypt(sk)
       expect(text).toBe(svc.buildDmText(kind, url))
       for (const bad of ['URGENT', 'npub1abc', '@jack', 'evil.example/', 'www.', 'Nutshell', 'motd', 'connect failed']) {
-        expect(text.replace(/View details: \S+$/, '')).not.toContain(bad)
+        expect(text.replace(/\nhttps:\/\/mintradar\.org\/mint\/\S+$/, '')).not.toContain(bad)
       }
       for (const call of query.mock.calls) expect(String(call[0])).not.toMatch(/\b(name|motd|last_error)\b/i)
     })

@@ -361,32 +361,30 @@ describe('notifySubscribers', () => {
     expect(releases[0]![1]).toEqual([badPubkey, MINT, CLAIMED_AT, null, null])
   })
 
-  it('down message uses the plain hostname (no scheme) plus a URL-encoded MintRadar deep link', async () => {
+  it('down message: plain hostname, start time in UTC and our cause, plus the short MintRadar link', async () => {
     const recipientSecretKey = generateSecretKey()
     const pubkey = getPublicKey(recipientSecretKey)
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     query.mockResolvedValueOnce({ rows: [claimedRow(pubkey)] })
 
-    await svc.notifySubscribers(MINT, 'down', new Date())
+    await svc.notifySubscribers(MINT, 'down', new Date('2026-12-10T14:25:00Z'), { since: new Date('2026-12-10T14:20:00Z'), cause: 'Connection timeout' })
 
     const [, giftWrap] = publishMock.mock.calls[0] as [string[], NostrEvent]
     const rumor = nip17.unwrapEvent(giftWrap, recipientSecretKey)
-    const expectedUrl = `https://mintradar.org/mint/${encodeURIComponent(MINT)}`
-    expect(rumor.content).toBe(`⚠️ mint.example.com just went offline.\nView details: ${expectedUrl}`)
+    expect(rumor.content).toBe('🔴 mint.example.com is offline since 14:20 UTC (no response).\nhttps://mintradar.org/mint/mint.example.com')
   })
 
-  it('up message uses the plain hostname (no scheme) plus a URL-encoded MintRadar deep link', async () => {
+  it('up message: plain hostname, outage length and range, plus the short MintRadar link', async () => {
     const recipientSecretKey = generateSecretKey()
     const pubkey = getPublicKey(recipientSecretKey)
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     query.mockResolvedValueOnce({ rows: [claimedRow(pubkey)] })
 
-    await svc.notifySubscribers(MINT, 'up', new Date())
+    await svc.notifySubscribers(MINT, 'up', new Date('2026-12-10T18:01:00Z'), { since: new Date('2026-12-10T14:20:00Z') })
 
     const [, giftWrap] = publishMock.mock.calls[0] as [string[], NostrEvent]
     const rumor = nip17.unwrapEvent(giftWrap, recipientSecretKey)
-    const expectedUrl = `https://mintradar.org/mint/${encodeURIComponent(MINT)}`
-    expect(rumor.content).toBe(`✅ mint.example.com is back online.\nView details: ${expectedUrl}`)
+    expect(rumor.content).toBe('✅ mint.example.com is back online after 3 h 41 min (14:20–18:01 UTC).\nhttps://mintradar.org/mint/mint.example.com')
   })
 
   it('never throws even if the claiming query rejects', async () => {
@@ -401,7 +399,7 @@ describe('notifyAlert / recordAlertClear ("More alerts")', () => {
   const MINT = 'https://mint.example.com'
   const CLAIMED_AT = new Date('2026-10-10T12:00:00.000Z')
   const PREV_AT = new Date('2026-10-09T08:00:00.000Z')
-  const DETAIL = `https://mintradar.org/mint/${encodeURIComponent(MINT)}`
+  const DETAIL = 'https://mintradar.org/mint/mint.example.com'
   const claimedRow = (pubkey: string, prev: Date | null = null) =>
     ({ pubkey, relays: ['wss://relay.example.com'], claimed_at: CLAIMED_AT, prev_at: prev })
   // first query = the streak reset, second = the claim
@@ -451,11 +449,11 @@ describe('notifyAlert / recordAlertClear ("More alerts")', () => {
 
   it('text per type: fixed template + hostname + mintradar.org link, never the mint name', async () => {
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
-    expect(await decryptedText(svc, 'mint_melt')).toBe(`⚠️ mint.example.com: mint or melt issues were detected.\nView details: ${DETAIL}`)
+    expect(await decryptedText(svc, 'mint_melt')).toBe(`⚠️ mint.example.com: most test swaps this week failed on the mint's side.\n${DETAIL}`)
     publishMock.mockClear()
-    expect(await decryptedText(svc, 'version_outdated')).toBe(`ℹ️ mint.example.com is now running outdated software.\nView details: ${DETAIL}`)
+    expect(await decryptedText(svc, 'version_outdated')).toBe(`ℹ️ mint.example.com runs outdated mint software.\n${DETAIL}`)
     publishMock.mockClear()
-    expect(await decryptedText(svc, 'nut_loss')).toBe(`⚠️ mint.example.com no longer supports NUT-04 or NUT-05 (minting or melting).\nView details: ${DETAIL}`)
+    expect(await decryptedText(svc, 'nut_loss')).toBe(`⛔ mint.example.com stopped Lightning deposits or withdrawals (NUT-04 or NUT-05 disabled).\n${DETAIL}`)
     expect(sqlCalls(/\bname\b/)).toHaveLength(0)
   })
 

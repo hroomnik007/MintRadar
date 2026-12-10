@@ -20,7 +20,7 @@ function defaultQuery(sql: string) {
 }
 
 const MINT = 'https://mint.example.com'
-const DETAIL = `https://mintradar.org/mint/${encodeURIComponent(MINT)}`
+const DETAIL = 'https://mintradar.org/mint/mint.example.com'
 const WHEN = new Date('2026-10-20T14:05:33.000Z')
 const WHEN_TEXT = '2026-10-20 14:05 UTC'
 
@@ -57,12 +57,12 @@ describe('wording', () => {
   it('public key: neutral, factual, hostname + UTC time + the MintRadar page, no verdict and no advice', async () => {
     const svc = await load()
     const text = await sentText(svc, [pubkeyNotice])
-    expect(text).toBe(`ℹ️ Mint mint.example.com changed its public key on ${WHEN_TEXT}.\nView details: ${DETAIL}`)
+    expect(text).toBe(`ℹ️ Mint mint.example.com changed its public key on ${WHEN_TEXT}.\n${DETAIL}`)
   })
 
   it('input fee: old → new ppk (unit)', async () => {
     const svc = await load()
-    expect(await sentText(svc, [feeNotice])).toBe(`ℹ️ Mint mint.example.com changed its input fee on ${WHEN_TEXT}: 0 → 100 ppk (sat).\nView details: ${DETAIL}`)
+    expect(await sentText(svc, [feeNotice])).toBe(`ℹ️ Mint mint.example.com changed its input fee on ${WHEN_TEXT}: 0 → 100 ppk (sat).\n${DETAIL}`)
   })
 
   it('several units, a unit that did not exist and an unknown unit', async () => {
@@ -77,7 +77,7 @@ describe('wording', () => {
     const text = await sentText(svc, [pubkeyNotice, feeNotice])
     expect(text).toBe(
       `ℹ️ Mint mint.example.com changed its public key on ${WHEN_TEXT}.\n` +
-      `Mint mint.example.com changed its input fee on ${WHEN_TEXT}: 0 → 100 ppk (sat).\nView details: ${DETAIL}`)
+      `Mint mint.example.com changed its input fee on ${WHEN_TEXT}: 0 → 100 ppk (sat).\n${DETAIL}`)
     expect(publishMock).toHaveBeenCalledTimes(1)
     expect(text.match(/https?:\/\//g)).toHaveLength(1)
   })

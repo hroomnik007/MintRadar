@@ -7,8 +7,9 @@ import { checkUrlSafety, safeFetch, readJsonLimited, RESPONSE_CAPS } from './ssr
 import { computeReliabilityScore, TRACKED_NUT_KEYS, exactPct, type UptimeInput } from './shared/reliabilityScore.js'
 import { isNutOffered } from './shared/nutSupport.js'
 import { listsNut10Leaves, v3LeafNutKeys } from './shared/nutV3Leaves.js'
-import { notifySubscribers, notifyAlert, recordAlertClear, isNotificationServiceEnabled, type AlertKind } from './nostrService.js'
-import { mintMeltCondition, versionCondition, nutLossTransition, type Condition } from './alertTriggers.js'
+import { notifySubscribers, notifyAlert, recordAlertClear, isNotificationServiceEnabled, type AlertKind, type DmFacts } from './nostrService.js'
+import { mintMeltCondition, versionCondition, nutLossTransition, lostWatchedNuts, type Condition } from './alertTriggers.js'
+import { canonicalSoftwareName, splitVersionString, parseVersion } from './shared/versionRule.js'
 import { getLatestVersionsMap } from './versionCatalog.js'
 import { normalizeMintPubkey } from './mintPubkey.js'
 import { recordInfoObservation } from './mintChanges.js'
@@ -91,8 +92,8 @@ async function storeNetwork(url: string, g: GeoInfo): Promise<void> {
 // "More alerts": an active condition tries to claim + send (notifyAlert is atomic; one DM per episode and
 // cooldown), a cleared one counts towards the re-arm (CLEAR_PROBES_TO_REARM consecutive clear probes), an
 // unknown one does nothing. Fire-and-forget: both helpers never throw, so this cannot block or fail the probe.
-function applyAlertCondition(url: string, kind: AlertKind, condition: Condition): void {
-  if (condition === 'active') void notifyAlert(url, kind)
+function applyAlertCondition(url: string, kind: AlertKind, condition: Condition, facts: DmFacts = {}): void {
+  if (condition === 'active') void notifyAlert(url, kind, facts)
   else if (condition === 'clear') void recordAlertClear(url, kind)
 }
 
@@ -490,6 +491,7 @@ export async function probeMintToDb(url: string, onDeferFailure?: (f: DeferredPr
   let networkFailed = false
   let contactCount: number | null = null
   let nutTransition: 'lost' | 'restored' | null = null
+  let lostNuts: string[] = []
   let rateLimitedOut = false
 
   try {
@@ -567,10 +569,9 @@ export async function probeMintToDb(url: string, onDeferFailure?: (f: DeferredPr
           const storedPubkey = (storedRes.rows[0]?.pubkey as string | null) ?? null
           const storedNuts = storedRes.rows[0]?.nuts_limits
           const storedContactChecks = storedRes.rows[0]?.contact_checks
-          nutTransition = nutLossTransition(
-            storedNuts !== null && typeof storedNuts === 'object' ? storedNuts as Record<string, unknown> : null,
-            nuts,
-          )
+          const previousNuts = storedNuts !== null && typeof storedNuts === 'object' ? storedNuts as Record<string, unknown> : null
+          nutTransition = nutLossTransition(previousNuts, nuts)
+          lostNuts = lostWatchedNuts(previousNuts, nuts)
 
           // NUT-06 mint identity pubkey — see mintPubkey.ts. A probe with no
           // pubkey (or an invalid one) must not wipe a previously-good stored
@@ -708,11 +709,11 @@ export async function probeMintToDb(url: string, onDeferFailure?: (f: DeferredPr
     onDeferFailure({
       url,
       kind: classifyProbeFailure({ networkLabel: lastError }),
-      commit: () => recordProbeResult(url, { online, latencyMs, lastError, contactCount, nutTransition }),
+      commit: () => recordProbeResult(url, { online, latencyMs, lastError, contactCount, nutTransition, lostNuts }),
     })
     return
   }
-  await recordProbeResult(url, { online, latencyMs, lastError, contactCount, nutTransition })
+  await recordProbeResult(url, { online, latencyMs, lastError, contactCount, nutTransition, lostNuts })
 }
 
 interface ProbeResult {
@@ -721,6 +722,8 @@ interface ProbeResult {
   lastError: string | null
   contactCount: number | null
   nutTransition: 'lost' | 'restored' | null
+  /** NUT-04 / NUT-05 keys lost on this probe (the nut_loss DM names them). */
+  lostNuts?: string[]
 }
 
 /**
@@ -751,7 +754,7 @@ export async function uptimeInputFor(url: string, uptimePct24h: number, online: 
 }
 
 async function recordProbeResult(url: string, result: ProbeResult): Promise<void> {
-  const { online, latencyMs, lastError, contactCount, nutTransition } = result
+  const { online, latencyMs, lastError, contactCount, nutTransition, lostNuts } = result
   // Snapshot the previous state before inserting the new row, so a
   // down/up transition can be detected. No prior row (first-ever probe of
   // this mint) means nothing to compare against — skip detection entirely.
@@ -760,6 +763,20 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
     [url]
   )
   const previousOnline: boolean | null = prevRow.rows.length > 0 ? (prevRow.rows[0].online as boolean) : null
+  // Start of the running outage (its first failed probe), for the up/down DM text. Only read after a failure.
+  let outageSince: Date | null = null
+  if (previousOnline === false && isNotificationServiceEnabled()) {
+    try {
+      const r = await pool.query(
+        `SELECT min(checked_at) AS since FROM mint_history
+          WHERE url = $1 AND NOT online
+            AND checked_at > COALESCE((SELECT max(checked_at) FROM mint_history WHERE url = $1 AND online), '-infinity'::timestamptz)`,
+        [url],
+      )
+      const v = r.rows[0]?.since as Date | string | null | undefined
+      outageSince = v ? new Date(v) : null
+    } catch { /* the DM then says it without a time */ }
+  }
 
   const histInsert = await pool.query(
     `INSERT INTO mint_history (url, online, latency_ms, checked_at)
@@ -795,14 +812,14 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
     if (direction !== null) {
       // Fire-and-forget: notifySubscribers has its own internal try/catch and
       // never throws, so this can't block or serialize with the next probe.
-      void notifySubscribers(url, direction, new Date()).catch(err => {
+      void notifySubscribers(url, direction, new Date(), { since: outageSince, cause: lastError }).catch(err => {
         console.error(`[notify] unhandled notifySubscribers error for ${url}:`, err)
       })
     }
   }
 
   if (isNotificationServiceEnabled()) {
-    if (nutTransition === 'lost') applyAlertCondition(url, 'nut_loss', 'active')
+    if (nutTransition === 'lost') applyAlertCondition(url, 'nut_loss', 'active', { lostNuts })
     else if (nutTransition === 'restored') applyAlertCondition(url, 'nut_loss', 'clear')
   }
 
@@ -869,13 +886,26 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
         [reliabilityScore, lastError, url, JSON.stringify(breakdown)]
       )
       if (isNotificationServiceEnabled()) {
+        const swapsTotal = row.audit_cz_total === null ? null : Number(row.audit_cz_total)
+        const swapsFailed = row.audit_cz_blamed === null ? null : Number(row.audit_cz_blamed)
         applyAlertCondition(url, 'mint_melt', mintMeltCondition(
           row.audit_cz_total as number | null,
           row.audit_cz_blamed as number | null,
           row.audit_cz_fetched_at as Date | string | null,
-        ))
-        // Only a successful probe says anything about the version the mint runs right now.
-        if (online) applyAlertCondition(url, 'version_outdated', versionCondition(row.version as string | null, latestVersions))
+        ), { swaps: swapsTotal !== null && swapsFailed !== null ? { failed: swapsFailed, total: swapsTotal } : null })
+        // Only a successful probe says anything about the version the mint runs right now. The DM names only
+        // the family (our label for it) and the newest release from our catalog, never the mint's version text.
+        if (online) {
+          const version = row.version as string | null
+          const split = version ? splitVersionString(version) : null
+          const family = split ? canonicalSoftwareName(split.software) : null
+          const latest = family ? latestVersions?.[family] : undefined
+          // Minor releases behind, counted only within the same major (a number, never the mint's text).
+          const parsed = split ? parseVersion(split.versionNumber) : null
+          const behind = latest && parsed && parsed.major === latest.major ? latest.minor - parsed.minor : null
+          applyAlertCondition(url, 'version_outdated', versionCondition(version, latestVersions),
+            { software: family && latest ? { family, latest, behind } : null })
+        }
       }
       if (histId !== undefined) {
         await pool.query(

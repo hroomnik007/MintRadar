@@ -311,8 +311,9 @@ export async function publishLongFormArticle(
 
 // ---------------------------------------------------------------------------
 // DM text. EVERY notification text (down, up and the three "More alerts") is built ONLY from a fixed
-// template, the hostname of the mint (validated by isWellFormedMintUrl's hostname rules) and a link
-// https://mintradar.org/mint/<encodeURIComponent(mint url)>. The mint's name, version, MOTD, error
+// template, the hostname of the mint (validated by isWellFormedMintUrl's hostname rules), facts from our own
+// probes and catalog (DmFacts, reduced to fixed words and numbers) and a link https://mintradar.org/mint/<host>
+// (a mint at its host root) or https://mintradar.org/mint/<encodeURIComponent(mint url)>. The mint's name, version, MOTD, error
 // texts and the raw URL (path, query, fragment) are mint-controlled and never reach a DM, so a hostile
 // mint cannot put its own sentences, links, nostr: references or @mentions into a message signed by
 // the MintRadar service key. The only "://" in a DM is the one in "https://mintradar.org/".
@@ -323,12 +324,135 @@ export type DmKind = 'down' | 'up' | AlertKind
 const MINTRADAR_ORIGIN = 'https://mintradar.org'
 const FALLBACK_HOSTNAME = 'A watched mint'
 
-const DM_TEMPLATES: Record<DmKind, (host: string, detailUrl: string) => string> = {
-  down: (host, url) => `⚠️ ${host} just went offline.\nView details: ${url}`,
-  up: (host, url) => `✅ ${host} is back online.\nView details: ${url}`,
-  mint_melt: (host, url) => `⚠️ ${host}: mint or melt issues were detected.\nView details: ${url}`,
-  version_outdated: (host, url) => `ℹ️ ${host} is now running outdated software.\nView details: ${url}`,
-  nut_loss: (host, url) => `⚠️ ${host} no longer supports NUT-04 or NUT-05 (minting or melting).\nView details: ${url}`,
+/**
+ * Facts a DM may state (2026-12-10 texts). All of them come from MintRadar's own probes and catalog, never from
+ * mint-supplied text, and every one is reduced to a fixed vocabulary or plain numbers in buildDmText:
+ * `cause` is our own probe error label (prober.ts) mapped through DM_CAUSES, `software.family` goes through
+ * DM_SOFTWARE_LABELS, `software.latest` must be major.minor numbers, counts must be small integers.
+ */
+export interface DmFacts {
+  /** The probe time the DM is about (defaults to now). */
+  at?: Date
+  /** down / up: the first failed probe of the outage. */
+  since?: Date | null
+  /** down: our label of the latest failure (prober.ts lastError). */
+  cause?: string | null
+  /** mint_melt: test swaps of the last 7 days that failed on the mint's side, of all. */
+  swaps?: { failed: number; total: number } | null
+  /** nut_loss: which of NUT-04 / NUT-05 the mint stopped supporting. */
+  lostNuts?: readonly string[] | null
+  /** version_outdated: the software family and the newest release in our catalog. */
+  software?: { family: string; latest: { major: number; minor: number }; behind?: number | null } | null
+}
+
+// Our probe error labels (prober.ts classifyFetchError / probeMintToDb) → the words a DM uses. Anything else: no cause.
+const DM_CAUSES: Record<string, string> = {
+  'Connection timeout': 'no response',
+  'Unreachable': 'unreachable',
+  'Connection refused': 'connection refused',
+  'DNS resolution failed': 'DNS lookup failed',
+  'TLS/SSL error': 'TLS error',
+  'Invalid Cashu response': 'not answering as a Cashu mint',
+  'Invalid JSON response': 'not answering as a Cashu mint',
+  'Blocked address': 'address not reachable',
+  'HTTP 429': 'rate limited',
+}
+const DM_SOFTWARE_LABELS: Record<string, string> = { nutshell: 'Nutshell', cdk: 'cdk-mintd' }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** A "down" DM sent later than this after the outage began was held back by the cooldown: "still offline". */
+export const DM_STILL_OFFLINE_AFTER_MS = 20 * 60_000
+
+export function dmCause(label: string | null | undefined): string | null {
+  if (!label) return null
+  const known = DM_CAUSES[label]
+  if (known) return known
+  const http = /^HTTP ([1-5]\d\d)$/.exec(label)
+  return http ? `HTTP ${http[1]}` : null
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+const sameUtcDay = (a: Date, b: Date) =>
+  a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth() && a.getUTCDate() === b.getUTCDate()
+/** "14:20" on the day of `at`, else "9 Dec 14:20" (UTC). */
+function dmClock(d: Date, at: Date): string {
+  const hm = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`
+  return sameUtcDay(d, at) ? hm : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${hm}`
+}
+/** "41 min", "3 h 41 min", "3 h", "2 d 5 h". */
+export function dmDuration(ms: number): string {
+  const min = Math.max(1, Math.round(ms / 60_000))
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  if (h < 48) return m === 0 ? `${h} h` : `${h} h ${m} min`
+  const d = Math.floor(h / 24)
+  const rh = h % 24
+  return rh === 0 ? `${d} d` : `${d} d ${rh} h`
+}
+const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 1_000_000
+const validDate = (d: Date | null | undefined): d is Date => d instanceof Date && !Number.isNaN(d.getTime())
+
+/** Short link for a mint at its host root (the Mint Detail route resolves a bare host); else the full encoded URL. */
+export function dmMintLink(mintUrl: string): string {
+  try {
+    const u = new URL(mintUrl)
+    if (isWellFormedMintUrl(mintUrl) && u.protocol === 'https:' && u.port === '' && (u.pathname === '/' || u.pathname === '')
+      && u.search === '' && u.hash === '' && mintUrl.replace(/\/$/, '') === `https://${u.hostname}`) {
+      return `${MINTRADAR_ORIGIN}/mint/${u.hostname}`
+    }
+  } catch { /* fall through */ }
+  return `${MINTRADAR_ORIGIN}/mint/${encodeURIComponent(mintUrl)}`
+}
+
+function dmSentence(kind: DmKind, host: string, f: DmFacts): string {
+  const at = validDate(f.at) ? f.at : new Date()
+  const since = validDate(f.since) && f.since.getTime() <= at.getTime() ? f.since : null
+  switch (kind) {
+    case 'down': {
+      const cause = dmCause(f.cause)
+      const why = cause ? ` (${cause})` : ''
+      if (!since) return `🔴 ${host} is offline${why}.`
+      const ms = at.getTime() - since.getTime()
+      if (ms > DM_STILL_OFFLINE_AFTER_MS) {
+        return `⏳ ${host} is still offline (${dmDuration(ms)}).`
+      }
+      return `🔴 ${host} is offline since ${dmClock(since, at)} UTC${why}.`
+    }
+    case 'up': {
+      if (!since) return `✅ ${host} is back online.`
+      const range = sameUtcDay(since, at)
+        ? `${dmClock(since, at)}–${dmClock(at, at)} UTC`
+        : `${dmClock(since, at)} UTC – ${dmClock(at, at)} UTC`
+      return `✅ ${host} is back online after ${dmDuration(at.getTime() - since.getTime())} (${range}).`
+    }
+    case 'mint_melt': {
+      const s = f.swaps
+      if (s && isCount(s.failed) && isCount(s.total) && s.total > 0 && s.failed <= s.total) {
+        return `⚠️ ${host}: ${s.failed} of ${s.total} test swaps this week failed on the mint's side.`
+      }
+      return `⚠️ ${host}: most test swaps this week failed on the mint's side.`
+    }
+    case 'nut_loss': {
+      const lost = new Set((f.lostNuts ?? []).filter(n => n === '4' || n === '5'))
+      if (lost.has('4') && lost.has('5')) return `⛔ ${host} stopped Lightning deposits and withdrawals (NUT-04 and NUT-05 disabled).`
+      if (lost.has('5')) return `⛔ ${host} stopped Lightning withdrawals (NUT-05 disabled).`
+      if (lost.has('4')) return `⛔ ${host} stopped Lightning deposits (NUT-04 disabled).`
+      return `⛔ ${host} stopped Lightning deposits or withdrawals (NUT-04 or NUT-05 disabled).`
+    }
+    case 'version_outdated': {
+      const sw = f.software
+      const label = sw ? DM_SOFTWARE_LABELS[sw.family] : undefined
+      if (label && sw && isCount(sw.latest.major) && isCount(sw.latest.minor) && sw.latest.major < 1000 && sw.latest.minor < 1000) {
+        const newest = `${sw.latest.major}.${sw.latest.minor}`
+        const behind = sw.behind
+        if (isCount(behind) && behind > 0 && behind < 1000) {
+          return `ℹ️ ${host} is ${behind} ${behind === 1 ? 'release' : 'releases'} behind the newest ${label} (${newest}).`
+        }
+        return `ℹ️ ${host} runs an older ${label} than the newest (${newest}).`
+      }
+      return `ℹ️ ${host} runs outdated mint software.`
+    }
+  }
 }
 
 export function dmHostname(mintUrl: string): string {
@@ -339,8 +463,8 @@ export function dmHostname(mintUrl: string): string {
   }
 }
 
-export function buildDmText(kind: DmKind, mintUrl: string): string {
-  return DM_TEMPLATES[kind](dmHostname(mintUrl), `${MINTRADAR_ORIGIN}/mint/${encodeURIComponent(mintUrl)}`)
+export function buildDmText(kind: DmKind, mintUrl: string, facts: DmFacts = {}): string {
+  return `${dmSentence(kind, dmHostname(mintUrl), facts)}\n${dmMintLink(mintUrl)}`
 }
 
 interface ClaimedRow {
@@ -437,7 +561,9 @@ function summaryLine(sent: number, failed: number, dropped: number, skippedRelay
 // Every DM also takes a slot of the subscriber's daily cap (deliverDm). Never throws.
 interface UpDownRow extends ClaimedRow { send?: boolean; prev_state?: string | null }
 
-export async function notifySubscribers(mintUrl: string, direction: 'down' | 'up', checkedAt: Date): Promise<void> {
+export async function notifySubscribers(
+  mintUrl: string, direction: 'down' | 'up', checkedAt: Date, facts: Omit<DmFacts, 'at'> = {},
+): Promise<void> {
   if (!serviceSecretKey) return
   const secretKey = serviceSecretKey
 
@@ -486,7 +612,7 @@ export async function notifySubscribers(mintUrl: string, direction: 'down' | 'up
     const rows = (claimed.rows as UpDownRow[]).filter(r => r.send !== false)
     if (rows.length === 0) return
 
-    const message = buildDmText(direction, mintUrl)
+    const message = buildDmText(direction, mintUrl, { ...facts, at: checkedAt })
     const stampColumn = direction === 'down' ? 'last_notified_down_at' : 'last_notified_up_at'
 
     // Undo a claim whose DM never went out, so a later probe can retry. Guarded on the exact timestamp we set,
@@ -546,7 +672,7 @@ const ALERTS: Record<AlertKind, { flag: string; claim: string; streak: string; r
 
 // Sends one DM per subscriber of `mintUrl` who has the alert's flag on and can be claimed (see above).
 // Never throws.
-export async function notifyAlert(mintUrl: string, kind: AlertKind): Promise<void> {
+export async function notifyAlert(mintUrl: string, kind: AlertKind, facts: DmFacts = {}): Promise<void> {
   if (!serviceSecretKey) return
   const secretKey = serviceSecretKey
   const cfg = ALERTS[kind]
@@ -582,7 +708,7 @@ export async function notifyAlert(mintUrl: string, kind: AlertKind): Promise<voi
     const rows = claimed.rows as ClaimedRow[]
     if (rows.length === 0) return
 
-    const message = buildDmText(kind, mintUrl)
+    const message = buildDmText(kind, mintUrl, facts)
 
     // Guarded on the exact timestamp we set (ms precision, see the claim) so a newer claim is never clobbered.
     const releaseClaim = (row: ClaimedRow) =>
@@ -657,7 +783,7 @@ export function buildChangeDmText(mintUrl: string, notices: readonly ChangeNotic
   const sentences = notices.map(n => n.type === 'pubkey_changed'
     ? CHANGE_DM_SENTENCES.pubkey_changed(host, dmUtcTime(n.observedAt))
     : CHANGE_DM_SENTENCES.input_fee_changed(host, dmUtcTime(n.observedAt), n.fees ?? []))
-  return `ℹ️ ${sentences.join('\n')}\nView details: ${MINTRADAR_ORIGIN}/mint/${encodeURIComponent(mintUrl)}`
+  return `ℹ️ ${sentences.join('\n')}\n${dmMintLink(mintUrl)}`
 }
 
 /**
