@@ -481,20 +481,39 @@ type DeliveryOutcome = 'sent' | 'failed' | 'dropped'
 
 interface RunStats { skippedRelays: number }
 
-// The 13 fixed notification relays plus the subscriber's own. Stored subscriber relays on a port other than
-// 80/443 (accepted before the port rule existed) are skipped, not deleted; the skips are only counted.
-function targetRelaysFor(row: ClaimedRow, stats?: RunStats): string[] {
-  const own = row.relays.filter(isAllowedRelayPort)
+// The subscriber's own stored relays (the browser sends their DM inbox relays, kind 10050, then their NIP-65 relays,
+// or the fixed list when they have none). Stored relays on a port other than 80/443 (accepted before the port rule
+// existed) are skipped, not deleted; the skips are only counted.
+function ownRelaysFor(row: ClaimedRow, stats?: RunStats): string[] {
+  const own = [...new Set(row.relays.filter(isAllowedRelayPort))]
   if (stats) stats.skippedRelays += row.relays.length - own.length
-  return [...new Set([...own, ...NOTIFICATION_RELAYS])]
+  return own
+}
+
+/**
+ * Publishes a gift wrap to the subscriber's own relays first; the fixed NOTIFICATION_RELAYS get it only when none of
+ * those accepted it, or when there are none (2026-12-10, owner decision on the analysis' privacy note: every relay
+ * that carries a wrap sees the recipient's pubkey and when it arrived, and outage times are public, so the 13 fixed
+ * relays no longer see every alert). A random send delay was rejected: one outage per 5-minute probe cycle stays
+ * linkable inside 90 s. `relaysTotal` counts every relay tried, both rounds.
+ */
+export async function publishDm(relays: readonly string[], giftWrap: NostrEvent): Promise<{ relaysOk: number; relaysTotal: number }> {
+  const own = [...new Set(relays)]
+  let relaysOk = 0
+  if (own.length > 0) relaysOk = (await publishToRelays(own, giftWrap)).succeeded
+  if (relaysOk > 0) return { relaysOk, relaysTotal: own.length }
+  const fallback = NOTIFICATION_RELAYS.filter(r => !own.includes(r))
+  if (fallback.length === 0) return { relaysOk, relaysTotal: own.length }
+  relaysOk += (await publishToRelays(fallback, giftWrap)).succeeded
+  return { relaysOk, relaysTotal: own.length + fallback.length }
 }
 
 // Sent once per window to a subscriber whose daily cap was just exceeded (not itself counted).
 async function sendCapSummary(secretKey: Uint8Array, row: ClaimedRow, slot: DmSlot, stats: RunStats): Promise<void> {
   try {
     const giftWrap = nip17.wrapEvent(secretKey, { publicKey: row.pubkey }, DM_CAP_SUMMARY_TEXT)
-    const { succeeded } = await publishToRelays(targetRelaysFor(row, stats), giftWrap)
-    if (succeeded === 0) await resetSummaryFlag(row.pubkey, slot.windowStart)
+    const { relaysOk } = await publishDm(ownRelaysFor(row, stats), giftWrap)
+    if (relaysOk === 0) await resetSummaryFlag(row.pubkey, slot.windowStart)
   } catch (err) {
     console.error(`[notify] cap summary error for pubkey=${row.pubkey.slice(0, 8)}…:`, err)
     await resetSummaryFlag(row.pubkey, slot.windowStart).catch(() => undefined)
@@ -541,10 +560,9 @@ async function deliverDm(
       return 'dropped'
     }
     const giftWrap = nip17.wrapEvent(secretKey, { publicKey: row.pubkey }, message)
-    const relays = targetRelaysFor(row, stats)
-    const { succeeded } = await publishToRelays(relays, giftWrap)
-    await recordDelivery(row.pubkey, mintUrl, succeeded, relays.length)
-    if (succeeded > 0) return 'sent'
+    const { relaysOk, relaysTotal } = await publishDm(ownRelaysFor(row, stats), giftWrap)
+    await recordDelivery(row.pubkey, mintUrl, relaysOk, relaysTotal)
+    if (relaysOk > 0) return 'sent'
     await giveBack()
     return 'failed'
   } catch (err) {
@@ -564,7 +582,7 @@ export type TestDmResult =
 
 /**
  * The test DM (POST /api/notifications/test, 2026-12-10): TEST_DM_TEXT to the pubkey over the relays its alerts use
- * (its stored subscription relays, ports 80/443 only, plus NOTIFICATION_RELAYS), so a subscriber can see alerts reach
+ * (its stored subscription relays, ports 80/443 only; the fixed list only as the fallback, publishDm), so a subscriber can see alerts reach
  * them before an outage does. Needs at least one subscription (no stored relays otherwise; it also keeps the route
  * from being a DM sender for keys that never subscribed). Takes no slot of the daily cap and stores nothing; the
  * route limits it to TEST_DM_PER_HOUR. Also returns the delivery status of the newest alert.
@@ -579,10 +597,9 @@ export async function sendTestDm(pubkey: string): Promise<TestDmResult> {
   const rows = result.rows as { mint_url: string; relays: string[] | null; last_delivery_at: Date | null; last_delivery_relays_ok: number | null; last_delivery_relays_total: number | null }[]
   if (rows.length === 0) return { status: 'no-subscriptions' }
   const own = rows.flatMap(r => r.relays ?? [])
-  const relays = targetRelaysFor({ pubkey, relays: own, claimed_at: new Date() })
   const giftWrap = nip17.wrapEvent(serviceSecretKey, { publicKey: pubkey }, TEST_DM_TEXT)
-  const { succeeded } = await publishToRelays(relays, giftWrap)
-  console.log(`[notify] test DM pubkey=${pubkey.slice(0, 8)}…: ${succeeded} of ${relays.length} relays accepted`)
+  const { relaysOk, relaysTotal } = await publishDm(ownRelaysFor({ pubkey, relays: own, claimed_at: new Date() }), giftWrap)
+  console.log(`[notify] test DM pubkey=${pubkey.slice(0, 8)}…: ${relaysOk} of ${relaysTotal} relays accepted`)
   const newest = rows
     .filter(r => r.last_delivery_at !== null)
     .sort((a, b) => b.last_delivery_at!.getTime() - a.last_delivery_at!.getTime())[0]
@@ -592,7 +609,7 @@ export async function sendTestDm(pubkey: string): Promise<TestDmResult> {
     relaysOk: newest.last_delivery_relays_ok ?? 0,
     relaysTotal: newest.last_delivery_relays_total ?? 0,
   } : null
-  return { status: 'sent', relaysOk: succeeded, relaysTotal: relays.length, lastAlert }
+  return { status: 'sent', relaysOk, relaysTotal, lastAlert }
 }
 
 function summaryLine(sent: number, failed: number, dropped: number, skippedRelays: number): string {

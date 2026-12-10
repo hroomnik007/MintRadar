@@ -320,16 +320,35 @@ describe('notifySubscribers', () => {
     expect(claimCalls().map(c => String(c[0])).some(q => q.includes('last_notified_up_at'))).toBe(true)
   })
 
-  it('unions the subscriber relays with the NOTIFICATION_RELAYS fallback set', async () => {
+  it("sends to the subscriber's own relays only; the fixed NOTIFICATION_RELAYS do not see the wrap (2026-12-10)", async () => {
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     const pubkey = getPublicKey(generateSecretKey())
     query.mockResolvedValueOnce({ rows: [claimedRow(pubkey, ['wss://custom-relay.example.com'])] })
 
     await svc.notifySubscribers(MINT, 'down', new Date())
 
+    expect(publishMock).toHaveBeenCalledTimes(1)
     const [relays] = publishMock.mock.calls[0] as [string[], NostrEvent]
-    expect(relays).toContain('wss://custom-relay.example.com')
-    expect(relays).toContain('wss://relay.damus.io')
+    expect(relays).toEqual(['wss://custom-relay.example.com'])
+  })
+
+  it('falls back to the fixed relays (the same wrap, own relays left out) only when none of the own relays accepted', async () => {
+    const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
+    const pubkey = getPublicKey(generateSecretKey())
+    publishMock.mockImplementationOnce((relays: string[]) => relays.map(() => Promise.reject(new Error('fail'))))
+    query.mockResolvedValueOnce({ rows: [claimedRow(pubkey, ['wss://custom-relay.example.com', 'wss://relay.damus.io'])] })
+
+    await svc.notifySubscribers(MINT, 'down', new Date())
+
+    expect(publishMock).toHaveBeenCalledTimes(2)
+    const [first, wrap1] = publishMock.mock.calls[0] as [string[], NostrEvent]
+    const [second, wrap2] = publishMock.mock.calls[1] as [string[], NostrEvent]
+    expect(first).toEqual(['wss://custom-relay.example.com', 'wss://relay.damus.io'])
+    expect(second).toContain('wss://nos.lol')
+    expect(second).not.toContain('wss://relay.damus.io')
+    expect(second).toHaveLength(12)
+    expect(wrap2.id).toBe(wrap1.id)
+    expect(sqlCalls(/GREATEST/)).toHaveLength(0) // delivered through the fallback: no release
   })
 
   it('RELEASES the claim (previous state and time restored, guarded on the claimed timestamp) and the cap slot when every relay publish fails', async () => {
@@ -537,7 +556,7 @@ describe('stored subscriber relays on other ports', () => {
     const [relays] = publishMock.mock.calls[0] as [string[], NostrEvent]
     expect(relays).toContain('wss://ok.example.com')
     expect(relays).toContain('ws://plain.example.com:80')
-    expect(relays).toContain('wss://relay.damus.io') // the 13 fixed relays are unaffected
+    expect(relays).not.toContain('wss://relay.damus.io') // the own relays accepted: the fixed list is not used
     expect(relays.some(r => r.includes(':8080') || r.includes(':443'))).toBe(false)
     expect(sqlCalls(/DELETE|UPDATE notification_subscriptions SET relays/)).toHaveLength(0)
     const line = log.mock.calls.map(c => String(c[0])).find(l => l.includes('down-alert'))!
@@ -747,7 +766,7 @@ describe('sendTestDm (2026-12-10)', () => {
     expect(publishMock).not.toHaveBeenCalled()
   })
 
-  it('sends the fixed text over the stored relays (80/443 only) + the fixed list, takes no cap slot, reports the newest alert', async () => {
+  it('sends the fixed text over the stored relays (80/443 only, no fixed list when they accept), takes no cap slot, reports the newest alert', async () => {
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     const recipient = generateSecretKey()
     const pubkey = getPublicKey(recipient)
@@ -759,9 +778,7 @@ describe('sendTestDm (2026-12-10)', () => {
     const result = await svc.sendTestDm(pubkey)
     expect(publishMock).toHaveBeenCalledTimes(1)
     const [relays, wrap] = publishMock.mock.calls[0] as [string[], NostrEvent]
-    expect(relays).toContain('wss://mine.example')
-    expect(relays).not.toContain('wss://odd.example:7777')
-    expect(relays.filter(r => r === 'wss://mine.example')).toHaveLength(1)
+    expect(relays).toEqual(['wss://mine.example'])
     expect(nip17.unwrapEvent(wrap, recipient).content).toBe(TEST_DM_TEXT)
     expect(result).toEqual({
       status: 'sent', relaysOk: relays.length, relaysTotal: relays.length,
@@ -776,11 +793,13 @@ describe('alert delivery status (2026-12-10)', () => {
   it('records how many relays accepted an alert DM, also when none did', async () => {
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     const pubkey = getPublicKey(generateSecretKey())
-    publishMock.mockImplementation((relays: string[]) => relays.map((_, i) => (i < 2 ? Promise.resolve('ok') : Promise.reject(new Error('fail')))))
+    // The own relay refuses; of the 13 fallback relays two accept: 2 of 14 tried.
+    publishMock
+      .mockImplementationOnce((relays: string[]) => relays.map(() => Promise.reject(new Error('fail'))))
+      .mockImplementationOnce((relays: string[]) => relays.map((_, i) => (i < 2 ? Promise.resolve('ok') : Promise.reject(new Error('fail')))))
     query.mockResolvedValueOnce({ rows: [{ pubkey, relays: ['wss://relay.example.com'], claimed_at: new Date() }] })
     await svc.notifySubscribers('https://mint.example.com', 'down', new Date())
     const [[, params]] = sqlCalls(/last_delivery_at = now\(\)/)
-    const total = (publishMock.mock.calls[0] as [string[]])[0].length
-    expect(params).toEqual([pubkey, 'https://mint.example.com', 2, total])
+    expect(params).toEqual([pubkey, 'https://mint.example.com', 2, 14])
   })
 })
