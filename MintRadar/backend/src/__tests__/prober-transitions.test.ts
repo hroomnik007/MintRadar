@@ -110,14 +110,14 @@ function mintOnline(): void {
 }
 
 describe('probeMintToDb — transition detection', () => {
-  it('down transition: previously online, now offline → notifies', async () => {
+  // 2026-12-10: "offline" needs two failed probes in a row (the History tab's outage rule).
+  it('first failed probe after online: a blip, does not notify', async () => {
     previousRows = [{ online: true }]
     mintOffline()
 
     await probeMintToDb(MINT)
 
-    expect(notifySubscribers).toHaveBeenCalledTimes(1)
-    expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date))
+    expect(notifySubscribers).not.toHaveBeenCalled()
   })
 
   it('up transition: previously offline, now online → notifies', async () => {
@@ -139,13 +139,14 @@ describe('probeMintToDb — transition detection', () => {
     expect(notifySubscribers).not.toHaveBeenCalled()
   })
 
-  it('offline → offline: no transition, does not notify', async () => {
+  it('offline → offline: a confirmed outage → "down" (repeated while it lasts; the claim SQL sends once per episode)', async () => {
     previousRows = [{ online: false }]
     mintOffline()
 
     await probeMintToDb(MINT)
 
-    expect(notifySubscribers).not.toHaveBeenCalled()
+    expect(notifySubscribers).toHaveBeenCalledTimes(1)
+    expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date))
   })
 
   it('first-ever probe (no prior row): skips detection entirely, does not notify', async () => {
@@ -158,7 +159,7 @@ describe('probeMintToDb — transition detection', () => {
   })
 
   it('does not notify when the notification service is disabled, even on a real transition', async () => {
-    previousRows = [{ online: true }]
+    previousRows = [{ online: false }]
     isNotificationServiceEnabled.mockReturnValue(false)
     mintOffline()
 

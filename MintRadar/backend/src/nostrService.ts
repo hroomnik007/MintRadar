@@ -422,52 +422,83 @@ function summaryLine(sent: number, failed: number, dropped: number, skippedRelay
     (skippedRelays > 0 ? `, ${skippedRelays} stored relay(s) skipped (port not 80/443)` : '')
 }
 
-// Fires the DM for a down/up transition to every subscriber with a matching
-// notify flag, respecting a per-direction hourly cooldown. Never throws — every
-// failure (query, per-subscriber send) is caught and logged so a notification
-// failure can never affect the probe loop that triggered it.
-//
-// The cooldown is enforced ATOMICALLY in SQL: a single conditional UPDATE claims
-// the cooldown slot (sets the timestamp to now() only where the cooldown has
-// actually elapsed) and RETURNs exactly the rows it claimed. Two overlapping
-// probe cycles racing on the same up/down transition can't both claim the same
-// subscriber — the loser's UPDATE matches zero rows — so at most one DM is sent.
-// (Replaces a race-prone SELECT-check → send → UPDATE sequence.)
-// Every claimed DM also takes a slot of the subscriber's daily cap (deliverDm).
+// Up/down DMs, one episode at a time (2026-12-10, analysis "P1/P2"). Each subscription remembers the last
+// state it was told (`last_notified_state`, 'down' | 'up' | NULL = up):
+//  - 'down' is called by the prober on EVERY probe that confirms an outage (this AND the previous probe failed,
+//    the same 2-probe rule as the History tab and the score; a single failed probe sends nothing). It claims
+//    subscribers not yet told 'down' whose down cooldown (UPDOWN_COOLDOWN_MINUTES since their last down DM) has
+//    passed. A down DM held back by the cooldown therefore goes out at the first probe after the cooldown if the
+//    mint is STILL down, so the last message never says "back online" while the mint is down.
+//  - 'up' is called when a probe succeeds after a failed one. It claims only subscribers told 'down'.
+//  - A subscriber with notify_on_down off but notify_on_up on is moved to 'down' silently (no DM, no cap slot;
+//    their own up cooldown applies), so they still get "back online"; with notify_on_up off, 'up' is silent.
+// Claims are one atomic statement (FOR UPDATE + re-check), so overlapping probes or two processes cannot both
+// send. A DM that could not be delivered restores the previous state and timestamp (guarded on the claim time).
+// Every DM also takes a slot of the subscriber's daily cap (deliverDm). Never throws.
+interface UpDownRow extends ClaimedRow { send?: boolean; prev_state?: string | null }
+
 export async function notifySubscribers(mintUrl: string, direction: 'down' | 'up', checkedAt: Date): Promise<void> {
   if (!serviceSecretKey) return
   const secretKey = serviceSecretKey
 
   try {
-    const notifyColumn = direction === 'down' ? 'notify_on_down' : 'notify_on_up'
-    const cooldownColumn = direction === 'down' ? 'last_notified_down_at' : 'last_notified_up_at'
-
-    // The claim time is cut to milliseconds: it is read back as a JS Date and used as the guard of
-    // releaseClaim below, and PostgreSQL's microseconds would never compare equal to it.
-    const claimed = await pool.query(
-      `UPDATE notification_subscriptions
-          SET ${cooldownColumn} = date_trunc('milliseconds', now())
-        WHERE mint_url = $1
-          AND ${notifyColumn} = true
-          AND (${cooldownColumn} IS NULL OR ${cooldownColumn} < now() - INTERVAL '${COOLDOWN_MINUTES} minutes')
-       RETURNING pubkey, relays, ${cooldownColumn} AS claimed_at`,
-      [mintUrl]
-    )
-    const rows = claimed.rows as ClaimedRow[]
+    // The claim time is cut to milliseconds: it is read back as a JS Date and used as the guard of the release
+    // below, and PostgreSQL's microseconds would never compare equal to it.
+    const claimed = direction === 'down'
+      ? await pool.query(
+        `WITH cand AS (
+           SELECT pubkey, mint_url, last_notified_state AS prev_state, last_notified_down_at AS prev_at
+             FROM notification_subscriptions
+            WHERE mint_url = $1
+              AND (notify_on_down = true OR notify_on_up = true)
+              AND last_notified_state IS DISTINCT FROM 'down'
+              AND COALESCE(CASE WHEN notify_on_down THEN last_notified_down_at ELSE last_notified_up_at END,
+                           '-infinity'::timestamptz) < now() - INTERVAL '${COOLDOWN_MINUTES} minutes'
+              FOR UPDATE
+         )
+         UPDATE notification_subscriptions ns
+            SET last_notified_state = 'down',
+                last_notified_down_at = CASE WHEN ns.notify_on_down
+                  THEN date_trunc('milliseconds', now()) ELSE ns.last_notified_down_at END
+           FROM cand
+          WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
+         RETURNING ns.pubkey, ns.relays, ns.notify_on_down AS send, ns.last_notified_down_at AS claimed_at,
+                   cand.prev_state, cand.prev_at`,
+        [mintUrl],
+      )
+      : await pool.query(
+        `WITH cand AS (
+           SELECT pubkey, mint_url, last_notified_up_at AS prev_at
+             FROM notification_subscriptions
+            WHERE mint_url = $1 AND last_notified_state = 'down'
+              FOR UPDATE
+         )
+         UPDATE notification_subscriptions ns
+            SET last_notified_state = 'up',
+                last_notified_up_at = CASE WHEN ns.notify_on_up
+                  THEN date_trunc('milliseconds', now()) ELSE ns.last_notified_up_at END
+           FROM cand
+          WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
+         RETURNING ns.pubkey, ns.relays, ns.notify_on_up AS send, ns.last_notified_up_at AS claimed_at,
+                   'down' AS prev_state, cand.prev_at`,
+        [mintUrl],
+      )
+    const rows = (claimed.rows as UpDownRow[]).filter(r => r.send !== false)
     if (rows.length === 0) return
 
     const message = buildDmText(direction, mintUrl)
+    const stampColumn = direction === 'down' ? 'last_notified_down_at' : 'last_notified_up_at'
 
-    // Release a claim whose DM never went out, so the next probe cycle can
-    // retry that subscriber. Guarded on the exact timestamp we set, so a
-    // concurrent successful claim is never clobbered. Reverting to NULL is
-    // safe — the claim query only matched rows whose cooldown had elapsed.
-    const releaseClaim = (row: ClaimedRow) =>
-      pool.query(
-        `UPDATE notification_subscriptions SET ${cooldownColumn} = NULL
-         WHERE pubkey = $1 AND mint_url = $2 AND ${cooldownColumn} = $3`,
-        [row.pubkey, mintUrl, row.claimed_at]
-      ).catch(err => console.error(`[notify] failed to release claim for ${row.pubkey.slice(0, 8)}…:`, err))
+    // Undo a claim whose DM never went out, so a later probe can retry. Guarded on the exact timestamp we set,
+    // so a newer claim is never clobbered.
+    const releaseClaim = (row: ClaimedRow) => {
+      const r = row as UpDownRow
+      return pool.query(
+        `UPDATE notification_subscriptions SET last_notified_state = $4, ${stampColumn} = $5
+         WHERE pubkey = $1 AND mint_url = $2 AND ${stampColumn} = $3`,
+        [r.pubkey, mintUrl, r.claimed_at, r.prev_state ?? null, r.prev_at ?? null]
+      ).catch(err => console.error(`[notify] failed to release claim for ${r.pubkey.slice(0, 8)}…:`, err))
+    }
 
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }

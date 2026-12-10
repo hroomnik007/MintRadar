@@ -784,9 +784,13 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
     await pool.query('UPDATE mints SET invalid_since = COALESCE(invalid_since, NOW()) WHERE url = $1', [url])
   }
 
+  // Up/down DMs (nostrService.notifySubscribers): 'down' on every probe that CONFIRMS an outage (this and the
+  // previous probe failed: the 2-probe rule of the History tab and the score, so a single failed probe sends
+  // nothing; repeated while the outage lasts so a DM held back by the cooldown still goes out), 'up' on the first
+  // success after a failure (only subscribers who were told 'down' get it).
   if (previousOnline !== null && isNotificationServiceEnabled()) {
     let direction: 'down' | 'up' | null = null
-    if (previousOnline === true && online === false) direction = 'down'
+    if (previousOnline === false && online === false) direction = 'down'
     else if (previousOnline === false && online === true) direction = 'up'
     if (direction !== null) {
       // Fire-and-forget: notifySubscribers has its own internal try/catch and

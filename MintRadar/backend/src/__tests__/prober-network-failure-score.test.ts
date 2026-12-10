@@ -188,15 +188,15 @@ describe('probeMintToDb — a failed probe updates the stored score and runs the
         if (f.error) expect(lastError).toBe(f.error)
       })
 
-      it('notifies "down" exactly once for online → offline, and not again on the next failed probe', async () => {
+      it('online → one failure is a blip (no "down"); the second failure in a row confirms it ("down")', async () => {
         f.arrange()
+
+        await probe()
+        expect(notifySubscribers).not.toHaveBeenCalled()
 
         await probe()
         expect(notifySubscribers).toHaveBeenCalledTimes(1)
         expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date))
-
-        await probe()
-        expect(notifySubscribers).toHaveBeenCalledTimes(1)
       })
     })
   }
@@ -256,8 +256,21 @@ describe('probeMintToDb — failures held back as a suspected vantage outage', (
 
       await held[0]!.commit()
       expect(storedScore).not.toBe(STORED_SCORE)
-      expect(notifySubscribers).toHaveBeenCalledTimes(1)
       expect(history[history.length - 1]!.online).toBe(false)
+      // One failed probe is a blip; the next committed failure confirms the outage and notifies.
+      expect(notifySubscribers).not.toHaveBeenCalled()
+      vi.useFakeTimers()
+      try {
+        let done = false
+        const p = probeMintToDb(MINT, f => { held.push(f) }).finally(() => { done = true })
+        while (!done) await vi.advanceTimersByTimeAsync(1000)
+        await p
+      } finally {
+        vi.useRealTimers()
+      }
+      await held[1]!.commit()
+      expect(notifySubscribers).toHaveBeenCalledTimes(1)
+      expect(notifySubscribers).toHaveBeenCalledWith(MINT, 'down', expect.any(Date))
     })
   }
 })

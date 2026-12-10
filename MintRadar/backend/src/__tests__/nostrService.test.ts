@@ -220,31 +220,46 @@ describe('notifySubscribers', () => {
     return { pubkey, relays, claimed_at: CLAIMED_AT }
   }
 
-  it('claims via a conditional UPDATE keyed on notify_on_down / last_notified_down_at for a down transition', async () => {
+  // The behaviour of these claims (one DM per episode, held-back "offline" after the cooldown) is tested against a
+  // real Postgres in updownEpisodes.pg.test.ts; here only the shape the release and the guards depend on.
+  it('"down" claims subscribers not yet told down whose down cooldown has passed, in one locked statement', async () => {
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     query.mockResolvedValueOnce({ rows: [] })
 
     await svc.notifySubscribers(MINT, 'down', new Date())
 
     const [sql, params] = query.mock.calls[0] as [string, unknown[]]
-    expect(sql).toMatch(/UPDATE notification_subscriptions/)
-    expect(sql).toContain('notify_on_down = true')
+    expect(sql).toMatch(/UPDATE notification_subscriptions ns/)
+    expect(sql).toContain('FOR UPDATE')
+    expect(sql).toContain("last_notified_state IS DISTINCT FROM 'down'")
+    expect(sql).toContain("SET last_notified_state = 'down'")
     // ms precision on purpose: the value is read back as a JS Date and used as the release guard
-    expect(sql).toContain("last_notified_down_at = date_trunc('milliseconds', now())")
-    expect(sql).toMatch(/last_notified_down_at IS NULL OR last_notified_down_at < now\(\) - INTERVAL '60 minutes'/)
-    expect(sql).toContain('RETURNING pubkey, relays, last_notified_down_at AS claimed_at')
+    expect(sql).toContain("THEN date_trunc('milliseconds', now()) ELSE ns.last_notified_down_at END")
+    expect(sql).toContain("< now() - INTERVAL '60 minutes'")
+    expect(sql).toContain('ns.notify_on_down AS send, ns.last_notified_down_at AS claimed_at')
     expect(params).toEqual([MINT])
   })
 
-  it('uses the notify_on_up / last_notified_up_at columns for an up transition', async () => {
+  it('"up" claims only subscribers told down', async () => {
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     query.mockResolvedValueOnce({ rows: [] })
 
     await svc.notifySubscribers(MINT, 'up', new Date())
 
     const [sql] = query.mock.calls[0] as [string, unknown[]]
-    expect(sql).toContain('notify_on_up = true')
-    expect(sql).toContain("last_notified_up_at = date_trunc('milliseconds', now())")
+    expect(sql).toContain("WHERE mint_url = $1 AND last_notified_state = 'down'")
+    expect(sql).toContain("SET last_notified_state = 'up'")
+    expect(sql).toContain("THEN date_trunc('milliseconds', now()) ELSE ns.last_notified_up_at END")
+  })
+
+  it('a silently moved row (send = false) gets no DM and takes no cap slot', async () => {
+    const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
+    query.mockResolvedValueOnce({ rows: [{ ...claimedRow(getPublicKey(generateSecretKey())), send: false }] })
+
+    await svc.notifySubscribers(MINT, 'down', new Date())
+
+    expect(publishMock).not.toHaveBeenCalled()
+    expect(sqlCalls(/INSERT INTO notification_dm_quota/)).toHaveLength(0)
   })
 
   it('sends exactly one DM per claimed subscriber; the only other query is the cap slot, no release', async () => {
@@ -257,7 +272,7 @@ describe('notifySubscribers', () => {
     expect(publishMock).toHaveBeenCalledTimes(1)
     expect(claimCalls()).toHaveLength(1)
     expect(sqlCalls(/INSERT INTO notification_dm_quota/)).toHaveLength(1)
-    expect(sqlCalls(/= NULL|GREATEST/)).toHaveLength(0)
+    expect(sqlCalls(/= \$4|GREATEST/)).toHaveLength(0)
   })
 
   it('sends nothing when the claim matches no rows (cooldown still active / no subscribers)', async () => {
@@ -315,17 +330,18 @@ describe('notifySubscribers', () => {
     expect(relays).toContain('wss://relay.damus.io')
   })
 
-  it('RELEASES the claim (cooldown → NULL, guarded on the claimed timestamp) and the cap slot when every relay publish fails', async () => {
+  it('RELEASES the claim (previous state and time restored, guarded on the claimed timestamp) and the cap slot when every relay publish fails', async () => {
     publishMock.mockImplementation((relays: string[]) => relays.map(() => Promise.reject(new Error('fail'))))
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     const pubkey = getPublicKey(generateSecretKey())
-    query.mockResolvedValueOnce({ rows: [claimedRow(pubkey)] })
+    const PREV = new Date('2026-09-07T10:00:00.000Z')
+    query.mockResolvedValueOnce({ rows: [{ ...claimedRow(pubkey), send: true, prev_state: 'up', prev_at: PREV }] })
 
     await svc.notifySubscribers(MINT, 'down', new Date())
 
-    const [releaseSql, releaseParams] = sqlCalls(/SET last_notified_down_at = NULL/)[0]!
+    const [releaseSql, releaseParams] = sqlCalls(/SET last_notified_state = \$4, last_notified_down_at = \$5/)[0]!
     expect(releaseSql).toContain('last_notified_down_at = $3')
-    expect(releaseParams).toEqual([pubkey, MINT, CLAIMED_AT])
+    expect(releaseParams).toEqual([pubkey, MINT, CLAIMED_AT, 'up', PREV])
     const [slotSql, slotParams] = sqlCalls(/GREATEST\(dm_count - 1, 0\)/)[0]!
     expect(slotSql).toContain('window_start = $2')
     expect(slotParams).toEqual([pubkey, QUOTA_WINDOW, DM_DAILY_CAP])
@@ -340,9 +356,9 @@ describe('notifySubscribers', () => {
     await svc.notifySubscribers(MINT, 'down', new Date())
 
     expect(publishMock).toHaveBeenCalledTimes(1) // the good subscriber still got theirs
-    const releases = sqlCalls(/= NULL/)
+    const releases = sqlCalls(/SET last_notified_state = \$4/)
     expect(releases).toHaveLength(1)
-    expect(releases[0]![1]).toEqual([badPubkey, MINT, CLAIMED_AT])
+    expect(releases[0]![1]).toEqual([badPubkey, MINT, CLAIMED_AT, null, null])
   })
 
   it('down message uses the plain hostname (no scheme) plus a URL-encoded MintRadar deep link', async () => {
@@ -637,7 +653,7 @@ describe('per-subscriber daily cap', () => {
       sql.includes('INSERT INTO notification_dm_quota') ? Promise.reject(new Error('db down')) : orig(sql))
     await expect(svc.notifySubscribers(MINT, 'down', new Date())).resolves.toBeUndefined()
     expect(publishMock).not.toHaveBeenCalled()
-    expect(sqlCalls(/SET last_notified_down_at = NULL/)).toHaveLength(1)
+    expect(sqlCalls(/SET last_notified_state = \$4, last_notified_down_at = \$5/)).toHaveLength(1)
     expect(sqlCalls(/GREATEST/)).toHaveLength(0) // nothing was reserved, nothing to give back
   })
 })

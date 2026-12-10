@@ -410,6 +410,15 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS review_count_pending_low_streak INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_down_at TIMESTAMPTZ',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_up_at TIMESTAMPTZ',
+    // Up/down episode state (2026-12-10): the last state the subscriber was told; NULL = up. Rows that got a down DM
+    // in the last 24 h without an up DM after it start as 'down' (one-time, only while NULL), so they still get
+    // "back online"; older ones start as up.
+    `ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_state TEXT
+       CHECK (last_notified_state IN ('down', 'up'))`,
+    `UPDATE notification_subscriptions SET last_notified_state = CASE
+       WHEN last_notified_down_at > now() - INTERVAL '24 hours'
+        AND (last_notified_up_at IS NULL OR last_notified_down_at > last_notified_up_at) THEN 'down' ELSE 'up' END
+     WHERE last_notified_state IS NULL AND last_notified_down_at IS NOT NULL`,
     // "More alerts" claim slots (nostrService.ts notifyAlert): the time of the subscriber's last claim
     // (NULL = never notified). Never reset by a cleared condition any more; the cooldown and the re-arm
     // (alert_rearmed_*_at, below) decide when the next DM may go out.
