@@ -506,6 +506,13 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/stats.html` (phone: `mobi
 - The layout-shift reservations were re-measured for this (see "Reserved heights and how to re-measure"); the spec's
   `LOADED`, `NOTE_HEIGHTS` and the n1 note case date (21 Nov, its text is the measured one) follow.
 
+- **Type scale (2026-12-10, analysis P3):** `Stats.css` uses only the six scale tokens (`--fs-xs` 12, `--fs-sm` 14,
+  `--fs-md` 16, `--fs-lg` 20, `--fs-xl` 28, `--fs-readout` 44) plus the Network health number (72 px, 64 px on phones).
+  It had 13 sizes on the desktop. Mapping: 12.5→12; 13, 13.5, 14.5→14 (`--fs-label` 13 is not used on Stats); 15→16;
+  17, 19→20; 26, 30→28; 40→44. The 44 px figures of The network right now left their tile by 2.6 px at 1024-1044 px, so
+  the tiles have 14 px sides at 1024-1279 px (18 px before). New Stats CSS picks one of these tokens; the reservations
+  were re-measured (`Stats.css` comment, the spec's `LOADED`).
+
 **Mockup alignment:**
 `stats.html`: "Five factors, weighted." with "Updated every 5 minutes." beside it from 768 px (`NHI_REFRESH_TEXT`, hidden
 on phones so the index panel keeps its measured height); "Average Reliability Score"; "The network right now" says
@@ -542,7 +549,7 @@ Approved mockup for the second part: `~/Claude/refs/mintradar-stats-mockup-1128`
   its bar (same scale as the cities). Phones show the first `GEO_PHONE_ROWS` (8) cities and "Show all 19 cities"
   (`.stats-geo-all`) opens the rest in the card. Spare height of the card goes under the list.
 - **S5 NUT coverage:** order unchanged (NUT-04 first, owner); the tag, name and "46 of 48" in the mockup's type (12 px
-  mono tag, 14 px name, 15 px number).
+  mono tag, 14 px name, 15 px number; 16 px since the 2026-12-10 type scale).
 - **S6:** checked: the labels were already the text face (MintRadar Sans, tabular figures); mono is used only for the NUT
   tags, the Most reliable ranks and the initials avatars. Nothing changed there.
 - **S7:** `.nut-modal-list` grows to `calc(80vh - 150px)` (was 280 px), so all 8 Nutshell versions show without inner
