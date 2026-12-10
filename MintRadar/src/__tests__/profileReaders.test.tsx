@@ -53,6 +53,13 @@ describe('useMintReviews profiles', () => {
     expect(await reviewerProfile([tampered(profile(skReviewer, { name: 'alice' }, 100), { name: 'mallory' })])).toBeUndefined()
   })
 
+  it('drops a non-string name (audit run-5: it crashed the Reviews tab) but keeps the other fields', async () => {
+    const p = await reviewerProfile([profile(skReviewer, { name: 42, nip05: 'a@b.example' }, 100)])
+    expect(p?.name).toBeUndefined()
+    expect(p?.nip05).toBe('a@b.example')
+    expect(await reviewerProfile([profile(skReviewer, { name: { x: 1 } }, 100)])).toBeUndefined()
+  })
+
   it('ignores a profile signed by a pubkey that was not requested', async () => {
     expect(await reviewerProfile([profile(skOther, { name: 'bob' }, 100)])).toBeUndefined()
   })

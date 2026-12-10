@@ -80,7 +80,8 @@ export function useMintReviews(mintUrl: string, extraPubkeys: string[] = [], ena
           try {
             const meta = JSON.parse(e.content) as { name?: string; nip05?: string; picture?: string }
             const p: { name?: string; nip05?: string; picture?: string } = {}
-            if (meta.name) p.name = meta.name
+            // kind:0 is anyone's JSON: a non-string name (number, object) must not reach render (audit run-5).
+            if (typeof meta.name === 'string' && meta.name) p.name = meta.name
             // Unverified at this point — just the claimed string from the kind:0
             // content, same as any other profile field. Verification (domain
             // lookup + pubkey match) happens separately before this is ever

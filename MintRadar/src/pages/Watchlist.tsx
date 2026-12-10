@@ -114,7 +114,8 @@ function FollowRecommendations({ pubkey, watchlistUrls, knownMintsData }: {
       for (const ev of pickNewestProfileEvents(events as NostrEvent[], new Set(allRecommenderPubkeys)).values()) {
         try {
           const content = JSON.parse(ev.content) as Record<string, unknown>
-          const name = (content['display_name'] ?? content['name']) as string | undefined
+          const dn = content['display_name']
+          const name = typeof dn === 'string' && dn ? dn : typeof content['name'] === 'string' ? content['name'] : undefined
           map[ev.pubkey] = { name }
         } catch { /* ignore */ }
       }

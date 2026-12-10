@@ -72,11 +72,12 @@ function subscribeFirstEvent(relays: string[], filter: Filter, timeoutMs: number
 
 function parseProfileMeta(content: string): { name?: string; picture?: string } {
   try {
-    const meta = JSON.parse(content) as { display_name?: string; name?: string; picture?: string }
+    const meta = JSON.parse(content) as { display_name?: unknown; name?: unknown; picture?: unknown }
     const result: { name?: string; picture?: string } = {}
-    const nameVal = meta.display_name ?? meta.name
-    if (nameVal !== undefined) result.name = nameVal
-    if (meta.picture !== undefined) result.picture = meta.picture
+    // Only strings: kind:0 content is anyone's JSON, a number or object here would crash a render.
+    const nameVal = typeof meta.display_name === 'string' && meta.display_name ? meta.display_name : meta.name
+    if (typeof nameVal === 'string') result.name = nameVal
+    if (typeof meta.picture === 'string') result.picture = meta.picture
     return result
   } catch { return {} }
 }
