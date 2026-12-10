@@ -16,8 +16,8 @@ jobs:
     name: Run tests
     # Pinned on 2026-10-08: GitHub moves ubuntu-latest to Ubuntu 26 on 2026-10-19; move deliberately.
     runs-on: ubuntu-24.04
-    # Typical 90-135 s over the last 10 runs; about 3x the slowest of them.
-    timeout-minutes: 8
+    # Typical 90-135 s over the last 10 runs before the lint/typecheck gate (2026-12-10) added about a minute.
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -27,10 +27,13 @@ jobs:
           cache-dependency-path: |
             MintRadar/backend/package-lock.json
             MintRadar/package-lock.json
-      - name: Run backend tests
-        run: cd MintRadar/backend && npm ci && npm test
-      - name: Run frontend tests
-        run: cd MintRadar && npm ci && npm test
+      # Lint and typecheck gate the deploy too (2026-12-10, analysis P3): ci.yml runs them, but the deploy does not wait
+      # for it. The frontend gate is `tsc -b` + `eslint src`: e2e specs are left out on purpose (a spec type or lint
+      # error must not stop a deploy; ci.yml still reports them).
+      - name: Backend lint, typecheck and tests
+        run: cd MintRadar/backend && npm ci && npm run lint && npm run typecheck && npm test
+      - name: Frontend lint, typecheck and tests
+        run: cd MintRadar && npm ci && npx tsc -b && npx eslint src && npm test
 
   deploy:
     needs: test
