@@ -76,10 +76,15 @@ router.post('/api/mint/submit', (req: Request, res: Response): void => {
         [normalized]
       )
       const isNew = (result.rowCount ?? 0) > 0
-      try {
-        await probeMintToDb(normalized)
-      } catch (probeErr) {
-        if (IS_DEV) console.error('[submit] post-insert probe failed:', probeErr)
+      // Only a new row gets its first history row here. A re-submit of a tracked mint must not write one:
+      // uptime counts mint_history rows, so 20 submits/h per IP would pad it past the 12 scheduled checks
+      // (security audit run-5, finding 3). The scheduled probe keeps tracked mints current.
+      if (isNew) {
+        try {
+          await probeMintToDb(normalized)
+        } catch (probeErr) {
+          if (IS_DEV) console.error('[submit] post-insert probe failed:', probeErr)
+        }
       }
       invalidateKnownMints()
 
