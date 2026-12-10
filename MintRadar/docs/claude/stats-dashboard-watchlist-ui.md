@@ -28,6 +28,10 @@
   removed with the phone list.
 - **Phones:** "Add mint" is the plus alone (accessible name "Add mint"); sort, reset and the plus share one row.
 
+## Probe network gap banner (2026-12-10)
+
+When our own probe lost its network in the last 24 h (a cycle classified as a suspected vantage outage, `scoring-and-probing.md`), the Mints page shows one amber `role="status"` line between `.dash-intro` and the toolbar (`.dash-probe-gap`, text from `probeGapText()` in `hooks/useProbeGaps.ts`, data `GET /api/probe-gaps`). No gap or a failed request: nothing.
+
 ## Mints page follow-ups
 
 - **Mint card:** "Uptime 24 h" (`uptimePct24hExact`, one decimal rounded down; falls back to `uptimePct24h`; ochre below
@@ -357,7 +361,7 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
   explainer above them. A one-panel row layout (WatchlistRow) shipped briefly on 2026-11-19 and was reverted the same
   evening: the owner found the rows did not read as clickable. No "Add a mint" button.
 - **Explainer** (`watchlistNotifyExplainer`, shortened 2026-11-20 by the owner): "Optional alerts come as Nostr private
-  messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes." Checked against the server
+  messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes or its certificate is about to expire." Checked against the server
   (backend `notificationLimits.ts`, `nostrService.ts`); the once-an-hour limit per direction is not repeated there.
 - **Alerts (owner's choice of 2026-11-19):** one switch per card (`WatchAlerts` in `NotifyStrip.tsx`, under the card foot, `role="switch"`,
   copper when on) turns "goes down" AND "goes up" on or off together in ONE request

@@ -55,7 +55,7 @@ export const readRateLimitStore = new Map<string, RateLimitEntry>()
 export const READ_RATE_LIMIT_PATHS = new Set([
   '/api/mints/known', '/api/mints/history', '/api/mints/version-history', '/api/mints/outages', '/api/mints/changes',
   '/api/mints/nostr-reviews', '/api/mints/swaps', '/api/mints/audit-cz',
-  '/api/stats/reliability-trend', '/api/stats/reliability-movers', '/api/reports',
+  '/api/stats/reliability-trend', '/api/stats/reliability-movers', '/api/reports', '/api/probe-gaps',
 ])
 // Mint icons (/api/mint/icon, 2026-12-10 hardening, audit run-5; exempt before): their own large budget. A cold
 // Dashboard load asks for ~60 icons and nginx's resizing location asks the backend a second time for each, so one

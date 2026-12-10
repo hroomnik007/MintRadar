@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countryName, ipv4Address, networkLabel, networkRows, torLabel } from '@/utils/networkInfo'
+import { countryName, ipv4Address, networkLabel, networkRows, tlsLabel, torLabel } from '@/utils/networkInfo'
 
 describe('ipv4Address', () => {
   it('keeps a plain dotted IPv4 address, drops anything else', () => {
@@ -64,7 +64,7 @@ describe('torLabel', () => {
 describe('networkRows', () => {
   const base = { ipAddress: '188.166.166.165', netAsn: 14061, netOrg: 'DigitalOcean, LLC', netCountry: 'US', hasOnion: false, online: true }
   it('all rows for a fully measured mint', () => {
-    expect(networkRows(base)).toEqual({ ip: '188.166.166.165', network: 'AS14061 DigitalOcean', country: { name: 'United States' }, tor: 'No onion address' })
+    expect(networkRows(base)).toEqual({ ip: '188.166.166.165', network: 'AS14061 DigitalOcean', country: { name: 'United States' }, tor: 'No onion address', tls: null })
   })
   it('onion flag', () => {
     expect(networkRows({ ...base, hasOnion: true })?.tor).toBe('Onion address available')
@@ -76,12 +76,28 @@ describe('networkRows', () => {
     expect(networkRows({ online: true })).toBeNull()
   })
   it('an offline mint without an address says Offline; an address wins; an online one stays hidden', () => {
-    expect(networkRows({ online: false })).toEqual({ ip: 'Not resolved', network: null, country: null, tor: null })
+    expect(networkRows({ online: false })).toEqual({ ip: 'Not resolved', network: null, country: null, tor: null, tls: null })
     expect(networkRows({ online: false, ipAddress: '188.166.166.165' })?.ip).toBe('188.166.166.165')
   })
   it('hostile strings stay strings and a hostile country is hidden', () => {
     const r = networkRows({ netAsn: 1, netOrg: '<img src=x onerror=alert(1)>', netCountry: '<b>' })!
     expect(r.network).toBe('AS1 <img src=x onerror=alert(1)>')
     expect(r.country).toBeNull()
+  })
+})
+
+describe('tlsLabel (2026-12-10)', () => {
+  const NOW = Date.parse('2026-12-10T12:00:00Z')
+  it('plain date far from the end, days and amber within 14 days, expired', () => {
+    expect(tlsLabel('2027-03-01T00:00:00Z', NOW)).toEqual({ text: 'Valid until 1 Mar 2027', soon: false })
+    expect(tlsLabel('2026-12-19T13:00:00Z', NOW)).toEqual({ text: 'Valid until 19 Dec 2026 (in 9 days)', soon: true })
+    expect(tlsLabel('2026-12-11T13:00:00Z', NOW)).toEqual({ text: 'Valid until 11 Dec 2026 (in 1 day)', soon: true })
+    expect(tlsLabel('2026-12-10T20:00:00Z', NOW)).toEqual({ text: 'Valid until 10 Dec 2026 (within a day)', soon: true })
+    expect(tlsLabel('2026-12-01T00:00:00Z', NOW)).toEqual({ text: 'Expired on 1 Dec 2026', soon: true })
+    expect(tlsLabel(null, NOW)).toBeNull()
+    expect(tlsLabel('soon', NOW)).toBeNull()
+  })
+  it('networkRows carries it; a date alone is enough for the card', () => {
+    expect(networkRows({ tlsExpiresAt: '2027-03-01T00:00:00Z' }, NOW)?.tls).toEqual({ text: 'Valid until 1 Mar 2027', soon: false })
   })
 })

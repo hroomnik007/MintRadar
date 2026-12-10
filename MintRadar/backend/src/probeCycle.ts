@@ -2,6 +2,7 @@ import pLimit from 'p-limit'
 import { pool } from './db.js'
 import { logCronError } from './cronLog.js'
 import { probeMintToDb, type DeferredProbeFailure } from './prober.js'
+import { recordVantageGap } from './vantageGaps.js'
 import {
   evaluateVantageOutage, VANTAGE_MIN_FAILED_COUNT,
   type VantageCashuInfo, type VantageMintResult,
@@ -86,6 +87,8 @@ export async function runProbeCycle(urls: string[]): Promise<void> {
       const decision = evaluateVantageOutage(results, await loadCashuInfo(deferred.map(f => f.url)))
       if (decision.classified) {
         noteVantageOutage()
+        // The window is shown on the Mints page (GET /api/probe-gaps); a failed write only loses the banner.
+        await recordVantageGap().catch(err => logCronError('vantage gap record', err))
         console.log(
           `[probe] suspected vantage outage: ${decision.failed} of ${decision.previousOnline} previously online mints failed (network errors), ` +
           `${decision.seenUp} of ${decision.covered} covered failures seen up by cashu.info: this cycle's failures are not recorded`,

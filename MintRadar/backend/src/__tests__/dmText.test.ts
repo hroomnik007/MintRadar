@@ -185,3 +185,13 @@ describe('end to end through notifyAlert / notifySubscribers: DB-held mint text 
     })
   }
 })
+
+describe('buildTlsDmText (2026-12-10)', () => {
+  const NOW = new Date('2026-12-10T12:00:00Z')
+  it('host, date, days left, then the link on its own line', () => {
+    expect(svc.buildTlsDmText('https://mint.example.com', new Date('2026-12-19T13:00:00Z'), NOW))
+      .toBe("🔒 mint.example.com's TLS certificate expires on 19 Dec 2026 (in 9 days).\nhttps://mintradar.org/mint/mint.example.com")
+    expect(svc.buildTlsDmText('https://mint.example.com', new Date('2026-12-11T13:00:00Z'), NOW)).toContain('(in 1 day).')
+    expect(svc.buildTlsDmText('https://mint.example.com', new Date('2026-12-10T20:00:00Z'), NOW)).toContain('(within a day).')
+  })
+})

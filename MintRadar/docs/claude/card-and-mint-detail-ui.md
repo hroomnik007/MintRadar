@@ -417,6 +417,7 @@ Styles in the "phase 4b" block of `MintDetail.css`.
   njump.me is contacted only on click; no relay connection from the page. `healthIdentifier()` is a copy of the
   backend's; `healthRecord.test.ts` compares them on a URL table. Tests: `e2e/mint-detail-w5b.spec.ts`,
   `w5bMintDetail.test.ts`, `healthRecord.test.ts`.
+- **TLS certificate row (2026-12-10)** in the Network card (last row, `data-testid="tls-row"`): `tlsLabel(knownMint.tlsExpiresAt)` = "Valid until 1 Mar 2027"; within `TLS_WARN_DAYS` (14, the server's DM window) "Valid until 19 Dec 2026 (in 9 days)" in amber bold (`.md-tls-soon`); past the end "Expired on …" (amber). Hidden without a date. Source: `backend/src/tlsExpiry.ts` (`backend-api-and-data.md`).
 - **Network** (`src/components/MintNetworkCard.tsx`, `src/utils/networkInfo.ts`), measured by our backend and delivered
   with `/api/mints/known`, independent of cashu.info. `networkRows(knownMint)` returns null when nothing is measured (no
   section). Rows (each hidden without data): **IP address** = `ipAddress` (own DNS `resolve4` in

@@ -449,6 +449,18 @@ export async function initDb(): Promise<void> {
     // Delivery status of the last alert DM of a subscription (2026-12-10, analysis "delivery status"): when it was
     // published and how many of the relays it went to accepted it (0 = none). Kept and deleted with the row.
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_at TIMESTAMPTZ',
+    // TLS certificate expiry (tlsExpiry.ts, 2026-12-10): read once a day from a TLS handshake; the warned expiry per
+    // subscription so one certificate gives one DM.
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS tls_expires_at TIMESTAMPTZ',
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS tls_checked_at TIMESTAMPTZ',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_tls_expiry TIMESTAMPTZ',
+    // Windows in which our probe lost its network (vantageGaps.ts, 2026-12-10): shown on the Mints page, kept 30 days.
+    `CREATE TABLE IF NOT EXISTS probe_vantage_gaps (
+       id BIGSERIAL PRIMARY KEY,
+       started_at TIMESTAMPTZ NOT NULL,
+       ended_at TIMESTAMPTZ NOT NULL
+     )`,
+    'CREATE INDEX IF NOT EXISTS idx_probe_vantage_gaps_ended ON probe_vantage_gaps(ended_at)',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_ok INTEGER',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_total INTEGER',
     // Version freshness grace period (see versionCatalog.ts's effectiveLatestVersions()):

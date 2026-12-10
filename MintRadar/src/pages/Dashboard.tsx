@@ -11,6 +11,7 @@ import { UptimeBars } from '@/components/mint/UptimeBars'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
+import { useProbeGaps, probeGapText } from '@/hooks/useProbeGaps'
 import { LoadError, MINT_LIST_ERROR } from '@/components/LoadError'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
@@ -755,6 +756,8 @@ export default function Dashboard() {
   }, [bulkInput])
 
   const queryClient = useQueryClient()
+  // Our own probe's network gaps of the last 24 h (2026-12-10): a banner under the status line.
+  const probeGapNotice = probeGapText(useProbeGaps())
   // Client-side NIP-87 discovery POSTs newly-announced mint URLs to
   // /api/mints/discover, where the backend validates + probes them before they
   // enter the `mints` table. We deliberately do NOT merge raw, unvalidated Nostr
@@ -1347,6 +1350,7 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+      {probeGapNotice && <p className="queued-banner queued-banner-info dash-probe-gap" role="status">{probeGapNotice}</p>}
 
       {visibleQueuedBanner && (
         <div className={`queued-banner queued-banner-${visibleQueuedBanner.tone}`} role="status">

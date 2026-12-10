@@ -300,7 +300,7 @@ export function watchlistNotifyExplainer(dailyCap: number = DM_DAILY_CAP): strin
   // Short (owner, 2026-11-20: the three-sentence version was too long). Matches the server (backend
   // notificationLimits.ts): DM_DAILY_CAP per 24-hour window; key and fee change DMs go to anyone with an alert on. The
   // once-an-hour limit per direction is an anti-spam rule of the server, not something to read before turning one on.
-  return `Optional alerts come as Nostr private messages, at most ${dailyCap} a day. Any alert also tells you when the mint's key or fee changes.`
+  return `Optional alerts come as Nostr private messages, at most ${dailyCap} a day. Any alert also tells you when the mint's key or fee changes or its certificate is about to expire.`
 }
 /** Notice after a failed unsubscribe on removing a watched mint. */
 export function notifyStopNotice(name: string, days: number = NOTIFICATION_RETENTION_DAYS): string {

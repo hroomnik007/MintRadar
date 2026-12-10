@@ -219,6 +219,7 @@ describe('contract', () => {
         "scoreBreakdown",
         "serverLocation",
         "softwareLatest",
+        "tlsExpiresAt",
         "tosUrl",
         "units",
         "uptimeDaily30",

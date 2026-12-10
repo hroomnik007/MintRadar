@@ -112,7 +112,8 @@ test('the new rows cause no request of their own: one probe per mint, no contact
   const count = (p: string) => seen.filter(x => x === p).length
   // The modal's requests: one probe and the 24h history per mint (3 mints); chart and version history wait for History.
   expect(count('/api/mint/probe')).toBe(3)
-  const allowed = new Set(['/api/mint/probe', '/api/mints/history', '/api/mints/version-history', '/api/mints/known', '/api/stats', '/api/mints/changes'])
+  // /api/probe-gaps is the Mints page's own banner request (2026-12-10), not one of the Compare rows.
+  const allowed = new Set(['/api/mint/probe', '/api/mints/history', '/api/mints/version-history', '/api/mints/known', '/api/stats', '/api/mints/changes', '/api/probe-gaps'])
   const extra = [...new Set(seen)].filter(p => !allowed.has(p) && !p.startsWith('/api/mint/icon') && !p.startsWith('/api/stats'))
   expect(extra).toEqual([])
   expect(seen.filter(p => /contact|nip87|announce/i.test(p))).toEqual([])

@@ -467,6 +467,14 @@ export function buildDmText(kind: DmKind, mintUrl: string, facts: DmFacts = {}):
   return `${dmSentence(kind, dmHostname(mintUrl), facts)}\n${dmMintLink(mintUrl)}`
 }
 
+/** "🔒 host's TLS certificate expires on 24 Dec 2026 (in 9 days)." + link (2026-12-10, tlsExpiry.ts). */
+export function buildTlsDmText(mintUrl: string, expiresAt: Date, now: Date = new Date()): string {
+  const days = Math.floor((expiresAt.getTime() - now.getTime()) / 86_400_000)
+  const when = days >= 2 ? `in ${days} days` : days === 1 ? 'in 1 day' : 'within a day'
+  const date = `${expiresAt.getUTCDate()} ${MONTHS[expiresAt.getUTCMonth()]} ${expiresAt.getUTCFullYear()}`
+  return `🔒 ${dmHostname(mintUrl)}'s TLS certificate expires on ${date} (${when}).\n${dmMintLink(mintUrl)}`
+}
+
 interface ClaimedRow {
   pubkey: string
   relays: string[]
@@ -569,6 +577,53 @@ async function deliverDm(
     console.error(`[notify] ${errorLabel} pubkey=${row.pubkey.slice(0, 8)}…:`, err)
     await giveBack()
     return 'failed'
+  }
+}
+
+/**
+ * The TLS certificate warning (2026-12-10, analysis batch 7): one DM per certificate to every ACTIVE subscriber of the
+ * mint (at least one flag on, like the change DMs), when tlsExpiry.ts finds the certificate expiring within
+ * TLS_WARN_DAYS. The claim stores the warned expiry (last_notified_tls_expiry), so a renewed certificate that again
+ * nears its end gets a new DM; given back when nothing went out. Takes a slot of the daily cap (deliverDm). Never throws.
+ */
+export async function notifyTlsExpiry(mintUrl: string, expiresAt: Date, now: Date = new Date()): Promise<void> {
+  if (!serviceSecretKey) return
+  const secretKey = serviceSecretKey
+  try {
+    const claimed = await pool.query(
+      `WITH cand AS (
+         SELECT ns.pubkey, ns.mint_url, ns.last_notified_tls_expiry AS prev_at
+           FROM notification_subscriptions ns
+          WHERE ns.mint_url = $1
+            AND (ns.notify_on_down OR ns.notify_on_up OR ns.notify_on_mint_melt_issues
+                 OR ns.notify_on_version_outdated OR ns.notify_on_nut_loss)
+            AND ns.last_notified_tls_expiry IS DISTINCT FROM $2::timestamptz
+            FOR UPDATE OF ns
+       )
+       UPDATE notification_subscriptions ns
+          SET last_notified_tls_expiry = $2::timestamptz
+         FROM cand
+        WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
+       RETURNING ns.pubkey, ns.relays, ns.last_notified_tls_expiry AS claimed_at, cand.prev_at`,
+      [mintUrl, expiresAt],
+    )
+    const rows = claimed.rows as ClaimedRow[]
+    if (rows.length === 0) return
+    const message = buildTlsDmText(mintUrl, expiresAt, now)
+    const releaseClaim = (row: ClaimedRow) =>
+      pool.query(
+        `UPDATE notification_subscriptions SET last_notified_tls_expiry = $4
+         WHERE pubkey = $1 AND mint_url = $2 AND last_notified_tls_expiry = $3`,
+        [row.pubkey, mintUrl, row.claimed_at, row.prev_at ?? null],
+      ).catch(err => console.error(`[notify] failed to release tls claim for ${row.pubkey.slice(0, 8)}…:`, err))
+    const count = { sent: 0, failed: 0, dropped: 0 }
+    const stats: RunStats = { skippedRelays: 0 }
+    for (const row of rows) {
+      count[await deliverDm(secretKey, row, mintUrl, message, `tls send error for mint=${mintUrl}`, releaseClaim, stats)]++
+    }
+    console.log(`[notify] tls-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
+  } catch (err) {
+    console.error(`[notify] notifyTlsExpiry error for mint=${mintUrl}:`, err)
   }
 }
 

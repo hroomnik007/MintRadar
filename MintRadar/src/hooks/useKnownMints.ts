@@ -16,6 +16,8 @@ export interface KnownMint {
   // Median latency of our successful probes of the last 24 hours (2026-12-10); null/absent = none in 24 h. The figure
   // shown and sorted by (headlineLatencyMs), so one slow probe does not move the mint.
   latencyMedian24hMs?: number | null
+  // End of the mint's TLS certificate (ISO), read daily by our server from a TLS handshake; null/absent = not read.
+  tlsExpiresAt?: string | null
   version: string | null
   // The ONE "latest" { major, minor } of this mint's own software family (the same value the stored Reliability
   // Score was computed against; null for unknown software). All version labels and the breakdown use it.

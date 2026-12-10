@@ -112,7 +112,8 @@ export function computeKnownMints(): Promise<Snapshot> {
         latest.online AS latest_online,
         latest.latency_ms AS latest_latency_ms,
         latest.checked_at AS latest_checked_at,
-        m.last_online_at
+        m.last_online_at,
+        m.tls_expires_at
       FROM mints m
       LEFT JOIN mint_history h ON h.url = m.url AND h.checked_at > NOW() - INTERVAL '24 hours'
       LEFT JOIN (
@@ -174,6 +175,8 @@ export function computeKnownMints(): Promise<Snapshot> {
           ...knownMintNameFields(r.name as string | null, r.url as string),
           iconUrl: (r.icon_url as string | null) ?? null,
           degraded: computeDegraded(total, onlineCount, latestOnline, latestCheckedAt),
+          // End of the mint's TLS certificate, read daily (tlsExpiry.ts, 2026-12-10); website only.
+          tlsExpiresAt: r.tls_expires_at ? new Date(r.tls_expires_at as Date | string).toISOString() : null,
           lastOnlineAt: (r.last_online_at as Date | string | null)
             ? new Date(r.last_online_at as Date | string).toISOString()
             : null,

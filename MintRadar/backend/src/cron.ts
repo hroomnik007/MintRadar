@@ -13,6 +13,7 @@ import { refreshReliabilityMoversRollup } from './reliabilityMoversRollup.js'
 import { refreshReviewSurgeBaseline } from './reviewSurgeRollup.js'
 import { pool, pruneOldNotificationSubscriptions, pruneOldMintChanges } from './db.js'
 import { logCronError } from './cronLog.js'
+import { refreshTlsExpiry } from './tlsExpiry.js'
 import { publishServiceProfile } from './nostrService.js'
 import { fetchLatestUpstreamVersions } from './versionCatalog.js'
 import { isAllowlistMode, getAllowlistUrls } from './allowlist.js'
@@ -251,6 +252,19 @@ export function startCron(): void {
     if (isAllowlistMode()) return
     await refreshServerLocations()
   })
+
+  // TLS certificate end dates (tlsExpiry.ts, 2026-12-10): a handshake with each https mint that answered in 24 h,
+  // once after boot, then daily; warns subscribers TLS_WARN_DAYS before the end.
+  const tlsRun = async (): Promise<void> => {
+    try {
+      const r = await refreshTlsExpiry()
+      console.log(`[cron] tls expiry: ${r.read} of ${r.checked} certificates read`)
+    } catch (err) {
+      logCronError('tls expiry', err)
+    }
+  }
+  setTimeout(() => { void tlsRun() }, 150_000)
+  cron.schedule('40 5 * * *', tlsRun)
 
   // Public IPv4 of every mint host (own DNS lookup): once after boot, then every 6 hours.
   setTimeout(() => { if (!isAllowlistMode()) void refreshMintAddresses() }, 45_000)
