@@ -149,7 +149,9 @@ export default function About() {
             </li>
             <li>
               <strong>In your browser</strong> we store your watchlist and notification settings. A private key
-              (nsec) stays in memory for the session only and is never stored or sent.
+              (nsec) stays in memory for the session only and is never stored or sent. When you are logged in, your
+              watchlist is also published to public Nostr relays so it syncs between your devices; it is encrypted to
+              your key, so only you can read it.
             </li>
             <li>
               <strong>Your browser contacts some services directly,</strong> and they see your IP address: Nostr

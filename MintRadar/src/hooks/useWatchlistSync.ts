@@ -55,7 +55,7 @@ export function useWatchlistSync() {
       // and a DIFFERENT user log in on the same device before it resumes. Writing
       // user A's remote watchlist into Dexie / the store — or letting Phase 2
       // re-publish it — while user B is now the active identity leaks A's private
-      // list and republishes it as B's own kind:10003. Re-check the live auth
+      // list and republishes it as B's own watchlist event. Re-check the live auth
       // identity after every await and discard the result untouched if it changed.
       const isStale = () => useAuthStore.getState().profile?.pubkey !== pubkey
 
@@ -82,7 +82,7 @@ export function useWatchlistSync() {
           await db.watchlist.clear()
         }
 
-        if (import.meta.env.DEV) { console.log('sync: fetching kind:10003 from relays') }
+        if (import.meta.env.DEV) { console.log('sync: fetching watchlist (kind 30078, legacy 10003) from relays') }
         const { urls: remote, failed: remoteFetchFailed } = await fetchRemoteWatchlist(pubkey, userWriteRelaysRef.current)
 
         if (isStale()) {

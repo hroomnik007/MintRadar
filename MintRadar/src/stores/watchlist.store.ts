@@ -10,7 +10,7 @@ import { loadDb } from '@/core/nostr/lazy'
  * 'done' — sync finished (with or without remote data).
  * 'error' — sync finished but the remote relay fetch failed outright
  * (timeout / decrypt / connection errors), as opposed to genuinely finding
- * no kind:10003 event.
+ * no watchlist event (kind 30078, or the legacy kind 10003 list).
  */
 export type WatchlistSyncStatus = 'pending' | 'done' | 'error'
 

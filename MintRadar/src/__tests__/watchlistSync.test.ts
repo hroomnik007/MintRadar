@@ -6,24 +6,26 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 // about how fetchRemoteWatchlist SELECTS an event across relay responses.
 
 const { querySync } = vi.hoisted(() => ({ querySync: vi.fn() }))
-vi.mock('@/core/nostr/pool', () => ({ sharedPool: { querySync } }))
+const { publish } = vi.hoisted(() => ({ publish: vi.fn() }))
+vi.mock('@/core/nostr/pool', () => ({ sharedPool: { querySync, publish } }))
 vi.mock('@/core/nostr/client', () => ({ detectLoginMethod: () => 'nsec' }))
 vi.mock('nostr-tools', () => ({ verifyEvent: vi.fn(() => true) }))
 
-import { fetchRemoteWatchlist } from '@/core/nostr/watchlistSync'
+import { fetchRemoteWatchlist, publishWatchlist, WATCHLIST_D } from '@/core/nostr/watchlistSync'
 
 const PK = 'a'.repeat(64)
 const OTHER_PK = 'b'.repeat(64)
 
 interface FakeEvt { id: string; pubkey: string; kind: number; created_at: number; tags: string[][]; sig: string; content: string }
 
-function evt(createdAt: number, urls: string[], pubkey = PK): FakeEvt {
+// Defaults to the LEGACY kind 10003 shape (no tags), which is still read once as a migration source.
+function evt(createdAt: number, urls: unknown[], pubkey = PK, kind = 10003, tags: string[][] = []): FakeEvt {
   return {
     id: `evt-${createdAt}`,
     pubkey,
-    kind: 10003,
+    kind,
     created_at: createdAt,
-    tags: [],
+    tags,
     sig: '0'.repeat(128),
     // The nip44 mock below is an identity function, so the "encrypted" content
     // is just the JSON payload verbatim — same round-trip as the real cipher.
@@ -40,13 +42,14 @@ function evt(createdAt: number, urls: string[], pubkey = PK): FakeEvt {
  * `delayMs` optionally defers the resolution.
  */
 function configureRelays(map: Record<string, FakeEvt[] | Error | 'never'>, delayMs = 0) {
-  querySync.mockImplementation((relays: string[]) => {
+  querySync.mockImplementation((relays: string[], filter: { kinds: number[] }) => {
     const relay = relays[0]!
     const outcome = map[relay]
     if (outcome === 'never') return new Promise(() => {})
     const settle = () => {
       if (outcome instanceof Error) return Promise.reject(outcome)
-      return Promise.resolve(outcome ?? [])
+      // A well-behaved relay answers only events of the asked kind.
+      return Promise.resolve((outcome ?? []).filter(e => filter.kinds.includes(e.kind)))
     }
     if (delayMs === 0) return settle()
     return new Promise((resolve, reject) => {
@@ -152,8 +155,8 @@ describe('fetchRemoteWatchlist — newest-wins across relays (audit finding M5)'
     expect(res).toEqual({ urls: [], failed: true })
   })
 
-  it('returns failed: true when the newest event cannot be decrypted', async () => {
-    configureRelays({ 'wss://nos.lol': [evt(2000, ['https://x.mint'])] })
+  it('returns failed: true when the newest kind 30078 event cannot be decrypted', async () => {
+    configureRelays({ 'wss://nos.lol': [evt(2000, ['https://x.mint'], PK, 30078, [['d', WATCHLIST_D]])] })
     ;(window as unknown as { nostr: { nip44: { decrypt: unknown } } }).nostr.nip44.decrypt =
       vi.fn(async () => { throw new Error('bad ciphertext') })
 
@@ -174,9 +177,66 @@ describe('fetchRemoteWatchlist — the user\'s own relay list is filtered and ca
       ...Array.from({ length: 51 }, (_, i) => `wss://user-relay-${i}.example.com`),
     ]
     await fetchRemoteWatchlist(PK, userRelays)
-    const asked = querySync.mock.calls.map(c => (c[0] as string[])[0]!)
-    expect(asked.length).toBe(baseline + 10)
+    // Two queries per relay (kind 30078 and the legacy kind 10003).
+    const asked = [...new Set(querySync.mock.calls.map(c => (c[0] as string[])[0]!))]
+    expect(querySync.mock.calls.length).toBe(baseline + 20)
     expect(asked.filter(r => r.includes('user-relay-'))).toEqual(userRelays.slice(4, 14))
     expect(asked.some(r => /^ws:|127\.0\.0\.1|localhost|\.onion/.test(r))).toBe(false)
+  })
+})
+
+const D = (): string[][] => [['d', WATCHLIST_D]]
+
+describe('kind 30078 watchlist, kind 10003 bookmarks untouched (security audit run-5, finding 1)', () => {
+  it('prefers kind 30078 over a newer legacy kind 10003 list', async () => {
+    configureRelays({
+      'wss://relay.damus.io': [evt(1000, ['https://current.mint'], PK, 30078, D())],
+      'wss://nos.lol': [evt(9000, ['https://legacy.mint'])],
+    })
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: ['https://current.mint'], failed: false })
+  })
+
+  it('ignores a kind 30078 event without our d tag (a relay ignoring the #d filter)', async () => {
+    configureRelays({ 'wss://relay.damus.io': [evt(1000, ['https://other-app.mint'], PK, 30078, [['d', 'other-app']])] })
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: [], failed: false })
+  })
+
+  it('migrates a legacy MintRadar list (no tags, array of strings)', async () => {
+    configureRelays({ 'wss://nos.lol': [evt(2000, ['https://a.mint', 'https://b.mint'])] })
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: ['https://a.mint', 'https://b.mint'], failed: false })
+  })
+
+  it('ignores the user\'s bookmarks: public tags, private items (tag arrays) and nip04 content', async () => {
+    configureRelays({ 'wss://nos.lol': [evt(2000, [], PK, 10003, [['e', 'f'.repeat(64)]])] })
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: [], failed: false })
+
+    configureRelays({ 'wss://nos.lol': [evt(2000, [['e', 'f'.repeat(64)], ['t', 'cashu']])] })
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: [], failed: false })
+
+    configureRelays({ 'wss://nos.lol': [evt(2000, ['https://x.mint'])] })
+    ;(window as unknown as { nostr: { nip44: { decrypt: unknown } } }).nostr.nip44.decrypt =
+      vi.fn(async () => { throw new Error('nip04 ciphertext') })
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: [], failed: false })
+  })
+
+  it('does not fall back to the legacy list while a relay has not answered the 30078 query', async () => {
+    vi.useFakeTimers()
+    querySync.mockImplementation((relays: string[], filter: { kinds: number[] }) => {
+      if (filter.kinds.includes(30078) && relays[0] === 'wss://nos.lol') return new Promise(() => {})
+      if (filter.kinds.includes(10003)) return Promise.resolve([evt(2000, ['https://legacy.mint'])])
+      return Promise.resolve([])
+    })
+    const p = fetchRemoteWatchlist(PK)
+    await vi.advanceTimersByTimeAsync(3100)
+    expect(await p).toEqual({ urls: [], failed: true })
+  })
+
+  it('publishes kind 30078 with the d tag, never kind 10003', async () => {
+    const signEvent = vi.fn(async (e: object) => ({ ...e, id: 'x', pubkey: PK, sig: 's' }))
+    ;(window as unknown as { nostr: unknown }).nostr = { nip44: { encrypt: vi.fn(async (_p: string, c: string) => c) }, signEvent }
+    publish.mockReturnValue([Promise.resolve('ok')])
+    await publishWatchlist(PK, ['https://a.mint'])
+    expect(signEvent).toHaveBeenCalledTimes(1)
+    expect(signEvent.mock.calls[0]![0]).toMatchObject({ kind: 30078, tags: [['d', WATCHLIST_D]], content: '["https://a.mint"]' })
   })
 })
