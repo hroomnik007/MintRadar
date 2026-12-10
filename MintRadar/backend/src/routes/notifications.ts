@@ -6,7 +6,8 @@ import { checkWsUrlSafety } from '../ssrf.js'
 import { normalizeUrl } from '../discovery.js'
 import { authenticateNip98 } from '../nip98Auth.js'
 import { IS_DEV, MAX_URL_LENGTH, sanitizeLogValue } from '../serverConfig.js'
-import { setRetryAfter, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, checkNotifySubscribeRateLimit, checkNotifyUnsubscribeRateLimit, checkNotifyListRateLimit } from '../rateLimits.js'
+import { setRetryAfter, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore, checkNotifySubscribeRateLimit, checkNotifyUnsubscribeRateLimit, checkNotifyListRateLimit, checkNotifyTestRateLimit } from '../rateLimits.js'
+import { sendTestDm } from '../nostrService.js'
 
 export const router = Router()
 
@@ -309,6 +310,40 @@ router.post('/api/notifications/list', (req: Request, res: Response): void => {
     })
     .catch((err: unknown) => {
       if (IS_DEV) console.error('[/api/notifications/list]', err)
+      if (!res.headersSent) res.status(500).json({ error: 'Internal server error' })
+    })
+})
+
+// A test DM to the authenticated pubkey (2026-12-10): the fixed TEST_DM_TEXT over the relays its alerts use, so a
+// subscriber can check that alerts reach them. Answers how many relays accepted it and the delivery status of the newest
+// alert DM. 409 without a subscription, 503 when the service key is not set, TEST_DM_PER_HOUR per pubkey.
+router.post('/api/notifications/test', (req: Request, res: Response): void => {
+  res.set('Cache-Control', 'private, no-store')
+  authenticateNip98(req)
+    .then(async auth => {
+      if (!auth.ok) {
+        res.status(auth.status).json({ error: auth.error })
+        return
+      }
+      const { pubkey } = auth
+      if (!checkNotifyTestRateLimit(pubkey)) {
+        setRetryAfter(res, notifyTestRateLimitStore, pubkey)
+        res.status(429).json({ error: 'Too many requests. Try again later.' })
+        return
+      }
+      const result = await sendTestDm(pubkey)
+      if (result.status === 'unavailable') {
+        res.status(503).json({ error: 'Notifications are not available right now.' })
+        return
+      }
+      if (result.status === 'no-subscriptions') {
+        res.status(409).json({ error: 'Turn on alerts for a mint first.' })
+        return
+      }
+      res.json({ relaysOk: result.relaysOk, relaysTotal: result.relaysTotal, lastAlert: result.lastAlert })
+    })
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/notifications/test]', err)
       if (!res.headersSent) res.status(500).json({ error: 'Internal server error' })
     })
 })

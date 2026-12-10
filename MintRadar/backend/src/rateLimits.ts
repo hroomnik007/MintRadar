@@ -3,6 +3,7 @@
 import { type Request, type Response, type NextFunction } from 'express'
 import { rateLimitKey } from './mintAdmission.js'
 import { usesWalletRateLimit, isRecommendPath, sendWalletError } from './walletApi.js'
+import { TEST_DM_PER_HOUR } from './notificationLimits.js'
 export const RATE_LIMIT_WINDOW_MS = 60_000
 
 export const RATE_LIMIT_MAX = 60
@@ -142,6 +143,8 @@ export const notifyUnsubscribeRateLimitStore = new Map<string, RateLimitEntry>()
 // /api/notifications/list (restores the account's settings at login): own 30/hour budget.
 export const notifyListRateLimitStore = new Map<string, RateLimitEntry>()
 export const NOTIFY_RATE_LIMIT_MAX = 30
+// /api/notifications/test (2026-12-10): one real DM per request, so a small budget of its own.
+export const notifyTestRateLimitStore = new Map<string, RateLimitEntry>()
 
 export function checkWindowedLimit(store: Map<string, RateLimitEntry>, max: number, key: string): boolean {
   const now = Date.now()
@@ -232,9 +235,13 @@ export function checkNotifyListRateLimit(pubkey: string): boolean {
   return checkWindowedLimit(notifyListRateLimitStore, NOTIFY_RATE_LIMIT_MAX, pubkey)
 }
 
+export function checkNotifyTestRateLimit(pubkey: string): boolean {
+  return checkWindowedLimit(notifyTestRateLimitStore, TEST_DM_PER_HOUR, pubkey)
+}
+
 setInterval(() => {
   const now = Date.now()
-  for (const store of [submitRateLimitStore, discoverAutoRateLimitStore, discoverBulkRateLimitStore, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore]) {
+  for (const store of [submitRateLimitStore, discoverAutoRateLimitStore, discoverBulkRateLimitStore, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore]) {
     for (const [key, entry] of store) {
       if (now >= entry.resetAt) store.delete(key)
     }

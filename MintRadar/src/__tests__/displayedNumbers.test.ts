@@ -100,7 +100,7 @@ describe('the components use the generated texts, not typed numbers', () => {
     expect(read('../pages/Watchlist.tsx')).toContain('{watchlistNotifyExplainer()}')
     expect(read('../pages/Watchlist.tsx')).not.toContain('at most 40 a day')
     expect(read('../core/nostr/removeWatchedMint.ts')).toContain('notifyStopNotice(name)')
-    expect(read('../components/mint/NotifyStrip.tsx')).toContain('notifyLimitText()')
+    expect(read('../utils/notifyTexts.ts')).toContain('notifyLimitText()') // the failure texts moved out of NotifyStrip.tsx (2026-12-10)
     expect(read('../pages/Dashboard.tsx')).toContain('hiddenMintsText(hiddenCount, DEGRADED_AFTER_HOURS)')
     expect(read('../pages/Dashboard.tsx')).not.toContain('mints hidden (offline')
   })

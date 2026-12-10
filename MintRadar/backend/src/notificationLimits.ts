@@ -34,5 +34,10 @@ export const DM_DAILY_CAP = 40
 export const DM_CAP_WINDOW_HOURS = 24
 
 /** Sent once per window when the cap is first exceeded; the rest of the window's DMs are dropped. */
+/** The test DM (POST /api/notifications/test, 2026-12-10): fixed text, at most TEST_DM_PER_HOUR per pubkey, never takes a
+ *  slot of the daily cap. */
+export const TEST_DM_TEXT = '🔔 Test message from MintRadar. Your alerts arrive in this chat.\nhttps://mintradar.org/watchlist'
+export const TEST_DM_PER_HOUR = 3
+
 export const DM_CAP_SUMMARY_TEXT =
   `MintRadar paused alerts for the next hours because more than ${DM_DAILY_CAP} were due; details: https://mintradar.org/watchlist`

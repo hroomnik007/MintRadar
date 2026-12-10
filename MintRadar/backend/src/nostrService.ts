@@ -18,7 +18,7 @@ import { pool } from './db.js'
 import { safeLookup, isWellFormedMintUrl, isAllowedRelayPort } from './ssrf.js'
 import { reserveDmSlot, releaseDmSlot, resetSummaryFlag, type DmSlot } from './dmQuota.js'
 import {
-  ALERT_COOLDOWN_HOURS, CHANGE_DM_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
+  ALERT_COOLDOWN_HOURS, CHANGE_DM_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, TEST_DM_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
 } from './notificationLimits.js'
 
 // Always install the 'ws' package as globalThis.WebSocket, even on Node
@@ -506,9 +506,21 @@ async function sendCapSummary(secretKey: Uint8Array, row: ClaimedRow, slot: DmSl
 //  - published somewhere   -> 'sent'
 //  - nothing went out      -> 'failed': the claim AND the cap slot are given back so the next probe retries
 // Never throws.
+// The delivery status of the subscription (pubkey, mint): when the DM was published and how many relays took it.
+// Never throws (a failed write only loses the status line, not the DM).
+async function recordDelivery(pubkey: string, mintUrl: string, relaysOk: number, relaysTotal: number): Promise<void> {
+  await pool.query(
+    `UPDATE notification_subscriptions
+        SET last_delivery_at = now(), last_delivery_relays_ok = $3, last_delivery_relays_total = $4
+      WHERE pubkey = $1 AND mint_url = $2`,
+    [pubkey, mintUrl, relaysOk, relaysTotal],
+  ).catch(err => console.error(`[notify] failed to record delivery for ${pubkey.slice(0, 8)}…:`, err))
+}
+
 async function deliverDm(
   secretKey: Uint8Array,
   row: ClaimedRow,
+  mintUrl: string,
   message: string,
   errorLabel: string,
   releaseClaim: (row: ClaimedRow) => Promise<unknown>,
@@ -529,7 +541,9 @@ async function deliverDm(
       return 'dropped'
     }
     const giftWrap = nip17.wrapEvent(secretKey, { publicKey: row.pubkey }, message)
-    const { succeeded } = await publishToRelays(targetRelaysFor(row, stats), giftWrap)
+    const relays = targetRelaysFor(row, stats)
+    const { succeeded } = await publishToRelays(relays, giftWrap)
+    await recordDelivery(row.pubkey, mintUrl, succeeded, relays.length)
     if (succeeded > 0) return 'sent'
     await giveBack()
     return 'failed'
@@ -538,6 +552,47 @@ async function deliverDm(
     await giveBack()
     return 'failed'
   }
+}
+
+/** The newest alert delivery of one pubkey, over all its subscriptions. */
+export interface LastAlertDelivery { mintUrl: string; at: string; relaysOk: number; relaysTotal: number }
+
+export type TestDmResult =
+  | { status: 'unavailable' }
+  | { status: 'no-subscriptions' }
+  | { status: 'sent'; relaysOk: number; relaysTotal: number; lastAlert: LastAlertDelivery | null }
+
+/**
+ * The test DM (POST /api/notifications/test, 2026-12-10): TEST_DM_TEXT to the pubkey over the relays its alerts use
+ * (its stored subscription relays, ports 80/443 only, plus NOTIFICATION_RELAYS), so a subscriber can see alerts reach
+ * them before an outage does. Needs at least one subscription (no stored relays otherwise; it also keeps the route
+ * from being a DM sender for keys that never subscribed). Takes no slot of the daily cap and stores nothing; the
+ * route limits it to TEST_DM_PER_HOUR. Also returns the delivery status of the newest alert.
+ */
+export async function sendTestDm(pubkey: string): Promise<TestDmResult> {
+  if (!serviceSecretKey) return { status: 'unavailable' }
+  const result = await pool.query(
+    `SELECT mint_url, relays, last_delivery_at, last_delivery_relays_ok, last_delivery_relays_total
+       FROM notification_subscriptions WHERE pubkey = $1`,
+    [pubkey],
+  )
+  const rows = result.rows as { mint_url: string; relays: string[] | null; last_delivery_at: Date | null; last_delivery_relays_ok: number | null; last_delivery_relays_total: number | null }[]
+  if (rows.length === 0) return { status: 'no-subscriptions' }
+  const own = rows.flatMap(r => r.relays ?? [])
+  const relays = targetRelaysFor({ pubkey, relays: own, claimed_at: new Date() })
+  const giftWrap = nip17.wrapEvent(serviceSecretKey, { publicKey: pubkey }, TEST_DM_TEXT)
+  const { succeeded } = await publishToRelays(relays, giftWrap)
+  console.log(`[notify] test DM pubkey=${pubkey.slice(0, 8)}…: ${succeeded} of ${relays.length} relays accepted`)
+  const newest = rows
+    .filter(r => r.last_delivery_at !== null)
+    .sort((a, b) => b.last_delivery_at!.getTime() - a.last_delivery_at!.getTime())[0]
+  const lastAlert = newest ? {
+    mintUrl: newest.mint_url,
+    at: newest.last_delivery_at!.toISOString(),
+    relaysOk: newest.last_delivery_relays_ok ?? 0,
+    relaysTotal: newest.last_delivery_relays_total ?? 0,
+  } : null
+  return { status: 'sent', relaysOk: succeeded, relaysTotal: relays.length, lastAlert }
 }
 
 function summaryLine(sent: number, failed: number, dropped: number, skippedRelays: number): string {
@@ -629,7 +684,7 @@ export async function notifySubscribers(
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
     for (const row of rows) {
-      count[await deliverDm(secretKey, row, message, `send error for mint=${mintUrl}`, releaseClaim, stats)]++
+      count[await deliverDm(secretKey, row, mintUrl, message, `send error for mint=${mintUrl}`, releaseClaim, stats)]++
     }
 
     console.log(
@@ -721,7 +776,7 @@ export async function notifyAlert(mintUrl: string, kind: AlertKind, facts: DmFac
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
     for (const row of rows) {
-      count[await deliverDm(secretKey, row, message, `${kind} send error for mint=${mintUrl}`, releaseClaim, stats)]++
+      count[await deliverDm(secretKey, row, mintUrl, message, `${kind} send error for mint=${mintUrl}`, releaseClaim, stats)]++
     }
     console.log(`[notify] ${kind}-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
@@ -830,7 +885,7 @@ export async function notifyMintChanges(mintUrl: string, notices: readonly Chang
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
     for (const row of rows) {
-      count[await deliverDm(secretKey, row, message, `change send error for mint=${mintUrl}`, releaseClaim, stats)]++
+      count[await deliverDm(secretKey, row, mintUrl, message, `change send error for mint=${mintUrl}`, releaseClaim, stats)]++
     }
     console.log(`[notify] change-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {

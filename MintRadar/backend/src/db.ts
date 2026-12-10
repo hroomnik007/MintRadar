@@ -446,6 +446,11 @@ export async function initDb(): Promise<void> {
        summary_sent BOOLEAN NOT NULL DEFAULT false
      )`,
     'CREATE INDEX IF NOT EXISTS idx_notification_dm_quota_window ON notification_dm_quota(window_start)',
+    // Delivery status of the last alert DM of a subscription (2026-12-10, analysis "delivery status"): when it was
+    // published and how many of the relays it went to accepted it (0 = none). Kept and deleted with the row.
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_at TIMESTAMPTZ',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_ok INTEGER',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_total INTEGER',
     // Version freshness grace period (see versionCatalog.ts's effectiveLatestVersions()):
     // released_at is GitHub's own published_at for latest_version, so grace periods are
     // measured from the real upstream release date, not from whenever our daily cron

@@ -3,19 +3,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown } from 'lucide-react'
 import { db } from '@/db'
 import { useUserRelays } from '@/hooks/useUserRelays'
-import { setNotifyFlags, type NotifyFailure, type NotifyField } from '@/core/nostr/notificationSubscription'
+import { setNotifyFlags, sendTestNotification, type NotifyField } from '@/core/nostr/notificationSubscription'
+import { FAILURE_TEXT, testDmResultText } from '@/utils/notifyTexts'
 import { confirmedNotify, confirmedMoreNotify } from '@/utils/notifyState'
-import { moreAlertsNote, notifyLimitText } from '@/utils/tooltipTexts'
+import { moreAlertsNote } from '@/utils/tooltipTexts'
 
-const FAILURE_TEXT: Record<NotifyFailure, string | null> = {
-  'signer-unavailable': 'No signer available. Log in again.',
-  'signer-declined': 'Signer declined the request.',
-  'signer-timeout': "Signer didn't respond. Try again.",
-  unreachable: "Couldn't reach the server. Try again.",
-  'rate-limited': 'Too many requests. Try again later.',
-  limit: notifyLimitText(),
-  rejected: null, // generic message below
-}
 
 const IcCheck = () => (
   <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
@@ -122,5 +114,39 @@ export function WatchAlerts({ mintUrl, name }: { mintUrl: string; name: string }
       )}
       <div className="notify-strip-msg" role="status">{error}</div>
     </div>
+  )
+}
+
+/**
+ * "Send a test message" under the Watchlist explainer (2026-12-10): one signed request, the server sends a fixed DM
+ * over the relays the alerts use and answers how many accepted it and how the newest alert went. Shown only while at
+ * least one watched mint has an alert on (the server needs a subscription).
+ */
+export function TestAlertLine({ nameOf }: { nameOf: (mintUrl: string) => string }) {
+  const anyAlertOn = useLiveQuery(async () => (await db.watchlist.toArray()).some(e => {
+    const base = confirmedNotify(e)
+    const more = confirmedMoreNotify(e)
+    return base.down || base.up || more.mintMelt || more.versionOutdated || more.nutLoss
+  }), [])
+  const [pending, setPending] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const busy = useRef(false)
+  if (!anyAlertOn) return null
+  const run = () => {
+    if (busy.current) return
+    busy.current = true
+    setPending(true)
+    void sendTestNotification().then(result => setMessage(testDmResultText(result, nameOf))).finally(() => {
+      busy.current = false
+      setPending(false)
+    })
+  }
+  return (
+    <p className="wl-test-dm">
+      <button type="button" className="wl-test-dm-btn" onClick={run} disabled={pending} aria-busy={pending || undefined}>
+        {pending && <span className="notify-spinner" aria-hidden="true" />}Send a test message
+      </button>
+      <span className="wl-test-dm-msg" role="status">{message}</span>
+    </p>
   )
 }

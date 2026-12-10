@@ -16,7 +16,7 @@ import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { MintCard } from '@/components/mint/MintCard'
 // The alerts MintCard loads lazily show only here: preload them so the cards don't render them a beat late.
-import '@/components/mint/NotifyStrip'
+import { TestAlertLine } from '@/components/mint/NotifyStrip'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
@@ -369,6 +369,7 @@ export default function Watchlist() {
               )}
               <p className="wl-summary"><span data-testid="wl-summary">{watchlistSummaryText(watchlistSummary(orderedMints, knownMintsData ?? []))}</span><span data-testid="wl-latency-note"> · {cardsLatencyNote()}</span></p>
               <p className="wl-notify-explainer">{watchlistNotifyExplainer()}</p>
+              <TestAlertLine nameOf={url => { const m = knownMintsMap.get(url); return m ? mintDisplayName(m, duplicateDisplayNames) : url }} />
               {/* Cards like the Mints page (owner, 2026-11-19: rows did not read as clickable), each with its alerts. */}
               <div className="wl-grid">
                 {orderedMints.slice(0, visibleCount).map(url => {

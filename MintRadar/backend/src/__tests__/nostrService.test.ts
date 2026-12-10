@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { DM_DAILY_CAP, DM_CAP_SUMMARY_TEXT, ALERT_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM } from '../notificationLimits.js'
+import { DM_DAILY_CAP, DM_CAP_SUMMARY_TEXT, ALERT_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, TEST_DM_TEXT } from '../notificationLimits.js'
 import { generateSecretKey, nip17, nip19, verifyEvent, getPublicKey } from 'nostr-tools'
 import type { Event as NostrEvent } from 'nostr-tools'
 
@@ -272,7 +272,9 @@ describe('notifySubscribers', () => {
     expect(publishMock).toHaveBeenCalledTimes(1)
     expect(claimCalls()).toHaveLength(1)
     expect(sqlCalls(/INSERT INTO notification_dm_quota/)).toHaveLength(1)
-    expect(sqlCalls(/= \$4|GREATEST/)).toHaveLength(0)
+    // The delivery status write (2026-12-10) is the one other statement; no claim release.
+    expect(sqlCalls(/last_delivery_at = now\(\)/)).toHaveLength(1)
+    expect(sqlCalls(/= \$4|GREATEST/).filter(([sql]) => !/last_delivery_at/.test(sql))).toHaveLength(0)
   })
 
   it('sends nothing when the claim matches no rows (cooldown still active / no subscribers)', async () => {
@@ -728,5 +730,57 @@ describe('publishLongFormArticle relays', () => {
     const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
     await svc.publishServiceProfile()
     expect(publishMock.mock.calls[0]?.[0]).toEqual(['wss://nostr.mintradar.org', ...svc.META_RELAYS])
+  })
+})
+
+describe('sendTestDm (2026-12-10)', () => {
+  it('is unavailable without the service key and sends nothing', async () => {
+    const svc = await loadWithNsec(undefined)
+    expect(await svc.sendTestDm('a'.repeat(64))).toEqual({ status: 'unavailable' })
+    expect(publishMock).not.toHaveBeenCalled()
+  })
+
+  it('needs a subscription: no rows, no DM', async () => {
+    const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
+    query.mockResolvedValueOnce({ rows: [] })
+    expect(await svc.sendTestDm('a'.repeat(64))).toEqual({ status: 'no-subscriptions' })
+    expect(publishMock).not.toHaveBeenCalled()
+  })
+
+  it('sends the fixed text over the stored relays (80/443 only) + the fixed list, takes no cap slot, reports the newest alert', async () => {
+    const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
+    const recipient = generateSecretKey()
+    const pubkey = getPublicKey(recipient)
+    query.mockResolvedValueOnce({ rows: [
+      { mint_url: 'https://a.example', relays: ['wss://mine.example', 'wss://odd.example:7777'], last_delivery_at: new Date('2026-12-01T10:00:00Z'), last_delivery_relays_ok: 3, last_delivery_relays_total: 14 },
+      { mint_url: 'https://b.example', relays: ['wss://mine.example'], last_delivery_at: new Date('2026-12-09T08:00:00Z'), last_delivery_relays_ok: 0, last_delivery_relays_total: 14 },
+      { mint_url: 'https://c.example', relays: null, last_delivery_at: null, last_delivery_relays_ok: null, last_delivery_relays_total: null },
+    ] })
+    const result = await svc.sendTestDm(pubkey)
+    expect(publishMock).toHaveBeenCalledTimes(1)
+    const [relays, wrap] = publishMock.mock.calls[0] as [string[], NostrEvent]
+    expect(relays).toContain('wss://mine.example')
+    expect(relays).not.toContain('wss://odd.example:7777')
+    expect(relays.filter(r => r === 'wss://mine.example')).toHaveLength(1)
+    expect(nip17.unwrapEvent(wrap, recipient).content).toBe(TEST_DM_TEXT)
+    expect(result).toEqual({
+      status: 'sent', relaysOk: relays.length, relaysTotal: relays.length,
+      lastAlert: { mintUrl: 'https://b.example', at: '2026-12-09T08:00:00.000Z', relaysOk: 0, relaysTotal: 14 },
+    })
+    expect(sqlCalls(/notification_dm_quota/)).toHaveLength(0)
+    expect(query).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('alert delivery status (2026-12-10)', () => {
+  it('records how many relays accepted an alert DM, also when none did', async () => {
+    const svc = await loadWithNsec(nip19.nsecEncode(generateSecretKey()))
+    const pubkey = getPublicKey(generateSecretKey())
+    publishMock.mockImplementation((relays: string[]) => relays.map((_, i) => (i < 2 ? Promise.resolve('ok') : Promise.reject(new Error('fail')))))
+    query.mockResolvedValueOnce({ rows: [{ pubkey, relays: ['wss://relay.example.com'], claimed_at: new Date() }] })
+    await svc.notifySubscribers('https://mint.example.com', 'down', new Date())
+    const [[, params]] = sqlCalls(/last_delivery_at = now\(\)/)
+    const total = (publishMock.mock.calls[0] as [string[]])[0].length
+    expect(params).toEqual([pubkey, 'https://mint.example.com', 2, total])
   })
 })

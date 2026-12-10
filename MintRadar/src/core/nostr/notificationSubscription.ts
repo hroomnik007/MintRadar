@@ -100,7 +100,9 @@ async function buildNip98Token(url: string, method: string, body: unknown): Prom
   }
 }
 
-async function postWithNip98(path: string, body: unknown): Promise<NotifyResult> {
+// Signs a NIP-98 token for `path` and POSTs `body`; `read` turns the response into the result (the body is read
+// inside the timeout).
+async function postSigned<T>(path: string, body: unknown, read: (res: Response) => Promise<T>): Promise<T | { ok: false; reason: NotifyFailure }> {
   const url = `${window.location.origin}${path}`
   const signed = await buildNip98Token(url, 'POST', body)
   if ('reason' in signed) return { ok: false, reason: signed.reason }
@@ -114,15 +116,63 @@ async function postWithNip98(path: string, body: unknown): Promise<NotifyResult>
       body: JSON.stringify(body),
       signal: ctrl.signal,
     })
-    if (res.ok) return { ok: true }
-    if (res.status === 429) return { ok: false, reason: 'rate-limited' }
-    if (res.status === 409) return { ok: false, reason: 'limit' }
-    return { ok: false, reason: 'rejected' }
+    return await read(res)
   } catch {
     return { ok: false, reason: 'unreachable' }
   } finally {
     clearTimeout(timer)
   }
+}
+
+function postWithNip98(path: string, body: unknown): Promise<NotifyResult> {
+  return postSigned<NotifyResult>(path, body, res => {
+    if (res.ok) return Promise.resolve({ ok: true })
+    if (res.status === 429) return Promise.resolve({ ok: false, reason: 'rate-limited' })
+    if (res.status === 409) return Promise.resolve({ ok: false, reason: 'limit' })
+    return Promise.resolve({ ok: false, reason: 'rejected' })
+  })
+}
+
+/** The delivery status of the newest alert DM (server: last_delivery_* of the subscription). */
+export interface LastAlertDelivery { mintUrl: string; at: string; relaysOk: number; relaysTotal: number }
+export type TestDmResult =
+  | { ok: true; relaysOk: number; relaysTotal: number; lastAlert: LastAlertDelivery | null }
+  | { ok: false; reason: NotifyFailure | 'no-alerts' | 'unavailable' }
+
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+
+/** The answer of POST /api/notifications/test, checked field by field; null when it is not that shape. */
+export function parseTestDmResponse(body: unknown): Extract<TestDmResult, { ok: true }> | null {
+  if (typeof body !== 'object' || body === null) return null
+  const b = body as Record<string, unknown>
+  if (!isCount(b['relaysOk']) || !isCount(b['relaysTotal'])) return null
+  const l = b['lastAlert']
+  let lastAlert: LastAlertDelivery | null = null
+  if (l !== null) {
+    if (typeof l !== 'object' || l === undefined) return null
+    const a = l as Record<string, unknown>
+    if (typeof a['mintUrl'] !== 'string' || typeof a['at'] !== 'string' || Number.isNaN(Date.parse(a['at']))
+      || !isCount(a['relaysOk']) || !isCount(a['relaysTotal'])) return null
+    lastAlert = { mintUrl: a['mintUrl'], at: a['at'], relaysOk: a['relaysOk'], relaysTotal: a['relaysTotal'] }
+  }
+  return { ok: true, relaysOk: b['relaysOk'], relaysTotal: b['relaysTotal'], lastAlert }
+}
+
+/**
+ * Asks the server for a test DM (2026-12-10): the fixed text over the relays the alerts use. The answer says how many
+ * relays accepted it and how the newest alert went. 409 = no alert on, 503 = the server cannot send DMs now.
+ */
+export function sendTestNotification(): Promise<TestDmResult> {
+  return postSigned<TestDmResult>('/api/notifications/test', {}, async res => {
+    if (res.ok) {
+      const parsed = parseTestDmResponse(await res.json().catch(() => null))
+      return parsed ?? { ok: false, reason: 'rejected' }
+    }
+    if (res.status === 429) return { ok: false, reason: 'rate-limited' }
+    if (res.status === 409) return { ok: false, reason: 'no-alerts' }
+    if (res.status === 503) return { ok: false, reason: 'unavailable' }
+    return { ok: false, reason: 'rejected' }
+  })
 }
 
 export interface SubscribeParams {

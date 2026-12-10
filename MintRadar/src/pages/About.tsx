@@ -12,7 +12,7 @@ import './About.css'
 const REPO_URL = 'https://github.com/hroomnik007/MintRadar'
 const NPUB = 'npub1zatej55x47xzhnw06yarqr5ugz7y5el8vygcckek24e5qmrtx77qnmd6rg'
 const NIP05 = 'wildcitizen7@mintradar.org'
-const PRIVACY_UPDATED = '15 November 2026'
+const PRIVACY_UPDATED = '10 December 2026'
 const RULES_UPDATED = '17 October 2026'
 
 // Scrolls the element named by the URL hash into view and moves keyboard focus to it. The
@@ -132,7 +132,8 @@ export default function About() {
             </li>
             <li>
               <strong>Notifications (optional):</strong> if you turn them on we store your Nostr public key, the
-              mint, your message relays, your settings and a timestamp. A subscription is deleted when you turn all
+              mint, your message relays, your settings, a timestamp, and when the last alert was sent and how many
+              relays accepted it. A test message stores nothing. A subscription is deleted when you turn all
               alerts for that mint off, when you remove the mint from your watchlist, or about 30 days after its last
               update (logging in to MintRadar refreshes it). Logging out does not cancel a notification.
             </li>
