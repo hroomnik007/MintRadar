@@ -8,7 +8,7 @@
 Every event from a relay is checked before it is used: right `kind`, `verifyEvent()` true, `pubkey` one of the pubkeys that were asked for. A relay can ignore the `authors` filter, serve other kinds, stale copies or forged events, and a failed check is ignored silently (no log with the content). For replaceable events (kind 0, 3, 10002, 10003) the NEWEST valid event (`created_at`) is used, never the first to arrive.
 - **kind 0 (profiles):** frontend `pickNewestProfileEvents()` in `src/core/nostr/profileEvents.ts`, used by `useMintReviews` (reviewer profiles), `useMintOperatorNip05` and the Watchlist recommenders (`Watchlist.tsx`); backend `pickNewestProfileEvents()` in `backend/src/profilesSync.ts` (fills `nostr_profiles`). The two copies are separate (no shared package) and tested separately. Only the newest valid event is parsed: if it has no usable field, an older event is NOT consulted.
 - **kind 3 (follow list):** `fetchFollowRecs` keeps only kind 3, a valid signature and the user's own pubkey as author, sorts by `created_at` descending and uses the first.
-- **kind 10003 (watchlist):** `watchlistSync.ts` already validated and kept the newest.
+- **kind 30078 (watchlist, NIP-78 app data, `d` = `mintradar:watchlist`; legacy kind 10003 read once as a migration source):** `watchlistSync.ts` validates kind, `d`, author and signature and keeps the newest.
 - **Login readers: first VALID event wins, on purpose (2026-10-20):** `subscribeFirstEvent()` (`fetchNostrProfile`, kind 0) and `bootstrapUserData()` (kind 0 `gotProfile`, kind 10002 `gotRelays`) in `src/core/nostr/client.ts` act on the first event that passes `isAcceptedEvent(ev, kind, pubkey)` (`src/core/nostr/profileEvents.ts`: right kind, `pubkey` is the user's, `verifyEvent()` true) and close the subscription, so login never waits for the slowest relay (the latency of the first accepted event is its arrival time). A rejected event is ignored silently (nothing logged) and neither ends nor consumes the subscription: the next event is still waited for. These readers do NOT pick the newest, so a stale-but-valid kind 0 or 10002 from a lagging relay can win; that trade-off is accepted for login speed. Tests: `src/__tests__/loginReaders.test.ts` (real signatures, `verifyEvent` not mocked) and `bootstrapUserData.test.ts`.
 - **Library fact (nostr-tools 2.25.2, read from `node_modules`):** `new SimplePool()` defaults `verifyEvent` to the library's own (`pool.js`: `super({ verifyEvent, ... })`); `AbstractRelay` calls `matchFilters(filters, event) && this.verifyEvent(event, url)` before `onevent`, otherwise `oninvalidevent` (`abstract-relay.js` ~line 482), and `querySync` and `get` run on `subscribeMany`. `src/core/nostr/pool.ts` passes no option, so signatures and the kind/author filter are already checked for every `subscribeMany`/`querySync`/`get` result. The readers' own checks are defence in depth (and cover the case that an option is ever passed); `verifyEvent` caches its verdict on the event object, so the second call is free. Tests that stub the pool bypass the library, so they must check the readers' own rules.
 - A test that forges an event must build it field by field: a `{ ...ev }` spread of a `finalizeEvent()` result copies nostr-tools' internal "already verified" marker and the forged copy passes `verifyEvent()`.
@@ -26,6 +26,8 @@ All review-related relay lists live in `src/core/nostr/relays.ts`:
 - **REVIEW_RELAYS** (= DISCOVERY_RELAYS + `relay.minibits.cash`) — no longer used for the read path; kept only as the base for REVIEW_PUBLISH_RELAYS.
 - **REVIEW_PUBLISH_RELAYS** (= REVIEW_RELAYS + 7 extra relays: bitcoiner.social, nostr.mom, oxtr.dev, mostr.pub, noswhere.com, pyramid.fiatjaf.com, lopp.social) — wider net used only by `src/hooks/useSubmitReview.ts` when publishing, for propagation reach
 - **PROFILE_RELAYS** — unchanged, used for kind:0 profile lookups only
+
+**Announcement `d` is trusted only for its own mint (audit run-5, 2026-12-10).** `reviewMatching.trustedAnnounceD()`: the stored `nostr_announce_d` takes part in review matching (`byId`, the `#d` / `#a` relay filters) only when it is the mint's own pubkey (also the 64-hex x-only form), its own URL, or, for a row without a stored pubkey, an identifier no other row claims. Before, any key could publish a kind:38172 with `u` = mint A and `d` = mint B's pubkey and B's reviews were counted for A (last write wins, rows unordered). Tests: `reviewMatching.test.ts` ("announcement d from an untrusted announcer"), `reviewsSyncRun.test.ts` (prune), `discoveryAnnounceGuard.pg.test.ts` (real Postgres: the upsert guard and the prune).
 
 **Review event tags (2026-11-16).** Reviews written on MintRadar (`submitMintReview` in `src/hooks/useSubmitReview.ts`) carry, in this order: `['d', mintUrl]`, `['k', '38172']`, `['u', mintUrl, 'cashu']`, `['rating', N]` and `['comment', text]` only when there is a comment. The NIP-87 `k` tag makes them visible to apps that filter by `#k: ["38172"]` (cashu.me drops any 38000 event without it). `d` stays the mint URL on purpose: cashu.me matches a review to a mint by the `u` tag. Every MintRadar reader of `u` reads only index 1 (the URL), so the third element changes nothing here (`reviewMatching.ts` only skips `u` tags marked `fedimint`). Reviews written before this change have no `k` tag; they are signed by their authors and cannot be changed, so apps that filter by `#k` (cashu.me) do not show them. Test: `src/__tests__/useSubmitReview.test.ts`.
 
@@ -112,10 +114,13 @@ labelled or excluded. **Threat it prevents:** the `contact` list is written by t
 announcement can be published by any Nostr user, so either source alone could be abused — a hostile mint
 listing a critic's key as its contact would get that review badged "Operator" and left out of the rating.
 Now a forger would also need an announcement for that mint signed by the critic's key.
-**Only the NEWEST announcement's author is stored** (`discovery.ts` keeps the newest kind:38172 per URL;
-`nostr_announce_pubkey` is a single column), so a key that signed an OLDER announcement does not count. This
-fails safe: if someone publishes a newer announcement for the URL, the real operator stops matching and
-their review counts again (nothing is hidden by mistake). Keeping the set of all authors would need a new
+**Only ONE announcement's author is stored** (`nostr_announce_pubkey` is a single column), so a key that signed
+another announcement does not count. Which one (`ANNOUNCEMENT_UPSERT_SQL` in `discovery.ts`, since audit run-5,
+2026-12-10): an announcement whose `d` equals the mint's own NUT-06 pubkey (`mints.pubkey`, case-insensitive) is
+never replaced by one whose `d` does not, however new, and replaces a non-matching one even when older; otherwise
+the newer one wins (and always for a mint without a stored pubkey). Before, any key's newer announcement replaced
+the operator's and their self-reviews started to count; a stranger's announcement still cannot hide a review,
+it can at most leave a mint with no operator. Keeping the set of all authors would need a new
 column/array, a discovery change and an additive `/api/mints/known` field — not done. A mint whose
 announcement is not known to the backend (`nostrAnnouncePubkey` null) has no operator under this rule.
 **NIP-05 contacts (`name@domain`) are NOT resolved**: the backend's `verifyNip05` cache is in-process, keyed
@@ -128,7 +133,9 @@ deleted, the tile and the badge say why a review is excluded.
   counting rule (empty events and operator reviews excluded) used by `persistMintReviews` and
   `recomputeReviewCountRollups` (now computed in JS from the stored rows; the operator set is taken from
   the mints rows at aggregation time). It writes `review_count`, `review_avg_rating` and the new
-  `review_operator_count`; stored `mint_reviews` rows are never changed or deleted. Everything derived
+  `review_operator_count`; stored `mint_reviews` rows are not changed or deleted for a missing event (relays lose
+  events). One exception since 2026-12-10: `pruneMisattributedReviews` removes a row (url, event_id) when that
+  event was SEEN in the same run, resolves to other mints only, and the mint was covered (audit run-5, finding 2). Everything derived
   (`reviewWeightedRating`, `reviewSurge` baseline) follows automatically. `/api/mints/known` returns the
   additive `operatorReviewCount`. A contact/announcement change shows in the rollups at the next review
   sync (hourly) or the boot-time recompute.

@@ -6,6 +6,7 @@ import {
   mintUrlsForReviewEvent,
   reviewFiltersForMintBatch,
   reviewUrlCandidate,
+  trustedAnnounceD,
 } from '../reviewMatching.js'
 
 const MINT_KEY = '02' + 'ab'.repeat(32)
@@ -75,5 +76,45 @@ describe('isPreferredReplaceable', () => {
     expect(isPreferredReplaceable({ id: 'a', created_at: 2 }, { id: 'b', created_at: 1 })).toBe(true)
     expect(isPreferredReplaceable({ id: 'fff', created_at: 1 }, { id: 'aaa', created_at: 1 })).toBe(false)
     expect(isPreferredReplaceable({ id: 'aaa', created_at: 1 }, { id: 'fff', created_at: 1 })).toBe(true)
+  })
+})
+
+// Security audit run-5, finding 2: any key could publish a newer kind:38172 for mint A with d = mint B's pubkey,
+// which used to point B's reviews at A (last write wins in the index, no ORDER BY on the rows).
+describe('announcement d from an untrusted announcer', () => {
+  const B_KEY = '03' + 'ef'.repeat(32)
+  const ATTACKER = '12'.repeat(32)
+  const review = [['d', B_KEY], ['k', '38172']]
+
+  it('a d naming another mint is ignored, in either row order', () => {
+    const a = { url: 'https://a.example', pubkey: MINT_KEY, announcePubkey: ATTACKER, announceD: B_KEY }
+    const b = { url: 'https://b.example', pubkey: B_KEY }
+    for (const rows of [[a, b], [b, a]]) {
+      const owners = mintUrlsForReviewEvent(review, buildMintReviewIndex(rows))
+      expect([...owners]).toEqual(['https://b.example'])
+    }
+    expect(trustedAnnounceD(a)).toBeNull()
+    expect(reviewFiltersForMintBatch([a], 10, undefined).find(f => f['#d'])?.['#d']).not.toContain(B_KEY)
+  })
+
+  it('a d naming another mint\'s URL is ignored too', () => {
+    const a = { url: 'https://a.example', pubkey: MINT_KEY, announceD: 'https://b.example' }
+    const owners = mintUrlsForReviewEvent([['d', 'https://b.example']], buildMintReviewIndex([a, { url: 'https://b.example' }]))
+    expect([...owners]).toEqual(['https://b.example'])
+  })
+
+  it('the mint\'s own pubkey (also x-only) and own URL stay trusted', () => {
+    expect(trustedAnnounceD({ url: 'https://a.example', pubkey: MINT_KEY, announceD: MINT_KEY.toUpperCase() })).toBe(MINT_KEY.toUpperCase())
+    expect(trustedAnnounceD({ url: 'https://a.example', pubkey: MINT_KEY, announceD: MINT_KEY.slice(2) })).toBe(MINT_KEY.slice(2))
+    expect(trustedAnnounceD({ url: 'https://a.example', pubkey: MINT_KEY, announceD: 'https://a.example/' })).toBe('https://a.example/')
+  })
+
+  it('a row without a pubkey keeps its d only while no other row claims it', () => {
+    const lone = { url: 'https://a.example', announceD: B_KEY }
+    expect([...mintUrlsForReviewEvent(review, buildMintReviewIndex([lone]))]).toEqual(['https://a.example'])
+    const owners = mintUrlsForReviewEvent(review, buildMintReviewIndex([lone, { url: 'https://b.example', pubkey: B_KEY }]))
+    expect([...owners]).toEqual(['https://b.example'])
+    const both = mintUrlsForReviewEvent(review, buildMintReviewIndex([lone, { url: 'https://c.example', announceD: B_KEY }]))
+    expect(both.size).toBe(0)
   })
 })
