@@ -88,9 +88,9 @@ is_privileged() {
 set -f
 
 while IFS= read -r line; do
-  # One jq call per event: id, pubkey, kind, size of the event JSON in characters, client address. A line that is not
+  # One jq call per event: id, pubkey, kind, size of the event JSON in UTF-8 bytes (not characters: an emoji is 4 bytes, audit run-5), client address. A line that is not
   # valid JSON yields no fields, so the kind is empty and the event is rejected below.
-  fields=$(printf '%s\n' "$line" | jq -r '[(.event.id // ""), (.event.pubkey // ""), ((.event.kind // -1) | tostring), ((.event | tojson | length) | tostring), (.sourceInfo // "")] | join(" ")' 2>/dev/null)
+  fields=$(printf '%s\n' "$line" | jq -r '[(.event.id // ""), (.event.pubkey // ""), ((.event.kind // -1) | tostring), ((.event | tojson | utf8bytelength) | tostring), (.sourceInfo // "")] | join(" ")' 2>/dev/null)
   set -- $fields
   id="${1:-}"; pubkey="${2:-}"; kind="${3:--1}"; size="${4:-0}"; ip="${5:-}"
 

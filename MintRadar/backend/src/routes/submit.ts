@@ -60,7 +60,7 @@ router.post('/api/mint/submit', (req: Request, res: Response): void => {
       // Before the outbound probe: a URL past the new-mint caps costs no fetch (mintAdmission.ts).
       const admission = await checkMintAdmission(normalized, 'manual')
       if (!admission.ok) {
-        res.status(403).json({ error: admission.error })
+        res.status(admission.reason === 'not_base_url' ? 400 : 403).json({ error: admission.error })
         return
       }
       const status = await probeMint(normalized)

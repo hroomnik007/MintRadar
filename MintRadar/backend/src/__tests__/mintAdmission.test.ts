@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { baseDomain, checkMintAdmission, rateLimitKey, MAX_MINTS_PER_BASE_DOMAIN, NEW_MANUAL_MINTS_PER_DAY, NEW_NOSTR_MINTS_PER_DAY, ADMISSION_ERRORS } from '../mintAdmission.js'
+import { baseDomain, checkMintAdmission, isMintBaseUrl, rateLimitKey, MAX_MINTS_PER_BASE_DOMAIN, NEW_MANUAL_MINTS_PER_DAY, NEW_NOSTR_MINTS_PER_DAY, ADMISSION_ERRORS } from '../mintAdmission.js'
 
 function fakeQuery(rows: { url: string; recent: boolean; added_via?: string | null }[]) {
   return () => Promise.resolve({ rows })
@@ -34,6 +34,17 @@ describe('baseDomain', () => {
 })
 
 describe('checkMintAdmission', () => {
+  it('refuses a new URL that is not a base URL (?, #, /v1/, //): copies of one mint cannot fill its domain cap', async () => {
+    for (const u of ['https://mint.x.com/v1/info?a', 'https://mint.x.com/?', 'https://mint.x.com#b', 'https://mint.x.com/v1/keys',
+      'https://mint.x.com/V1', 'https://mint.x.com//a']) {
+      expect(isMintBaseUrl(u), u).toBe(false)
+      expect(await checkMintAdmission(u, 'nostr', fakeQuery([]))).toEqual({ ok: false, reason: 'not_base_url', error: ADMISSION_ERRORS.not_base_url })
+    }
+    for (const u of ['https://mint.x.com', 'https://mint.x.com/Bitcoin', 'https://mint.x.com:3338', 'https://mint.x.com/v1x']) {
+      expect(isMintBaseUrl(u), u).toBe(true)
+    }
+  })
+
   it('admits a URL that is already tracked, whatever the caps say', async () => {
     const rows = Array.from({ length: 50 }, (_, i) => ({ url: `https://m${i}.evil.com`, recent: true }))
     expect(await checkMintAdmission('https://m3.evil.com', 'manual', fakeQuery(rows))).toEqual({ ok: true })

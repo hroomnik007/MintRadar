@@ -289,4 +289,16 @@ describe('POST /api/mint/submit — new-mint caps', () => {
     expect(safeFetch).not.toHaveBeenCalled()
     expect(query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO mints'), expect.anything())
   })
+
+  it('answers 400 when the gate refuses a URL that is not a mint base URL', async () => {
+    const { checkMintAdmission, ADMISSION_ERRORS } = await import('../../mintAdmission.js')
+    ;(checkMintAdmission as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ ok: false, reason: 'not_base_url', error: ADMISSION_ERRORS.not_base_url })
+    resolvesTo({ address: '1.2.3.4', family: 4 })
+
+    const res = await post({ url: 'https://mint.example.com/v1/info?a' })
+
+    expect(res.status).toBe(400)
+    expect(res.body).toEqual({ error: ADMISSION_ERRORS.not_base_url })
+    expect(safeFetch).not.toHaveBeenCalled()
+  })
 })

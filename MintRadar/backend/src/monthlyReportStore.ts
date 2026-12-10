@@ -18,6 +18,7 @@ import { publicMintNameOrHost } from './mintNames.js'
 import { stripCleanedNameQuotes, mintHostname } from './shared/mintSlug.js'
 import { METHODOLOGY_VERSION } from './shared/methodology.js'
 import { MULTIPLE_CHANGES_TEXT } from './mintChanges.js'
+import { effectiveLatestVersions, type SoftwareVersionRow } from './versionCatalog.js'
 import { LONG_STEP_DAYS, LONG_MAX_ROWS } from './auditCzDetail.js'
 
 const DAY_MS = 86_400_000
@@ -87,6 +88,20 @@ export function sumPaymentWindow(
 
 function displayName(raw: string | null, url: string): string {
   return stripCleanedNameQuotes(publicMintNameOrHost(raw, url))
+}
+
+/**
+ * The catalog rows as they stood at `end`: a release published after it is replaced by the version before it (or
+ * dropped when there is none), so a report frozen days later does not name a line released after its month.
+ */
+export function catalogRowsAt(rows: readonly SoftwareVersionRow[], end: Date): SoftwareVersionRow[] {
+  const out: SoftwareVersionRow[] = []
+  for (const r of rows) {
+    const releasedAfter = r.released_at != null && new Date(r.released_at).getTime() >= end.getTime()
+    if (!releasedAfter) out.push(r)
+    else if (r.previous_version != null) out.push({ ...r, latest_version: r.previous_version, previous_version: null, released_at: null })
+  }
+  return out
 }
 
 async function loadMonthInputs(month: string, frozenAt: Date, prev: MonthlyReport | null): Promise<MonthInputs> {
@@ -169,7 +184,15 @@ async function loadMonthInputs(month: string, frozenAt: Date, prev: MonthlyRepor
     })),
     endDay,
   )
-  return { month, frozenAt, methodologyVersion: METHODOLOGY_VERSION, mints, days, lastScores, offlineRuns, versions, nutsAtEnd: nuts, reviews, payments, prev }
+  // Newest release per family as of the month's end (the same grace rule as the score, evaluated at the end).
+  let catalogNewest: Record<string, { major: number; minor: number }> = {}
+  try {
+    const cat = await pool.query<SoftwareVersionRow>('SELECT software, latest_version, previous_version, released_at FROM software_versions')
+    catalogNewest = effectiveLatestVersions(catalogRowsAt(cat.rows, end), end)
+  } catch (err) {
+    console.error('[monthlyReport] software_versions read failed, newest line from mints only:', err)
+  }
+  return { month, frozenAt, methodologyVersion: METHODOLOGY_VERSION, mints, days, lastScores, offlineRuns, versions, nutsAtEnd: nuts, reviews, payments, catalogNewest, prev }
 }
 
 // ── Stored reports ─────────────────────────────────────────────
