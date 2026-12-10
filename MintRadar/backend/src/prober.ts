@@ -819,7 +819,7 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
   }
 
   if (isNotificationServiceEnabled()) {
-    if (nutTransition === 'lost') applyAlertCondition(url, 'nut_loss', 'active', { lostNuts })
+    if (nutTransition === 'lost') applyAlertCondition(url, 'nut_loss', 'active', { lostNuts: lostNuts ?? null })
     else if (nutTransition === 'restored') applyAlertCondition(url, 'nut_loss', 'clear')
   }
 
