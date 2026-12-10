@@ -31,9 +31,9 @@ It is a React 19 callback ref (works for dialogs rendered conditionally inside a
 |---|---|---|
 | Login | `AppShell.tsx` | `#nostr-modal-title` (both views) |
 | Watch this mint (card / Mint Detail) | `MintCard.tsx` / `MintDetail.tsx` | `aria-label` |
-| Write a review | `MintDetail.tsx` | `aria-label` (already had role + aria-modal before) |
-| Mint QR · Reliability breakdown · NUT detail | `MintDetail.tsx` | `#qr-modal-title` / `#reliability-breakdown-title` / `#nut-modal-title` |
-| Submit a mint | `Dashboard.tsx` | `#submit-modal-title` |
+| Write a review | `mintDetail/ReviewModal.tsx` (in `MintDetail.tsx` until 2026-12-10) | `aria-label` (already had role + aria-modal before) |
+| Mint QR · Reliability breakdown · NUT detail | `mintDetail/MintQrModal.tsx` · `MintDetail.tsx` · `mintDetail/NutModal.tsx` (the QR and NUT dialogs moved out on 2026-12-10; the form state of the review and the shared `dialogRef` stay in `MintDetail.tsx`) | `#qr-modal-title` / `#reliability-breakdown-title` / `#nut-modal-title` |
+| Submit a mint | `dashboard/SubmitMintModal.tsx` | `#submit-modal-title` |
 | Compare picker (Dashboard / Watchlist / Mint Detail) | `MintComparePicker.tsx` | `#md-picker-title` — starts in the search field (`autoFocus` replaced by `useModalFocus('.md-picker-search')`); the list is one Tab stop (listbox of button options, arrow keys inside, ArrowDown from search enters it) |
 | Comparison | `ComparisonModal.tsx` | `#cmp-modal-title` |
 | Stats: software versions / location mints / NUT coverage / other locations / failed checks (bottom sheets up to 767 px since 2026-12-01, `useSheetSwipe`) | `Stats.tsx` | `aria-label` |

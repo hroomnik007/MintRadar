@@ -485,6 +485,12 @@ The NHI breakdown dialog still keys off the JS `isMobile` (768 px and below), no
 - **Row 1 look (1280 px and up, 2026-10-15):** The network right now has centred tiles with the dividers and the outdated-software bar as a boxed amber row. The Network health index factors sit next to the ring with 6 px bars and even spacing, and the legend (Healthy, Moderate, At Risk) stays above them on one row (12 px, 8 px gap; it wraps only if the column is too narrow). A one-line "label | bar | value" row was tried and dropped: the label carries weight and tooltip, the value carries percentage and points, so no usable bar is left at this width. Tablet and mobile are unchanged. **Outdated row box (2026-10-16):** the outdated-software row has the same amber box (border, tint, 10 px radius, 12px 16px padding) at every width, declared once in the base `.stats-now-behind > div` rule; only the tile centring stays 1280 px and up. At 320 px the label wraps and the percentage stays on the first line. Test: `e2e/stats-widgets.spec.ts` ("keeps the same box on phones").
 - **New card:** add it to the markup after the trend card with the class `stats-extra-panel`; it fills a full-width row after the named rows. To put it in a named row instead, add an area name to all three `grid-template-areas` blocks (desktop, tablet, mobile) and keep the DOM position equal to the reading position.
 
+**Add a mint dialog (since 2026-12-10, analysis P3 refactor):** `src/pages/dashboard/SubmitMintModal.tsx` holds the
+Single and Bulk dialog with ALL its state (input, key lookup, probe preview, bulk progress) and its effects. Dashboard keeps
+`showSubmit`, the Add button's focus fallback, the `openAddMint` route state and the persistent queued banner (`QueuedBanner`,
+set through `onQueued`, also when a submit finishes after the dialog closed). The dialog is mounted only while open, so each
+open starts empty (as `openSubmit` used to reset every field). `getHostname` lives in `src/pages/dashboard/hostname.ts`.
+
 ## Stats page look
 
 Approved mockup `~/Claude/refs/mintradar-redesign-1118/stats.html` (phone: `mobile-png/07-stats.png`); styles in the
