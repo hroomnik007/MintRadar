@@ -63,8 +63,10 @@ for (const width of [360, 390]) {
       await page.goto('/stats')
       const sel = 'button.info-tooltip:not(.info-tooltip--chip)'
       await expect(page.locator(sel).first()).toBeVisible()
+      // The Stats sections render as their requests answer: wait for the count instead of reading it once after the
+      // first ⓘ (that raced: 1 of ~30 runs saw only the first section, 2026-12-10).
+      await expect.poll(() => page.locator(sel).count()).toBeGreaterThan(3)
       const n = await page.locator(sel).count()
-      expect(n).toBeGreaterThan(3)
       for (let i = 0; i < n; i++) {
         if (!(await page.locator(sel).nth(i).isVisible())) continue
         const r = await hitRect(page, sel, i)
