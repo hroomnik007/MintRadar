@@ -251,7 +251,9 @@ remove the `MintDetail.css` copies unless it imports `WatchLoginModal.css`.
   lighter with a copper line under it.
 - Every "All mints" / "All modules" back link is one component, `BackLink` (chevron + label).
 
-## Mint Detail header (`.md-header.md-dh`)
+## Mint Detail header (`.md-header.md-dh`, `mintDetail/MintDetailHeader.tsx`)
+
+Moved out of `MintDetail.tsx` on 2026-12-11 (no behaviour change) with `MintBackLink` and `httpErrorTooltip`; every value and setter still comes from `MintDetail.tsx` as props.
 
 Styles in the "phase 4a" and "Mockup alignment, 2026-11-19" blocks at the end of `MintDetail.css`.
 - **Back:** "‹ All mints", a link to `/` on its own row; a mint opened from Stats shows "‹ Stats" instead (see
@@ -273,7 +275,9 @@ Styles in the "phase 4a" and "Mockup alignment, 2026-11-19" blocks at the end of
   badge's DOM and in the unavailable block. `long-text-overflow.spec.ts` ("a 600-character lastError is clamped in the
   header and overlaps nothing").
 
-## Figure strip (`.md-summary.md-strip`)
+## Figure strip (`.md-summary.md-strip`, `mintDetail/MintSummaryStrip.tsx`)
+
+Moved out of `MintDetail.tsx` on 2026-12-11 (no behaviour change); the latency-test state and every figure stay in `MintDetail.tsx` and are passed in. `uptimeColor` lives in `mintDetail/uptimeColor.ts` (also used by the score breakdown).
 
 Five figures in one frame with thin rules; every figure has one line box (`height: 1.1em`) so "—" and "50 ms" are the
 same height; the whole value is one size ("50 ms", "11 NUTs"). Phones: the score spans the first row (number left, words

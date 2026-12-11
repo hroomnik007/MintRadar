@@ -1,0 +1,138 @@
+// Mint Detail figure strip (moved out of MintDetail.tsx on 2026-12-11, no behaviour change): Reliability Score, latency with
+// "Show my latency", uptime 24h, community rating, software. Every value is computed in MintDetail and passed in.
+import type { ReactNode } from 'react'
+import { InfoTooltip } from '@/components/InfoTooltip'
+import { CLIENT_LATENCY_BUTTON_LABEL, latencyCaption } from '@/constants/probeLocation'
+import { MIN_MEANINGFUL_REVIEWS } from '@/utils/mintFormatting'
+import { reviewSurgeText } from '@/utils/tooltipTexts'
+import { starString } from './reviewFormat'
+import { uptimeColor } from './uptimeColor'
+
+export interface MintSummaryStripProps {
+  scorePending: boolean
+  scoreText: string
+  scoreA11y: { role?: 'img'; 'aria-label'?: string }
+  scoreTone: (color: string) => string
+  badgeInfo: { color: string }
+  tsInfo: { label: string }
+  badgeLastNote: ReactNode
+  setShowReliabilityBreakdown: (open: boolean) => void
+  latency: number | null
+  isArchived: boolean
+  testClientLatency: () => Promise<void>
+  testingLatency: boolean
+  clientLatency: number | string | null
+  uptimeTile: { value: ReactNode; sub: ReactNode; pct: number | null | undefined }
+  tileReviewCount: number | null
+  tileAvgRating: number | null
+  reviewSurge: boolean | undefined
+  tileOperatorExcluded: number
+  operatorExcludedNote: string
+  nutCount: number
+  version: string | undefined
+  isOutdated: boolean
+  disabledNuts: readonly string[]
+}
+
+export function MintSummaryStrip({
+  scorePending, scoreText, scoreA11y, scoreTone, badgeInfo, tsInfo, badgeLastNote, setShowReliabilityBreakdown, latency,
+  isArchived, testClientLatency, testingLatency, clientLatency, uptimeTile, tileReviewCount, tileAvgRating, reviewSurge,
+  tileOperatorExcluded, operatorExcludedNote, nutCount, version, isOutdated, disabledNuts,
+}: MintSummaryStripProps) {
+  return (
+    <div className="md-summary md-strip">
+      <div className="md-sc md-sc-score" data-testid="md-summary-score">
+        <div className="md-sc-value md-strip-readout" style={{color: scorePending ? 'var(--text-faint)' : scoreTone(badgeInfo.color)}} {...scoreA11y}>{scoreText}</div>
+        <div className="md-sc-label">Reliability Score</div>
+        <div className="md-sc-sub">
+          {/* The same sentence while the score is pending ("Pending. …", one line like "High. …"), so the tile keeps its
+              height when it arrives. */}
+          {/* The band word alone ("High", owner 2026-11-19): "Reliability Score" is the label right above it, and the
+              sentence fits one line, so the strip is lower. */}
+          <span>{`${scorePending ? 'Pending' : tsInfo.label.replace(/ Reliability$/, '')}. Operational health, not solvency.`}{badgeLastNote}</span>
+          <button type="button" className="md-strip-link md-sc-score-link" onClick={() => setShowReliabilityBreakdown(true)}>How it is made</button>
+        </div>
+      </div>
+      <div className="md-sc md-sc-latency">
+        <div className="md-sc-value">{latency !== null ? <>{latency}<span className="md-strip-unit"> ms</span></> : '—'}</div>
+        <div className="md-sc-label">Latency</div>
+        <div className="md-sc-sub">
+          <span>{latencyCaption()}</span>
+          {/* No "Show my latency" for an archived mint (N5, 2026-11-27): it has not answered for days, often its DNS is gone.
+              An invisible slot of the same box keeps the strip as tall as for any other mint (mint-detail-hero-offline). */}
+          {isArchived && <span className="latency-test-btn latency-test-slot" aria-hidden="true">{CLIENT_LATENCY_BUTTON_LABEL}</span>}
+          {!isArchived && <button
+            type="button"
+            onClick={() => { void testClientLatency() }}
+            disabled={testingLatency}
+            className="latency-test-btn"
+          >
+            {testingLatency && <span className="latency-spinner" />}
+            {/* The result replaces the label in the same button (same spot, same height, the strip does not grow);
+                a click measures again. */}
+            {clientLatency === null ? CLIENT_LATENCY_BUTTON_LABEL
+              : typeof clientLatency === 'number' ? `Your latency: ${clientLatency} ms`
+              : clientLatency.startsWith('Unreachable') ? <>Unreachable<span className="sr-only">{clientLatency.slice('Unreachable'.length)}</span></>
+              : clientLatency}
+          </button>}
+        </div>
+      </div>
+      <div className="md-sc md-sc-uptime">
+        <div className="md-sc-value" style={{color: uptimeColor(uptimeTile.pct)}}>{uptimeTile.value}</div>
+        <div className="md-sc-label">Uptime 24h</div>
+        <div className="md-sc-sub" data-testid="md-uptime-24h-checks">{uptimeTile.sub}</div>
+      </div>
+      <div className="md-sc md-sc-rating">
+        {tileReviewCount === null ? (
+          <div className="md-sc-value sm" style={{color:'var(--text-faint)'}} aria-label="Loading reviews">…</div>
+        ) : tileReviewCount === 0 ? (
+          <div className="md-sc-value sm" style={{color:'var(--text-faint)'}}>No reviews yet</div>
+        ) : tileAvgRating !== null ? (
+          <div className="md-sc-value" style={{opacity: tileReviewCount < MIN_MEANINGFUL_REVIEWS ? 0.6 : 1}}>
+            <span className="md-sc-rating-num">{tileAvgRating}</span>{' '}
+            <span className="md-sc-stars" aria-label={`${tileAvgRating} out of 5`}>{starString(tileAvgRating)}</span>
+          </div>
+        ) : (
+          <div className="md-sc-value sm" style={{color:'var(--text-faint)'}}>Unrated</div>
+        )}
+        <div className="md-sc-label md-strip-label-row">
+          Community rating
+          {reviewSurge && (
+            <InfoTooltip
+              className="review-surge-flag"
+              tone="warn"
+              width={210}
+              iconSize={11}
+              label="Recent review surge"
+              text={reviewSurgeText()}
+            />
+          )}
+          {tileOperatorExcluded > 0 && (
+            <InfoTooltip
+              className="operator-excluded-info"
+              width={220}
+              iconSize={11}
+              label="Operator reviews not counted"
+              text={operatorExcludedNote}
+            />
+          )}
+        </div>
+        {tileReviewCount !== null && tileReviewCount > 0 && (
+          <div className="md-sc-sub">
+            {tileReviewCount} review{tileReviewCount !== 1 ? 's' : ''}
+            {tileReviewCount < MIN_MEANINGFUL_REVIEWS ? ', too few to be reliable' : ''}
+          </div>
+        )}
+      </div>
+      <div className="md-sc md-sc-software">
+        <div className="md-sc-value"><span className="md-sc-nut-count">{nutCount}</span><span className="md-strip-unit"> NUTs</span></div>
+        <div className="md-sc-label">Software</div>
+        <div className="md-sc-sub">
+          <span className="md-strip-code">{version ?? 'Version unknown'}</span>
+          {isOutdated && <span className="md-outdated-pill">Outdated</span>}
+          {disabledNuts.length > 0 && <span className="md-sc-nut-disabled">{disabledNuts.length} disabled</span>}
+        </div>
+      </div>
+    </div>
+  )
+}

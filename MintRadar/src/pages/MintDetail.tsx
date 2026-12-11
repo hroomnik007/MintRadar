@@ -1,27 +1,24 @@
 import { DISCOVERY_RELAYS } from '@/core/nostr/relays'
-import { njumpEventUrl, mintAnnounceNaddr } from '@/utils/nostrLinks'
+import { njumpEventUrl } from '@/utils/nostrLinks'
 import { nip87AnnouncementOf } from '@/utils/nip87Announcement'
 import { NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
 import { useParams, useNavigate, useLocation, Navigate, Link } from 'react-router-dom'
-import { isFromStats, BACK_TO_STATS } from '@/utils/statsReturn'
-import { Fragment, useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { outageDays, utcDayOfBar, uptimeDayReadouts } from '@/utils/uptimeBars'
-import { MintFavicon } from '@/components/mint/MintFavicon'
-import { IcStar } from '@/components/mint/IcStar'
 import { ChangeDate, PendingTag } from '@/components/mint/ChangeDate'
 import { useMintChanges } from '@/hooks/useMintChanges'
 import { infoDates, infoTitle, keysetDates, keysetPending } from '@/utils/changeDates'
 import { useMintProbe } from '@/hooks/useMintProbe'
 import {
-  reviewSurgeText, uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT,
+  uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT,
   versionRowText, contactRowText, scoreFormulaText,
-  HTTP_ERROR_EXPLANATIONS, NON_HTTP_ERROR_EXPLANATIONS, operatorExcludedText,
-  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V3_TEXT, newMintBadgeText, newMintCapNote,
+  operatorExcludedText,
+  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V3_TEXT, newMintCapNote,
   UPTIME_ROW_LABEL, AUDIT_ROW_LABEL, NUT_ROW_LABEL, VERSION_ROW_LABEL, CONTACT_ROW_LABEL,
   UPTIME_POINTS, AUDIT_POINTS, NUT_POINTS, VERSION_POINTS, CONTACT_POINTS,
-  auditTooFewDetail, auditTooOldDetail, OUTAGES_WINDOW_DAYS, TEST_MINT_TEXT, AUDIT_WINDOW_DAYS,
+  auditTooFewDetail, auditTooOldDetail, OUTAGES_WINDOW_DAYS, AUDIT_WINDOW_DAYS,
 } from '@/utils/tooltipTexts'
 import { useKnownMints } from '@/hooks/useKnownMints'
 import { LoadError, LoadingNote, MINT_LIST_ERROR } from '@/components/LoadError'
@@ -38,10 +35,9 @@ import { InfoTooltip } from '@/components/InfoTooltip'
 import { isV3KeysetId } from '@/utils/keysetVersion'
 import { supportedNutKeys, offeredNutKeys } from '@/utils/nutSupport'
 import { formatDate } from '@/utils/formatDate'
-import { displayName as mintDisplayName, isNewMint, firstSeenLabel, reliabilityScoreColor, reliabilityScoreInfo, SCORE_PENDING_INFO, SCORE_PENDING_TEXT, UPTIME_PENDING_ARIA_LABEL, SCORE_PENDING_ARIA_LABEL, auditReliabilityColor, MIN_MEANINGFUL_REVIEWS, mintHostname, resolveMintDetailUrl, computeDuplicateMintNames, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
+import { displayName as mintDisplayName, isNewMint, firstSeenLabel, reliabilityScoreColor, reliabilityScoreInfo, SCORE_PENDING_INFO, SCORE_PENDING_TEXT, UPTIME_PENDING_ARIA_LABEL, SCORE_PENDING_ARIA_LABEL, auditReliabilityColor, mintHostname, resolveMintDetailUrl, computeDuplicateMintNames, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { TRACKED_NUTS } from '@/constants/nuts'
-import { isTestMint } from '@/constants/testMints'
 import { operatorPubkeys } from '@/utils/operatorPubkeys'
 import { cleanMintNameDetailed } from '@/utils/cleanMintName'
 import { keysetFeeText, urlIsOnion, listHasOnion } from '@/utils/mintProbeDisplay'
@@ -64,7 +60,7 @@ import { useNow } from '@/hooks/useNow'
 import { mintDetailMeta, MINT_NOT_FOUND_TITLE } from '@/utils/pageMeta'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { BackLink } from '@/components/BackLink'
-import { CLIENT_LATENCY_BUTTON_LABEL, CLIENT_LATENCY_RESULT_MS, latencyCaption } from '@/constants/probeLocation'
+import { CLIENT_LATENCY_RESULT_MS } from '@/constants/probeLocation'
 import { METHODOLOGY_VERSION } from '@/utils/methodology'
 import { auditSuccessText, uptime30dOutageNote, breakdownRowScore, breakdownPointsColor, contactKindsText, infoTextFor, averageReliability, latencyPercentilesText, showTorFor, formatDuration, uptimeTileText, type OutagesResponse } from '@/utils/mintDetailFacts'
 import { readContactChecks, scoreContactKindCounts, contactChecksLine, contactChecksText } from '@/utils/contactChecks'
@@ -85,18 +81,17 @@ import { maintenanceNotice, parseMaintenanceWindows } from '@/utils/maintenanceT
 import { MintQrModal } from './mintDetail/MintQrModal'
 import { ReviewModal } from './mintDetail/ReviewModal'
 import { NutModal } from './mintDetail/NutModal'
-import { starString, type MergedReviewCandidate } from './mintDetail/reviewFormat'
+import { MintDetailHeader, MintBackLink } from './mintDetail/MintDetailHeader'
+import { MintSummaryStrip } from './mintDetail/MintSummaryStrip'
+import { uptimeColor } from './mintDetail/uptimeColor'
+import { type MergedReviewCandidate } from './mintDetail/reviewFormat'
 import { type NutConfig } from './mintDetail/nutCatalog'
 import './MintDetail.css'
 
 // Heavy, rarely needed parts load on demand: the Compare modal (only when opened). The History chart (recharts) is lazy in
 // mintDetail/HistoryTab.tsx.
 const ComparisonModal = lazy(() => import('@/components/ComparisonModal').then(m => ({ default: m.ComparisonModal })))
-import {
-  Copy, Check, Info,
-  Zap, QrCode,
-  ArrowUpRight, ArrowLeftRight,
-} from 'lucide-react'
+import { Copy, Check, Zap } from 'lucide-react'
 
 // One row of the Reliability Score breakdown (label + info tooltip + measured
 // value + score bar). Rendered both inline on the Overview sidebar panel and
@@ -148,13 +143,6 @@ const MINT_TABS = ['overview', 'history', 'nuts', 'audit', 'reviews'] as const
 type MintTab = typeof MINT_TABS[number]
 const MINT_TAB_LABELS: Record<MintTab, string> = { overview: 'Overview', history: 'History', nuts: 'NUTs', audit: 'Audit', reviews: 'Reviews' }
 
-function uptimeColor(pct: number | null | undefined): string {
-  if (pct === null || pct === undefined) return 'var(--text3)'
-  if (pct >= 80) return 'var(--accent)'
-  if (pct >= 50) return 'var(--amber)'
-  return 'var(--red)'
-}
-
 
 function contactCountOf(email?: string, twitter?: string, nostr?: string): number {
   return [email, twitter, nostr].filter(Boolean).length
@@ -192,12 +180,6 @@ function computeReliabilityScore(
 // docs/claude/reviews-and-nostr.md's "Reviews Feature" section) — keep both in sync by hand.
 const NOSTR_REVIEWS_STALE_TIME_MS = 2 * 60 * 1000 // 2 minutes
 
-
-function httpErrorTooltip(lastError: string): string | undefined {
-  const m = lastError.match(/^HTTP (\d+)$/)
-  if (m && m[1]) return HTTP_ERROR_EXPLANATIONS[m[1]] ?? `The mint returned HTTP ${m[1]} — an unexpected error status`
-  return NON_HTTP_ERROR_EXPLANATIONS[lastError]
-}
 
 
 /**
@@ -1214,243 +1196,62 @@ function MintDetailContent({ url }: { url: string }) {
     <div className="mint-detail">
       {/* Header, 2026-11-19 redesign (phase 4): icon | name, state and the watch star right after them (owner, 2026-11-18),
           the shareable URL and "first seen" under it | the actions on the right (under the name on phones). */}
-      <div className="md-header md-dh">
-        {/* "All mints" to the list (mockup alignment 2026-11-19; it was "← Back" through the browser history). */}
-        <MintBackLink className="md-back md-back-compact" />
-        <div className="md-dh-main">
-          <MintFavicon url={url} name={data?.info?.name ?? knownMint?.name} iconUrl={data?.info?.icon_url ?? knownMint?.iconUrl ?? null} size={isMobile ? 48 : 64} radius={isMobile ? 12 : 14} className="md-hdr-favicon" />
-          <div className="md-namebox">
-            <div className="md-name md-dh-title">
-              <h1 className="md-name-h1" {...(resolvedNameFull ? { title: resolvedNameFull } : {})}>{displayName}</h1>
-              <span className={`md-status-inline ${status === 'online' ? '' : status === 'archived' ? 'offline archived' : status === 'degraded' ? 'offline degraded' : 'offline'}`} data-status={status}>
-                <span className={`status-dot ${isOnline ? '' : 'offline'}`} />
-                <span>{statusLabel}</span>
-              </span>
-              {isLoggedIn
-                ? (
-                  <button
-                    type="button"
-                    className={`md-watch-star md-dh-star${isWatching ? ' on' : ''}`}
-                    aria-label={isWatching ? `Remove ${displayName} from watchlist` : `Add ${displayName} to watchlist`}
-                    aria-pressed={isWatching}
-                    title={isWatching ? `Remove ${displayName} from watchlist` : `Add ${displayName} to watchlist`}
-                    onClick={toggleWatch}
-                  >
-                    <IcStar filled={isWatching} />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="md-watch-star md-dh-star"
-                    aria-label={`Add ${displayName} to watchlist`}
-                    aria-pressed={false}
-                    title={`Add ${displayName} to watchlist`}
-                    onClick={() => setShowWatchLoginModal(true)}
-                  >
-                    <IcStar filled={false} />
-                  </button>
-                )
-              }
-              {isNew && (
-                <InfoTooltip text={newMintBadgeText()} width={240}><span className="md-age-badge-inline md-dh-badge">New</span></InfoTooltip>
-              )}
-              {isTestMint(url) && (
-                <InfoTooltip text={TEST_MINT_TEXT}>
-                  <span className="md-dh-badge">
-                    Test mint
-                  </span>
-                </InfoTooltip>
-              )}
-            </div>
-            <button
-              type="button"
-              className={`md-url md-url-copy ${copiedLink ? 'copied' : ''}`}
-              onClick={() => {
-                const naddr = mintAnnounceNaddr(knownMint?.nostrAnnouncePubkey, knownMint?.nostrAnnounceD)
-                const shareLink = naddr
-                  ? `${window.location.origin}/mint/nostr/${naddr}`
-                  : window.location.href
-                void navigator.clipboard.writeText(shareLink)
-                setCopiedLink(true)
-                setTimeout(() => setCopiedLink(false), 2000)
-              }}
-            >
-              <span>
-                {showTor && (
-                  <span className="md-url-tor" title={trackedIsOnion ? 'Tor hidden service — reachable only over the Tor network' : 'Mint also advertises a .onion URL'}>Tor</span>
-                )}
-                {(() => {
-                  // The scheme is hidden on phones (CSS) so a typical URL fits one line; it stays in the DOM.
-                  const m = /^(https?:\/\/)(.*)$/.exec(url)
-                  const rest = m ? m[2]! : url
-                  return (
-                    <>
-                      {m && <span className="md-url-scheme">{m[1]}</span>}
-                      {rest.split(/(?<=\/)/).map((part, i) => <Fragment key={i}>{part}<wbr /></Fragment>)}
-                    </>
-                  )
-                })()}
-              </span>
-              {copiedLink ? <span className="md-url-copied-label">Link copied</span> : <Copy size={14} aria-label="Copy link" />}
-            </button>
-            {firstSeen && (
-              <div className="md-first-seen">{firstSeen}</div>
-            )}
-          </div>
-          <div className="md-hdr-actions">
-            <div className="md-hdr-center">
-              {!isOnline && knownMint?.lastError && (
-                <span className="md-hdr-error" style={{display:'inline-flex',alignItems:'center',gap:4}}>
-                  <span
-                    className="md-error-badge"
-                    style={{fontSize:12,color:'color-mix(in srgb, var(--red) 75%, var(--text))',fontFamily:'var(--font-mono)',background:'var(--red-soft)',border:'0.5px solid var(--red-soft-strong)',borderRadius:5,padding:'2px 7px',whiteSpace:'nowrap'}}
-                  >
-                    {knownMint.lastError}
-                  </span>
-                  {httpErrorTooltip(knownMint.lastError) ? (
-                    <InfoTooltip iconSize={11} width={200} about={knownMint.lastError} text={httpErrorTooltip(knownMint.lastError) ?? ''} />
-                  ) : (
-                    // No explanation for this error: the icon stays (as before) but is not a control that opens nothing.
-                    <Info size={11} color="#6b7280" style={{cursor:'help'}} aria-hidden="true" />
-                  )}
-                </span>
-              )}
-              {/* Not for an archived mint: it is no longer probed and was offline for a long time, so adding it to a wallet is
-                  a dead end. "Open in Cashu.me" went first (2026-10-25); Mint QR (its dialog is "Add … to wallet") followed
-                  (2026-10-27). The URL itself stays in the header. */}
-              {!isArchived && (
-              <>
-              <button className="md-quick-btn" onClick={() => setShowQr(true)}>
-                <QrCode size={16} aria-hidden="true" /> Mint QR
-              </button>
-              {/* Nor for a mint that switched minting or melting off (NUT-04/05 `disabled: true`): Cashu.me
-                  only; Mint QR stays for it (the URL is still a fact). */}
-              {!walletActionsOff && (
-              <a
-                className="md-quick-btn"
-                href={`https://wallet.cashu.me/?mint=${encodeURIComponent(url)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ArrowUpRight size={16} aria-hidden="true" />
-                <span className="md-qb-full">Open in Cashu.me</span>
-                <span className="md-qb-short">Cashu.me</span>
-              </a>
-              )}
-              </>
-              )}
-            </div>
-            <div className="md-hdr-right">
-              <button
-                className="md-compare-btn"
-                onClick={() => setShowComparePicker(true)}
-              >
-                <ArrowLeftRight size={16} aria-hidden="true" />
-                <span className="md-compare-label">Compare</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <MintDetailHeader
+        url={url}
+        knownMint={knownMint}
+        iconName={data?.info?.name ?? knownMint?.name}
+        iconUrl={data?.info?.icon_url ?? knownMint?.iconUrl ?? null}
+        isMobile={isMobile}
+        displayName={displayName}
+        resolvedNameFull={resolvedNameFull}
+        status={status}
+        statusLabel={statusLabel}
+        isOnline={isOnline}
+        isArchived={isArchived}
+        isLoggedIn={isLoggedIn}
+        isWatching={isWatching}
+        toggleWatch={toggleWatch}
+        setShowWatchLoginModal={setShowWatchLoginModal}
+        isNew={isNew}
+        copiedLink={copiedLink}
+        setCopiedLink={setCopiedLink}
+        showTor={showTor}
+        trackedIsOnion={trackedIsOnion}
+        firstSeen={firstSeen}
+        walletActionsOff={walletActionsOff}
+        setShowQr={setShowQr}
+        setShowComparePicker={setShowComparePicker}
+      />
 
       {maintenanceLine && <p className="md-maintenance" role="status" data-testid="md-maintenance">{maintenanceLine}</p>}
 
       {/* Five figures, 2026-11-19 redesign (phase 4): the score first at every width (the phone donut tile is gone);
           Software joins the version and the NUT count. Phones: the score spans the first row, then 2 x 2. */}
-      <div className="md-summary md-strip">
-        <div className="md-sc md-sc-score" data-testid="md-summary-score">
-          <div className="md-sc-value md-strip-readout" style={{color: scorePending ? 'var(--text-faint)' : scoreTone(badgeInfo.color)}} {...scoreA11y}>{scoreText}</div>
-          <div className="md-sc-label">Reliability Score</div>
-          <div className="md-sc-sub">
-            {/* The same sentence while the score is pending ("Pending. …", one line like "High. …"), so the tile keeps its
-                height when it arrives. */}
-            {/* The band word alone ("High", owner 2026-11-19): "Reliability Score" is the label right above it, and the
-                sentence fits one line, so the strip is lower. */}
-            <span>{`${scorePending ? 'Pending' : tsInfo.label.replace(/ Reliability$/, '')}. Operational health, not solvency.`}{badgeLastNote}</span>
-            <button type="button" className="md-strip-link md-sc-score-link" onClick={() => setShowReliabilityBreakdown(true)}>How it is made</button>
-          </div>
-        </div>
-        <div className="md-sc md-sc-latency">
-          <div className="md-sc-value">{latency !== null ? <>{latency}<span className="md-strip-unit"> ms</span></> : '—'}</div>
-          <div className="md-sc-label">Latency</div>
-          <div className="md-sc-sub">
-            <span>{latencyCaption()}</span>
-            {/* No "Show my latency" for an archived mint (N5, 2026-11-27): it has not answered for days, often its DNS is gone.
-                An invisible slot of the same box keeps the strip as tall as for any other mint (mint-detail-hero-offline). */}
-            {isArchived && <span className="latency-test-btn latency-test-slot" aria-hidden="true">{CLIENT_LATENCY_BUTTON_LABEL}</span>}
-            {!isArchived && <button
-              type="button"
-              onClick={() => { void testClientLatency() }}
-              disabled={testingLatency}
-              className="latency-test-btn"
-            >
-              {testingLatency && <span className="latency-spinner" />}
-              {/* The result replaces the label in the same button (same spot, same height, the strip does not grow);
-                  a click measures again. */}
-              {clientLatency === null ? CLIENT_LATENCY_BUTTON_LABEL
-                : typeof clientLatency === 'number' ? `Your latency: ${clientLatency} ms`
-                : clientLatency.startsWith('Unreachable') ? <>Unreachable<span className="sr-only">{clientLatency.slice('Unreachable'.length)}</span></>
-                : clientLatency}
-            </button>}
-          </div>
-        </div>
-        <div className="md-sc md-sc-uptime">
-          <div className="md-sc-value" style={{color: uptimeColor(uptimeTile.pct)}}>{uptimeTile.value}</div>
-          <div className="md-sc-label">Uptime 24h</div>
-          <div className="md-sc-sub" data-testid="md-uptime-24h-checks">{uptimeTile.sub}</div>
-        </div>
-        <div className="md-sc md-sc-rating">
-          {tileReviewCount === null ? (
-            <div className="md-sc-value sm" style={{color:'var(--text-faint)'}} aria-label="Loading reviews">…</div>
-          ) : tileReviewCount === 0 ? (
-            <div className="md-sc-value sm" style={{color:'var(--text-faint)'}}>No reviews yet</div>
-          ) : tileAvgRating !== null ? (
-            <div className="md-sc-value" style={{opacity: tileReviewCount < MIN_MEANINGFUL_REVIEWS ? 0.6 : 1}}>
-              <span className="md-sc-rating-num">{tileAvgRating}</span>{' '}
-              <span className="md-sc-stars" aria-label={`${tileAvgRating} out of 5`}>{starString(tileAvgRating)}</span>
-            </div>
-          ) : (
-            <div className="md-sc-value sm" style={{color:'var(--text-faint)'}}>Unrated</div>
-          )}
-          <div className="md-sc-label md-strip-label-row">
-            Community rating
-            {knownMint?.reviewSurge && (
-              <InfoTooltip
-                className="review-surge-flag"
-                tone="warn"
-                width={210}
-                iconSize={11}
-                label="Recent review surge"
-                text={reviewSurgeText()}
-              />
-            )}
-            {tileOperatorExcluded > 0 && (
-              <InfoTooltip
-                className="operator-excluded-info"
-                width={220}
-                iconSize={11}
-                label="Operator reviews not counted"
-                text={operatorExcludedNote}
-              />
-            )}
-          </div>
-          {tileReviewCount !== null && tileReviewCount > 0 && (
-            <div className="md-sc-sub">
-              {tileReviewCount} review{tileReviewCount !== 1 ? 's' : ''}
-              {tileReviewCount < MIN_MEANINGFUL_REVIEWS ? ', too few to be reliable' : ''}
-            </div>
-          )}
-        </div>
-        <div className="md-sc md-sc-software">
-          <div className="md-sc-value"><span className="md-sc-nut-count">{nutCount}</span><span className="md-strip-unit"> NUTs</span></div>
-          <div className="md-sc-label">Software</div>
-          <div className="md-sc-sub">
-            <span className="md-strip-code">{version ?? 'Version unknown'}</span>
-            {isOutdated && <span className="md-outdated-pill">Outdated</span>}
-            {disabledNuts.length > 0 && <span className="md-sc-nut-disabled">{disabledNuts.length} disabled</span>}
-          </div>
-        </div>
-      </div>
+      <MintSummaryStrip
+        scorePending={scorePending}
+        scoreText={scoreText}
+        scoreA11y={scoreA11y}
+        scoreTone={scoreTone}
+        badgeInfo={badgeInfo}
+        tsInfo={tsInfo}
+        badgeLastNote={badgeLastNote}
+        setShowReliabilityBreakdown={setShowReliabilityBreakdown}
+        latency={latency}
+        isArchived={isArchived}
+        testClientLatency={testClientLatency}
+        testingLatency={testingLatency}
+        clientLatency={clientLatency}
+        uptimeTile={uptimeTile}
+        tileReviewCount={tileReviewCount}
+        tileAvgRating={tileAvgRating}
+        reviewSurge={knownMint?.reviewSurge}
+        tileOperatorExcluded={tileOperatorExcluded}
+        operatorExcludedNote={operatorExcludedNote}
+        nutCount={nutCount}
+        version={version}
+        isOutdated={isOutdated}
+        disabledNuts={disabledNuts}
+      />
 
       {/* The 30 daily bars, wide (2026-11-19 redesign, phase 4): the same data as the mint cards (/api/mints/known
           uptimeDaily30). The 30-day figure that sat in the Uptime tile is the sentence beside the heading. */}
@@ -1816,15 +1617,6 @@ function MintDetailContent({ url }: { url: string }) {
 
 function safeDecode(raw: string): string | null {
   try { return decodeURIComponent(raw) } catch { return null }
-}
-
-// D1 (review 2026-12-01): opened from Stats, the back link is "Stats" and Stats comes back where it was left
-// (utils/statsReturn.ts); otherwise "All mints" to the list.
-function MintBackLink({ className }: { className: string }) {
-  const { state } = useLocation()
-  return isFromStats(state)
-    ? <BackLink className={className} to="/stats" label="Stats" state={BACK_TO_STATS} />
-    : <BackLink className={className} to="/" label="All mints" />
 }
 
 function MintNotTracked({ slug, suggestion }: { slug: string; suggestion: string | null }) {
