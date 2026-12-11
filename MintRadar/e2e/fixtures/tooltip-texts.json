@@ -1085,6 +1085,7 @@
       "Compare Charlie Mint",
       "E2E Tester",
       "E2E Tester",
+      "Mint/melt: half or more of the last 7 days' swaps attributed to the mint. Version: 2+ minor versions behind. NUT: NUT-04 or NUT-05 lost. At most one message per 12 h (mint/melt) or 24 h (others).",
       "MintRadar",
       "Remove Alpha Mint from watchlist",
       "Remove Bravo Mint from watchlist",
@@ -1093,7 +1094,7 @@
       "bravo.mint.example",
       "charlie.mint.example"
     ],
-    "triggers": 0
+    "triggers": 1
   },
   "watchlist-3-notify@390": {
     "texts": [
@@ -1104,6 +1105,7 @@
       "Compare Bravo Mint",
       "Compare Charlie Mint",
       "E2E Tester",
+      "Mint/melt: half or more of the last 7 days' swaps attributed to the mint. Version: 2+ minor versions behind. NUT: NUT-04 or NUT-05 lost. At most one message per 12 h (mint/melt) or 24 h (others).",
       "MintRadar",
       "Remove Alpha Mint from watchlist",
       "Remove Bravo Mint from watchlist",
@@ -1112,6 +1114,6 @@
       "bravo.mint.example",
       "charlie.mint.example"
     ],
-    "triggers": 0
+    "triggers": 1
   }
 }

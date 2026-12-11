@@ -68,8 +68,8 @@ test.describe('Watchlist alerts', () => {
     await openWatchlist(page)
     await openMore(page, ALPHA)
     const more = card(page, ALPHA).locator('.notify-more-pills')
-    await expect(more.getByRole('button')).toHaveText(['Mint/melt issues', 'Version outdated', 'Lost NUT04/05'])
-    for (const b of await more.getByRole('button').all()) {
+    await expect(more.locator('.notify-pill')).toHaveText(['Mint/melt issues', 'Version outdated', 'Lost NUT04/05'])
+    for (const b of await more.locator('.notify-pill').all()) {
       await expect(b).toHaveClass(/notify-pill/)
       await expect(b).toHaveAttribute('aria-pressed', 'false')
       expect((await b.boundingBox())!.height).toBeCloseTo(26, 0)

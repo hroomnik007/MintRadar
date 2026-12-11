@@ -45,11 +45,10 @@ export function MintSummaryStrip({
         <div className="md-sc-value md-strip-readout" style={{color: scorePending ? 'var(--text-faint)' : scoreTone(badgeInfo.color)}} {...scoreA11y}>{scoreText}</div>
         <div className="md-sc-label">Reliability Score</div>
         <div className="md-sc-sub">
-          {/* The same sentence while the score is pending ("Pending. …", one line like "High. …"), so the tile keeps its
-              height when it arrives. */}
-          {/* The band word alone ("High", owner 2026-11-19): "Reliability Score" is the label right above it, and the
-              sentence fits one line, so the strip is lower. */}
-          <span>{`${scorePending ? 'Pending' : tsInfo.label.replace(/ Reliability$/, '')}. Operational health, not solvency.`}{badgeLastNote}</span>
+          {/* The band word alone ("High", owner 2026-11-19; "Pending" while the score is pending, so the tile keeps its
+              height when it arrives). No "Operational health, not solvency." sentence since 2026-12-11 (owner): the
+              word and "How it is made" share one line, so the strip is lower; the footer of every page says it. */}
+          <span>{scorePending ? 'Pending' : tsInfo.label.replace(/ Reliability$/, '')}{badgeLastNote}</span>
           <button type="button" className="md-strip-link md-sc-score-link" onClick={() => setShowReliabilityBreakdown(true)}>How it is made</button>
         </div>
       </div>

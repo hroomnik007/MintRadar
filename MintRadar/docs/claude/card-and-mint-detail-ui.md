@@ -283,9 +283,10 @@ Five figures in one frame with thin rules; every figure has one line box (`heigh
 same height; the whole value is one size ("50 ms", "11 NUTs"). Phones: the score spans the first row (number left, words
 right), then 2 x 2.
 
-- **Reliability Score:** the condensed readout, the sentence "<band>. Operational health, not solvency." with the band
-  word alone ("High. …"; one line from 1280 px; while pending "Pending. …", same length so nothing moves) and a "How it is
-  made" button (`.md-sc-score-link`) that opens the breakdown dialog, at every width (`data-testid="md-summary-score"`; `e2e/mint-detail-summary-score.spec.ts`).
+- **Reliability Score:** the condensed readout, the band word alone ("High"; "Pending" while pending) and a "How it is
+  made" button on the same line where it fits. The sentence "Operational health, not solvency." was removed from the tile
+  on 2026-12-11 (owner: it made the whole strip row taller); the site footer says "Reliability is a health signal, not
+  solvency." on every page, and /methodology explains it. The button (`.md-sc-score-link`) opens the breakdown dialog, at every width (`data-testid="md-summary-score"`; `e2e/mint-detail-summary-score.spec.ts`).
   An unavailable mint's score is grey (see "Grey score").
 - **Latency:** caption `latencyCaption()` ("From Nuremberg", `src/constants/probeLocation.ts`; no ⓘ; `networkHealthIndex.test.ts`,
   `e2e/tooltip-facts.spec.ts`, `e2e/tooltips-removed-captions.spec.ts`). "Show my latency"

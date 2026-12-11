@@ -668,7 +668,6 @@
 .watchlist-page .mint-card .notify-strip { display: block; margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--border); position: relative; z-index: 1; }
 .watchlist-page .mint-card .notify-strip-row { display: flex; align-items: center; gap: 8px; }
 .watchlist-page .mint-card .notify-more-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.watchlist-page .mint-card .notify-more-note { flex-basis: 100%; margin: 4px 0 0; font-size: var(--fs-xs); color: var(--text3); }
 .watchlist-page .mint-card .notify-strip-msg { margin-top: 6px; font-size: var(--fs-xs); color: color-mix(in srgb, var(--red) 75%, var(--text)); }
 .watchlist-page .mint-card .notify-strip-msg:empty { display: none; }
 .watchlist-page .mint-card .notify-pill.on { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }

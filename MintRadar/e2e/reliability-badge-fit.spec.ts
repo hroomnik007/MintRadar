@@ -5,8 +5,8 @@ import { installApiMocks, mockRelays, MOCK_KNOWN_MINTS } from './fixtures/mocks'
 // "High / Moderate / Low Reliability" in a narrow badge that was once cut ("High Relial" at 320px). Since the redesign the
 // score tile spans the strip's first row: the number, then its words beside it. The words lie inside the tile, unclipped.
 
-// The band word alone since 2026-11-19 (owner): "High. Operational health, not solvency."
-const LABELS = [['High.', 92], ['Moderate.', 55], ['Low.', 20]] as const
+// The band word alone since 2026-11-19 (owner), without the not-solvency sentence since 2026-12-11.
+const LABELS = [['High', 92], ['Moderate', 55], ['Low', 20]] as const
 const known = LABELS.map(([, score], i) => ({ ...MOCK_KNOWN_MINTS[0]!, url: `https://badge${i}.mint.example`, name: `Badge ${i}`, online: true, reliabilityScore: score }))
 
 test.beforeEach(async ({ page }) => {

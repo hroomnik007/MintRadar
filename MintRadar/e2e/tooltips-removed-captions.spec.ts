@@ -72,16 +72,17 @@ for (const width of [1440, 768, 390, 320]) {
 
 for (const width of [1440, 768]) {
   // Since the 2026-11-19 redesign the side card is "How the <score> is made" and the not-solvency line is in the strip's
-  // score tile; the card header has no tooltip and the five weights stay visible as row labels.
-  test(`Mint Detail at ${width}px: the score card header has no tooltip, the strip says it is not solvency`, async ({ page }) => {
+  // score tile (until 2026-12-11; since then only the footer says it); the card header has no tooltip and the five
+  // weights stay visible as row labels.
+  test(`Mint Detail at ${width}px: the score card header has no tooltip, the footer says it is not solvency`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1200 })
     await page.goto(`/mint/${encodeURIComponent(ALPHA)}`)
     const panel = page.locator('.md-reliability-panel')
     await expect(panel).toBeVisible()
     await expect(panel.locator('.md-panel-title')).toHaveText(/^How the (\d+|score) is made$/)
     await expect(triggers(panel.locator('.md-panel-h'))).toHaveCount(0)
-    await expect(page.getByTestId('md-summary-score')).toContainText('Operational health, not solvency.')
-    await expect(page.getByText('Operational health, not solvency.')).toHaveCount(1)
+    await expect(page.getByTestId('md-summary-score')).not.toContainText('solvency')
+    await expect(page.getByText('Reliability is a health signal, not solvency.')).toHaveCount(1)
     for (const l of ['Uptime (40%)', 'Audit reliability (25%)', 'NUT Support (15%)', 'Version (15%)', 'Contact (5%)']) await expect(panel.getByText(l)).toBeVisible()
   })
 }

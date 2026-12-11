@@ -7,6 +7,7 @@ import { setNotifyFlags, sendTestNotification, type NotifyField } from '@/core/n
 import { FAILURE_TEXT, testDmResultText } from '@/utils/notifyTexts'
 import { confirmedNotify, confirmedMoreNotify } from '@/utils/notifyState'
 import { moreAlertsNote } from '@/utils/tooltipTexts'
+import { InfoTooltip } from '@/components/InfoTooltip'
 
 
 const IcCheck = () => (
@@ -109,7 +110,9 @@ export function WatchAlerts({ mintUrl, name }: { mintUrl: string; name: string }
           {pill('notifyOnMintMeltIssues', 'Mint/melt issues', `Notify when ${name} has mint or melt issues`)}
           {pill('notifyOnVersionOutdated', 'Version outdated', `Notify when ${name} runs an outdated version`)}
           {pill('notifyOnNutLoss', 'Lost NUT04/05', `Notify when ${name} loses NUT-04 or NUT-05 support`)}
-          <p className="notify-more-note">{moreAlertsNote()}</p>
+          {/* What triggers each pill and how often: behind an ⓘ after the pills (owner 2026-12-11; a visible line
+              from 2026-10-14 made the open card much taller). */}
+          <InfoTooltip text={moreAlertsNote()} label="When these alerts are sent" width={300} className="notify-more-info" />
         </div>
       )}
       <div className="notify-strip-msg" role="status">{error}</div>

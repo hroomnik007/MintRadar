@@ -19,8 +19,9 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   // 4 (F1, 2026-10-28): the Unit and Method ⓘ icons were removed from the Filters panel (it had 6 since 2026-10-27).
   'home-filters': same([4, 3]),
   'home-filters-hidetest': same([4, 3]),
-  // 0: the notification strip's explanations are visible text since 2026-10-14 (tooltip-promoted-lines.spec.ts); the cards carry no ⓘ.
-  'watchlist-3-notify': same([0, 0]),
+  // 1 since 2026-12-11: the state opens the first card's More alerts, whose note is an ⓘ after the pills now (it was a
+  // visible line from 2026-10-14; tooltip-promoted-lines.spec.ts). The cards carry no other ⓘ.
+  'watchlist-3-notify': same([1, 1]),
   // The outdated-software ⓘ and the five Network health factor ⓘ, at every width since the 2026-11-19 redesign (the
   // factors were behind a phone-only dialog below 1024 px).
   stats: same([6, 6]),
