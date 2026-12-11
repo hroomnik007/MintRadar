@@ -37,7 +37,7 @@ export interface TokenVerdict {
 
 /** Keysets v3 (version byte 02): the token was read, the checks that need the mint's keys cannot run yet. */
 export const UNSUPPORTED_KEYSET_SENTENCE =
-  "This token uses a newer keyset format (keysets v3) that this inspector can't check yet. This says nothing about the token itself."
+  "This token uses a newer keyset format that this inspector can't check yet. This says nothing about the token itself."
 
 function coins(n: number): string {
   return `${n} ${n === 1 ? 'coin' : 'coins'}`

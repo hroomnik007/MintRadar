@@ -408,7 +408,7 @@ export function makeCashuToken(mint: string, amounts: number[], unit = 'sat', me
 // ── Fake mint with real DLEQ proofs (Token Inspector "Signature check" states) ─────────
 //
 // The proofs are genuinely blind-signed with freshly generated mint keys, so cashu-ts's
-// hasValidDleq() runs real crypto against them in the browser — nothing about the result
+// verifyMintSignatures() runs real crypto against them in the browser — nothing about the result
 // is stubbed. 'none' omits the DLEQ payload; 'tampered' corrupts it so the check fails.
 
 export type DleqKind = 'valid' | 'none' | 'tampered'

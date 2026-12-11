@@ -29,7 +29,7 @@ test('390px: Inspect token brings the result card to the top of the screen', asy
 test('390px: pasting a payment request brings its summary to the top; typing does not move the page', async ({ page }) => {
   await open(page, 390, 700)
   const box = page.getByRole('textbox', { name: 'Payment request' })
-  const request = new PaymentRequest([], 'r1', 21, 'sat', [MOCK_MINTS[0]!.url], 'Coffee', true).toEncodedCreqA()
+  const request = new PaymentRequest({ transport: [], id: 'r1', amount: 21, unit: 'sat', mints: [MOCK_MINTS[0]!.url], description: 'Coffee', singleUse: true }).toEncodedCreqA()
   // typed: no move
   await box.scrollIntoViewIfNeeded()
   const before = await page.evaluate(() => scrollY)

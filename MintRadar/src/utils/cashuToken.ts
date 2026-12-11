@@ -5,7 +5,7 @@
 // needed — which is exactly what the Token Inspector wants for a paste-and-look
 // tool. The heavier full decode (proofs + DLEQ) lives in decodeTokenWithMint()
 // below and needs the mint online.
-import { CheckStateEnum, getDecodedToken, getTokenMetadata, hasValidDleq, type Proof } from '@cashu/cashu-ts'
+import { CheckStateEnum, getDecodedToken, getTokenMetadata, verifyMintSignatures, type Proof } from '@cashu/cashu-ts'
 import { createMintWallet } from '@/utils/mintRequest'
 import type { TokenRun } from '@/utils/tokenRun'
 import { inputFeeFor } from '@/utils/feeExamples'
@@ -24,23 +24,27 @@ export interface TokenInfo {
   keysetIds: string[]
   /** Distinct NUT-10 secret kinds the proofs are locked with ("P2PK", "HTLC", …); empty for plain secrets. */
   conditions: string[]
-  /** Keyset ids of the token in a format the inspector cannot check yet (keysets v3, version byte 02); usually empty. */
+  /** Keyset ids of the token in a format the inspector cannot check yet (version byte above MAX_SUPPORTED_KEYSET_VERSION_BYTE); usually empty. */
   unsupportedKeysetIds: string[]
 }
 
-/** Local only: the keyset ids and spending-condition kinds, read from the token itself. Never throws. */
-function localProofFacts(token: string, incomplete: ReadonlyArray<{ secret: string }>): { keysetIds: string[]; conditions: string[] } {
+/**
+ * Local only: the keyset ids and spending-condition kinds, read from the token itself. Never throws.
+ * cashu-ts 5: getTokenMetadata() no longer returns the proofs (incompleteProofs became proofAmounts), so both come from
+ * getDecodedToken(token, []); a token with short keyset ids (v2) needs the mint's keysets and shows neither until then.
+ */
+function localProofFacts(token: string): { keysetIds: string[]; conditions: string[] } {
   const conditions = new Set<string>()
-  for (const p of incomplete) {
-    if (typeof p.secret !== 'string' || !p.secret.startsWith('[')) continue
-    try {
-      const parsed: unknown = JSON.parse(p.secret)
-      if (Array.isArray(parsed) && typeof parsed[0] === 'string' && parsed[0]) conditions.add(parsed[0].slice(0, 32))
-    } catch { /* a plain secret that merely starts with "[" */ }
-  }
   const keysetIds = new Set<string>()
   try {
-    for (const p of getDecodedToken(token, []).proofs) if (typeof p.id === 'string' && p.id) keysetIds.add(p.id)
+    for (const p of getDecodedToken(token, []).proofs) {
+      if (typeof p.id === 'string' && p.id) keysetIds.add(p.id)
+      if (typeof p.secret !== 'string' || !p.secret.startsWith('[')) continue
+      try {
+        const parsed: unknown = JSON.parse(p.secret)
+        if (Array.isArray(parsed) && typeof parsed[0] === 'string' && parsed[0]) conditions.add(parsed[0].slice(0, 32))
+      } catch { /* a plain secret that merely starts with "[" */ }
+    }
   } catch { /* short ids need the mint's keysets: left to the Verify part */ }
   return { keysetIds: [...keysetIds], conditions: [...conditions] }
 }
@@ -61,7 +65,7 @@ function tokenVersionLabel(token: string): string {
   return 'unknown'
 }
 
-/** Thrown before any mint request when the token's keysets use a format the inspector cannot check yet (keysets v3). */
+/** Thrown before any mint request when the token's keysets use a format the inspector cannot check yet (newer than keysets v3). */
 export class UnsupportedKeysetError extends Error {
   constructor(readonly ids: string[]) {
     super('Unsupported keyset version')
@@ -166,7 +170,7 @@ export function parseCashuToken(raw: string): TokenParseResult {
         proofsCount: meta.proofAmounts.length > 0 ? meta.proofAmounts.length : null,
         version: tokenVersionLabel(token),
         memo: meta.memo ?? null,
-        ...localProofFacts(token, meta.incompleteProofs),
+        ...localProofFacts(token),
         unsupportedKeysetIds: unsupportedKeysetIds(tokenKeysetIdsRaw(token) ?? []),
       },
       error: null,
@@ -343,18 +347,27 @@ export async function decodeTokenWithMint(raw: string, opts: { run?: TokenRun } 
   await wallet.loadMint()
 
   const decoded = wallet.decodeToken(token)
+  // cashu-ts 5: verifyMintSignatures replaces hasValidDleq. Default policy is NUT-12 "verify if present", so a v1/v2
+  // proof with no DLEQ payload is not a failure (it lands in `valid`), which is why `hasDleq` is tracked separately:
+  // "nothing to check" must never be reported as "verified". A keysets v3 proof (id 02…) has no DLEQ: its signature
+  // is checked by a pairing, so it counts as checkable. A proof whose keyset (or its keys) cannot be resolved is not
+  // passed to the check at all and stays dleqValid null ("unresolved"), as before: never evidence against the token.
+  const resolvable = (id: string): boolean => {
+    try { return Object.keys(wallet.getKeyset(id).keys ?? {}).length > 0 } catch { return false }
+  }
+  const checkable = decoded.proofs.filter(p => resolvable(p.id))
+  let failed = new Set<Proof>()
+  let checkError = false
+  try {
+    const { invalid } = await verifyMintSignatures(checkable, id => wallet.getKeyset(id))
+    failed = new Set(invalid.map(i => i.proof))
+  } catch {
+    checkError = true
+  }
+  const checkableSet = new Set(checkable)
   const proofs: DecodedProof[] = decoded.proofs.map(proof => {
-    const hasDleq = proof.dleq != null
-    let dleqValid: boolean | null
-    try {
-      // require:false — NUT-12 mandates "verify if present", so a proof with no
-      // DLEQ payload is not itself a failure. Note this also means it returns true
-      // for a proof carrying no DLEQ at all, which is why `hasDleq` is tracked
-      // separately: "nothing to check" must never be reported as "verified".
-      dleqValid = hasValidDleq(proof, wallet.getKeyset(proof.id), { require: false })
-    } catch {
-      dleqValid = null
-    }
+    const hasDleq = proof.dleq != null || /^02/.test(proof.id)
+    const dleqValid = checkError || !checkableSet.has(proof) ? null : !failed.has(proof)
     return { proof, hasDleq, dleqValid }
   })
 
