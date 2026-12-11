@@ -28,6 +28,13 @@ export const CLEAR_PROBES_TO_REARM = 12
  */
 export const CHANGE_DM_COOLDOWN_HOURS = 6
 
+/**
+ * Announced maintenance DMs (maintenance.ts, 2026-12-11): at most one per subscriber and mint per this many hours. A
+ * newer event replaces a window that has not started, so without it a mint could reschedule every 15 minutes and use up
+ * its subscribers' daily cap (shared with every other mint). Windows inside the cooldown are still public on the site.
+ */
+export const MAINTENANCE_DM_COOLDOWN_HOURS = 6
+
 /** At most this many notification DMs per subscriber pubkey (all mints, all seven types: down, up, the three "More alerts", public key change, input fee change) per window. */
 export const DM_DAILY_CAP = 40
 /** The window starts with the first DM and lasts this long; the first DM after it starts a new one. */

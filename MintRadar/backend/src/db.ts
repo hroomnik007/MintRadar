@@ -475,6 +475,7 @@ export async function initDb(): Promise<void> {
      )`,
     'CREATE INDEX IF NOT EXISTS idx_mint_maintenance_mint ON mint_maintenance(mint_url, starts_at)',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance TEXT',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance_at TIMESTAMPTZ',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_ok INTEGER',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_total INTEGER',
     // Version freshness grace period (see versionCatalog.ts's effectiveLatestVersions()):

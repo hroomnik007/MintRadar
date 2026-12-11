@@ -249,7 +249,8 @@ Owner-approved format (analysis report 2026-12-10, "ano" 2026-12-11) with two se
   mint replaces its windows that have not started (the same times in a new event keep the accepted notice and send no
   second DM); a cancel deletes them; a started window is never withdrawn.
 - **Sync:** `maintenance.ts` `syncMaintenance()` reads `DISCOVERY_RELAYS` (hard-coded list, root pool with
-  `RelayWebSocket`) at :06/:21/:36/:51 and 75 s after boot; skipped in allow-list mode. `verifyEvent` always. Rows in
+  `RelayWebSocket`; the REQ names the x-only keys of the tracked mints as `authors`, so events of other keys cannot crowd
+  the real ones out of the 500 limit) at :06/:21/:36/:51 and 75 s after boot; skipped in allow-list mode. `verifyEvent` always. Rows in
   `mint_maintenance` (PK event id, `first_seen_at` = our sighting), deleted 90 days after the end.
 - **Effect:** `probeCycle.ts` loads `activeMaintenanceUrls()` (`maintenanceWindows.ts`: starts ≤ now < ends + 15 min) once
   per cycle and passes `inMaintenance` to `probeMintToDb`; a FAILED check of such a mint returns before anything is
@@ -258,7 +259,10 @@ Owner-approved format (analysis report 2026-12-10, "ano" 2026-12-11) with two se
   apply (down needs two failed probes in a row, so the first DM comes ~10 min after the grace period at the earliest).
 - **DM:** `notifyMaintenance` (`nostrService.ts`), one template DM per window ("🛠 host plans maintenance on 12 Dec,
   02:00–04:00 UTC." + link) to subscribers with any alert on, when the window is first stored; claim column
-  `notification_subscriptions.last_notified_maintenance` (event id), given back on a failed send; counts toward the daily cap.
+  `notification_subscriptions.last_notified_maintenance` (event id) + `last_notified_maintenance_at`, given back on a failed
+  send; at most one per subscriber and mint per `MAINTENANCE_DM_COOLDOWN_HOURS` (6, security review 2026-12-11: a mint
+  rescheduling an unstarted window every 15 minutes would otherwise use up its subscribers' daily cap, shared with every
+  other mint); a window inside the cooldown is still public. Counts toward the daily cap.
 - **Public:** `/api/mints/known` field `maintenance` (current or next window incl. grace, or null; website only, not in
   the wallet API) and `GET /api/mints/maintenance?url=` (windows that ended in the last 30 days and all upcoming; read
   rate limit). Mint Detail: a line under the header (`maintenanceNotice`) and an "Announced maintenance" panel in History.

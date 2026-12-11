@@ -42,7 +42,8 @@ describe.skipIf(!url)('announced maintenance against a real Postgres', () => {
     const ev = (tags: string[][]) => finalizeEvent({ kind: 38190, created_at: created++, tags, content: 'x' }, mintSk)
     const win = (s: number, e: number) => ev([['d', MINT], ['u', MINT], ['starts', String(s)], ['ends', String(e)]])
     let relay: NostrEvent[] = []
-    const sync = (at: Date = now) => syncMaintenance(at, async () => relay)
+    const authorsAsked: string[][] = []
+    const sync = (at: Date = now) => syncMaintenance(at, async (_since, authors) => { authorsAsked.push([...authors]); return relay })
     const rows = async () => (await pool.query('SELECT starts_at FROM mint_maintenance WHERE mint_url = $1 ORDER BY starts_at', [MINT])).rows.length
 
     await initDb()
@@ -81,11 +82,17 @@ describe.skipIf(!url)('announced maintenance against a real Postgres', () => {
       expect(await rows()).toBe(1)
       expect(sent).toHaveLength(1)
 
-      // A newer event reschedules a window that has not started (one new DM); cancelling withdraws it.
+      // A newer event reschedules a window that has not started: stored, but no DM inside the 6-hour cooldown (a mint
+      // rescheduling every 15 minutes cannot use up its subscribers' daily cap); after the cooldown it is sent.
       relay = [first, win(nowS + 5 * H, nowS + 6 * H)]
       await sync()
       expect(await rows()).toBe(1)
+      expect(sent).toHaveLength(1)
+      await pool.query(`UPDATE notification_subscriptions SET last_notified_maintenance_at = now() - interval '7 hours' WHERE pubkey = $1`, [sub])
+      relay = [win(nowS + 7 * H, nowS + 8 * H)]
+      await sync()
       expect(sent).toHaveLength(2)
+      expect(sent[1]).toContain('07:00–08:00 UTC')
       relay = [ev([['d', MINT], ['u', MINT], ['status', 'cancelled']])]
       expect((await sync()).cancelled).toBe(1)
       expect(await rows()).toBe(0)
@@ -100,6 +107,9 @@ describe.skipIf(!url)('announced maintenance against a real Postgres', () => {
       relay = [win(nowS + 8 * 86_400 + 2 * H, nowS + 8 * 86_400 + 3 * H)]
       expect((await sync(later)).rejected).toBe(1)
       expect(await rows()).toBe(4)
+
+      // Only the keys of tracked mints are asked for.
+      expect(authorsAsked[0]).toContain(getPublicKey(mintSk))
 
       // /api/mints/known carries the current or next window.
       const { computeKnownMints } = await import('../knownMintsSnapshot.js')

@@ -19,7 +19,7 @@ import { safeLookup, isWellFormedMintUrl, isAllowedRelayPort } from './ssrf.js'
 import { reserveDmSlot, releaseDmSlot, resetSummaryFlag, type DmSlot } from './dmQuota.js'
 import { maintenanceWindowText } from './shared/maintenanceRules.js'
 import {
-  ALERT_COOLDOWN_HOURS, CHANGE_DM_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, TEST_DM_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
+  ALERT_COOLDOWN_HOURS, CHANGE_DM_COOLDOWN_HOURS, MAINTENANCE_DM_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, TEST_DM_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
 } from './notificationLimits.js'
 
 // Always install the 'ws' package as globalThis.WebSocket, even on Node
@@ -636,7 +636,8 @@ export async function notifyTlsExpiry(mintUrl: string, expiresAt: Date, now: Dat
 /**
  * Announced maintenance (2026-12-11, methodology 11): one DM per accepted window (its event id) to every ACTIVE
  * subscriber of the mint (any flag on, like the TLS and change DMs), sent when maintenance.ts first stores the window.
- * Claim column last_notified_maintenance; given back when nothing went out. Takes a slot of the daily cap. Never throws.
+ * Claim columns last_notified_maintenance (+ _at, at most one per MAINTENANCE_DM_COOLDOWN_HOURS); given back when nothing
+ * went out. Takes a slot of the daily cap. Never throws.
  */
 export async function notifyMaintenance(mintUrl: string, eventId: string, startsAt: Date, endsAt: Date): Promise<void> {
   if (!serviceSecretKey) return
@@ -644,19 +645,21 @@ export async function notifyMaintenance(mintUrl: string, eventId: string, starts
   try {
     const claimed = await pool.query(
       `WITH cand AS (
-         SELECT ns.pubkey, ns.mint_url, ns.last_notified_maintenance AS prev_id
+         SELECT ns.pubkey, ns.mint_url, ns.last_notified_maintenance AS prev_id, ns.last_notified_maintenance_at AS prev_at
            FROM notification_subscriptions ns
           WHERE ns.mint_url = $1
             AND (ns.notify_on_down OR ns.notify_on_up OR ns.notify_on_mint_melt_issues
                  OR ns.notify_on_version_outdated OR ns.notify_on_nut_loss)
             AND ns.last_notified_maintenance IS DISTINCT FROM $2
+            AND (ns.last_notified_maintenance_at IS NULL
+                 OR ns.last_notified_maintenance_at < now() - INTERVAL '${MAINTENANCE_DM_COOLDOWN_HOURS} hours')
             FOR UPDATE OF ns
        )
        UPDATE notification_subscriptions ns
-          SET last_notified_maintenance = $2
+          SET last_notified_maintenance = $2, last_notified_maintenance_at = now()
          FROM cand
         WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
-       RETURNING ns.pubkey, ns.relays, now() AS claimed_at, cand.prev_id`,
+       RETURNING ns.pubkey, ns.relays, now() AS claimed_at, cand.prev_id, cand.prev_at`,
       [mintUrl, eventId],
     )
     const rows = claimed.rows as ClaimedRow[]
@@ -664,9 +667,9 @@ export async function notifyMaintenance(mintUrl: string, eventId: string, starts
     const message = buildMaintenanceDmText(mintUrl, startsAt, endsAt)
     const releaseClaim = (row: ClaimedRow) =>
       pool.query(
-        `UPDATE notification_subscriptions SET last_notified_maintenance = $4
+        `UPDATE notification_subscriptions SET last_notified_maintenance = $4, last_notified_maintenance_at = $5
          WHERE pubkey = $1 AND mint_url = $2 AND last_notified_maintenance = $3`,
-        [row.pubkey, mintUrl, eventId, row.prev_id ?? null],
+        [row.pubkey, mintUrl, eventId, row.prev_id ?? null, row.prev_at ?? null],
       ).catch(err => console.error(`[notify] failed to release maintenance claim for ${row.pubkey.slice(0, 8)}…:`, err))
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }

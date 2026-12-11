@@ -96,14 +96,17 @@ export function newestPerMint(events: readonly MaintenanceEvent[]): MaintenanceE
   return [...best.values()]
 }
 
-export async function fetchMaintenanceEvents(sinceUnix: number): Promise<NostrEvent[]> {
+/** The events of the given authors (the x-only keys of the tracked mints): relays filter by author, so events of other
+ *  keys cannot crowd the real ones out of the limit. */
+export async function fetchMaintenanceEvents(sinceUnix: number, authors: readonly string[]): Promise<NostrEvent[]> {
+  if (authors.length === 0) return []
   // Same root pool as discovery.ts: DISCOVERY_RELAYS is a hard-coded list (no attacker-chosen relay host).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ;(globalThis as any).WebSocket = RelayWebSocket
   const nostrPool = new SimplePool()
   try {
     return await Promise.race([
-      nostrPool.querySync(DISCOVERY_RELAYS, { kinds: [MAINTENANCE_KIND], since: sinceUnix, limit: 500 } as Filter),
+      nostrPool.querySync(DISCOVERY_RELAYS, { kinds: [MAINTENANCE_KIND], authors: [...authors], since: sinceUnix, limit: 500 } as Filter),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), FETCH_TIMEOUT_MS)),
     ])
   } finally {
@@ -120,7 +123,7 @@ export interface MaintenanceSyncResult { events: number; valid: number; added: n
  */
 export async function syncMaintenance(
   now: Date = new Date(),
-  fetchEvents: (since: number) => Promise<NostrEvent[]> = fetchMaintenanceEvents,
+  fetchEvents: (since: number, authors: readonly string[]) => Promise<NostrEvent[]> = fetchMaintenanceEvents,
   notify: typeof notifyMaintenance = notifyMaintenance,
 ): Promise<MaintenanceSyncResult> {
   const nowS = Math.floor(now.getTime() / 1000)
@@ -130,7 +133,7 @@ export async function syncMaintenance(
     const k = xOnlyMintKey(r.pubkey)
     if (k !== null) mintKeys.set(r.url, k)
   }
-  const raw = await fetchEvents(nowS - LOOKBACK_DAYS * DAY_S)
+  const raw = await fetchEvents(nowS - LOOKBACK_DAYS * DAY_S, [...new Set(mintKeys.values())])
   const parsed = raw.map(e => parseMaintenanceEvent(e, mintKeys)).filter((e): e is MaintenanceEvent => e !== null)
   const result: MaintenanceSyncResult = { events: raw.length, valid: parsed.length, added: 0, rejected: 0, cancelled: 0 }
 
