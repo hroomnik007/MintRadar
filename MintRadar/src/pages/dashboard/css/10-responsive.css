@@ -1,0 +1,170 @@
+/* ── Responsive ─────────────────────────────────────────────── */
+/* Deliberately its own breakpoint, wider than the general 768px content
+   breakpoint below: adding the 5th ("Most reviewed") sort button means
+   search + Filters + sort + view toggle + reset + Submit mint no longer
+   all fit one line as far up as ~900px — above 768px the search+Filters
+   pairing (.controls-search-line) is still desktop-style (display: contents),
+   so this only needs to wrap the row and shrink the sort buttons, not
+   restructure the search/Filters relationship the way the 768px block does. */
+@media (max-width: 900px) {
+  .dashboard-controls { flex-wrap: wrap; gap: 6px; }
+  .sort-segment { flex: 1 1 100%; }
+  .sort-btn { flex: 1; justify-content: center; padding: 5.5px 6px; font-size: 12px; }
+}
+
+/* 901–1000px: search + Filters + sort + view toggle + reset + Submit mint need 991px on one row
+   (the Submit button overflowed the viewport by 90px at 901, 41 at 950, 1 at 990). Only the search
+   input moves onto its own row (Filters joins the sort row), 9px of slack above the 991px limit; the
+   controls keep their desktop size, unlike the ≤900px block. */
+@media (min-width: 901px) and (max-width: 1000px) {
+  .dashboard-controls { flex-wrap: wrap; }
+}
+
+/* Phones ≤370px: the sort segment's five buttons need 351px, the row has 332px at 360px (5px over)
+   and 292px at 320px. Tighter button padding fits 340–370px; below that the segment scrolls inside
+   itself (min-width: 0 lets the flex item shrink) — the page never scrolls sideways. */
+@media (max-width: 370px) {
+  .sort-segment { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .sort-segment::-webkit-scrollbar { display: none; }
+  .sort-btn { padding-inline: 3px; }
+}
+
+/* ≤349px: even with 3px padding the five sort buttons need 319px (the row has 290px at 320px), so the
+   last ones were scrolled out of the segment. 10px type, 1px side padding and a 1px gap bring them to
+   ~285px; 350–370px keep the 3px padding above. The scroll fallback stays for anything narrower. */
+@media (max-width: 349px) {
+  .sort-segment { gap: 1px; }
+  .sort-btn { padding-inline: 1px; font-size: 12px; }
+}
+
+/* Search + Filters stay one row on landscape phones (~800–1000px) too. */
+@media (max-width: 1000px) {
+  .controls-search-line {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    gap: 7px;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .controls-search-line .search-wrap { flex: 1 1 auto; min-width: 0; }
+  .controls-search-line .filter-btn { flex: 0 0 auto; flex-shrink: 0; }
+}
+
+@media (max-width: 768px) {
+  .col-hide-mobile { display: none; }
+  /* The status column is only a dot on a phone: no header text, no spare width (the sorted column needs it). */
+  .sr-only-mobile { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mint-list-table th:nth-child(2), .mint-list-table td:nth-child(2) { padding-inline: 2px; width: 14px; }
+  .status-text-mobile-hide { display: none; }
+  .mint-list-td-name { min-width: 0; max-width: none; }
+  .mint-list-name { max-width: 120px; }
+  /* Hostname line: cap it too, so a 60-character subdomain cannot stretch the row (full text is in the title). */
+  .mint-list-url { max-width: 220px; }
+  .mint-list-table td.reliability-col { min-width: 48px; }
+  .filter-nut-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+
+  /* Search + Filters stay on one row at every phone width, including 320px. */
+  .controls-search-line {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    gap: 7px;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .controls-search-line .search-wrap { flex: 1 1 auto; min-width: 140px; }
+  .controls-search-line .filter-btn { flex: 0 0 auto; flex-shrink: 0; }
+
+  /* Comparison modal — edge-to-edge bottom sheet instead of a centered,
+     min-width-constrained card. The desktop min-width (min(900px, 90vw))
+     plus the overlay's own 20px padding never fit a phone viewport — the
+     modal was forced wider than the space actually available and pushed
+     past the screen edge. The desktop .cmp-grid/.cmp-vh-grid is replaced by
+     the mobile side-by-side table (.cmp-m-* rules), whose sticky label column
+     and narrower mint columns fit two mints on a phone and scroll sideways
+     inside the table, never the page, for three or four. */
+  .cmp-overlay { padding: 0; align-items: flex-end; }
+  .cmp-modal { min-width: 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0; }
+}
+
+@media (max-width: 600px) {
+  .stats-bar { flex-wrap: wrap; gap: 8px; padding: 10px var(--page-pad); }
+  .stat-card {
+    flex: 1 1 calc(50% - 4px);
+    padding: 9px 12px;
+  }
+  /* Match the Stats page hero (.smc-value): smaller value, and no
+     nowrap/ellipsis so a string like "6 min ago" shows in full. */
+  .stat-value {
+    font-size: 19px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.15;
+  }
+  .stat-icon { width: 36px; height: 36px; }
+
+  .mint-grid {
+    grid-template-columns: 1fr;
+    padding: 12px var(--page-pad);
+    gap: 8px;
+  }
+  .mint-card { max-width: none; }
+}
+
+
+.card-reliability-rating-val {
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-mono-data);
+  color: var(--text2);
+}
+.card-reliability-rating-n {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text3);
+  font-family: var(--font-mono);
+}
+.card-reliability-star {
+  font-size: 13px;
+  color: var(--yellow);
+  line-height: 1;
+}
+
+.dash-status-btn { gap: 28px; }
+.dash-action {
+  font-size: 13px;
+  padding: 8px 14px;
+}
+.grid-score-explainer { font-size: 14px; }
+
+.dash-status-end {
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+@media (max-width: 768px) {
+  .dash-status-btn {
+    gap: 8px 14px;
+    padding: 8px 12px;
+  }
+  .dash-status-end {
+    margin-left: 0;
+    flex: 1 0 100%;
+    padding-top: 2px;
+    font-size: 12px;
+  }
+  .dash-intro {
+    gap: 10px;
+  }
+  .dash-action {
+    flex: 1 1 calc(50% - 6px);
+    text-align: center;
+  }
+}
+
+/* Thin score bar under the score row (colour = score band, same as the number). */
+.card-score-bar { height: 3px; margin-top: 8px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.card-score-bar i { display: block; height: 100%; border-radius: 2px; }
+

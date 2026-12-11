@@ -1,0 +1,168 @@
+/* ── W5b: score sources, Limited data, unavailable block, signed health record ─────────────────────────── */
+/* "source · window · sample · time" under a breakdown row; wraps, never clips. */
+.md-method-ver { margin-left: auto; font-size: 12px; color: var(--text3); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; white-space: nowrap; }
+.md-method-ver:hover { color: var(--text); }
+.rb-method-ver { margin-left: auto; }
+.md-limited-data-chip { font-size: 12px; font-weight: 600; font-family: var(--font-mono); color: color-mix(in srgb, var(--amber) 80%, var(--text)); background: var(--amber-soft); border: 0.5px solid var(--amber-soft-strong); border-radius: 5px; padding: 2px 8px; white-space: nowrap; }
+.rb-hero { flex-wrap: wrap; }
+
+.md-unavailable { display: flex; flex-direction: column; gap: 6px; }
+.md-ua-headline { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.md-ua-line { font-size: 13px; line-height: 1.45; color: var(--text2); overflow-wrap: anywhere; word-break: break-word; }
+.md-ua-line span[title] { text-decoration: underline dotted; text-underline-offset: 2px; }
+.md-ua-score { color: var(--text3); }
+/* The sidebar panel carries the score and its caption from 901px up; the block repeats it for phones only. */
+@media (min-width: 901px) { .md-ua-score { display: none; } }
+.md-ua-todo { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.md-ua-list { margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--text2); overflow-wrap: anywhere; }
+.md-ua-list li { margin: 3px 0; }
+.md-ua-link { display: inline-block; padding: 4px 0; font-size: 13px; color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+
+.md-hr-block { border-bottom: 1px solid var(--border); padding-bottom: 6px; min-width: 0; }
+.md-hr-block:last-child { border-bottom: none; padding-bottom: 0; }
+/* The label / value line is a normal .md-info-row ("Signed health record" muted on the left, "Last published <time>" brighter on
+   the right); it wraps under the label on a narrow card, as the "Fees and limits" rows do. */
+.md-hr-block > .md-hr-row { border-bottom: none; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }
+.md-hr-row .md-hr-published { margin-left: auto; max-width: 100%; word-break: normal; overflow-wrap: anywhere; }
+/* Actions: "View on Nostr" (its content width) on the left and the About link on the right edge (margin-left: auto, in line with the
+   right edge of the values above) on one line; on a narrow card the link wraps under the button, still on the right. */
+.md-hr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.md-hr-link { display: inline-block; margin-left: auto; text-align: right; font-size: 13px; color: var(--action); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+/* "View on Nostr" (njump.me, external) is the primary action of the row. */
+.md-hr-view { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; box-sizing: border-box; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--green-soft); color: var(--accent); font-size: 12px; text-decoration: none; }
+/* "View on Nostr": one compact height, padding, font and line height on every pointer. On touch the visual size stays; an
+   invisible ::after (below) makes the tap area 44px tall. */
+.md-hr-view { position: relative; height: 32px; min-height: 32px; padding: 6px 12px; box-sizing: border-box; font-family: inherit; font-size: 12px; line-height: 1; display: inline-flex; align-items: center; }
+.md-hr-view:hover { background: var(--green-soft-strong); }
+.md-hr-view:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+/* "For developers": a native <details>, collapsed, full width under the row; the summary has the height of the copy buttons. */
+.md-hr-dev { min-width: 0; }
+.md-hr-dev summary { display: flex; align-items: center; gap: 6px; min-height: 32px; width: fit-content; max-width: 100%; font-size: 12px; color: var(--text2); cursor: pointer; list-style: none; }
+.md-hr-dev summary::-webkit-details-marker { display: none; }
+.md-hr-dev summary::before { content: '\25B8'; display: inline-block; font-size: 12px; transition: transform 0.15s; }
+.md-hr-dev[open] summary::before { transform: rotate(90deg); }
+.md-hr-dev summary:hover { color: var(--text); }
+.md-hr-dev summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: var(--radius-sm); }
+.md-hr-dev-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 0 0; min-width: 0; }
+.md-hr-dev-actions { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.md-hr-dev-relay { font-size: 12px; color: var(--text2); overflow-wrap: anywhere; }
+.md-hr-dev-relay code { font-family: var(--font-mono); color: var(--text); }
+.md-hr-dev-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text3); overflow-wrap: anywhere; }
+.md-hr-dev-note a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+@media (pointer: coarse) {
+  .md-hr-view { height: 32px; min-height: 32px; padding: 6px 12px; }
+  .md-hr-view::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  .md-hr-dev summary { min-height: 44px; }
+}
+/* Phones: "View on Nostr" and the About link get 44px touch targets; the copy buttons under "For developers" too. Last in the file:
+   it must beat the coarse-pointer rule above. */
+@media (max-width: 640px) {
+  .md-hr-actions .md-hr-view { height: 44px; min-height: 44px; }
+  .md-hr-actions .md-hr-view::after { content: none; }
+  .md-hr-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
+  .md-hr-dev-actions .doc-copy-btn { min-height: 44px; }
+}
+
+/* ── Change dates next to the data (keysets, fees, mint info; utils/changeDates.ts): a short muted date, the full time in the
+   title. A value seen once is the dashed "seen …, not confirmed yet" tag, never a date. ── */
+.md-chg-date { font-size: 12px; line-height: 1.45; color: var(--text3); font-family: var(--font-mono); overflow-wrap: anywhere; }
+.md-chg-pending { display: inline-block; font-size: 12px; line-height: 1.4; color: var(--text3); border: 1px dashed var(--border2); border-radius: 5px; padding: 0 6px; overflow-wrap: anywhere; }
+.md-keyset-dates, .md-info-dates, .md-fee-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.md-keyset-dates { flex-basis: 100%; }
+/* A keyset's final expiry (only when the mint states one, utils/keysetExpiry.ts): amber when under 30 days or past. */
+.md-keyset-expiry--soon { color: var(--amber); font-weight: 600; }
+.md-info-row:has(> .md-info-dates) { flex-wrap: wrap; }
+.md-info-row > .md-info-dates { flex-basis: 100%; justify-content: flex-end; }
+.md-motd-dates { margin-top: 6px; }
+.md-fee-dates { flex-basis: 100%; }
+.md-fee-history-toggle { background: none; border: none; padding: 2px 0; font: inherit; font-size: 12px; color: var(--action); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.md-fee-history-toggle:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: var(--radius-sm); }
+.md-fee-history { flex-basis: 100%; list-style: none; margin: 2px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.45; color: var(--text2); font-family: var(--font-mono); overflow-wrap: anywhere; }
+@media (pointer: coarse) { .md-fee-history-toggle { min-height: 44px; } }
+
+/* ── Overview "Fees and limits" (W6b): label left, value right, wraps under the label when the row is narrow ── */
+.md-fees-limits { --md-fl-row-h: 47px; --md-fl-date-h: 21px; } /* Task B2: midway between a "No input fee" row (38px) and a fee row with its examples line (56px) */
+.md-fees-limits .md-info-row { flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }
+.md-fees-limits .md-info-label { flex-shrink: 1; min-width: 0; overflow-wrap: anywhere; }
+.md-fees-limits .md-info-value { flex: 1 1 auto; min-width: 0; text-align: right; word-break: normal; overflow-wrap: break-word; max-width: 100%; }
+.md-fl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.md-fl-head .md-panel-title { margin-bottom: 0; min-width: 0; overflow-wrap: anywhere; }
+.md-fees-limits .md-fl-fees .md-info-row:last-child { border-bottom: 1px solid var(--border); }
+/* Fee row (Task B2): the rate on the first line, the rounded examples under it (muted, still 12px or more). */
+.md-fees-limits .md-fee-rate, .md-fees-limits .md-fee-examples { display: block; }
+.md-fees-limits .md-fee-examples { margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--text3); font-family: var(--font-body); } /* a sentence, not code */
+/* Below 360px the examples line took three lines with the wider MintRadar Sans (2026-11-18) and the reserved row height
+   could no longer fit both row kinds; the face's width axis keeps it at two lines. */
+@media (max-width: 359px) { .md-fees-limits .md-fee-examples { font-stretch: 90%; } }
+/* Keysets panel "150 ppk" chip: 11px text made the trigger 23.5px high at desktop size; 4px above and below makes it 24.5px (the layout does not move). */
+.info-tooltip.md-keyset-fee-tip { --tt-hit-t: 4px; --tt-hit-b: 4px; }
+.md-fl-note { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--text3); overflow-wrap: anywhere; }
+.md-fl-note span[title] { text-decoration: underline dotted; text-underline-offset: 2px; }
+@media (max-width: 480px) {
+  .md-fees-limits { --md-fl-row-h: 78px; } /* the value sits under the label: "No input fee" row ~60px, fee row ~96px */
+  .md-fees-limits .md-info-value { text-align: left; flex-basis: 100%; }
+}
+
+/* Audit tab, cashu.info view (Task Y G): direction tiles with an optional "N failed" line, one source line,
+   the strip caption, and the segmented control for the two swap tables. */
+.audit-cz-tile-sub { font-size: 12px; line-height: 1.4; color: var(--text3); }
+.audit-cz-tiles .audit-cz-tile-nodata { font-weight: 500; color: var(--text3); }
+.audit-swap-bar-label { display: flex; align-items: center; margin: 10px 0 0; font-size: 12px; }
+.audit-swap-bar.audit-swap-bar-labelled { margin-top: 6px; }
+.audit-swap-bar-note { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }
+.audit-cz-swaps { margin-top: 14px; }
+.audit-cz-seg { display: inline-flex; max-width: 100%; background: var(--bg2); border-radius: 6px; padding: 2px; gap: 2px; }
+.audit-cz-seg-btn {
+  background: none; border: none; border-radius: 5px; cursor: pointer; min-width: 0;
+  font-family: var(--font-body); font-size: 13px; line-height: 1.25; color: var(--text3);
+  padding: 6px 14px; white-space: normal; text-align: center;
+  transition: background 150ms ease, color 150ms ease;
+}
+.audit-cz-seg-btn.active { background: var(--surface-3); color: var(--text); }
+.audit-cz-seg-btn:hover:not(.active) { color: var(--text2); }
+.audit-cz-seg-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.audit-cz-swaps .audit-cz-card { border-top: 0; padding-top: 0; margin-top: 12px; }
+@media (max-width: 767px) {
+  .audit-cz-seg { display: flex; }
+  .audit-cz-seg-btn { flex: 1 1 0; min-height: 44px; padding: 6px 8px; line-height: 1.25; }
+}
+/* NUTs tab: the one sentence under the NUT compatibility grid */
+
+/* Touch hit areas for the small Mint Detail icons (2026-10-25): an invisible ::before reaches 44px on a coarse pointer;
+   the 24px visible buttons, the layout and the mouse/desktop look do not change.
+   - .md-copy-icon (public key, keyset ID, contact cards): 44×44 centred; nothing interactive within 10px.
+   - .md-copy-icon--stack (the URLs list): rows are 33px apart, so the band is 33px tall and meets the next row's
+     band without crossing it.
+   - .review-action-btn (copy npub / open on Nostr / copy link): 24px buttons 1px apart, so vertical only.
+   - .md-watch-star-hero: 34px → 44px, centred (the header corner, nothing beside it). */
+@media (pointer: coarse) {
+  .md-copy-icon,
+  .review-action-btn { position: relative; }
+  .md-copy-icon::before,
+  .md-watch-star-hero::before {
+    content: '';
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 44px; height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  .md-copy-icon--stack::before { height: 33px; }
+  .review-action-btn::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
+
+/* ── 2026-11-13 ─────────────────────────────────────────────── */
+/* "Not a tracked mint" / invalid URL: only the Back button, no empty card around it. */
+.md-header.md-header-bare { border: none; background: none; padding: 0; }
+/* NIP-87 announcement as a "Mint info" row: a sentence, so it wraps at spaces and its link is underlined
+   (not told apart by colour alone). */
+.md-info-nip87 { display: block; font-family: var(--font-body); font-size: 13px; line-height: 1.5; color: var(--text2); word-break: normal; overflow-wrap: anywhere; }
+.md-info-nip87 a { color: var(--action); text-decoration: underline; text-underline-offset: 2px; }
+/* Audit tab: the sentence that says which swaps count towards the score, above the tiles. */
+.audit-scored-line { margin: 2px 0 12px; font-size: 13px; color: var(--text2); max-width: 78ch; }
+

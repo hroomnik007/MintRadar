@@ -1,0 +1,263 @@
+/* ═══ 2026-10-07 Mint Detail redesign (same language as Stats) ═══════════════
+   Panels: 12px radius, 20px padding, sentence-case 15px titles, mono only for values.
+   Header + figure strip are desktop/tablet (>768px); the mobile grid below keeps its own tiles. */
+.md-panel { border-radius: 12px; padding: 20px; border-color: var(--border); }
+.md-panel-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-transform: none;
+  color: var(--text);
+  margin-bottom: 14px;
+  font-family: var(--font-body);
+}
+.md-left, .md-right { gap: 16px; }
+.md-body { gap: 16px; padding: 16px var(--page-pad); }
+@media (min-width: 901px) {
+  .md-body { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); }
+}
+
+@media (min-width: 901px) {
+  .md-um-panel-methods, .md-um-panel-keysets { flex: none; }
+}
+
+/* Tabs */
+.md-tabs { padding: 0 var(--page-pad); margin-top: 12px; }
+.md-tab { font-size: 14px; padding: 10px 16px; }
+
+@media (min-width: 769px) {
+  /* Header: back as a plain text link, 72px logo, name + status, one meta line, actions on the right. */
+  .md-header { padding: 14px 20px 20px; border-radius: 12px; margin-top: 8px; }
+  .md-back {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 0 8px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text2);
+    letter-spacing: 0;
+  }
+  .md-back:hover { background: none; color: var(--text); }
+  .md-status-inline { background: var(--green-soft); border-radius: 999px; padding: 2px 10px; }
+  .md-status-inline.offline { background: rgba(0, 0, 0, 0.22); }
+  .md-url { margin-top: 4px; }
+  .md-header .md-hdr-actions { top: 50%; bottom: auto; right: 70px; transform: translateY(-50%); }
+  .md-quick-btn, .md-compare-btn {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    letter-spacing: 0;
+    padding: 8px 13px;
+  }
+  .md-quick-btn:hover, .md-compare-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .latency-test-btn { background: transparent; border-color: var(--copper-soft-strong); font-family: var(--font-body); font-size: 12.5px; }
+  
+}
+
+/* Rows: sans labels, mono only for values; hairline dividers, no boxed cards. The copy buttons stay (Public key, Email, Nostr, Keysets). */
+.md-info-label { font-family: var(--font-body); font-size: 14px; }
+.md-info-row { padding: 9px 0; }
+.md-info-value { font-size: 13.5px; }
+.md-desc-row .md-info-label { font-size: 13px; }
+
+.md-motd { background: var(--green-soft); border-radius: 8px; }
+.md-motd-label { font-family: var(--font-body); font-size: 12px; text-transform: none; letter-spacing: 0; margin-bottom: 2px; }
+.md-motd-text { font-family: var(--font-body); font-style: normal; font-size: 15px; color: var(--text); }
+
+/* Get in touch: label | value | copy, one row per contact. */
+.md-contact-grid { display: flex; flex-direction: column; gap: 0; }
+.md-contact-card {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 10px 0;
+}
+.md-contact-card:first-child { border-top: 0; }
+.md-contact-icon { display: none; }
+.md-contact-card > div:nth-child(2) { display: contents; }
+.md-contact-type { font-family: var(--font-body); font-size: 14px; font-weight: 400; color: var(--text3); text-transform: none; letter-spacing: 0; margin: 0; }
+.md-contact-val { font-size: 13.5px; text-align: right; }
+/* N6: a Nostr value that is not a key; the muted note uses the body face like the Contact checks line. */
+.md-contact-unrecognised { color: var(--text3); font-family: var(--font-body); }
+.md-contact-card > button { margin-left: 0 !important; }
+
+/* Keysets: hairline rows instead of boxed cards. */
+.md-keyset-row {
+  background: none !important;
+  border: 0 !important;
+  border-top: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  padding: 10px 0 !important;
+}
+.md-keyset-row:first-child { border-top: 0 !important; }
+/* Folded inactive keysets: a text button under the rows (13px; 44px tall on phones and touch). */
+.md-keysets-toggle {
+  align-self: flex-start;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--action);
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.md-keysets-toggle:hover { color: var(--text); }
+@media (pointer: coarse), (max-width: 700px) {
+  .md-keysets-toggle { min-height: 44px; display: inline-flex; align-items: center; }
+}
+
+/* Table headers and mobile tile labels in the same voice (sentence case, sans). */
+.md-vh-table th { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 12.5px; font-weight: 400; }
+
+/* Mobile contacts: label and copy button on one row, the value below at full width. */
+@media (max-width: 640px) {
+  .md-contact-card { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .md-contact-type { grid-column: 1; grid-row: 1; font-size: 13px; }
+  .md-contact-card > button { grid-column: 2; grid-row: 1; }
+  .md-contact-val { grid-column: 1 / -1; grid-row: 2; text-align: left; overflow-wrap: anywhere; word-break: normal; }
+}
+
+/* ═══ Tabs: History, NUTs, Audit, Reviews ═══════════════════════════════════ */
+
+/* Segmented control (period, metric): same look as the Stats toggles. */
+.md-seg { display: inline-flex; border: 1px solid var(--border2); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+.md-seg button {
+  background: none;
+  border: 0;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  font-family: var(--font-body);
+  color: var(--text2);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.md-seg button.on { background: var(--raised); color: var(--text); }
+.md-seg button:hover:not(.on) { color: var(--text); }
+.md-hist-metric { margin-bottom: 12px; }
+
+/* History: three figures with dividers (no boxed cards). */
+.md-hist-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px; padding: 4px 0; }
+.md-hist-fig { padding: 0 20px; border-left: 1px solid var(--border); min-width: 0; }
+.md-hist-fig:first-child { border-left: 0; padding-left: 0; }
+.md-hist-fig-value { font-family: var(--font-mono-data); font-weight: 700; font-size: 26px; line-height: 1.15; letter-spacing: -0.03em; }
+.md-hist-fig-tip { display: inline-flex; vertical-align: middle; margin-left: 6px; letter-spacing: 0; }
+.md-hist-fig-label { font-size: 13px; color: var(--text2); margin-top: 2px; }
+.md-hist-fig-delta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+/* NUT limits: two columns divided by a hairline instead of two boxes. */
+.md-limit-card { display: flex; flex-direction: column; gap: 5px; padding: 0 0 0 18px; border-left: 1px solid var(--border); }
+.md-limit-card:first-child { padding-left: 0; border-left: 0; }
+.md-limit-range-label { font-size: 12.5px; color: var(--text3); font-family: var(--font-body); }
+
+/* NUT compatibility: flat tiles, no icon wells; unsupported ones recede. */
+.nut-summary-line { font-family: var(--font-body); font-size: 13px; margin-bottom: 12px; }
+.nut-grid { gap: 8px; }
+.nut-card { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; }
+.nut-card:hover { background: var(--surface-2); border-color: var(--border2); }
+.nut-card.supported { background: none; border-color: var(--border); }
+.nut-card.supported:hover { background: var(--surface-2); }
+.nut-card.nut-disabled { background: var(--amber-soft); border-color: var(--amber-soft-strong); }
+.nut-icon { display: none; }
+.nut-name { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+.nut-card.unsupported .nut-name,
+.nut-card.unsupported .nut-desc { color: var(--text3); }
+/* Up to two lines ("Cached responses", "Batched minting" were cut with an ellipsis in narrow tiles). */
+.nut-desc { font-family: var(--font-body); font-size: 13px; color: var(--text2); white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; }
+
+/* Audit: figure strip instead of five boxed tiles; nested cards become hairline sections. */
+.audit-summary-strip { gap: 0; padding: 4px 0; margin-bottom: 14px; }
+.audit-summary-cell {
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0 16px;
+  gap: 2px;
+}
+.audit-summary-cell:first-child { border-left: 0; padding-left: 0; }
+.audit-summary-value { justify-content: flex-start; font-size: 24px; letter-spacing: -0.03em; }
+.audit-summary-label { justify-content: flex-start; font-size: 13px; color: var(--text2); letter-spacing: 0; }
+.md-audit-via { font-family: var(--font-body); font-size: 13px; }
+.audit-cz-card {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 16px 0 0;
+  margin-top: 16px;
+}
+.audit-cz-card-title { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; text-transform: none; color: var(--text); margin-bottom: 10px; }
+.md-audit-collapsible, .md-audit-collapsible .md-panel { background: none; }
+.audit-swaps-table th { font-weight: 400; font-size: 13px; }
+.audit-swaps-table td { padding: 8px 8px 8px 0; }
+.audit-swaps-show-all-btn { font-size: 13px; color: var(--action); }
+
+/* Phones: swap tables fit the card, no sideways scroll. Fixed layout keeps every column on the same
+   x in every row; the mint name takes the leftover width and is cut with an ellipsis. Amount and State WRAP instead
+   of being cut (Task Z: "failed (melt)" used to show as "…led (me"): two lines of 12 px text, the break at the space or
+   anywhere in an unbroken token. Duration wraps the same way but only between its value-and-unit pairs ("4 h" / "48 min",
+   Task C2: "4 h 48 min" used to show as "4 h 48 ..."; a pair is .audit-dur-pair, never split). The Fee column (the lowest-value one) is not shown on phones, and the Duration column
+   not below 360 px; the counterpart, amount and state always are. */
+@media (max-width: 640px) {
+  .audit-cz-card .audit-swaps-table { table-layout: fixed; font-size: 12px; }
+  .audit-cz-card .audit-swaps-table th,
+  .audit-cz-card .audit-swaps-table td { padding-right: 6px; overflow: hidden; text-overflow: ellipsis; position: relative; }
+  .audit-cz-card .audit-swaps-table th:nth-child(2),
+  .audit-cz-card .audit-swaps-table td:nth-child(2) { width: 64px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .audit-cz-card .audit-swaps-table th:nth-child(3),
+  .audit-cz-card .audit-swaps-table td:nth-child(3) { display: none; }
+  .audit-cz-card .audit-swaps-table th:nth-child(4),
+  .audit-cz-card .audit-swaps-table td:nth-child(4) { width: 70px; white-space: normal; overflow: visible; }
+  .audit-cz-card .audit-swaps-table td:nth-child(4) .audit-dur-pair { white-space: nowrap; }
+  .audit-cz-card .audit-swaps-table th:nth-child(5),
+  .audit-cz-card .audit-swaps-table td:nth-child(5) { width: 64px; padding-right: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .audit-cz-card .audit-swaps-table td:nth-child(5) .info-tooltip,
+  .audit-cz-card .audit-swaps-table td:nth-child(5) [data-tooltip-trigger] { white-space: normal; text-align: left; max-width: 100%; }
+}
+@media (max-width: 359px) {
+  .audit-cz-card .audit-swaps-table th:nth-child(4),
+  .audit-cz-card .audit-swaps-table td:nth-child(4) { display: none; }
+}
+
+/* Reviews: rows with hairlines instead of boxed cards; quiet filter segments. */
+.review-card { background: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 16px 2px 40px; }
+.review-card:first-of-type { border-top: 0; }
+.review-card-hl { outline: 1px solid var(--action); outline-offset: -1px; border-radius: 8px; }
+.reviews-disclaimer { font-size: 13px; }
+.reviews-filter-chip { background: none; border-radius: 8px; font-family: var(--font-body); font-size: 12.5px; padding: 4px 11px; color: var(--text2); }
+.reviews-filter-chip.toggle { border-left: 1px solid var(--border); margin-left: 0; padding-left: 11px; }
+.reviews-write-btn { font-family: var(--font-body); font-size: 13px; letter-spacing: 0; background: transparent; border-color: var(--copper-soft-strong); }
+.reviews-write-btn:hover { background: var(--action-soft); }
+
+@media (max-width: 768px) {
+  .md-hist-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md-hist-fig { padding: 0 10px; }
+  .md-hist-fig-value { font-size: 20px; }
+  .audit-summary-cell { padding: 0 10px; }
+  .audit-summary-value { font-size: 20px; }
+  .md-limit-card { padding-left: 12px; }
+}
+
+/* Mobile polish: Audit figures in two even columns; NUT limits stack without an indented second block. */
+@media (max-width: 900px) {
+  .audit-summary-strip { row-gap: 16px; }
+  .audit-summary-cell { border-left: 0; padding-left: 0; padding-right: 8px; }
+  .audit-summary-cell:nth-child(even) { border-left: 1px solid var(--border); padding-left: 14px; }
+}
+@media (max-width: 640px) {
+  .md-limit-card { border-left: 0; padding-left: 0; }
+  .md-limit-card + .md-limit-card { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
+}
+

@@ -281,7 +281,9 @@ describe('the Changes panel is gone and the record buttons match', () => {
     expect(page).not.toMatch(/MintChangeLog|No changes to keys, fees or keysets recorded since/)
   })
   it('"View on Nostr" has one compact height, padding, font size and line height, also on touch (Copy naddr moved into "For developers")', () => {
-    const css = src('pages/MintDetail.css')
+    // MintDetail.css is a list of @imports (split 2026-12-11): the parts in that order are the stylesheet.
+    const css = [...src('pages/MintDetail.css').matchAll(/@import '\.\/(.+?)';/g)].map(m => src(`pages/${m[1]}`)).join('')
+    expect(css.length).toBeGreaterThan(50_000)
     expect(css).toMatch(/\.md-hr-view \{ position: relative; height: 32px; min-height: 32px; padding: 6px 12px; box-sizing: border-box; font-family: inherit; font-size: 12px; line-height: 1;/)
     const touch = css.slice(css.indexOf('@media (pointer: coarse)', css.indexOf('.md-hr-dev-note')))
     expect(touch).toMatch(/\.md-hr-view \{ height: 32px; min-height: 32px; padding: 6px 12px; \}/)

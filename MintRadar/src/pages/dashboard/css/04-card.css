@@ -1,0 +1,526 @@
+/* ── Mint Card ──────────────────────────────────────────────── */
+.mint-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r);
+  padding: 11px 13px;
+  cursor: pointer;
+  /* No max-width: the card fills its grid track (Home: 1fr columns, so the grid edges meet the toolbar's; the
+     Watchlist grid caps its own tracks at 300px). */
+  /* Grid/flex item: without this the nowrap card name sets the item's min-content
+     width and the 1fr mobile track grows past the viewport (data-driven text must
+     never widen the page). */
+  min-width: 0;
+  transition: box-shadow var(--transition), border-color var(--transition);
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  animation: fadein 0.22s ease both;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Offline (24h+) state. No whole-card opacity: it dimmed text below WCAG AA and, together with the
+   entry animation's `opacity: 1` fill (which overrides it), never rendered consistently anyway.
+   The card gets a quieter surface + hairline border, text keeps full opacity, and only the
+   decorative parts (avatar, chips) are muted. Every colour derives from tokens via color-mix so a
+   palette change carries over. Measured: text >= 4.5:1, score >= 3:1, card vs page >= 1.31:1. */
+.mint-card.offline {
+  background: color-mix(in srgb, var(--surface-card) 72%, var(--bg));
+  border-color: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.mint-card.offline .card-name { color: var(--text2); }
+.mint-card.offline .card-avatar-offline { opacity: 0.55; filter: grayscale(0.6); }
+.mint-card.offline .card-pill {
+  background: color-mix(in srgb, var(--elevated) 70%, var(--bg));
+  border-color: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text3);
+}
+
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Name + online dot on one line (dot sits immediately after the name). */
+.card-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Header badges + the watch star, pinned to the card's top-right. */
+.card-hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+.card-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--t1);
+  line-height: 1.2;
+  /* Up to two lines, then an ellipsis (2026-11-15 audit: one line cut most longer names at phone widths). */
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Stretched link (the card is a real link): the <a> wraps only the name; its ::after covers the whole
+   card. The card is position: relative, so inset: -1px matches its border box. Interactive controls and
+   chips with a title tooltip get position: relative + z-index: 1 below so they stay above the overlay. */
+.card-link,
+.card-link:hover {
+  display: flex;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--r);
+}
+/* The ring goes around the whole card, not around the name. */
+.card-link:focus-visible { outline: none; }
+.card-link:focus-visible::after {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+.mint-card .card-name,
+.mint-card .card-star,
+.mint-card .card-compare-btn,
+.mint-card .card-reliability-badge,
+.mint-card .card-trace,
+.mint-card .info-tooltip,
+.mint-card .notify-strip {
+  position: relative;
+  z-index: 1;
+}
+
+.card-host {
+  font-size: 12px;
+  color: var(--t3);
+  margin-top: 1px;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Watch star — the only watchlist control on the card (empty = not watched,
+   filled = watched). Ghost button; colour comes up on watch/hover. */
+.card-star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: transparent;
+  border-radius: 7px;
+  color: var(--t3);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--transition), background var(--transition);
+}
+.card-star:hover { color: var(--amber); background: var(--elevated); }
+.card-star.on { color: var(--amber); }
+
+/* Status dot */
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--red);
+  position: relative;
+}
+
+.status-dot.online {
+  background: var(--accent);
+}
+
+.status-dot.online::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  0%   { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* Info pills row */
+.card-pills {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.card-pill {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 12px;
+  color: var(--t2);
+  font-family: var(--font-mono);
+}
+
+/* Latency block on the left, action buttons on the right, in a single row.
+   `margin-top: auto` pins this row to the bottom edge of the (flex-column)
+   card, so the buttons stay put regardless of how much content — pills,
+   a present-or-absent latency value — sits above them and regardless of
+   grid row-stretch making one card taller than its neighbours.
+   `.latency-block` has a min-width so a wider latency value ("10450 ms"
+   vs "88 ms") can't shove the action cluster around between cards. */
+/* Bottom of the card: a flexible main column (LATENCY on top, Compare +
+   Watchlist Down/Up under it) on the left, and the Reliability column flush to the
+   card's right edge. Pinned to the card's bottom edge via `margin-top: auto`.
+   The main column has `min-width: 0` and its buttons wrap within it, so they
+   can never ride over the Reliability number / stars (Reliability is flex-shrink: 0). */
+.card-lower {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.card-lower-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+}
+
+/* Full-width row above LATENCY/Reliability carrying the status badges
+   (Test mint / Same op) flush left and the RELIABILITY label flush right —
+   same right edge as the score below it. Empty/no-op when there are no
+   badges, so cards without any look identical to before. */
+.card-reliability-toprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-reliability-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  /* Zero layout height: the badge (18.6px with padding + border) is taller than the
+     13.5px RELIABILITY label row and used to grow the whole card by ~5px. With height 0
+     the row keeps the label's height and the badge, centred (align-items + align-content, the container wraps),
+     overflows evenly into the 6px card-lower padding above and the 4px gap below. */
+  height: 0;
+  align-content: center;
+}
+
+.card-bottom-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ── Reliability column, flush right ─────────────────────────────── */
+.card-reliability {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  min-width: 72px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.card-reliability-label,
+.card-reliability-na {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  color: var(--t2);
+  white-space: nowrap;
+  flex-shrink: 0;
+  /* Bottom-align inside .card-reliability-toprow: a Test mint / Same op badge
+     makes that row taller than the label, and the default centring would lift
+     the label above the one on neighbouring cards. */
+  align-self: flex-end;
+}
+
+.card-reliability-na { color: var(--t2); }
+
+/* Compact status badges (Test mint / Same op) — inline with the RELIABILITY
+   label instead of their own full-width row, so cards carrying them don't
+   need extra height vs. cards without any. */
+.card-reliability-badge {
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: var(--font-body, inherit);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  border-radius: 4px;
+  padding: 1.5px 6px;
+}
+
+.card-reliability-badge-test-mint {
+  color: color-mix(in srgb, var(--amber) 80%, var(--text));
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-soft-strong);
+}
+
+.card-reliability-badge-same-op {
+  color: color-mix(in srgb, var(--copper) 70%, var(--text));
+  background: var(--copper-soft);
+  border: 1px solid var(--copper-soft-strong);
+}
+
+.card-reliability-score {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  font-family: var(--font-mono-data);
+}
+
+/* Fixed min-height, shared with .card-reliability-no-reviews below — this
+   line's content (a rating vs. "No reviews yet") must not change the
+   overall height of `.card-lower`, or its bottom-pinned `margin-top: auto`
+   block shifts vertically between mints with/without reviews, dragging the
+   RELIABILITY row (and its Test mint / Same op badges) out of alignment
+   with neighbouring cards that don't share the same review state. */
+.card-reliability-rating {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 17px;
+  line-height: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--t2);
+  font-family: var(--font-mono-data);
+}
+
+.card-reliability-star { font-size: 16px; line-height: 1; }
+
+.card-reliability-no-reviews {
+  display: flex;
+  align-items: center;
+  min-height: 17px;
+  font-size: 12px;
+  color: var(--t3);
+  line-height: 1;
+}
+
+/* Mobile keeps the desktop bottom-row layout: LATENCY (+ Compare under it) on
+   the left, the Reliability column flush right. No stacking of Reliability above latency. */
+@media (max-width: 600px) {
+  .card-reliability { min-width: 64px; }
+  .card-reliability-score { font-size: 26px; }
+}
+
+.latency-block {
+  flex-shrink: 0;
+  min-width: 64px;
+}
+
+/* A 4-digit latency ("10450 ms") stays on one line and can't wrap toward the
+   Reliability column. */
+.latency-value { white-space: nowrap; }
+
+/* Compare + (Watchlist) Down/Up. Wrap ONLY within .card-bottom-main — never
+   into the Reliability column. Left-aligned, sitting under the LATENCY block. */
+.card-actions {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.card-actions:empty { display: none; }
+
+.card-compare-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  color: var(--action);
+  border: 1px solid var(--copper-soft-strong);
+  border-radius: 7px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+  transition: all 150ms ease;
+}
+.card-compare-btn:hover { border-color: var(--action); background: var(--elevated); }
+
+.latency-block .latency-label {
+  font-size: 12px;
+  color: var(--t2);
+  margin-bottom: 2px;
+  letter-spacing: 0.01em;
+}
+
+.latency-value {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--t1);
+  line-height: 1;
+  font-family: var(--font-mono-data);
+}
+
+.latency-unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--t3);
+  margin-left: 3px;
+}
+
+.latency-value.muted { color: var(--t3); font-size: 17px; }
+
+/* "· Nuremberg" — makes clear the value is a measurement from our probe
+   server, not a property of the mint itself (same framing as the Stats
+   page's Median Latency tile). Always more muted than the value it follows,
+   even inside an already-muted (offline/stale) latency-value. */
+.latency-source {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--t3);
+}
+
+/* Watchlist-only footer strip: divider, "NOTIFY" label, two toggle pills ("Goes down", "Goes up").
+   Rendered by NotifyStrip (Watchlist cards only). Pills are 26px visible with a 44px touch target
+   through an invisible ::before; width never changes between states (the check/spinner slot is
+   always reserved). */
+.notify-strip {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.notify-strip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.notify-strip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  font-size: 12px;
+  letter-spacing: 0.07em;
+  color: var(--text2);
+  font-family: var(--font-mono);
+}
+.notify-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+.notify-pill:hover { border-color: var(--text3); }
+.notify-pill:disabled { cursor: progress; }
+.notify-pill.on {
+  background: var(--accent-dim);
+  border-color: var(--accent-brd);
+  color: var(--accent);
+}
+.notify-pill.on:hover { border-color: var(--accent); }
+.notify-pill:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.notify-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  /* An empty box while off, a filled one with the tick while on: without it an off pill looked like a plain label. */
+  box-sizing: content-box;
+  padding: 1px;
+  border: 1px solid var(--text3);
+  border-radius: 3px;
+}
+.notify-pill.on .notify-pill-icon { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.notify-spinner {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: notify-spin 0.8s linear infinite;
+}
+@keyframes notify-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .notify-spinner { animation: none; } }
+.notify-strip-msg {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--amber);
+}
+.notify-strip-msg:empty { display: none; }
+/* Touch: visible height stays 26px; an invisible extension (10px above/below the 24px padding box inside the 1px border) brings the target to 44px. */
+@media (pointer: coarse), (max-width: 600px) {
+  .notify-pill::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
+}
+

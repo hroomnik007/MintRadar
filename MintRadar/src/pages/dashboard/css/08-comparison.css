@@ -1,0 +1,339 @@
+/* ── Card checkbox (comparison) ─────────────────────────────── */
+.card-select-box {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+}
+
+.card-checkbox {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--border2);
+  border-radius: 4px;
+  background: var(--bg3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  color: white;
+  transition: all var(--transition);
+}
+.card-checkbox:hover { border-color: var(--accent); }
+.card-checkbox.checked { background: var(--accent); border-color: var(--accent); color: white; }
+
+/* ── Comparison floating bar ─────────────────────────────────── */
+.cmp-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+
+.cmp-bar-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.cmp-bar-btn {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text2);
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all var(--transition);
+}
+.cmp-bar-btn:hover { border-color: var(--border2); color: var(--text); }
+.cmp-bar-btn.primary { background: var(--action); border-color: var(--action); color: var(--bg); font-weight: 700; }
+.cmp-bar-btn.primary:hover { opacity: 0.9; }
+
+/* ── Comparison modal ────────────────────────────────────────── */
+.cmp-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.78); backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  overflow: auto;
+}
+
+.cmp-modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  min-width: min(900px, 90vw);
+  max-width: min(960px, 90vw);
+  width: 100%;
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+}
+
+.cmp-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg2);
+  z-index: 1;
+}
+
+.cmp-grid {
+  display: grid;
+  padding: 8px 20px 20px;
+  overflow-x: auto;
+}
+
+/* Cells stretch to fill the row track (default align-self) and center their
+   content via flexbox instead. Using `align-self: center` here made each cell
+   only as tall as its own content, so on a tall row (Mint: favicon + name +
+   host + age badge) the short label cell's `border-bottom` painted ~30px above
+   the value cells' — a ragged divider that crowded the age badge. */
+.cmp-lbl {
+  padding: 12px 14px 12px 0;
+  border-bottom: 0.5px solid var(--border2);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text3);
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-body);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.cmp-val {
+  padding: 12px 14px 12px 0;
+  border-bottom: 0.5px solid var(--border2);
+  font-size: 13px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Compare: score points, contact kinds and the NIP-87 line: plain text values (no colour), long ones wrap. */
+.cmp-fact { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; min-width: 0; }
+
+/* Compare: declared limits per method and unit (utils/compareMethods.ts), one label + value pair per line. */
+.cmp-limits { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-limit { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cmp-limit-label { font-size: 12px; color: var(--text3); overflow-wrap: anywhere; }
+.cmp-limit-value { font-family: var(--font-mono); font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+
+/* Software Version History — each entry is version + "since <date>" stacked
+   on two lines (grows the column taller, not wider), so text is never
+   clipped and no dedicated nowrap/scroll wrapper is needed for it. Mirrors
+   the .cmp-grid `overflow-x: auto` pattern directly on the grid itself —
+   still needed for the column-count case (e.g. 4 mints on mobile), same as
+   the main table. */
+.cmp-vh-grid {
+  display: grid;
+  gap: 0 16px;
+  overflow-x: auto;
+}
+
+.cmp-vh-entry {
+  font-family: var(--font-mono);
+}
+
+.cmp-vh-version {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.cmp-vh-since {
+  font-size: 12px;
+  color: var(--text3);
+  margin-top: 1px;
+}
+
+.cmp-row-mint {
+  padding-top: 16px;
+  padding-bottom: 12px; /* match the other rows' gap to the divider */
+}
+
+.cmp-last {
+  border-bottom: none;
+}
+
+/* ── Comparison modal — mobile side-by-side table (≤768px) ───────
+   Only ever rendered when useIsMobile() is true (same 768px breakpoint),
+   so these aren't wrapped in their own @media block — the JS conditional
+   already gates it. One column per mint, the label column sticky on the
+   left. Two mints fit a 375–390px screen without scrolling; with three or
+   four the table scrolls sideways INSIDE its own region (.cmp-m-scroll),
+   so the page itself never scrolls sideways. "Only differences" hides the
+   rows where every mint has the same value. */
+.cmp-m-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 12px 6px;
+}
+.cmp-m-hint { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.cmp-m-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg3);
+  color: var(--text2);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cmp-m-switch.on { color: var(--text); border-color: var(--green-soft-strong); }
+.cmp-m-switch:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.cmp-m-switch-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--border2);
+  transition: background var(--transition);
+}
+.cmp-m-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform var(--transition);
+}
+.cmp-m-switch.on .cmp-m-switch-track { background: var(--accent); }
+.cmp-m-switch.on .cmp-m-switch-thumb { transform: translateX(12px); background: var(--bg); }
+@media (prefers-reduced-motion: reduce) {
+  .cmp-m-switch-track, .cmp-m-switch-thumb { transition: none; }
+}
+.cmp-m-status { margin: 0; padding: 0 12px; font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.cmp-m-status:empty { display: none; }
+/* Desktop: the same switch and status line above the side-by-side .cmp-grid (12px minimum, aligned with the grid's 20px padding). */
+.cmp-d-toolbar { display: flex; justify-content: flex-end; padding: 10px 20px 0; }
+.cmp-m-status.cmp-d-status { padding: 6px 20px 0; font-size: 12px; text-align: right; }
+
+.cmp-m-scroll {
+  overflow-x: auto;
+  margin: 6px 0 8px;
+  overscroll-behavior-x: contain;
+}
+.cmp-m-scroll:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+.cmp-m-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.cmp-m-table th,
+.cmp-m-table td {
+  padding: 9px 8px;
+  border-bottom: 0.5px solid var(--border2);
+  text-align: left;
+  vertical-align: middle;
+}
+.cmp-m-table tbody tr:last-child th,
+.cmp-m-table tbody tr:last-child td { border-bottom: none; }
+.cmp-m-corner,
+.cmp-m-lbl {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 120px;
+  background: var(--bg2);
+  box-shadow: 1px 0 0 var(--border2);
+}
+.cmp-m-corner { padding-left: 12px; }
+/* M1 (UI/UX report 2026-11-22): sentence case in the body font, wider column, words never broken in the middle
+   ("RELIABILIT / Y SCORE" and a three-line "LATENCY (YOUR BROWSER)" in mono capitals before). */
+.cmp-m-lbl {
+  padding-left: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text3);
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-body);
+  line-height: 1.3;
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+.cmp-m-lbl .info-tooltip { vertical-align: middle; margin-left: 2px; }
+.cmp-m-mint { vertical-align: bottom; }
+.cmp-m-mint-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cmp-m-mint-name {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-m-mint-host {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-m-mint .cmp-mobile-badge { display: inline-block; margin-top: 4px; }
+.cmp-m-val { font-size: 13px; color: var(--text); min-width: 0; }
+.cmp-m-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.cmp-m-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+
+.cmp-mobile-badge {
+  font-size: 12px;
+  border: 0.5px solid;
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+}
+
+.cmp-mobile-vh {
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.cmp-mobile-vh-group { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; border-bottom: 0.5px solid var(--border2); }
+.cmp-mobile-vh-group:last-child { border-bottom: none; }
+.cmp-mobile-vh-name { font-size: 12px; font-weight: 700; color: var(--text2); font-family: var(--font-mono); }
+

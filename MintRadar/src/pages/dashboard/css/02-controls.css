@@ -1,0 +1,174 @@
+/* ── Controls Bar ───────────────────────────────────────────── */
+/* Deliberately NO shared outer border/background here (previous look was one
+   big boxed bar around search + Filters + sort + view toggle + Submit mint).
+   Each control group below (.search-input, .filter-btn, .sort-segment,
+   .view-toggle, .submit-btn, .reset-filters-btn) carries its own background/border
+   and floats independently in this row, same visual principle as the
+   .stat-card row above. */
+.dashboard-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px auto 0;
+  max-width: var(--dash-chrome-max);
+  padding-inline: var(--page-pad);
+  width: 100%;
+}
+
+/* Desktop: transparent to the .dashboard-controls flex row (search + Filters
+   behave as direct children, exactly as before). Mobile: see the responsive
+   block near the end of this file. */
+.controls-search-line { display: contents; }
+
+.search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  pointer-events: none;
+  display: flex;
+}
+
+.search-input {
+  width: 100%;
+  /* Fill must be one step lighter than the .dashboard-controls bar it sits in
+     (--bg2), or the border (a faint --border hairline) is the only thing
+     drawing the shape and the --radius-m corners read as square. --bg3 matches
+     the .filter-btn / .sort-segment in the same row. (--surface, tried here in
+     944f346 to echo .stat-card, is byte-equal to --bg2 → no contrast.) */
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 8.5px 12px 8.5px 32px;
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+  font-family: var(--font-body);
+  transition: border-color var(--transition);
+}
+
+.search-input::placeholder { color: var(--text3); }
+.search-input:focus { border-color: var(--border-hi); }
+
+.search-shortcut {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: color-mix(in srgb, var(--text3) 85%, var(--text));
+  border: 0.5px solid var(--border);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  pointer-events: none;
+  line-height: 1.5;
+  opacity: 0.7;
+}
+@media (max-width: 700px) { .search-shortcut { display: none; } }
+
+/* Sort segment */
+.sort-segment {
+  display: flex;
+  gap: 2px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.sort-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5.5px 11px;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.sort-btn:hover { color: var(--text); }
+.sort-btn.active {
+  background: var(--bg2);
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.view-toggle {
+  display: flex;
+  gap: 2px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.view-toggle-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: var(--text2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+}
+
+.view-toggle-btn:hover { color: var(--text); }
+.view-toggle-btn.active {
+  background: var(--bg2);
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.submit-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  background: var(--action-soft);
+  border: 1px solid var(--copper-soft-strong);
+  color: var(--action-ink);
+  border-radius: var(--radius-m);
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all var(--transition);
+}
+
+.submit-btn:hover { background: var(--copper-soft-strong); border-color: var(--action); }
+
+.reset-filters-btn {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 11px;
+  color: var(--text2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--transition);
+}
+
+.reset-filters-btn:hover:not(:disabled) { color: var(--text); border-color: var(--border2); }
+.reset-filters-btn:disabled { opacity: 0.45; cursor: default; }
+

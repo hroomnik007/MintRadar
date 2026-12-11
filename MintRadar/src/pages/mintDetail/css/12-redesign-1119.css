@@ -1,0 +1,416 @@
+/* ── 2026-11-19 redesign, phase 4a: header, five-figure strip, 30 days ─────────────────────────────────────────────
+   Approved mockup ~/Claude/refs/mintradar-redesign-1118/mint.html. Scoped to .md-dh / .md-strip / .md-trace so the
+   legacy header and strip rules above (several media layers) cannot reach in. */
+.mint-detail .md-header.md-dh {
+  display: block;
+  position: static;
+  margin: 14px var(--page-pad) 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.mint-detail .md-dh .md-back {
+  display: inline-flex; align-items: center; gap: 4px; width: auto; height: auto; min-height: 32px;
+  padding: 4px 0; margin: 0 0 10px; border: 0; border-radius: 0; background: none;
+  font-family: var(--font-body); font-size: var(--fs-sm); color: var(--text2); letter-spacing: 0;
+}
+.mint-detail .md-dh .md-back::before { content: none; }
+.mint-detail .md-dh .md-back:hover { color: var(--action); background: none; }
+.mint-detail .md-dh .md-back-label { display: inline; }
+.md-dh-main {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 4px 18px;
+  align-items: start;
+}
+.md-dh-main .md-hdr-favicon { grid-row: 1 / span 2; }
+.mint-detail .md-dh .md-namebox { min-width: 0; }
+.mint-detail .md-dh .md-dh-title {
+  display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap;
+  font-size: inherit; line-height: 1.15; margin: 0;
+}
+.mint-detail .md-dh .md-name-h1 {
+  font-size: var(--fs-xl); font-weight: 650; line-height: 1.15; letter-spacing: -0.01em;
+  margin: 0; overflow-wrap: anywhere; min-width: 0;
+}
+.mint-detail .md-dh .md-status-inline { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; padding: 0; background: none; border: 0; }
+.mint-detail .md-dh .md-dh-star { width: 36px; height: 36px; flex: none; }
+.md-dh-badge {
+  font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; padding: 2px 8px; border-radius: 5px; flex: none;
+  color: color-mix(in srgb, var(--amber) 80%, var(--text)); background: var(--amber-soft); border: 1px solid var(--amber-soft-strong);
+}
+.mint-detail .md-dh .md-url { font-size: var(--fs-sm); color: var(--text2); margin-top: 6px; }
+.mint-detail .md-dh .md-first-seen { font-size: var(--fs-xs); color: var(--text3); margin-top: 4px; font-family: var(--font-body); }
+.mint-detail .md-dh .md-hdr-actions {
+  position: static; margin: 0; grid-column: 3; grid-row: 1 / span 2; max-width: none;
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center;
+}
+.mint-detail .md-dh .md-hdr-center, .mint-detail .md-dh .md-hdr-right { display: contents; }
+
+/* Five figures in one frame, thin rules between them. */
+.mint-detail .md-summary.md-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 22px var(--page-pad) 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg2);
+}
+.mint-detail .md-strip .md-sc {
+  display: grid; align-content: start; gap: 3px; min-width: 0;
+  padding: 16px 20px; margin: 0;
+  background: none; border: 0; border-left: 1px solid var(--border); border-radius: 0; box-shadow: none;
+}
+.mint-detail .md-strip .md-sc:first-child { border-left: 0; }
+.mint-detail .md-strip .md-sc-value {
+  font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 640; line-height: 1.1;
+  letter-spacing: -0.01em; color: var(--text); white-space: nowrap; padding: 0;
+}
+.mint-detail .md-strip .md-sc-value.sm { font-size: var(--fs-md); font-weight: 600; white-space: normal; padding-top: 6px; }
+.mint-detail .md-strip .md-strip-readout { font-size: var(--fs-readout); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; }
+.md-strip-unit { font-size: var(--fs-md); font-weight: 500; font-stretch: 100%; color: var(--text2); letter-spacing: 0; }
+.mint-detail .md-strip .md-sc-label {
+  font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--text);
+  text-transform: none; letter-spacing: 0; display: flex; align-items: center; gap: 4px; margin: 0;
+}
+.mint-detail .md-strip .md-sc-sub {
+  font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); margin: 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; white-space: normal;
+}
+.mint-detail .md-strip .md-sc-sub > span { min-width: 0; }
+.md-strip-code { font-family: var(--font-mono); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.md-strip-link {
+  all: unset; cursor: pointer; color: var(--action); text-decoration: underline; text-underline-offset: 3px;
+  font-size: var(--fs-xs);
+}
+.md-strip-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 2px; }
+.mint-detail .md-strip .md-sc-stars { color: var(--amber); font-family: var(--font-body); font-size: var(--fs-sm); letter-spacing: 1px; vertical-align: 3px; }
+.mint-detail .md-strip .md-sc-rating-num { color: var(--text); }
+.mint-detail .md-strip .md-outdated-pill {
+  font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; padding: 1px 6px; border-radius: 4px;
+  color: color-mix(in srgb, var(--red) 75%, var(--text)); background: var(--red-soft); border: 1px solid var(--red-soft-strong);
+}
+.mint-detail .md-strip .latency-test-btn { font-family: var(--font-body); font-size: var(--fs-xs); padding: 3px 9px; min-height: 26px; }
+
+.md-trace {
+  margin: 16px var(--page-pad) 0;
+  padding: 16px 20px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg2);
+}
+.md-trace-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.md-trace-title { font-size: var(--fs-md); font-weight: 600; margin: 0; }
+.md-trace-note { font-size: var(--fs-xs); color: var(--text2); }
+.md-trace .uptime-scale { margin-top: 6px; }
+
+.mint-detail .md-tabs { margin: 22px var(--page-pad) 0; padding: 0; }
+
+@media (max-width: 1100px) {
+  .mint-detail .md-summary.md-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mint-detail .md-strip .md-sc:nth-child(4) { border-left: 0; }
+  .mint-detail .md-strip .md-sc:nth-child(n+4) { border-top: 1px solid var(--border); }
+}
+@media (max-width: 768px) {
+  .md-dh-main { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 14px; }
+  .mint-detail .md-dh .md-name-h1 { font-size: 24px; }
+  .mint-detail .md-dh .md-hdr-actions { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; margin-top: 12px; }
+  .mint-detail .md-summary.md-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 18px; }
+  .mint-detail .md-strip .md-sc { padding: 14px 16px; border-left: 0; border-top: 1px solid var(--border); }
+  .mint-detail .md-strip .md-sc:nth-child(2n+1) { border-left: 1px solid var(--border); }
+  /* The score spans the first row: number, then its words beside it. */
+  .mint-detail .md-strip .md-sc-score {
+    grid-column: 1 / -1; border-top: 0; border-left: 0;
+    grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center;
+  }
+  .mint-detail .md-strip .md-sc-score .md-strip-readout { grid-row: 1 / span 2; }
+  .mint-detail .md-strip .md-sc-score .md-sc-label, .mint-detail .md-strip .md-sc-score .md-sc-sub { grid-column: 2; }
+  .md-trace { padding: 14px 16px 12px; }
+  /* Five tabs side by side, no sideways scroll (owner, 2026-11-18). */
+  .mint-detail .md-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; overflow: visible; }
+  .mint-detail .md-tabs .md-tab { padding: 12px 2px; text-align: center; font-size: var(--fs-sm); white-space: nowrap; min-width: 0; }
+}
+@media (max-width: 374px) {
+  .mint-detail .md-tabs .md-tab { font-size: 13px; letter-spacing: -0.01em; }
+}
+/* "Open in Cashu.me" reads "Cashu.me" on phones, so the three actions fit one row. */
+.md-qb-short { display: none; }
+@media (max-width: 640px) {
+  .md-qb-full { display: none; }
+  .md-qb-short { display: inline; }
+}
+/* One line box for every figure ("—" for an offline mint and "50 ms" with its smaller unit are the same height). */
+.mint-detail .md-strip .md-sc-value:not(.sm):not(.md-strip-readout) { height: 1.1em; }
+.mint-detail .md-strip .md-strip-unit { line-height: 1; }
+
+/* ── 2026-11-19 redesign, phase 4b: Overview ───────────────────────────────────────────────────────────────────────
+   Side column on Overview only (the other tabs are one full-width column); the Overview's left side is ONE panel whose
+   parts (About, Mint info, Network, Get in touch) are sections divided by a rule; values in the text face, the mono face
+   only for code (version, public key, IP). */
+.mint-detail .md-body { padding: 20px var(--page-pad); gap: 20px; }
+.mint-detail .md-body:not(.md-body-overview) { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 901px) {
+  .mint-detail .md-body.md-body-overview { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); }
+}
+/* Keysets: in the Overview side column at every width. */
+.mint-detail .md-keysets-at-overview { display: block; }
+
+.md-body-overview .md-left {
+  gap: 0;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 4px 22px;
+}
+.md-body-overview .md-left > .md-panel {
+  background: none; border: 0; border-radius: 0; padding: 18px 0;
+}
+.md-body-overview .md-left > .md-panel + .md-panel { border-top: 1px solid var(--border); }
+.md-body-overview .md-left > .md-panel.md-unavailable { background: none; }
+.mint-detail .md-panel-title { font-size: var(--fs-md); font-weight: 600; color: var(--text); margin: 0 0 12px; letter-spacing: 0; text-transform: none; }
+.mint-detail .md-info-label { font-family: var(--font-body); font-size: var(--fs-sm); color: var(--text2); }
+.mint-detail .md-info-value { font-family: var(--font-body); font-size: var(--fs-sm); word-break: normal; overflow-wrap: anywhere; }
+.mint-detail .md-info-value.md-info-code { font-family: var(--font-mono); font-size: 13px; }
+.mint-detail .md-mint-alert-title { font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* Side column panels */
+.md-panel-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.md-panel-h .md-panel-title { margin: 0; }
+.md-panel-sub { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--text2); }
+.mint-detail .md-method-ver { font-size: var(--fs-xs); color: var(--action); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.md-rb-limited { margin-bottom: 10px; }
+.md-rb-rows { width: 100%; }
+
+.md-methods-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.md-methods-table th, .md-methods-table td { text-align: left; padding: 8px 10px 8px 0; border-top: 1px solid var(--border); vertical-align: top; }
+.md-methods-table thead th { border-top: 0; padding-top: 0; font-size: var(--fs-xs); font-weight: 500; color: var(--text2); }
+.md-methods-table th[scope="row"] { font-weight: 400; }
+.md-methods-table .unit-badge { font-family: var(--font-mono); font-size: var(--fs-xs); }
+.md-methods-disabled { color: color-mix(in srgb, var(--red) 75%, var(--text)); }
+.md-methods-none { color: var(--text3); }
+.mint-detail .md-um-panel-methods .md-panel-hint { margin-top: 10px; font-size: var(--fs-xs); color: var(--text2); }
+.mint-detail .md-body { align-items: start; }
+
+/* ── 2026-11-19 redesign, phase 4c: History ────────────────────────────────────────────────────────────────────────
+   The period switch heads the tab; four figures in one frame (like the strip); the chart at full width; one timeline. */
+.md-hist-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.mint-detail .md-hist-figs {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r);
+}
+.mint-detail .md-hist-figs .md-hist-fig {
+  display: grid; align-content: start; gap: 3px; min-width: 0; padding: 16px 20px; margin: 0;
+  background: none; border: 0; border-left: 1px solid var(--border); border-radius: 0;
+}
+.mint-detail .md-hist-figs .md-hist-fig:first-child { border-left: 0; }
+.mint-detail .md-hist-figs .md-hist-fig-value {
+  font-family: var(--font-display); font-size: 36px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em;
+  line-height: 1.05; color: var(--text); display: flex; align-items: baseline; gap: 0; white-space: nowrap;
+}
+.mint-detail .md-hist-figs .md-hist-fig-tip { margin-left: 8px; align-self: center; }
+.mint-detail .md-hist-figs .md-hist-fig-value .md-strip-unit { font-stretch: 100%; }
+.mint-detail .md-hist-figs .md-hist-fig-label { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--text); text-transform: none; letter-spacing: 0; }
+.mint-detail .md-hist-figs .md-hist-fig-delta { font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); }
+.md-hist-chart .md-panel-h { flex-wrap: wrap; }
+.md-hist-empty, .md-hist-none { margin: 0; font-size: var(--fs-sm); color: var(--text3); }
+.md-hist-none { margin-bottom: 8px; }
+/* Announced maintenance (methodology 11, 2026-12-11): the header line for the current or next window, boxed like the
+   Stats outdated-software row, and the History list. Text in --text on the tinted box (contrast as the body text). */
+.md-maintenance {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--amber) 35%, var(--border));
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  border-radius: 10px;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text);
+}
+.md-maint-list { margin: 0; padding-left: 18px; font-size: var(--fs-sm); color: var(--text); }
+.md-maint-list li { margin: 4px 0; }
+.md-hist-coverage { margin-top: 8px; font-size: var(--fs-xs); color: var(--text3); }
+
+.md-events { list-style: none; margin: 0; padding: 0; }
+.md-ev {
+  display: grid; grid-template-columns: 76px 16px minmax(0, 1fr) auto; gap: 12px; align-items: start;
+  padding: 11px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm);
+}
+.md-ev:first-child { border-top: 0; }
+.md-ev-date { color: var(--text2); white-space: nowrap; }
+.md-ev-mark { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--action); justify-self: center; }
+.md-ev-outage .md-ev-mark { background: var(--red); }
+.md-ev-text b { font-weight: 600; }
+.md-ev-code { font-family: var(--font-mono); font-size: 13px; }
+.md-ev-why { display: block; color: var(--text2); font-size: var(--fs-xs); margin-top: 2px; }
+.md-ev-kind { color: var(--text2); font-size: var(--fs-xs); white-space: nowrap; }
+/* The outage of the day picked on the "Last 30 days" bars (owner, 2026-11-26): a red wash and a red rule on the left,
+   the row widened into the panel padding so the text does not move. */
+.md-ev.md-ev-focus {
+  margin-inline: -12px; padding-inline: 12px; border-radius: 8px;
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--red);
+  scroll-margin: 96px;
+}
+.md-ev.md-ev-focus + .md-ev { border-top-color: transparent; }
+/* It fades out when the mark goes (MintDetail HISTORY_FOCUS_MS). */
+.md-ev { transition: background-color .6s ease, box-shadow .6s ease; }
+@media (prefers-reduced-motion: reduce) { .md-ev { transition: none; } }
+
+@media (max-width: 900px) {
+  .mint-detail .md-hist-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mint-detail .md-hist-figs .md-hist-fig:nth-child(3) { border-left: 0; }
+  .mint-detail .md-hist-figs .md-hist-fig:nth-child(n+3) { border-top: 1px solid var(--border); }
+}
+@media (max-width: 640px) {
+  .mint-detail .md-hist-figs .md-hist-fig { padding: 14px 16px; }
+  .mint-detail .md-hist-figs .md-hist-fig-value { font-size: 30px; }
+  .md-ev { grid-template-columns: 60px 12px minmax(0, 1fr); }
+  .md-ev-kind { grid-column: 3; }
+}
+
+/* ── 2026-11-19 redesign, phase 4d: NUTs ───────────────────────────────────────────────────────────────────────────
+   The tracked NUTs in groups (tag, plain name + one sentence, state), Fees and limits and "What works" beside them. */
+.md-nuts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.md-nuts-side { display: grid; gap: 20px; min-width: 0; }
+.nut-group { padding: 16px 0 6px; border-top: 1px solid var(--border); }
+.nut-group:first-of-type { border-top: 0; padding-top: 2px; }
+.nut-group-title { font-size: var(--fs-sm); font-weight: 600; margin: 0 0 4px; }
+.mint-detail .nut-card.nut-row {
+  display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 12px; align-items: baseline;
+  padding: 9px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; cursor: pointer; min-height: 0;
+}
+.mint-detail .nut-card.nut-row:hover { background: var(--elevated); }
+.mint-detail .nut-card.nut-row:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.nut-tag {
+  font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text2); white-space: nowrap;
+  border: 1px solid var(--border2); border-radius: 5px; padding: 1px 6px; justify-self: start;
+}
+.nut-row-name { min-width: 0; font-size: var(--fs-sm); }
+.nut-row-name b { font-weight: 600; }
+.nut-row-name span { display: block; color: var(--text2); font-size: var(--fs-xs); margin-top: 1px; }
+.nut-row-state { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-xs); white-space: nowrap; }
+.nut-row-state.supported { color: var(--accent); }
+.nut-row-state.nut-disabled { color: color-mix(in srgb, var(--amber) 85%, var(--text)); }
+.nut-row-state.unsupported { color: var(--text3); }
+.mint-detail .md-nuts-works .md-panel-title { margin-bottom: 8px; }
+.md-works { margin: 0; }
+.md-works dd { margin: 0; }
+.md-works-yes { color: var(--accent); }
+.md-works-no { color: var(--text2); }
+.mint-detail .md-nuts-works .md-panel-hint { margin-top: 10px; font-size: var(--fs-xs); color: var(--text2); }
+@media (max-width: 860px) {
+  .md-nuts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .mint-detail .nut-card.nut-row { grid-template-columns: 64px minmax(0, 1fr); }
+  .nut-row-state { grid-column: 2; }
+}
+.md-limits-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin-top: 6px; }
+.md-limits-table th, .md-limits-table td { text-align: left; padding: 9px 12px 9px 0; border-top: 1px solid var(--border); vertical-align: top; }
+.md-limits-table thead th { border-top: 0; padding-top: 4px; font-size: var(--fs-xs); font-weight: 500; color: var(--text2); }
+.md-limits-table th[scope="row"] { font-weight: 400; white-space: nowrap; }
+.md-limits-table .n { text-align: right; padding-right: 0; padding-left: 12px; }
+/* Phones: the method and the ranges wrap inside their cells instead of widening the table. */
+@media (max-width: 480px) {
+  .md-limits-table th[scope="row"] { white-space: normal; }
+  .md-limits-table td { overflow-wrap: anywhere; }
+}
+/* A NUT the mint does not support: the name one step dimmer (still >= 4.5:1), the state word says it. */
+.mint-detail .nut-card.nut-row.unsupported .nut-row-name b { color: var(--text2); font-weight: 500; }
+
+/* ── 2026-11-19 redesign, phase 4e: Audit ──────────────────────────────────────────────────────────────────────────
+   The number of failures put on this mint beside its sentence (phones too, owner 2026-11-18), the four figures in one
+   frame like the strip, swaps per day beside "How the auditor tests", the swaps in their own panel; results as text. */
+.md-audit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.mint-detail .au-verdict.au-headline {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; align-items: center; margin: 14px 0 6px;
+}
+.au-headline-n {
+  font-family: var(--font-display); font-size: 56px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em;
+  line-height: 1; color: var(--accent);
+}
+.au-headline-n.au-verdict-bad { color: var(--red); }
+.mint-detail .au-headline .au-verdict-text strong { font-size: var(--fs-lg); font-weight: 620; }
+.mint-detail .au-headline .au-verdict-hint { font-size: var(--fs-sm); color: var(--text2); }
+
+.mint-detail .md-audit .au-figures {
+  margin: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.mint-detail .md-audit .au-dirs { display: contents; }
+.mint-detail .md-audit .au-dirs-metrics { border: 0; }
+.mint-detail .md-audit .au-dir { padding: 16px 20px; border-left: 1px solid var(--border); gap: 4px; }
+.mint-detail .md-audit .au-figures > .au-dirs:first-child > .au-dir:first-child { border-left: 0; }
+.mint-detail .md-audit .au-dir-value {
+  font-family: var(--font-display); font-size: 36px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1.05;
+}
+.mint-detail .md-audit .au-dir-value small { font-family: var(--font-body); font-stretch: 100%; font-size: var(--fs-md); font-weight: 500; color: var(--text2); letter-spacing: 0; }
+.mint-detail .md-audit .au-dir-label { order: 2; font-size: var(--fs-sm); font-weight: 500; color: var(--text); }
+.mint-detail .md-audit .au-dir-value { order: 1; }
+.mint-detail .md-audit .au-mini { order: 3; }
+.mint-detail .md-audit .au-dir-sub { order: 4; font-size: var(--fs-xs); color: var(--text2); }
+
+.md-audit-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mint-detail .md-audit-swaps .md-panel-title { margin-bottom: 10px; }
+.mint-detail .md-audit-swaps .md-audit-swaps-since { margin-left: 8px; font-size: var(--fs-xs); font-weight: 400; color: var(--text2); letter-spacing: 0; }
+
+/* Results as text (the coloured chips are gone): green for a success, amber for a failure, muted when neutral. */
+.mint-detail .md-audit .au-res { font-family: var(--font-body); font-size: var(--fs-sm); padding: 0; min-height: 0; border-radius: 0; background: none; }
+.mint-detail .md-audit .audit-swaps-table td, .mint-detail .md-audit .audit-swaps-table th { font-family: var(--font-body); }
+.mint-detail .md-audit .audit-swaps-table td.au-mono { font-family: var(--font-mono); font-size: 13px; }
+
+@media (max-width: 900px) {
+  .mint-detail .md-audit .au-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mint-detail .md-audit .au-dirs-metrics > .au-dir { border-top: 1px solid var(--border); }
+  .mint-detail .md-audit .au-dirs-metrics > .au-dir:first-child { border-left: 0; }
+  .md-audit-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .mint-detail .au-verdict.au-headline { gap: 6px 14px; align-items: start; }
+  .au-headline-n { font-size: 48px; }
+  .mint-detail .au-headline .au-verdict-text strong { font-size: 18px; }
+  .mint-detail .md-audit .au-dir { padding: 14px 16px; }
+  .mint-detail .md-audit .au-dir-value { font-size: 30px; }
+}
+.md-audit-two.md-audit-one { grid-template-columns: minmax(0, 1fr); }
+/* The narrowest phones: two figures per row leave ~110px of text, so the tiles pad less and the labels may wrap. */
+@media (max-width: 400px) {
+  .mint-detail .md-audit .au-dir { padding: 12px 10px 12px 12px; }
+  .mint-detail .md-audit .au-dir-label { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* ── 2026-11-19 redesign, phase 4f: Reviews ────────────────────────────────────────────────────────────────────────
+   A summary (average, counts, one bar per star, what a signed review means, the write button) beside the list. */
+.md-rv { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.md-rv-avg { font-family: var(--font-display); font-size: 64px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; }
+.md-rv-stars { color: var(--amber); font-size: var(--fs-lg); letter-spacing: 1px; margin-top: 4px; }
+.md-rv-counts { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text2); }
+.md-rv-hist { display: grid; gap: 6px; margin-top: 14px; }
+.md-rv-hist-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 30px; gap: 10px; align-items: center; font-size: var(--fs-xs); color: var(--text2); }
+.md-rv-meter { height: 8px; border-radius: 4px; background: var(--bg4); overflow: hidden; }
+.md-rv-meter > i { display: block; height: 100%; background: var(--amber); border-radius: 4px; }
+.md-rv-hist-n { text-align: right; color: var(--text); }
+.mint-detail .md-rv-note { margin: 14px 0 0; font-size: var(--fs-xs); color: var(--text2); line-height: 1.5; }
+.mint-detail .md-rv-sum .reviews-write-btn {
+  display: block; width: 100%; margin-top: 16px; min-height: 40px; padding: 9px 14px; border-radius: 8px;
+  background: var(--action); border: 1px solid var(--action); color: #1a1006; font-family: var(--font-body);
+  font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0; cursor: pointer;
+}
+.mint-detail .md-rv-sum .reviews-write-btn:hover { background: color-mix(in srgb, var(--action) 88%, #fff); }
+.md-rv-empty { font-size: var(--fs-sm); color: var(--text3); }
+.mint-detail .md-rv-list .reviews-filter-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.mint-detail .md-rv-list .reviews-filter-group.md-seg .reviews-filter-chip { border: 0; border-radius: 0; padding: 6px 11px; font-size: var(--fs-sm); }
+.mint-detail .md-rv-list .reviews-filter-group.md-seg .reviews-filter-chip.on { background: var(--raised); color: var(--text); }
+.md-rv-toggle { display: inline-flex; gap: 8px; align-items: center; color: var(--text2); font-size: var(--fs-sm); cursor: pointer; min-height: 32px; }
+.md-rv-toggle input { accent-color: var(--action); width: 16px; height: 16px; margin: 0; }
+.mint-detail .md-rv-list .review-comment { font-size: var(--fs-md); max-width: 70ch; }
+.mint-detail .md-rv-list .review-no-comment { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--text3); }
+.mint-detail .md-rv-list .reviews-pagination { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 16px; }
+.reviews-page-of { font-size: var(--fs-sm); color: var(--text2); }
+@media (max-width: 1100px) { .md-rv { grid-template-columns: minmax(0, 1fr); } }
+/* Stars and date on one line, the date in the text face (it was mono under the stars). */
+.mint-detail .md-rv-list .review-meta { flex-direction: row; align-items: baseline; gap: 10px; }
+.mint-detail .md-rv-list .review-date { font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); }
+

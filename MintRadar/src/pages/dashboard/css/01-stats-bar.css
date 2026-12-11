@@ -1,0 +1,259 @@
+:root {
+  --card-radius: 10px;
+}
+
+.dashboard {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  /* Shared width for the mint grid and the mid-chrome above it (intro strip,
+     controls row, filter panel) so search / sort / filters never stick out
+     wider than the card row. = 4 cards at their 300px max + gaps + gutters
+     (border-box, so it includes the horizontal padding). Well above any phone
+     width, so mobile controls stay full-bleed.
+     --dash-chrome-max itself now lives on :root (src/index.css) — every
+     dashboard-chrome page (Dashboard, Watchlist, Learn, Wallets) shares the
+     one definition, so their card grids' left edges always line up. */
+}
+
+/* ── Stats Bar ──────────────────────────────────────────────── */
+
+.stats-bar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px var(--page-pad);
+  margin-inline: auto;
+  max-width: var(--dash-chrome-max);
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Compact hero tile: uppercase label on top, then an icon + value row, then an
+   optional subtitle. Shorter than the old label/value/sub stack. */
+.stat-card {
+  flex: 0 1 240px;
+  max-width: 240px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* icon + primary value, side by side */
+.stat-row {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
+}
+
+/* value + muted unit on one baseline */
+.stat-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  min-width: 0;
+}
+.stat-figure .stat-note { flex-shrink: 0; }
+
+.stat-unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-faint);
+  font-family: var(--font-mono-data);
+  white-space: nowrap;
+}
+
+/* Two of the stat cards double as a toggle for the Listed/Known explainer. */
+.stat-card-btn {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.stat-card-btn:hover { border-color: var(--border-strong); }
+
+.stat-sub {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-top: 0;
+  letter-spacing: 0.01em;
+}
+
+/* Newcomer strip: chips on the left, the score explainer on the right,
+   sharing one row above the search bar on desktop. On mobile the row wraps —
+   the two chips on top, the full explainer sentence below them. */
+
+.dash-status {
+  max-width: var(--dash-chrome-max);
+  width: 100%;
+  margin: 10px auto 0;
+  padding-inline: var(--page-pad);
+}
+.dash-status-btn {
+  font: inherit;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  color: var(--text-dim);
+  cursor: default;
+  padding: 8px 14px;
+  font-size: 13px;
+  text-align: left;
+}
+.dash-status-live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green-bright);
+  flex: 0 0 auto;
+}
+.dash-status-item b {
+  font-family: var(--font-mono-data);
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--text);
+  margin-right: 4px;
+  /* Reserves the width of a two-digit count: the "—" shown while /api/mints/known is pending and the numbers that
+     replace it take the same space, so nothing after them moves when the data arrives. The reservation is a hidden
+     "00" in the same font sharing the grid cell with the value (a min-width in ch was a fraction of a pixel short of
+     "12" with some fonts, which moved everything after it). */
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+}
+.dash-status-item b > span,
+.dash-status-item b::after { grid-area: 1 / 1; }
+.dash-status-item b::after { content: '00'; visibility: hidden; }
+.dash-status-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--border);
+  flex: 0 0 auto;
+}
+
+.dash-intro {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 14px auto 0;
+  max-width: var(--dash-chrome-max);
+  padding-inline: var(--page-pad);
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .dash-intro { flex-wrap: wrap; }
+}
+
+.grid-score-explainer {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--t2);
+}
+@media (min-width: 901px) {
+  /* Keep the whole sentence visible — no wrap, no ellipsis. */
+  .grid-score-explainer { white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  .grid-score-explainer { flex-basis: 100%; font-size: 13px; }
+}
+
+.dash-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.dash-action {
+  /* Height / radius / border matched to the sort chips (.sort-btn). */
+  background: transparent;
+  border: 1px solid var(--copper-soft-strong);
+  border-radius: 8px;
+  padding: 6px 13px;
+  color: var(--action-ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.dash-action:hover {
+  color: var(--text);
+  background: var(--action-soft);
+  border-color: var(--action);
+}
+@media (max-width: 600px) {
+  .dash-actions { width: 100%; }
+  .dash-action { flex: 1; text-align: center; }
+}
+
+.stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-icon.green  { background: var(--green-soft);  color: var(--green-bright); }
+.stat-icon.orange { background: var(--amber-soft);  color: var(--amber); }
+.stat-icon.gray   { background: rgba(139, 148, 158, 0.1); color: var(--text-faint); }
+
+.stat-label {
+  font-size: 12px;
+  /* Token tweak: was --text-faint (--t3), which read muddy against --surface at
+     10px uppercase. --text-dim (--t2) is the next tier up and already a token. */
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  font-family: var(--font-mono-data);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Last Check carries a time-ago string, not a figure — smaller so it reads as
+   a timestamp, not a headline number. */
+.stat-value-sm {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* Muted note on the value line (matches the Stats hero's density): "of all
+   known", "from Nuremberg". Sits after the value / unit inside .stat-figure. */
+.stat-note {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-faint);
+  font-family: var(--font-body); /* a note, not code (was mono until 2026-11-18) */
+  white-space: nowrap;
+}
+
+/* One system: every figure tile's primary value is the same size and colour.
+   The same-line muted notes are all .stat-note — no per-tile .stat-value
+   colour modifiers. */
+

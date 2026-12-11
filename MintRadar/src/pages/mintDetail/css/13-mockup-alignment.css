@@ -1,0 +1,256 @@
+/* ── Mockup alignment, 2026-11-19 (owner: "the buttons as in the design"), mint.html header and strip ───────────────
+   Quiet outlined 36 px buttons with 16 px icons (they were small copper mono pills), "‹ All mints" as a plain link, the
+   watch star as an outlined icon button, the URL without its scheme and with a copy icon; in the strip the whole value
+   ("117 ms", "14 NUTs") in one size, the latency reading as a link. */
+.mint-detail .md-back {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; margin: 0;
+  background: none; border: 0; border-radius: 4px; color: var(--text2);
+  font: 400 var(--fs-sm) var(--font-body); letter-spacing: 0; text-decoration: none;
+}
+.mint-detail .md-back:hover { color: var(--action); background: none; }
+.mint-detail .md-back .md-back-label { display: inline; }
+.mint-detail .md-back::before { content: none; }
+.mint-detail .md-quick-btn,
+.mint-detail .md-compare-btn {
+  height: 36px; padding: 0 14px; gap: 8px;
+  background: transparent; border: 1px solid var(--border-strong); border-radius: 8px;
+  color: var(--text); font: 500 var(--fs-sm) var(--font-body); letter-spacing: 0; line-height: 1;
+}
+.mint-detail .md-quick-btn:hover,
+.mint-detail .md-compare-btn:hover { background: transparent; border-color: var(--text3); color: var(--text); }
+.mint-detail .md-quick-btn > svg, .mint-detail .md-compare-btn > svg { flex: none; }
+.mint-detail .md-dh .md-dh-star {
+  display: grid; place-items: center; border: 1px solid var(--border-strong); border-radius: 8px;
+  background: transparent; color: var(--text);
+}
+.mint-detail .md-dh .md-dh-star:hover { border-color: var(--text3); background: transparent; }
+.mint-detail .md-dh .md-dh-star.on { color: var(--amber); }
+.mint-detail .md-dh .md-url { font-family: var(--font-mono); font-size: var(--fs-sm); }
+.mint-detail .md-dh .md-url-scheme { display: none; }
+.mint-detail button.md-url-copy > svg { opacity: 1; color: var(--text3); }
+.mint-detail button.md-url-copy:hover > svg { color: var(--action); }
+.mint-detail .md-dh .md-first-seen { font-size: var(--fs-sm); }
+.mint-detail .md-strip .md-sc-value:not(.md-strip-readout) .md-strip-unit { font-size: inherit; font-weight: inherit; color: inherit; }
+.mint-detail .md-strip .latency-test-btn {
+  display: inline; padding: 0; margin: 0; border: 0; border-radius: 0; background: none;
+  color: var(--action); font: inherit; text-decoration: underline; text-underline-offset: 3px; white-space: normal;
+}
+.mint-detail .md-strip .latency-test-btn:hover { color: var(--action-ink); background: none; }
+.mint-detail .md-strip .md-sc-latency .md-sc-sub { display: block; }
+.mint-detail .md-strip .md-sc-latency .md-sc-sub > span::after { content: ' '; }
+
+/* ── Mockup alignment, 2026-11-19: Overview (mint.html "Overview") ─────────────────────────────────────────────────
+   The operator message as one ochre line with a left rule, the mint's words without labels, quieter info rows, the
+   score parts as "40 of 40" with a faint "of", outlined unit and keyset tags, flat keyset rows. */
+.mint-detail .md-mint-alert {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin: 0 0 12px;
+  background: var(--amber-soft); border: 0; border-left: 3px solid var(--amber); border-radius: 8px;
+}
+.mint-detail .md-mint-alert-body { display: block; }
+.mint-detail .md-mint-alert-title { display: inline; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; color: var(--text); letter-spacing: 0; text-transform: none; }
+.mint-detail .md-mint-alert-title::after { content: ': '; }
+.mint-detail .md-mint-alert-title:not(:first-child) { display: block; margin-top: 8px; }
+.mint-detail .md-mint-alert-title:not(:first-child)::after, .mint-detail .md-mint-alert:not(.md-mint-alert--inline) .md-mint-alert-title:has(+ .md-mint-alert-text:not(:empty)) ~ .md-mint-alert-title::after { content: none; }
+.mint-detail .md-mint-alert-text { display: inline; font-size: var(--fs-sm); color: var(--text); }
+.md-about-lede { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--text); max-width: 68ch; }
+.md-about-more { margin: 8px 0 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--text2); max-width: 68ch; }
+.mint-detail .md-info-row .md-info-label { color: var(--text2); font-family: var(--font-body); font-size: var(--fs-sm); }
+.mint-detail .md-info-row .md-info-value { font-size: var(--fs-sm); }
+.mint-detail .md-clock-drift { font: inherit; color: inherit; }
+.mint-detail .md-info-row a.md-info-value { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+.mint-detail .md-hr-view { border-color: var(--border-strong); background: transparent; color: var(--text); }
+.mint-detail .md-hr-view:hover { border-color: var(--text3); }
+
+.mint-detail .md-reliability-panel .rb-row-label { font-weight: 560; }
+.mint-detail .md-reliability-panel .rb-row-display { font-size: var(--fs-xs); color: var(--text3); }
+.mint-detail .md-reliability-panel .rb-row-score { font-size: var(--fs-sm); }
+
+.mint-detail .md-methods-table th[scope="col"] { color: var(--text2); font-size: var(--fs-xs); font-weight: 500; border-top: 0; padding-top: 0; }
+.mint-detail .unit-badge {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px;
+  border: 1px solid var(--border-strong); background: transparent; color: var(--text2);
+  font: 500 var(--fs-xs) var(--font-mono); letter-spacing: 0;
+}
+
+.mint-detail .md-keyset-list { display: grid; }
+.mint-detail .md-keyset-row { display: grid; gap: 3px; padding: 11px 0; border-top: 1px solid var(--border); }
+/* Keyset row, variant A (2026-11-27): unit + state dot + fee on line 1, id + copy + period on line 2 (indented under the
+   unit). The dot is the only state mark; the word is in an sr-only span. */
+.mint-detail .md-ks-top, .mint-detail .md-ks-bot { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mint-detail .md-ks-bot { padding-left: 16px; gap: 4px 6px; flex-wrap: wrap; }
+.mint-detail .md-ks-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-sizing: border-box; border: 1.5px solid var(--text3); }
+.mint-detail .md-ks-dot.is-on { background: var(--accent); border-color: var(--accent); }
+.mint-detail .md-ks-unit { font-size: 14.5px; font-weight: 600; color: var(--text); }
+.mint-detail .md-keyset-row.is-inactive .md-ks-unit { color: var(--text2); font-weight: 500; }
+.mint-detail .md-ks-top .md-keyset-fee-tip { margin-left: auto; }
+.mint-detail .md-ks-v3 { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.4; color: var(--text2); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.mint-detail .md-ks-fee { font-family: var(--font-body); font-size: 13px; color: var(--text2); white-space: nowrap; }
+.mint-detail .md-ks-bot .md-keyset-id { font-size: 13px; color: var(--text2); }
+.mint-detail .md-ks-bot .md-keyset-dates { flex-basis: auto; margin-left: auto; justify-content: flex-end; text-align: right; }
+.mint-detail .md-keyset-row:first-child { border-top: 0; padding-top: 4px; }
+.mint-detail .md-keyset-id { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mint-detail .md-keysets-toggle { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+.mint-detail .md-keyset-row .md-chg-date { font-family: var(--font-body); font-size: 13px; color: var(--text3); letter-spacing: 0; }
+
+/* ── Mockup alignment, 2026-11-19: the segmented controls (period, metric, review filter) ───────────────────────────
+   mint.html .seg: a 1px frame, 36 px options with hairline separators; the chosen one is a step lighter with a copper
+   line under it (it was a filled grey pill). */
+.mint-detail .md-seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; background: transparent; padding: 0; gap: 0; }
+.mint-detail .md-seg button,
+.mint-detail .md-rv-list .reviews-filter-group.md-seg .reviews-filter-chip {
+  height: 36px; padding: 0 14px; margin: 0; border: 0; border-left: 1px solid var(--border); border-radius: 0;
+  background: transparent; color: var(--text2); font: 500 var(--fs-sm) var(--font-body); letter-spacing: 0; white-space: nowrap;
+}
+.mint-detail .md-seg button:first-child,
+.mint-detail .md-rv-list .reviews-filter-group.md-seg .reviews-filter-chip:first-child { border-left: 0; }
+.mint-detail .md-seg button.on,
+.mint-detail .md-rv-list .reviews-filter-group.md-seg .reviews-filter-chip.on {
+  background: var(--elevated); color: var(--text); box-shadow: inset 0 -2px 0 var(--action);
+}
+.mint-detail .md-seg button:hover:not(.on) { color: var(--text); }
+.mint-detail .md-seg button:disabled { color: var(--text3); cursor: not-allowed; opacity: 0.55; }
+.mint-detail .md-audit-period { margin: 12px 0 16px; }
+.mint-detail .md-audit-period-note { margin: 8px 0 0; }
+.mint-detail .md-hist-chart .recharts-text { font-family: var(--font-body); }
+
+/* ── Mockup alignment, 2026-11-19: Audit (mint.html "Audit") ───────────────────────────────────────────────────────
+   The four figures as readouts ("9 of 9" with a small "of") without the mini bars, weekly snapshots with the count and
+   the date range under each bar in the text face, the swap filter as the shared segmented control beside its heading. */
+.mint-detail .md-audit .au-dir-value { font-family: var(--font-display); font-size: 36px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; }
+.mint-detail .md-audit .au-dir-value small { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 500; font-stretch: 100%; color: var(--text2); letter-spacing: 0; margin-left: 2px; }
+.mint-detail .md-audit .au-dir-value.au-dir-nodata { font-size: var(--fs-md); font-weight: 500; font-stretch: 100%; color: var(--text3); }
+.mint-detail .md-audit .au-dir-label { order: 2; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; color: var(--text); text-transform: none; letter-spacing: 0; }
+.mint-detail .md-audit .au-dir-value { order: 1; }
+.mint-detail .md-audit .au-dir-sub { order: 3; font-size: var(--fs-xs); color: var(--text2); }
+.mint-detail .md-audit .au-dir { gap: 4px; }
+.mint-detail .md-audit .au-mini { display: none; }
+.mint-detail .md-audit .au-days-title { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 620; color: var(--text); margin-bottom: 14px; }
+.mint-detail .md-audit .au-days-title span { display: block; margin: 2px 0 0; font-size: var(--fs-xs); font-weight: 400; color: var(--text2); }
+.mint-detail .md-audit .au-day-col { order: 1; height: 96px; border-bottom: 0; }
+.mint-detail .md-audit .au-day-count { order: 2; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.mint-detail .md-audit .au-day-label { order: 3; font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text3); }
+.mint-detail .md-audit .au-legend-small { font-family: var(--font-body); }
+.mint-detail .md-audit .au-chips { height: 36px; }
+.mint-detail .md-audit .au-chips::after { border-color: var(--border-strong); }
+.mint-detail .md-audit .au-chip {
+  height: 36px; padding: 0 14px; background: transparent; border: 0; border-left: 1px solid var(--border); border-radius: 0;
+  color: var(--text2); font: 500 var(--fs-sm) var(--font-body); box-shadow: none;
+}
+.mint-detail .md-audit .au-chip:first-child { border-left: 0; }
+.mint-detail .md-audit .au-chip[aria-pressed="true"] { background: var(--elevated); color: var(--text); box-shadow: inset 0 -2px 0 var(--action); background-image: none; }
+.mint-detail .md-audit .au-chip-n, .mint-detail .md-audit .au-chip[aria-pressed="true"] .au-chip-n { color: var(--text3); font-family: var(--font-body); }
+@media (min-width: 861px) {
+  .mint-detail .md-audit-swaps { position: relative; }
+  .mint-detail .md-audit-swaps .au-chips-wrap { position: absolute; top: 12px; right: 20px; margin: 0; padding: 0; }
+  .mint-detail .md-audit-swaps > .md-panel-title { min-height: 36px; display: flex; align-items: center; }
+}
+.mint-detail .md-audit .audit-swaps-show-all-btn { color: var(--action); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 0; font: 400 var(--fs-sm) var(--font-body); }
+
+/* ── Mockup alignment, 2026-11-19: Reviews (mint.html "Reviews") ───────────────────────────────────────────────────
+   Name and npub on one line, stars and date at the right, the text in the reading size, the three actions under it at
+   the left, the pager as two outlined 36 px buttons around "Page N of M". */
+.mint-detail .review-card { padding: 16px 0; }
+.mint-detail .review-author-npub { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); }
+.mint-detail .review-comment { font-size: var(--fs-md); line-height: 1.55; max-width: 70ch; margin: 6px 0 0 48px; }
+.mint-detail .review-no-comment { margin: 6px 0 0 48px; }
+.mint-detail .review-actions { display: flex; gap: 2px; margin: 6px 0 0 42px; }
+.mint-detail .review-action-btn { width: 30px; height: 30px; display: inline-grid; place-items: center; border-radius: 8px; color: var(--text3); }
+.mint-detail .review-action-btn:hover { color: var(--action); background: var(--action-soft); }
+.mint-detail .reviews-pagination { gap: 10px; }
+.mint-detail .reviews-page-btn {
+  width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0;
+  border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; color: var(--text);
+}
+.mint-detail .reviews-page-btn:hover:not(:disabled) { border-color: var(--text3); }
+.mint-detail .reviews-page-btn:disabled { opacity: .45; }
+@media (max-width: 560px) {
+  .mint-detail .review-comment, .mint-detail .review-no-comment { margin-left: 0; }
+  .mint-detail .review-actions { margin-left: -6px; }
+}
+.mint-detail .md-fee-dates .md-chg-date, .mint-detail .md-info-dates .md-chg-date { font-family: var(--font-body); letter-spacing: 0; }
+.mint-detail .md-fl-head { align-items: flex-start; }
+/* The latency link on its own line, one line long: the result ("Your latency: 1100 ms") replaces it without moving it
+   or growing the strip. Long words of a mint's description wrap inside the panel. */
+.mint-detail .md-strip .md-sc-latency .md-sc-sub > span { display: block; }
+.mint-detail .md-strip .md-sc-latency .md-sc-sub > span::after { content: none; }
+.mint-detail .md-strip .latency-test-btn { display: inline-block; white-space: nowrap; }
+.md-about-lede, .md-about-more { overflow-wrap: anywhere; }
+.mint-detail .md-keyset-row .md-keyset-expiry--soon { color: var(--amber); }
+/* Narrow phones: the latency tile is about 110 px wide, so "Your latency: 1100 ms" takes two lines. The link keeps a
+   two-line box from the start, so the result changes neither its top, its height nor the strip. */
+@media (max-width: 400px) {
+  .mint-detail .md-strip .latency-test-btn { display: block; width: 100%; white-space: normal; font-size: var(--fs-xs); line-height: 1.45; height: 2.9em; min-height: 0; text-align: left; overflow-wrap: anywhere; }
+}
+
+/* "What happened" marks by kind (owner, 2026-11-20): copper is for what you can click, so no software change is copper.
+   Outage: red (an ongoing one with a soft red halo). Update: a green ring (owner 2026-11-22, was grey). Switch of software: a filled grey dot. First
+   sighting: a small faint dot. The kind is also the word at the right of the row. */
+.md-ev-mark { box-sizing: border-box; }
+.md-ev-update .md-ev-mark { background: transparent; border: 2px solid var(--green-bright); }
+.md-ev-switch .md-ev-mark { background: var(--text2); }
+.md-ev-first .md-ev-mark { width: 7px; height: 7px; margin-top: 6.5px; background: var(--text3); }
+.md-ev-outage[data-ongoing="true"] .md-ev-mark { box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 30%, transparent); }
+.md-audit-src { margin: 12px 0 0; font-size: var(--fs-xs); color: var(--text3); }
+.mint-detail .md-audit-src .audit-external-link { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+.mint-detail .md-audit-days .au-days { max-width: 720px; }
+
+/* M3 (UI/UX report 2026-11-22): "How it is made" is a 17px line of text; on touch an invisible band makes it 44px tall. */
+@media (pointer: coarse) {
+  .md-strip-link { position: relative; }
+  .md-strip-link::before { content: ''; position: absolute; left: -4px; right: -4px; top: -14px; bottom: -14px; }
+}
+
+/* M4 (UI/UX report 2026-11-22): Recent swaps chips read "All · In · Out · Failed" at 420px and less (AuditSwapList). */
+@media (max-width: 420px) {
+  .au-chip-label[data-short] { font-size: 0; }
+  .au-chip-label[data-short]::before { content: attr(data-short); font-size: var(--fs-sm); }
+  .mint-detail .md-audit .au-chip { padding: 0 11px; }
+}
+
+/* M8 (UI/UX report 2026-11-22): on the not-tracked page "‹ All mints" looks as on a tracked mint (the phone rule above
+   made it a 28px box, so the label wrapped to two lines and the chevron was squeezed out), and the URL moves to its own
+   line whole when it fits there instead of breaking in the middle ("example.invali/d"). */
+.mint-detail .md-header-bare .md-back {
+  width: auto; height: auto; min-height: 32px; padding: 4px 0; white-space: nowrap;
+}
+.mint-detail .md-header-bare .md-back .md-back-label { display: inline; }
+.md-not-tracked-body code { display: inline-block; max-width: 100%; vertical-align: bottom; }
+
+/* Mint QR polish (2026-11-26, follow-up the same day). The header reads "Add to wallet" on one line with the mint name under
+   it (the old "Add <name> to wallet" broke in the middle on a phone); the URL is plain read-only text (not a field: no focus,
+   no caret) in a quiet rounded box with a small copy icon inside on the right; the white frame is slimmer because the code
+   carries its own 4-module quiet zone; the close and copy buttons keep a 44px touch area through an invisible ::before
+   (the visible 32px stay). */
+/* No padding of its own (owner asked about the white edge, 2026-11-28): the white around the code is exactly the
+   standard 4-module quiet zone the SVG draws; the frame only rounds its corners. */
+.qr-modal-code-frame { padding: 0; overflow: hidden; line-height: 0; }
+.qr-modal-warn { margin: 14px 0 0; padding: 9px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45; color: color-mix(in srgb, var(--amber) 55%, var(--text)); background: var(--amber-soft); border: 1px solid var(--amber-soft-strong); }
+.qr-modal-title { white-space: nowrap; }
+.qr-modal-mint { text-wrap: balance; overflow-wrap: anywhere; color: var(--text2); }
+.qr-modal-scan { text-align: center; font-size: 13px; line-height: 1.4; color: var(--text3); margin: -6px 0 12px; }
+.qr-modal-url-row { position: relative; display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 44px; padding: 10px 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--border); border-radius: 10px; }
+/* Breaks at slashes and dots first (<wbr> after each one, scheme kept whole); overflow-wrap: anywhere is only the fallback for a single over-long token. */
+.qr-modal-url { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.4; color: var(--text2); overflow-wrap: anywhere; word-break: normal; cursor: text; }
+.qr-modal-copy { width: 100%; min-height: 44px; margin-top: 10px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--action); border: 1px solid var(--action); border-radius: 10px; color: var(--bg); font: 600 15px var(--font-body); cursor: pointer; transition: opacity var(--transition); }
+.qr-modal-copy:hover { opacity: 0.92; }
+.qr-scan-phone { display: none; }
+/* Phones (owner, 2026-11-28, the mockup's phone variant): a phone cannot scan its own screen, so the address and the copper
+   "Copy mint URL" come first and the code follows for another phone. Same elements, reordered (order); 200 px code. */
+@media (max-width: 767px) {
+  .qr-modal { display: flex; flex-direction: column; }
+  .qr-modal-header { order: 0; }
+  .qr-modal-warn { order: 1; }
+  .qr-modal-url-row { order: 2; margin-top: 16px; }
+  .qr-modal-copy { order: 3; }
+  .qr-modal-code { order: 4; margin: 18px 0 8px; }
+  .qr-modal-scan { order: 5; margin: 0; }
+  .qr-modal-code-frame svg { width: 200px !important; height: 200px !important; }
+  .qr-scan-wide { display: none; }
+  .qr-scan-phone { display: inline; }
+}
+.qr-modal-close { position: relative; }
+.qr-modal-close::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.qr-modal-copy.is-copied { opacity: 0.92; }
+
+/* N5 (2026-11-27): the archived mint's place of "Show my latency": same box, not shown, not focusable. */
+.latency-test-slot { visibility: hidden; pointer-events: none; }

@@ -1,0 +1,198 @@
+/* ── QR Code Modal ───────────────────────────────────────────── */
+.qr-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.qr-modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  padding: 20px;
+  max-width: 320px;
+  width: 100%;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.7);
+}
+
+.qr-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+/* ── "Not a tracked mint" state (bare-host or unknown /mint/:url) ── */
+.md-not-tracked {
+  max-width: 520px;
+  margin: 32px auto;
+  padding: 0 20px;
+  text-align: center;
+}
+.md-not-tracked-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.md-not-tracked-body {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--t2);
+}
+.md-not-tracked-body code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-2);
+  border-radius: 4px;
+  padding: 1px 5px;
+  word-break: break-all;
+}
+.md-not-tracked-suggest {
+  font-size: 14px;
+  color: var(--t2);
+  margin-top: 12px;
+}
+.md-not-tracked-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--action);
+  font-weight: 600;
+  cursor: pointer;
+}
+.md-not-tracked-link { text-decoration: none; }
+.md-not-tracked-link:hover { text-decoration: underline; }
+/* Bad /mint/nostr/ link (MintNaddr.tsx): two ways on, side by side, wrapping on a phone. 44px tall targets on touch. */
+.md-naddr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
+@media (pointer: coarse) { .md-naddr-actions .md-not-tracked-link { min-height: 44px; } }
+
+.review-card { position: relative; padding-bottom: 36px; }
+.review-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 0;
+}
+.review-action-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; border: none; border-radius: 5px;
+  background: transparent; color: var(--text3); cursor: pointer;
+}
+.review-action-btn:hover { color: var(--text); background: var(--bg2); }
+a.review-action-btn { color: var(--text3); }
+.review-card-hl { outline: 1px solid var(--action); box-shadow: 0 0 0 3px var(--green-soft); }
+
+/* Muted age note on the Reliability Score breakdown's Audit row. */
+.rb-row-note { font-size: 12px; color: var(--text3); white-space: nowrap; }
+.rb-row-detail { font-size: 12px; line-height: 1.4; color: var(--text3); margin: -2px 0 6px; }
+
+/* A very long lastError (offline mint) used to run ~2000px past the header: the badge is nowrap and its
+   flex parents could not shrink. Cap it at the row and ellipsize; short errors are unchanged. */
+.md-hdr-error { min-width: 0; max-width: 100%; }
+/* From 641px the badge shares the action row with the buttons. A 60vw cap pushed the row past the viewport (641-768px: Compare
+   ended up off screen) and, from 769px, where the group sits absolutely at the bottom-right corner of the header, made it grow
+   leftwards over the avatar and the name. The group may now shrink: the badge is the one thing that gives way (single-line ellipsis,
+   as before), the buttons keep their size, and from 769px the group never takes more than 56% of the header. The full text stays
+   where it is shown in full (the unavailable block, capped at 120 characters). */
+@media (min-width: 641px) {
+  .md-hdr-error { flex: 0 1 auto; max-width: none; }
+  .md-hdr-actions { min-width: 0; max-width: 100%; }
+  .md-hdr-center { flex-shrink: 1; min-width: 0; }
+  .md-hdr-center .md-quick-btn { flex-shrink: 0; }
+}
+@media (min-width: 769px) {
+  .md-header .md-hdr-actions { max-width: 56%; }
+}
+.md-error-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The hero button icons never shrink: with the 12px text the Cashu.me arrow was flex-shrunk to 9-10px (2026-11-18). */
+.md-quick-btn > svg,
+.md-quick-btn > span[aria-hidden="true"],
+.md-compare-btn > span[aria-hidden="true"] { flex-shrink: 0; }
+
+/* History tab summary cards (Avg Latency / Uptime / Reliability): inline `repeat(3,1fr)` tracks cannot
+   shrink below the widest label word, so at 320px (258px of content) the third card stuck out by 19px.
+   Inline styles need !important here; only below 341px. */
+@media (max-width: 340px) {
+  .md-hist-summary { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .md-hist-summary > div { min-width: 0; padding-inline: 6px !important; overflow-wrap: anywhere; }
+  .md-hist-summary > div > div:first-child { font-size: 12px !important; letter-spacing: 0.02em !important; }
+}
+
+/* ── Audit tab, cashu.info view: auditor checks + two swap tables (same surface/border/radius as the tiles) ── */
+.audit-cz-card {
+  background: var(--surface-2);
+  border: 0.5px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  min-width: 0;
+}
+.audit-cz-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.audit-cz-check-line {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.audit-cz-muted {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text3);
+}
+/* cashu.info tiles share the swap strip's label style (sentence case, 12.5px); a long label wraps left-aligned
+   with the icon glued to its last word. Content starts at the top so all four values sit on one baseline. */
+.audit-cz-tile-label { display: block; text-align: left; }
+.audit-cz-tile-tail { white-space: nowrap; }
+.audit-cz-tile-tail .info-tooltip { vertical-align: middle; --tt-ml: 3px; }
+.audit-cz-tiles .audit-summary-cell { justify-content: flex-start; }
+.audit-cz-tiles .audit-summary-value { font-size: 19px; }
+.audit-cz-tiles { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+
+/* ── Overview info cards: one column of label-left / value-right rows (Mint info + Network) ── */
+.md-info-grid.md-info-list { grid-template-columns: 1fr; gap: 0; }
+.md-panel-tag {
+  margin-left: 6px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text3);
+}
+.md-info-label-tip { display: inline-flex; align-items: center; gap: 4px; }
+/* Network card values wrap between words ("expires 12 Oct 2026 · expires soon"), and only inside a word when
+   it alone is wider than the row (a long network name); the Mint info card keeps its break-all recipe. */
+.md-network-card .md-info-value { word-break: normal; overflow-wrap: anywhere; max-width: 70%; }
+/* TLS certificate within 14 days of its end, or past it (2026-12-10). */
+.md-network-card .md-info-value.md-tls-soon { color: var(--amber); font-weight: 600; }
+
+/* Icon-only copy buttons: a target of at least 24 px (they carry an aria-label). */
+button[aria-label^="Copy"] { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
+.latency-test-btn { min-height: 24px; }
+
+/* Very narrow phones (320): all five tabs fit without sideways scrolling. */
+@media (max-width: 360px) {
+  .md-tabs { padding: 0 12px; gap: 0; }
+  .md-tab { padding: 10px 7px; font-size: 12.5px; }
+}
+

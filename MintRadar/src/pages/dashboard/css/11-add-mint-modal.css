@@ -1,0 +1,233 @@
+/* ── New language: Add a mint modal ──
+   Surface instead of bg2, 14px sans copy and results, outlined green primary like the other modals. */
+.submit-modal-overlay { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
+.submit-modal { background: var(--surface); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55); padding: 24px; }
+.submit-modal-title { margin-bottom: 14px; }
+.submit-modal-desc { font-size: 14px; line-height: 1.5; color: var(--text3); }
+.submit-modal-input { background: rgba(0, 0, 0, 0.22); border-radius: 10px; }
+.submit-input-hint { font-size: 13px; letter-spacing: 0; }
+.submit-result { font-size: 13px; line-height: 1.45; border-radius: 10px; }
+.submit-cancel-btn { border: 1px solid var(--border2); border-radius: 10px; padding: 9px 16px; font-size: 14px; }
+.submit-cancel-btn:hover { border-color: var(--text3); }
+.submit-ok-btn { background: transparent; color: var(--action-ink); border: 1px solid var(--action); border-radius: 10px; padding: 9px 18px; font-weight: 600; letter-spacing: 0; }
+.submit-ok-btn:hover:not([aria-disabled="true"]):not(:disabled) { background: var(--action-soft); border-color: var(--action); }
+.submit-ok-btn:disabled, .submit-ok-btn[aria-disabled="true"] { background: transparent; border-color: var(--border2); color: var(--text3); }
+.submit-ok-btn:focus-visible, .submit-cancel-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.submit-found, .submit-probe-loading, .submit-probe-error { font-size: 13px; line-height: 1.45; border-radius: 10px; padding: 8px 12px; background: rgba(0, 0, 0, 0.22); }
+.submit-probe-error { background: var(--red-soft); }
+.submit-found-url { font-family: var(--font-body); }
+.submit-probe-preview { border-radius: 10px; }
+.submit-probe-name { font-size: 15px; }
+.submit-probe-meta { font-size: 13px; font-family: var(--font-body); }
+.submit-tab-btn { font-size: 13px; border-radius: 7px; padding: 5px 16px; }
+
+.notify-more-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 13px;
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+.notify-more-chevron { font-size: 13px; }
+.notify-more-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+/* What each "More alerts" pill triggers on and how often (replaces the explanation that did not exist). */
+.notify-more-note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text3);
+}
+
+/* The filter tag's text is ~13 px high: its tooltip trigger is padded to 24 px (the close button sits beside the
+   text, so only the vertical sides grow). */
+.filter-tag .info-tooltip--chip { --tt-hit-t: 6px; --tt-hit-b: 6px; }
+
+/* Phone text floor (2026-10-20): no HTML text below 12px at <=767px (docs/claude/mobile-and-tooltips.md). Five 12px
+   sort labels need ~361px: they fit one row at 390px and wrap onto a second row below that, so the active button is
+   never scrolled out of sight (the <=370px scroll fallback above no longer has anything to scroll). */
+@media (max-width: 767px) {
+  .sort-segment { flex-wrap: wrap; }
+  .sort-btn { font-size: 12px; padding-inline: 3px; }
+  .sort-btn .sort-arrow { font-size: 12px !important; } /* inline 10px on the arrow */
+  .card-host { font-size: 12px; }
+  .card-pill { font-size: 12px; }
+  .card-reliability-label,
+  .card-reliability-na { font-size: 12px; }
+  .card-reliability-no-reviews { font-size: 12px; }
+  .latency-block .latency-label { font-size: 12px; }
+  .latency-source { font-size: 12px; }
+}
+
+/* Touch hit areas (2026-10-25): on a coarse pointer the small Home controls get an invisible pseudo-element that
+   reaches 44px; the visible boxes, the layout and the mouse/desktop look do not change (nothing here applies to a
+   fine pointer). Where two controls sit close together the extension stops halfway into the gap, so a tap never
+   lands on the neighbour:
+   - card ⇄ / ☆: 26px buttons 6px apart (32px pitch). 44px tall; sideways 3px towards each other (the middle of the
+     gap) and 9px outwards, so 38×44 each. Both are z-index: 1 above the stretched card link (::after), so the extra
+     band opens the button, not the card. ::before, because .card-link owns the card's ::after.
+   - sort chips: 2px apart, so vertical only (29px → 44px). The ≤370px scroll fallback on .sort-segment would clip
+     the band (overflow-x: auto also clips y); the segment wraps since 2026-10-20 and nothing scrolls, so it is
+     overflow: visible on touch.
+   - view toggle (2px apart) and reset: vertical only. */
+@media (pointer: coarse) {
+  .mint-card .card-compare-btn::before,
+  .mint-card .card-star::before {
+    content: '';
+    position: absolute;
+    top: -10px; bottom: -10px; /* from the padding box: 24 + 20 = 44 */
+    left: -4px; right: -4px;   /* 1px border + 3px = half of the 6px gap */
+  }
+  .mint-card .card-compare-btn::before { left: -10px; }
+  /* The star is 28px wide now (the band above was sized for a 26px button, which left it 42px wide): 1px towards
+     the name (half of the 2px gap, so the band never covers the name), 15px outwards into the empty space after the
+     star, 1 + 28 + 15 = 44. */
+  .mint-card .card-star::before { left: -1px; right: -15px; }
+  .mint-card .card-star:only-child::before { left: -10px; }
+
+  .sort-segment { overflow: visible; }
+  .sort-btn,
+  .view-toggle-btn,
+  .reset-filters-btn { position: relative; }
+  .sort-btn::before,
+  .view-toggle-btn::before,
+  .reset-filters-btn::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
+
+/* Sort chips below 390px (2026-10-25): at the 12px phone floor the five labels need ~361px and wrapped, leaving
+   "Reliability Score" alone on a second row at 320–389px. There the two long labels switch to a short form
+   ("Most reviewed" → "Reviews", "Reliability Score" → "Reliability"; 305 → 233px of text, the row has 240px at
+   320px), so all five stay on one row. display: none drops the hidden label from the accessible name too, so the
+   name always equals the visible text. From 390px nothing changes. */
+.sort-lbl-short { display: none; }
+@media (max-width: 389.98px) {
+  .sort-lbl-full { display: none; }
+  .sort-lbl-short { display: inline; }
+}
+
+/* No results (2026-10-25): replaces the empty grid / table when the search or the filters leave no mint. Same content
+   edges as the grid; buttons in the toolbar's quiet style (36px, 44px hit area on touch through min-height). */
+.no-mints-match {
+  max-width: calc(var(--dash-chrome-max) - var(--page-pad) * 2);
+  width: calc(100% - var(--page-pad) * 2);
+  margin: 16px auto 8px;
+  padding: 28px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r);
+  text-align: center;
+}
+.no-mints-match-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.no-mints-match-q { font-family: var(--font-mono); font-weight: 500; }
+.no-mints-match-sub { margin: 6px 0 0; font-size: 12.5px; color: var(--text3); }
+.no-mints-match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.no-mints-match-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.no-mints-match-btn:hover { border-color: var(--action); }
+.no-mints-match-link {
+  min-height: 36px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--action);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.no-mints-match-btn:focus-visible,
+.no-mints-match-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .no-mints-match-btn,
+  .no-mints-match-link { min-height: 44px; }
+}
+
+/* Phone default view (≤640px, mobileCollapse.ts): "Show all N" under the first 10 online mints. Full-width up to the
+   grid edges, same quiet style as the no-results buttons; 44px tall (a phone-only control). */
+.show-all-mints-btn {
+  display: block;
+  width: calc(100% - var(--page-pad) * 2);
+  max-width: calc(var(--dash-chrome-max) - var(--page-pad) * 2);
+  min-height: 44px;
+  margin: 14px auto 0;
+  border-radius: var(--r);
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.show-all-mints-btn:hover { border-color: var(--action); }
+.show-all-mints-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+
+/* Compare, Limits row: mints list a different number of limits, so the cells start at the top (centred cells put the
+   first line of each mint at a different height and nothing could be read across). The label follows. */
+.cmp-val[data-row="limits"] { align-items: flex-start; }
+.cmp-lbl:has(+ .cmp-val[data-row="limits"]) { align-items: flex-start; align-self: stretch; }
+
+/* "latency from <probe location>" after "last checked …". On the narrowest phones it always takes its own line: next to
+   the time it fitted while the list was pending ("last checked —") and wrapped once the time arrived, which moved the
+   page (the strip must keep its box). */
+.dash-status-note { white-space: nowrap; }
+@media (max-width: 380px) {
+  .dash-status-note { display: block; }
+  .dash-status-note-sep { display: none; }
+}
+
+/* Method filter: labels are bolt11, bolt12, On-chain (the protocol name, with onchain written as a word). */
+@media (min-width: 769px) {
+  .filter-seg[aria-labelledby="filter-method-label"] { grid-auto-columns: auto; }
+}
+
+/* Phone list view (2026-11-14): Rating is always a column, so the row is tighter: the review count and the long hostname give way. */
+@media (max-width: 768px) {
+  .rating-count-mobile-hide { display: none; }
+  .mint-list-url { max-width: 120px; }
+  .mint-list-td-name { min-width: 0; }
+  .mint-list-table th, .mint-list-row td { padding-inline: 6px; }
+  /* 12px text floor (2026-11-18): a two-word header ("Uptime 24h") may take two lines, so the column is as wide as its values. */
+  .mint-list-table th { white-space: normal; }
+}
+

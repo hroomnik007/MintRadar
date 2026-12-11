@@ -1,0 +1,256 @@
+.mint-detail {
+  background: transparent;
+  /* Share Dashboard's content width so card edges line up across pages —
+     see --dash-chrome-max's definition in src/index.css. Well above any
+     phone width, so mobile stays full-bleed with no extra media query
+     needed here. Children (.md-header/.md-summary/.md-tabs/.md-body) keep
+     their own 18px margin/padding, which already equals --page-pad. */
+  width: 100%;
+  max-width: var(--dash-chrome-max);
+  margin-inline: auto;
+  /* The page is at least as tall as the viewport in EVERY state (pending, partial, loaded, error, "Not a tracked mint"), so the
+     footer stays below the first screen while data arrives and never jumps in or out of view (Task X: pending only; Task Y M:
+     all states). vh is the fallback for browsers without the dynamic viewport unit. */
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.md-header {
+  position: relative;
+  margin: 14px 18px 0;
+  /* Top padding trimmed 22px -> 14px -> 8px -> 4px (2026-09-27, three
+     passes). The Back button sits on its own row above the avatar/name row
+     (see .md-back-compact + .md-hdr-left below), so the *visible* gap above
+     "Minibits mint" is padding-top + border + the Back row's own height +
+     the row gap, not padding-top alone — the first couple of trims here were
+     real but individually too small to read as a visible difference. This
+     pass also trims the .md-hdr-left row-gap below (4px -> 3px). Right/bottom
+     padding left at 20/22px — unrelated to the top-gap complaint this fixes. */
+  padding: 4px 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg2);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.md-back {
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-family: var(--font-mono);
+  transition: border-color var(--transition), background var(--transition);
+  letter-spacing: 0.02em;
+}
+
+.md-back:hover {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.md-back-label { display: inline; }
+
+/* No outer frame: Online status + Mint QR + Open in Cashu.me sit loose in the
+   row, the same way Compare (.md-hdr-right) does. The buttons keep their own
+   tonal style; there is deliberately no box grouping them. Watch moved out to
+   .md-watch-star-hero (top-right corner of the header) — see below. */
+.md-hdr-center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* All four header-row buttons (Mint QR, Open in Cashu.me, Watch, Compare) share
+   one tonal recipe — soft tint + border, never a saturated fill. Keep them
+   visually equal; there is no single "primary" action in this row. */
+
+.md-hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.md-hdr-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: 0 1 auto;
+}
+
+/* Desktop: actions sit at the right of the hero card again, not on the
+   Announced line. Mobile keeps the shared row. */
+@media (min-width: 769px) {
+  .md-header .md-hdr-actions {
+    position: absolute;
+    right: 20px;
+    bottom: 22px;
+    margin: 0;
+  }
+}
+.md-url  { font-size: 13px; color: var(--text3); font-family: var(--font-mono); margin-top: 3px; }
+
+/* The mint URL under the name doubles as a "share this mint" affordance —
+   click the text or the trailing icon to copy a MintRadar link (naddr-based
+   when the mint has a Nostr announcement, else the encoded-URL route). The
+   icon swaps for a "Link copied" label and the text turns green for 2s
+   (setCopiedLink in MintDetail.tsx) — text feedback rather than an icon-only
+   state so it reads on tap (mobile) as well as on desktop, not hover-gated.
+   Reset the <button> UA styling; keep it visually identical to the old div. */
+button.md-url-copy {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color var(--transition);
+}
+/* Breaks at slashes first (<wbr> after each one); a single over-long token still wraps. */
+button.md-url-copy > span { overflow-wrap: anywhere; }
+.md-url-tor {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--copper);
+  background: var(--copper-soft);
+  border: 1px solid var(--copper-soft-strong);
+  border-radius: 4px;
+  word-break: keep-all;
+}
+button.md-url-copy > svg { flex-shrink: 0; opacity: 0.6; }
+button.md-url-copy:hover { color: var(--text2); }
+button.md-url-copy:hover > svg { opacity: 1; }
+button.md-url-copy.copied { color: var(--green-bright); }
+button.md-url-copy.copied > svg { opacity: 1; }
+.md-url-copied-label {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  color: var(--green-bright);
+  white-space: nowrap;
+}
+
+/* Scoped to .mint-detail: Dashboard cards define their own 9px .status-dot (Dashboard.css) and this lazy
+   chunk's CSS stays in the document after a visit, so a bare .status-dot made Dashboard dots 7px. */
+.mint-detail .status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.mint-detail .status-dot.offline { background: var(--red); }
+
+/* Inline Online/Offline status shown next to the mint name on both desktop and
+   mobile. (The standalone badge that used to sit in the .md-hdr-center action
+   row was removed — the action row is now just Mint QR / Cashu.me / Watch /
+   Compare.) */
+.md-status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+.md-status-inline.offline { color: var(--red); }
+/* Archived: muted, not red — the listing is retired, not a fresh outage (2026-10-25). */
+.md-status-inline.archived { color: var(--text2); }
+.md-status-inline.archived .status-dot { background: var(--text3); }
+
+/* The header-row buttons (Mint QR, Open in Cashu.me, Watch, Compare)
+   share ONE recipe — identical size, padding, weight and tonal-outline style. They are
+   peer actions; the only deliberately "bigger" action on any Mint Detail tab is
+   Write a review (filled + 13px + heavier), which still outranks these. This size
+   sits roughly midway between the old 6px/12px·11px and Write a review's
+   9px/18px·13px so the two don't read as different design systems. */
+.md-quick-btn,
+.md-compare-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: var(--action-soft);
+  color: var(--action-ink);
+  border: 1px solid var(--copper-soft-strong);
+  border-radius: var(--radius-m);
+  padding: 8px 15px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  font-family: var(--font-mono);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  flex-shrink: 0;
+  text-decoration: none;
+  transition: all var(--transition);
+}
+
+.md-quick-btn:hover,
+.md-compare-btn:hover { background: var(--copper-soft-strong); border-color: var(--action); }
+
+/* Watch toggle — same star icon/interaction as the Dashboard/Watchlist mint
+   card's .card-star (empty = not watched, filled amber = watched), sized to
+   sit level with the other header action buttons instead of the card's
+   smaller 26px footprint. Replaces the old text "+ Watch"/"Unwatch" pill. */
+.md-watch-star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius-m);
+  color: var(--t3);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--transition), background var(--transition), border-color var(--transition);
+}
+.md-watch-star:hover { color: var(--amber); border-color: var(--border2); }
+.md-watch-star.on { color: var(--amber); }
+
+.latency-test-btn {
+  background: var(--action-soft);
+  border: 1px solid var(--copper-soft-strong);
+  border-radius: var(--radius-m);
+  color: var(--action-ink);
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all var(--transition);
+}
+
+.latency-test-btn:disabled { cursor: wait; }
+/* The measured result ("Your latency: 312 ms") replaces the label in the same button: one line, so the button keeps its height. */
+.latency-test-btn { white-space: nowrap; }
+

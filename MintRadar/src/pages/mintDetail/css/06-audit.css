@@ -1,0 +1,226 @@
+/* ── Audit stats ─────────────────────────────────────────────── */
+/* Audit summary strip — the 5-second overview at the top of the Audit tab.
+   Mints · Melts · Recent success rate · Avg swap time, always visible (sits outside
+   the mobile collapse). Replaced the old 3-card all-time grid + separate
+   "Recent reliability" band, which duplicated these numbers. */
+.audit-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  min-width: 0;
+  margin-bottom: 10px;
+  container: audit-strip / inline-size;
+}
+
+.audit-summary-cell {
+  background: var(--surface-2);
+  border: 0.5px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  text-align: center;
+}
+
+.audit-summary-value {
+  font-size: 19px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  line-height: 1.1;
+  white-space: nowrap;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  /* Wrap "N / 100 · NN% ok" onto two lines when the tile is too narrow for it
+     (2-column strip below 900px) instead of spilling past the tile's edge. */
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.audit-summary-label {
+  font-size: 12.5px;
+  color: var(--text3);
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+/* Don't shrink the tiles. Below ~900px four columns collide — use 2×2
+   at the original cell size so "98 / 100 · 98% ok" fits inside its box. */
+@media (max-width: 900px) {
+  .audit-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+}
+
+/* ── Audit swap outcome bar + Recent swaps table (2026-09-12) ──────────── */
+/* Newest-left strip of small marks, one per swap in the rolling window —
+   capped at AUDIT_SWAP_BAR_MAX (44) in MintDetail.tsx so it always fits one
+   line. Only rendered once real swap data has actually loaded — never a
+   placeholder/fake bar. */
+.audit-swap-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 10px 0;
+}
+
+.audit-swap-bar-mark {
+  width: 7px;
+  height: 16px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.audit-swap-bar-ok { background: var(--fast); }
+.audit-swap-bar-fail { background: var(--slow); }
+/* stage "limits": the auditor's own pre-flight check, not a failed swap on the mint */
+.audit-swap-bar-neutral { background: var(--text3); opacity: 0.55; }
+
+.audit-recent-swaps {
+  margin-top: 10px;
+}
+
+.audit-swaps-table-wrap {
+  overflow-x: auto;
+  /* Containing block for the visually hidden failure text in the State cell (.sr-only is position: absolute):
+     without it the clipped 1px box of a far-right cell is not cut by this scroll box and widens the page. */
+  position: relative;
+}
+
+.audit-swaps-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono-data);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.audit-swaps-table th {
+  text-align: left;
+  font-family: var(--font-body);
+  font-weight: 500;
+  color: var(--text3);
+  padding: 4px 8px 4px 0;
+  border-bottom: 0.5px solid var(--border);
+}
+
+.audit-swaps-table td {
+  padding: 5px 8px 5px 0;
+  color: var(--text);
+  border-bottom: 0.5px solid var(--border);
+}
+
+.audit-swap-row-fail td {
+  /* A failed swap reads red, at AA contrast (plain --red at 0.75 opacity was ~3:1). */
+  color: color-mix(in srgb, var(--red) 55%, var(--text));
+}
+
+.audit-swap-row-neutral td {
+  color: var(--text3);
+}
+
+.audit-swaps-show-all-btn {
+  margin-top: 8px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text2);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.audit-swaps-show-all-btn:hover {
+  color: var(--text);
+}
+
+.audit-external-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--text2);
+  text-decoration: none;
+}
+
+.audit-external-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.latency-test-btn:hover:not(:disabled) {
+  background: var(--copper-soft-strong);
+  border-color: var(--action);
+}
+
+/* ── Latency spinner ────────────────────────────────────────── */
+@keyframes md-spin {
+  to { transform: rotate(360deg); }
+}
+
+.latency-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--green-soft-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: md-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ── Audit stats heading ───────────────────────────────────── */
+/* One-line heading shown on every width. On desktop `.md-audit-header-main`
+   carries it (the collapse toggle below is display:none there); at ≤767px
+   `.md-audit-header-main` hides and `.md-audit-toggle` takes over so the panel
+   stays collapsible. The plain `.md-audit-header` (no -main) is the "No audit
+   data" fallback's heading — always visible, nothing to collapse. */
+.md-audit-header {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.md-audit-via {
+  font-size: 12px;
+  color: var(--text3);
+  font-family: var(--font-mono);
+}
+/* "· synced 2h ago" after "via cashu.info": the same look as the "fetched 5 min ago" under Fees & limits (.md-fl-note:
+   muted 12 px body font, dotted underline on the time); wraps as one unit on narrow screens; amber once not updated recently. */
+.md-audit-sync { white-space: nowrap; font-family: var(--font-body); font-size: 12px; line-height: 1.5; color: var(--text3); }
+.md-audit-sync-stale { color: var(--amber); }
+.md-audit-sync .md-audit-sync-time { text-decoration: underline dotted; text-underline-offset: 2px; }
+/* Wrapped onto its own line: no leading dot, the text starts at the line's left edge (see AuditSyncNote). */
+.md-audit-sync-wrapped { transform: translateX(calc(-1 * var(--md-sync-sep, 0px))); }
+.md-audit-sync-wrapped .md-audit-sync-sep { visibility: hidden; }
+
+@media (max-width: 767px) {
+  .md-audit-header-main { display: none; }
+}
+
+/* ── Audit stats heading (mobile) ───────────────────────────── */
+/* Mirrors `.md-audit-header-main` but shown only at ≤767px (where that one is
+   hidden). The Audit tab no longer has a collapsible body, so this is a plain
+   heading, not a toggle. */
+.md-audit-toggle {
+  display: none;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  .md-audit-collapsible .md-audit-toggle { display: flex; }
+}
+
