@@ -39,7 +39,7 @@ describe('texts equal the literals they replaced (current values)', () => {
     expect(T.noOutagesText()).toBe('No outages in the last 30 days.')
   })
   it('watchlist explainer and notices', () => {
-    expect(T.watchlistNotifyExplainer()).toBe("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes or its certificate is about to expire.")
+    expect(T.watchlistNotifyExplainer()).toBe("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.")
     expect(T.notifyStopNotice('Alpha')).toBe("Couldn't turn off notifications for Alpha. They stop within 30 days.")
     expect(T.notifyLimitText()).toBe('Notification limit reached (50 mints).')
   })

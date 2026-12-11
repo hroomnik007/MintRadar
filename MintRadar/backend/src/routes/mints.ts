@@ -30,6 +30,7 @@ import { IS_DEV, MAX_URL_LENGTH } from '../serverConfig.js'
 import { tryAcquireUnknownProbe, releaseUnknownProbe } from '../rateLimits.js'
 import { probeKnownMint, probeMint } from '../onDemandProbe.js'
 import { loadKnownMints } from '../knownMintsSnapshot.js'
+import { maintenanceWindowsOf } from '../maintenanceWindows.js'
 
 export const router = Router()
 
@@ -351,6 +352,33 @@ router.get('/api/mints/history', (req: Request, res: Response): void => {
     })
     .catch((err: unknown) => {
       if (IS_DEV) console.error('[/api/mints/history]', err)
+      res.status(500).json({ error: 'Internal server error' })
+    })
+})
+
+// Announced maintenance windows of one mint (maintenance.ts, methodology 11): those that ended in the last 30 days and
+// every upcoming one, oldest first. Public; the event content is never stored or returned.
+router.get('/api/mints/maintenance', (req: Request, res: Response): void => {
+  const url = req.query['url']
+  if (typeof url !== 'string' || url.length === 0) {
+    res.status(400).json({ error: 'Missing required query parameter: url' })
+    return
+  }
+  if (!url.startsWith('https://') && !url.startsWith('http://')) {
+    res.status(400).json({ error: 'url must start with https://' })
+    return
+  }
+  if (url.length > MAX_URL_LENGTH) {
+    res.status(400).json({ error: `url exceeds maximum length of ${MAX_URL_LENGTH} characters` })
+    return
+  }
+  maintenanceWindowsOf(url)
+    .then(windows => {
+      res.set('Cache-Control', 'public, max-age=60')
+      res.json({ windows })
+    })
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/mints/maintenance]', err)
       res.status(500).json({ error: 'Internal server error' })
     })
 })

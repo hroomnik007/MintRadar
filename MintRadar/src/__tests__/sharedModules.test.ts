@@ -245,3 +245,9 @@ describe('nip87Announcement: backend and frontend copies agree (Mint Detail line
     expect(feNip87.nip87AnnouncementOf(c)).toEqual(beNip87.nip87AnnouncementOf(c))
   })
 })
+
+describe('maintenanceRules: backend and frontend copies agree', () => {
+  it('has identical code', () => {
+    expect(codeOf('../utils/maintenanceRules.ts')).toBe(codeOf('../../backend/src/shared/maintenanceRules.ts'))
+  })
+})

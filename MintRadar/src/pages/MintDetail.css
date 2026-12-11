@@ -2671,6 +2671,20 @@ button[aria-label^="Copy"] { min-width: 24px; min-height: 24px; display: inline-
 .md-hist-chart .md-panel-h { flex-wrap: wrap; }
 .md-hist-empty, .md-hist-none { margin: 0; font-size: var(--fs-sm); color: var(--text3); }
 .md-hist-none { margin-bottom: 8px; }
+/* Announced maintenance (methodology 11, 2026-12-11): the header line for the current or next window, boxed like the
+   Stats outdated-software row, and the History list. Text in --text on the tinted box (contrast as the body text). */
+.md-maintenance {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--amber) 35%, var(--border));
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  border-radius: 10px;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text);
+}
+.md-maint-list { margin: 0; padding-left: 18px; font-size: var(--fs-sm); color: var(--text); }
+.md-maint-list li { margin: 4px 0; }
 .md-hist-coverage { margin-top: 8px; font-size: var(--fs-xs); color: var(--text3); }
 
 .md-events { list-style: none; margin: 0; padding: 0; }

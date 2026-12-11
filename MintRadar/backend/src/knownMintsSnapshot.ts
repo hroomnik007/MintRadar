@@ -20,6 +20,15 @@ import { createSwrCache, makeRefreshErrorLogger } from './knownMintsCache.js'
 import { timedSnapshot } from './snapshotTiming.js'
 import { aggregateReviews, operatorKeysOf, type ReviewAggregate } from './reviewsSync.js'
 import { knownMintNameFields } from './serverConfig.js'
+import { MAINTENANCE_GRACE_MINUTES } from './shared/maintenanceRules.js'
+
+/** maintenance_next (json_build_object) as ISO strings, or null. */
+function maintenanceOf(v: unknown): { startsAt: string; endsAt: string } | null {
+  if (v === null || typeof v !== 'object') return null
+  const o = v as { startsAt?: unknown; endsAt?: unknown }
+  if (typeof o.startsAt !== 'string' || typeof o.endsAt !== 'string') return null
+  return { startsAt: new Date(o.startsAt).toISOString(), endsAt: new Date(o.endsAt).toISOString() }
+}
 // ONE computation of the /api/mints/known rows, shared with the wallet API (walletApi.ts): at most one database read
 // per KNOWN_MINTS_CACHE_TTL for all of them, concurrent callers join the read in flight.
 // Stale-while-revalidate (knownMintsCache.ts): fresh < 60 s, served stale + one background refresh < 5 min, a 45 s timer
@@ -113,7 +122,11 @@ export function computeKnownMints(): Promise<Snapshot> {
         latest.latency_ms AS latest_latency_ms,
         latest.checked_at AS latest_checked_at,
         m.last_online_at,
-        m.tls_expires_at
+        m.tls_expires_at,
+        -- The current or next announced maintenance window (maintenance.ts, methodology 11), with its grace period.
+        (SELECT json_build_object('startsAt', mm.starts_at, 'endsAt', mm.ends_at) FROM mint_maintenance mm
+          WHERE mm.mint_url = m.url AND mm.ends_at + make_interval(mins => ${MAINTENANCE_GRACE_MINUTES}) > NOW()
+          ORDER BY mm.starts_at LIMIT 1) AS maintenance_next
       FROM mints m
       LEFT JOIN mint_history h ON h.url = m.url AND h.checked_at > NOW() - INTERVAL '24 hours'
       LEFT JOIN (
@@ -177,6 +190,8 @@ export function computeKnownMints(): Promise<Snapshot> {
           degraded: computeDegraded(total, onlineCount, latestOnline, latestCheckedAt),
           // End of the mint's TLS certificate, read daily (tlsExpiry.ts, 2026-12-10); website only.
           tlsExpiresAt: r.tls_expires_at ? new Date(r.tls_expires_at as Date | string).toISOString() : null,
+          // The current or next announced maintenance window (maintenance.ts, 2026-12-11); website only.
+          maintenance: maintenanceOf(r.maintenance_next),
           lastOnlineAt: (r.last_online_at as Date | string | null)
             ? new Date(r.last_online_at as Date | string).toISOString()
             : null,

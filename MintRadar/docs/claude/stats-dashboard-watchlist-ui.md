@@ -361,7 +361,7 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
   explainer above them. A one-panel row layout (WatchlistRow) shipped briefly on 2026-11-19 and was reverted the same
   evening: the owner found the rows did not read as clickable. No "Add a mint" button.
 - **Explainer** (`watchlistNotifyExplainer`, shortened 2026-11-20 by the owner): "Optional alerts come as Nostr private
-  messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes or its certificate is about to expire." Checked against the server
+  messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance." (maintenance added 2026-12-11, methodology 11) Checked against the server
   (backend `notificationLimits.ts`, `nostrService.ts`); the once-an-hour limit per direction is not repeated there.
 - **Alerts (owner's choice of 2026-11-19):** one switch per card (`WatchAlerts` in `NotifyStrip.tsx`, under the card foot, `role="switch"`,
   copper when on) turns "goes down" AND "goes up" on or off together in ONE request

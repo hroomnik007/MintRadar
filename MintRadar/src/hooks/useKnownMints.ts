@@ -18,6 +18,8 @@ export interface KnownMint {
   latencyMedian24hMs?: number | null
   // End of the mint's TLS certificate (ISO), read daily by our server from a TLS handshake; null/absent = not read.
   tlsExpiresAt?: string | null
+  /** The current or next announced maintenance window (backend maintenance.ts, methodology 11). */
+  maintenance?: { startsAt: string; endsAt: string } | null
   version: string | null
   // The ONE "latest" { major, minor } of this mint's own software family (the same value the stored Reliability
   // Score was computed against; null for unknown software). All version labels and the breakdown use it.

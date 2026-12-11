@@ -339,6 +339,40 @@ export default function Methodology() {
           </p>
         </section>
 
+        <section aria-labelledby="maintenance">
+          <h2 id="maintenance" tabIndex={-1} className="about-h2">Announced maintenance</h2>
+          <p>
+            A mint can announce a maintenance window. While it lasts, and for {M.maintenance.graceMinutes} minutes after it ends,
+            a failed probe of that mint is not recorded: it does not lower uptime or the score, and subscribers get no offline
+            alert. A probe that answers is recorded as always. A mint still down {M.maintenance.graceMinutes} minutes after the
+            window is treated like any other outage.
+          </p>
+          <ul>
+            <li>
+              <strong>Signed with the mint&apos;s own key.</strong> The announcement is a Nostr event of kind{' '}
+              <code>{M.maintenance.kind}</code> signed with the key whose public part the mint publishes as <code>pubkey</code>{' '}
+              in <code>/v1/info</code> (NUT-06; the Nostr key is its 32-byte x-only form). No other key is accepted, not even
+              the author of the mint&apos;s NIP-87 announcement, which anyone can publish.
+            </li>
+            <li>
+              <strong>Tags:</strong> <code>[&quot;d&quot;, &lt;mint URL&gt;]</code>, <code>[&quot;u&quot;, &lt;mint URL&gt;]</code>,{' '}
+              <code>[&quot;starts&quot;, &lt;unix seconds&gt;]</code>, <code>[&quot;ends&quot;, &lt;unix seconds&gt;]</code>; to
+              withdraw a window that has not started, publish the same <code>d</code> with <code>[&quot;status&quot;, &quot;cancelled&quot;]</code>.
+              The content is ignored and never shown. A newer event replaces a window that has not started.
+            </li>
+            <li>
+              <strong>Limits:</strong> at most {M.maintenance.maxHours} hours per window, at most {M.maintenance.maxPer30Days}{' '}
+              windows within {M.uptime.windowDays} days, starting at most {M.maintenance.maxAheadDays} days ahead. MintRadar
+              reads the relays every {M.maintenance.syncMinutes} minutes and must see the window at least{' '}
+              {M.maintenance.minNoticeHours} hour before it starts; a later announcement is ignored.
+            </li>
+            <li>
+              <strong>Public.</strong> Subscribers of the mint get one notice when the window is first seen. Every window is shown
+              in the mint&apos;s History tab and returned by <code>/api/mints/maintenance</code> for {M.uptime.windowDays} days after it ends.
+            </li>
+          </ul>
+        </section>
+
         <section aria-labelledby="not-measured">
           <h2 id="not-measured" tabIndex={-1} className="about-h2">What is not measured</h2>
           <ul>

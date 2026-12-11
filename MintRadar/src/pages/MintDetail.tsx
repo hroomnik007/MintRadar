@@ -81,6 +81,7 @@ const HISTORY_FOCUS_MS = 4000
 import { AuditTab } from './mintDetail/AuditTab'
 import { ReviewsTab } from './mintDetail/ReviewsTab'
 import { OverviewTab } from './mintDetail/OverviewTab'
+import { maintenanceNotice, parseMaintenanceWindows } from '@/utils/maintenanceText'
 import { MintQrModal } from './mintDetail/MintQrModal'
 import { ReviewModal } from './mintDetail/ReviewModal'
 import { NutModal } from './mintDetail/NutModal'
@@ -401,6 +402,18 @@ function MintDetailContent({ url }: { url: string }) {
   // changes a count, an average or a filter.
   const contactListed = useMemo(() => contactListedKeys(nostrReviewsData), [nostrReviewsData])
   const [activeTab, setActiveTab] = useState<MintTab>('overview')
+  // Announced maintenance windows (methodology 11) for the History tab; only fetched there. A failure hides the list.
+  const { data: maintenanceWindows } = useQuery({
+    queryKey: ['mint', 'maintenance', url],
+    queryFn: async () => {
+      const res = await fetch(`/api/mints/maintenance?url=${encodeURIComponent(url)}`)
+      if (!res.ok) throw new Error('Failed to fetch maintenance windows')
+      return parseMaintenanceWindows(await res.json())
+    },
+    enabled: activeTab === 'history',
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
   const [showReviewModal, setShowReviewModal] = useState(false)
   // The live relay read of the reviews (and their authors' kind:0 profiles) starts only once the Reviews tab or the
   // review dialog has been opened for this mint (P-B, review 2026-11-27): verifying ~100 signed events cost about
@@ -983,6 +996,7 @@ function MintDetailContent({ url }: { url: string }) {
   // it succeeds the mint is Online even if the snapshot still says degraded.
   const status = mintStatus({ online: isOnline, degraded: !isOnline && knownMint?.degraded === true, archived: isArchived })
   const statusLabel = mintStatusLabel(status)
+  const maintenanceLine = maintenanceNotice(knownMint?.maintenance, now)
   const unavailableInfo = unavailable ? unavailableHeadline({ since: knownMint?.offlineSince ?? knownMint?.lastOnlineAt, archived: knownMint?.archived === true, now }) : null
   const lastErrorText = sanitizeLastError(knownMint?.lastError)
   const unavailableContacts = [email && `email ${email}`, twitter && `Twitter ${twitter}`, nostr && `Nostr ${nostr}`].filter((c): c is string => !!c)
@@ -1339,6 +1353,8 @@ function MintDetailContent({ url }: { url: string }) {
         </div>
       </div>
 
+      {maintenanceLine && <p className="md-maintenance" role="status" data-testid="md-maintenance">{maintenanceLine}</p>}
+
       {/* Five figures, 2026-11-19 redesign (phase 4): the score first at every width (the phone donut tile is gone);
           Software joins the version and the NUT count. Phones: the score spans the first row, then 2 x 2. */}
       <div className="md-summary md-strip">
@@ -1588,6 +1604,7 @@ function MintDetailContent({ url }: { url: string }) {
               versionHistory={versionHistory}
               focus={historyFocus}
               now={now}
+              maintenanceWindows={maintenanceWindows ?? []}
             />
           )}
 

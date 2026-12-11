@@ -455,8 +455,13 @@ const rateLimitedProbes = new Map<string, number>()
 /**
  * With `onDeferFailure`, a failure caused by our own network (DNS, timeout, unreachable, TLS) is handed to it
  * instead of being recorded. Without it (discovery, submit) behaviour is unchanged.
+ * With `inMaintenance` (probe cycle only) a failed check is dropped: the mint announced maintenance (maintenance.ts).
  */
-export async function probeMintToDb(url: string, onDeferFailure?: (f: DeferredProbeFailure) => void): Promise<void> {
+export async function probeMintToDb(
+  url: string,
+  onDeferFailure?: (f: DeferredProbeFailure) => void,
+  inMaintenance = false,
+): Promise<void> {
   const urlSafety = await checkUrlSafety(url)
   if (urlSafety === 'blocked') {
     if (process.env['NODE_ENV'] !== 'production') {
@@ -478,6 +483,7 @@ export async function probeMintToDb(url: string, onDeferFailure?: (f: DeferredPr
     const recordDnsFailure = (): Promise<void> => recordProbeResult(url, {
       online: false, latencyMs: null, lastError: 'DNS resolution failed', contactCount: null, nutTransition: null,
     })
+    if (inMaintenance) return // announced maintenance (maintenance.ts): a failed check is not recorded
     if (onDeferFailure) onDeferFailure({ url, kind: 'dns', commit: recordDnsFailure })
     else await recordDnsFailure()
     return
@@ -705,6 +711,9 @@ export async function probeMintToDb(url: string, onDeferFailure?: (f: DeferredPr
   }
   if (!rateLimitedOut) rateLimitedProbes.delete(url)
 
+  // Announced maintenance of this mint (maintenance.ts, methodology 11): a failed check inside the window or its grace
+  // period is not recorded at all (no history row, no score change, no offline DM). A check that answers is recorded.
+  if (!online && inMaintenance) return
   if (!online && networkFailed && onDeferFailure) {
     onDeferFailure({
       url,

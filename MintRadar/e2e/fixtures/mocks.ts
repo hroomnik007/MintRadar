@@ -255,6 +255,8 @@ export async function installApiMocks(page: Page): Promise<void> {
   // Our probe's network gaps (Mints page banner): none by default.
   await page.route('**/api/probe-gaps', route => route.fulfill({ json: { gaps: [] } }))
   await page.route('**/api/mints/history**', route => route.fulfill({ json: historyPayload() }))
+  // Announced maintenance windows (History tab): none by default.
+  await page.route('**/api/mints/maintenance**', route => route.fulfill({ json: { windows: [] } }))
   await page.route('**/api/mints/version-history**', route =>
     route.fulfill({ json: { history: [{ version: 'Nutshell/0.16.0', firstSeenAt: daysAgo(30) }], latestGlobalVersion: 'Nutshell/0.16.0' } }),
   )

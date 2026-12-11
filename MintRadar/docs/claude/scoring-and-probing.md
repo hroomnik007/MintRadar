@@ -231,6 +231,38 @@ Percentages are compared as integers (`part * 100 >= whole * percent`), so 49 vs
 
 **Reading it.** One log line per classified cycle, numbers only (no mint names, no URLs): `[probe] suspected vantage outage: F of N previously online mints failed (network errors), R of C covered failures seen up by cashu.info: this cycle's failures are not recorded` — F failed (network) of N previously online, R of the C covered-and-fresh failures seen up. In normal operation it never appears (`docker compose logs backend | grep -c "vantage outage"` is 0). `/api/v1/health` carries `lastVantageOutageAt` (ISO 8601 UTC, in memory, `null` until one happens after a restart); `getVantageOutageCount()` is the counter since start. Structural limit: a mint behind a challenge page that blocks only our server is a single failure of kind `blocked_by_host` or `host_error`, never a network failure, and rule (a) needs half of all previously online mints, so it is not affected. cashu.info checks every 5 minutes and our feed sync runs every 10, so a stored `last_check` is 0–15 min old: a mint near the limit is simply not evidence (fail open). Tests: `vantageOutage.test.ts` (boundaries), `probeCycle.test.ts` (the cycle with stubbed fetches), `integration/health.test.ts`; the Methodology page says it in one sentence (Data sources paragraph).
 
+## Announced maintenance (methodology 11, 2026-12-11)
+
+Owner-approved format (analysis report 2026-12-10, "ano" 2026-12-11) with two security narrowings made while building it.
+
+- **Event:** addressable Nostr kind `38190` (`MAINTENANCE_KIND`, `shared/maintenanceRules.ts`; frontend copy
+  `src/utils/maintenanceRules.ts`, pair checked by `sharedModules.test.ts`). Tags `d` and `u` = the mint URL (equal after
+  trimming a trailing slash, a tracked mint), `starts` and `ends` = unix seconds; `["status","cancelled"]` withdraws.
+  Content is ignored, never stored, shown or sent.
+- **Signer: the mint key only.** The x-only form of the NUT-06 `pubkey` (`mints.pubkey`, 02/03 prefix dropped,
+  `xOnlyMintKey`). **Narrowing 1:** the proposal also accepted the author of the mint's NIP-87 announcement
+  (`nostr_announce_pubkey`), but anyone can publish a kind:38172 whose `d` is the public NUT-06 key, so that author is not
+  authenticated: a stranger could have silenced a mint's offline DMs and hidden real outages. Do not add it back.
+- **Rules:** window ≤ 6 h; ≤ 4 windows whose starts lie within 30 days of each other; start ≤ 30 days ahead; the window
+  must be first SEEN by us ≥ 1 h before it starts. **Narrowing 2:** the notice is measured from our first sighting, not
+  `created_at` (the author picks it, so a backdated event could excuse an outage after the fact). A newer event of the
+  mint replaces its windows that have not started (the same times in a new event keep the accepted notice and send no
+  second DM); a cancel deletes them; a started window is never withdrawn.
+- **Sync:** `maintenance.ts` `syncMaintenance()` reads `DISCOVERY_RELAYS` (hard-coded list, root pool with
+  `RelayWebSocket`) at :06/:21/:36/:51 and 75 s after boot; skipped in allow-list mode. `verifyEvent` always. Rows in
+  `mint_maintenance` (PK event id, `first_seen_at` = our sighting), deleted 90 days after the end.
+- **Effect:** `probeCycle.ts` loads `activeMaintenanceUrls()` (`maintenanceWindows.ts`: starts ≤ now < ends + 15 min) once
+  per cycle and passes `inMaintenance` to `probeMintToDb`; a FAILED check of such a mint returns before anything is
+  recorded (DNS path and the final path): no history row, no score change, no offline DM. A check that answers is
+  recorded as always. A failed window lookup means no exemption (fail closed). After the grace period the normal rules
+  apply (down needs two failed probes in a row, so the first DM comes ~10 min after the grace period at the earliest).
+- **DM:** `notifyMaintenance` (`nostrService.ts`), one template DM per window ("🛠 host plans maintenance on 12 Dec,
+  02:00–04:00 UTC." + link) to subscribers with any alert on, when the window is first stored; claim column
+  `notification_subscriptions.last_notified_maintenance` (event id), given back on a failed send; counts toward the daily cap.
+- **Public:** `/api/mints/known` field `maintenance` (current or next window incl. grace, or null; website only, not in
+  the wallet API) and `GET /api/mints/maintenance?url=` (windows that ended in the last 30 days and all upcoming; read
+  rate limit). Mint Detail: a line under the header (`maintenanceNotice`) and an "Announced maintenance" panel in History.
+
 ## Keysets and NUT-02 id check — `mint_keysets` (2026-10-20, task W2a)
 
 Data collection only. **Nothing here feeds the Reliability Score** and `/methodology` is unchanged. Since 2026-10-20 (task W2b) the

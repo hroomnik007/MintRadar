@@ -8,6 +8,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { METHODOLOGY_PAGE as M } from '@/constants/methodologyPage'
+import * as MR from '../../backend/src/shared/maintenanceRules'
 import { CONTACT_NIP05, CONTACT_NPUB, REPO_URL } from '@/constants/contact'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
 import { TRACKED_NUT_KEYS as feTrackedNutKeys } from '@/constants/nuts'
@@ -319,5 +320,18 @@ describe('contact card', () => {
     expect(about).toContain(`const NPUB = '${CONTACT_NPUB}'`)
     expect(about).toContain(`const NIP05 = '${CONTACT_NIP05}'`)
     expect(about).toContain(`const REPO_URL = '${REPO_URL}'`)
+  })
+})
+
+describe('announced maintenance', () => {
+  it('the quoted rules are the shared constants, the cron and the sync', () => {
+    expect(M.maintenance.kind).toBe(MR.MAINTENANCE_KIND)
+    expect(M.maintenance.minNoticeHours).toBe(MR.MAINTENANCE_MIN_NOTICE_HOURS)
+    expect(M.maintenance.maxHours).toBe(MR.MAINTENANCE_MAX_HOURS)
+    expect(M.maintenance.maxPer30Days).toBe(MR.MAINTENANCE_MAX_PER_30_DAYS)
+    expect(M.maintenance.graceMinutes).toBe(MR.MAINTENANCE_GRACE_MINUTES)
+    expect(read('../../backend/src/maintenance.ts')).toContain(`export const MAINTENANCE_MAX_AHEAD_DAYS = ${M.maintenance.maxAheadDays}`)
+    expect(M.maintenance.syncMinutes).toBe(15)
+    expect(read('../../backend/src/cron.ts')).toContain(`cron.schedule('6,21,36,51 * * * *', maintenanceRun)`)
   })
 })

@@ -17,6 +17,7 @@ import type { ClientRequestArgs } from 'http'
 import { pool } from './db.js'
 import { safeLookup, isWellFormedMintUrl, isAllowedRelayPort } from './ssrf.js'
 import { reserveDmSlot, releaseDmSlot, resetSummaryFlag, type DmSlot } from './dmQuota.js'
+import { maintenanceWindowText } from './shared/maintenanceRules.js'
 import {
   ALERT_COOLDOWN_HOURS, CHANGE_DM_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, TEST_DM_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
 } from './notificationLimits.js'
@@ -475,6 +476,11 @@ export function buildTlsDmText(mintUrl: string, expiresAt: Date, now: Date = new
   return `🔒 ${dmHostname(mintUrl)}'s TLS certificate expires on ${date} (${when}).\n${dmMintLink(mintUrl)}`
 }
 
+/** "🛠 host plans maintenance on 12 Dec, 02:00–04:00 UTC." + link (2026-12-11, maintenance.ts). Template only. */
+export function buildMaintenanceDmText(mintUrl: string, startsAt: Date, endsAt: Date): string {
+  return `🛠 ${dmHostname(mintUrl)} plans maintenance on ${maintenanceWindowText(startsAt, endsAt)}.\n${dmMintLink(mintUrl)}`
+}
+
 interface ClaimedRow {
   pubkey: string
   relays: string[]
@@ -624,6 +630,52 @@ export async function notifyTlsExpiry(mintUrl: string, expiresAt: Date, now: Dat
     console.log(`[notify] tls-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
     console.error(`[notify] notifyTlsExpiry error for mint=${mintUrl}:`, err)
+  }
+}
+
+/**
+ * Announced maintenance (2026-12-11, methodology 11): one DM per accepted window (its event id) to every ACTIVE
+ * subscriber of the mint (any flag on, like the TLS and change DMs), sent when maintenance.ts first stores the window.
+ * Claim column last_notified_maintenance; given back when nothing went out. Takes a slot of the daily cap. Never throws.
+ */
+export async function notifyMaintenance(mintUrl: string, eventId: string, startsAt: Date, endsAt: Date): Promise<void> {
+  if (!serviceSecretKey) return
+  const secretKey = serviceSecretKey
+  try {
+    const claimed = await pool.query(
+      `WITH cand AS (
+         SELECT ns.pubkey, ns.mint_url, ns.last_notified_maintenance AS prev_id
+           FROM notification_subscriptions ns
+          WHERE ns.mint_url = $1
+            AND (ns.notify_on_down OR ns.notify_on_up OR ns.notify_on_mint_melt_issues
+                 OR ns.notify_on_version_outdated OR ns.notify_on_nut_loss)
+            AND ns.last_notified_maintenance IS DISTINCT FROM $2
+            FOR UPDATE OF ns
+       )
+       UPDATE notification_subscriptions ns
+          SET last_notified_maintenance = $2
+         FROM cand
+        WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
+       RETURNING ns.pubkey, ns.relays, now() AS claimed_at, cand.prev_id`,
+      [mintUrl, eventId],
+    )
+    const rows = claimed.rows as ClaimedRow[]
+    if (rows.length === 0) return
+    const message = buildMaintenanceDmText(mintUrl, startsAt, endsAt)
+    const releaseClaim = (row: ClaimedRow) =>
+      pool.query(
+        `UPDATE notification_subscriptions SET last_notified_maintenance = $4
+         WHERE pubkey = $1 AND mint_url = $2 AND last_notified_maintenance = $3`,
+        [row.pubkey, mintUrl, eventId, row.prev_id ?? null],
+      ).catch(err => console.error(`[notify] failed to release maintenance claim for ${row.pubkey.slice(0, 8)}…:`, err))
+    const count = { sent: 0, failed: 0, dropped: 0 }
+    const stats: RunStats = { skippedRelays: 0 }
+    for (const row of rows) {
+      count[await deliverDm(secretKey, row, mintUrl, message, `maintenance send error for mint=${mintUrl}`, releaseClaim, stats)]++
+    }
+    console.log(`[notify] maintenance-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
+  } catch (err) {
+    console.error(`[notify] notifyMaintenance error for mint=${mintUrl}:`, err)
   }
 }
 

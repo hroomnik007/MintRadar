@@ -461,6 +461,20 @@ export async function initDb(): Promise<void> {
        ended_at TIMESTAMPTZ NOT NULL
      )`,
     'CREATE INDEX IF NOT EXISTS idx_probe_vantage_gaps_ended ON probe_vantage_gaps(ended_at)',
+    // Announced maintenance (maintenance.ts, methodology 11, 2026-12-11): one row per accepted window (the event id of
+    // the mint-key-signed kind 38190), public, kept 90 days after it ends; first_seen_at is OUR first sighting (the
+    // 1-hour notice is measured from it). The event id of the window each subscription was told about.
+    `CREATE TABLE IF NOT EXISTS mint_maintenance (
+       event_id TEXT PRIMARY KEY,
+       mint_url TEXT NOT NULL REFERENCES mints(url) ON DELETE CASCADE,
+       author TEXT NOT NULL,
+       starts_at TIMESTAMPTZ NOT NULL,
+       ends_at TIMESTAMPTZ NOT NULL,
+       announced_at TIMESTAMPTZ NOT NULL,
+       first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+     )`,
+    'CREATE INDEX IF NOT EXISTS idx_mint_maintenance_mint ON mint_maintenance(mint_url, starts_at)',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance TEXT',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_ok INTEGER',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_total INTEGER',
     // Version freshness grace period (see versionCatalog.ts's effectiveLatestVersions()):
