@@ -99,3 +99,36 @@ describe('registerSW.js update check', () => {
     expect(update).toHaveBeenCalledTimes(2)
   })
 })
+
+// Trusted Types (2026-12-13 review, L4): register() gets a TrustedScriptURL from the one 'mintradar-sw' policy.
+describe('registerSW.js Trusted Types', () => {
+  const run = (trustedTypes: unknown) => {
+    const register = vi.fn(() => Promise.resolve({ update: () => Promise.resolve() }))
+    let onLoad: (() => void) | undefined
+    const win = { addEventListener: (_: string, f: () => void) => { onLoad = f }, location: { reload: vi.fn() }, trustedTypes }
+    const doc = { visibilityState: 'hidden', addEventListener: () => {} }
+    new Function('navigator', 'window', 'document', 'setInterval', 'Promise', REGISTER_SW)(
+      { serviceWorker: { controller: {}, addEventListener: () => {}, register } }, win, doc, () => 0, Promise,
+    )
+    onLoad?.()
+    return register.mock.calls[0] as unknown[]
+  }
+
+  it('passes the policy-made URL when the browser has Trusted Types, and the policy allows only /sw.js', () => {
+    const made: { name: string, rules: { createScriptURL: (u: string) => string } }[] = []
+    const tt = { createPolicy: (name: string, rules: { createScriptURL: (u: string) => string }) => {
+      made.push({ name, rules })
+      return { createScriptURL: (u: string) => ({ trusted: rules.createScriptURL(u) }) }
+    } }
+    const args = run(tt)
+    expect(args[0]).toEqual({ trusted: '/sw.js' })
+    expect(args[1]).toEqual({ scope: '/', updateViaCache: 'none' })
+    expect(made.map(p => p.name)).toEqual(['mintradar-sw'])
+    expect(() => made[0]!.rules.createScriptURL('/evil.js')).toThrow(TypeError)
+  })
+
+  it('passes the plain string without Trusted Types or when the policy is refused', () => {
+    expect(run(undefined)[0]).toBe('/sw.js')
+    expect(run({ createPolicy: () => { throw new TypeError('refused') } })[0]).toBe('/sw.js')
+  })
+})
