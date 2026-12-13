@@ -21,14 +21,14 @@
     "nostr-tools": "^2.26.1",
     "p-limit": "^7.3.3",
     "pg": "^8.23.1",
-    "tldts": "^7.6.4",
-    "undici": "^8.14.0",
-    "ws": "^8.23.1"
+    "tldts": "^7.6.6",
+    "undici": "^8.14.1",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "@types/ws": "^8.18.2",

@@ -112,7 +112,7 @@ describe('deploy/nginx.conf, Task D1b blocks', () => {
 
   it('keeps every security header in the snippet and includes it wherever a location has its own add_header', () => {
     const snippet = read('deploy/nginx-security-headers.conf')
-    for (const h of ['X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security', 'Content-Security-Policy', 'Content-Security-Policy-Report-Only', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy']) {
+    for (const h of ['X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security', 'Content-Security-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy']) {
       expect(snippet, h).toMatch(new RegExp(`^add_header ${h} .* always;$`, 'm'))
     }
     // No copy of a security header left in nginx.conf itself: one place to change them.
@@ -123,6 +123,11 @@ describe('deploy/nginx.conf, Task D1b blocks', () => {
     }
     // The CORP map: same-origin by default, cross-origin only for files other sites embed or fetch.
     expect(conf).toMatch(/map \$uri \$mintradar_corp \{\n {4}default same-origin;/)
+    // Trusted Types, enforced: a second CSP header from the map, and no report-only leftover.
+    expect(snippet).toContain('add_header Content-Security-Policy $mintradar_trusted_types always;')
+    expect(snippet).not.toContain('Report-Only')
+    // Trusted Types: the one registerSW.js policy, never on the service worker script (Workbox uses importScripts there).
+    expect(conf).toMatch(/map \$uri \$mintradar_trusted_types \{\n {4}default "require-trusted-types-for 'script'; trusted-types mintradar-sw;";\n {4}\/sw\.js "";\n\}/)
   })
 
   it('answers the AI catalog path with a real 404 and leaves location / alone', () => {
