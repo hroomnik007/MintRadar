@@ -80,7 +80,7 @@ export async function lookupGeo(mintUrl: string): Promise<GeoInfo | null> {
     console.log(`[geo] ${hostname} → ${location}`)
     return { location, asn, org, country: netCountry }
   } catch (err) {
-    console.error(`[geo] lookup error for ${mintUrl}:`, err)
+    console.error('[geo] lookup error for %s:', mintUrl, err)
     return null
   }
 }
@@ -840,7 +840,7 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
       // Fire-and-forget: notifySubscribers has its own internal try/catch and
       // never throws, so this can't block or serialize with the next probe.
       void notifySubscribers(url, direction, new Date(), { since: outageSince, cause: lastError }).catch(err => {
-        console.error(`[notify] unhandled notifySubscribers error for ${url}:`, err)
+        console.error('[notify] unhandled notifySubscribers error for %s:', url, err)
       })
     }
   }

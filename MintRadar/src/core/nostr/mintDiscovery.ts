@@ -14,9 +14,11 @@ const MAX_URL_LENGTH = 500
 const MAX_TEXT_LENGTH = 100
 const TIMEOUT_MS = 12000
 
-function sanitizeText(raw: string | undefined): string | undefined {
+export function sanitizeText(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined
-  return raw.replace(/<[^>]*>/g, '').slice(0, MAX_TEXT_LENGTH) || undefined
+  // Tags first, then any `<` or `>` left over ("<<b>script>", an unclosed "<img"): the result is plain text with no angle
+  // brackets at all. It is rendered as React text anyway; this keeps the stored value free of markup (CodeQL 2026-12-13).
+  return raw.replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, MAX_TEXT_LENGTH) || undefined
 }
 
 function extractTag(tags: string[][], name: string): string | undefined {
