@@ -11,6 +11,7 @@ import type { OutagesResponse } from '@/utils/mintDetailFacts'
 import { noOutagesText, outagesCountLabel, OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
 import { buildHistoryEvents, compareSentence, outageFigureNote, outageHeadline, PERIOD_WORDS, versionText } from '@/utils/historyTimeline'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
+import { MAINTENANCE_PANEL_SUB, MAINTENANCE_PANEL_TITLE, maintenanceRowText, type MaintenanceWindow } from '@/utils/maintenanceText'
 import type { HistoryChartPoint } from '../MintDetailHistoryChart'
 
 // The chart (recharts, ~350 kB) loads on demand, only when the History tab is opened.
@@ -57,12 +58,15 @@ export interface HistoryTabProps {
   /** A UTC day picked on the "Last 30 days" bars (owner, 2026-11-26): its outages are marked and scrolled into view. */
   focus?: { start: number; end: number; seq: number } | null
   now?: number
+  /** Announced maintenance windows (methodology 11); the section is shown only when there is one. */
+  maintenanceWindows?: ReadonlyArray<MaintenanceWindow>
 }
 
 export function HistoryTab({
   chartInterval, onChartInterval, chartMetric, onChartMetric,
   chartAvgLatency, chartPrevLatency, chartAvgUptime, chartPrevUptime, chartPrevInsufficientHistory, chartAvgReliability,
   chartLatencyPercentiles, chartCoverage, histLineData, outagesData, lastErrorText, versionHistory, focus = null, now = 0,
+  maintenanceWindows = [],
 }: HistoryTabProps) {
   // 2026-11-19 redesign (phase 4c): the period switch heads the whole tab, four figures in one frame with a sentence
   // against the period before, the chart at full width, and ONE timeline of outages and software changes.
@@ -205,5 +209,19 @@ export function HistoryTab({
         </ol>
       )}
     </section>
+
+    {maintenanceWindows.length > 0 && (
+      <section className="md-panel md-hist-maint" aria-labelledby="md-hist-maint-title" data-testid="md-hist-maint">
+        <div className="md-panel-h">
+          <div>
+            <h2 id="md-hist-maint-title" className="md-panel-title">{MAINTENANCE_PANEL_TITLE}</h2>
+            <p className="md-panel-sub">{MAINTENANCE_PANEL_SUB}</p>
+          </div>
+        </div>
+        <ul className="md-maint-list">
+          {maintenanceWindows.map(w => <li key={w.startsAt}>{maintenanceRowText(w, now)}</li>)}
+        </ul>
+      </section>
+    )}
   </>)
 }

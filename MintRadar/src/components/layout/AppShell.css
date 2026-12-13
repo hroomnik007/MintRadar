@@ -873,6 +873,13 @@
   background: var(--border);
 }
 
+.nostr-nsec-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+}
 .nostr-nsec-input {
   width: 100%;
   background: var(--bg3);

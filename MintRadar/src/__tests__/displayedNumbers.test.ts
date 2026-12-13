@@ -39,7 +39,7 @@ describe('texts equal the literals they replaced (current values)', () => {
     expect(T.noOutagesText()).toBe('No outages in the last 30 days.')
   })
   it('watchlist explainer and notices', () => {
-    expect(T.watchlistNotifyExplainer()).toBe("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes.")
+    expect(T.watchlistNotifyExplainer()).toBe("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.")
     expect(T.notifyStopNotice('Alpha')).toBe("Couldn't turn off notifications for Alpha. They stop within 30 days.")
     expect(T.notifyLimitText()).toBe('Notification limit reached (50 mints).')
   })
@@ -100,7 +100,7 @@ describe('the components use the generated texts, not typed numbers', () => {
     expect(read('../pages/Watchlist.tsx')).toContain('{watchlistNotifyExplainer()}')
     expect(read('../pages/Watchlist.tsx')).not.toContain('at most 40 a day')
     expect(read('../core/nostr/removeWatchedMint.ts')).toContain('notifyStopNotice(name)')
-    expect(read('../components/mint/NotifyStrip.tsx')).toContain('notifyLimitText()')
+    expect(read('../utils/notifyTexts.ts')).toContain('notifyLimitText()') // the failure texts moved out of NotifyStrip.tsx (2026-12-10)
     expect(read('../pages/Dashboard.tsx')).toContain('hiddenMintsText(hiddenCount, DEGRADED_AFTER_HOURS)')
     expect(read('../pages/Dashboard.tsx')).not.toContain('mints hidden (offline')
   })

@@ -66,9 +66,11 @@ test.describe('Mint Detail', () => {
     await expect(panel.getByText('Version (15%)')).toBeVisible()
     await expect(panel.getByText('Contact (5%)')).toBeVisible()
     // The (i) beside the panel title (which held the score formula) was removed 2026-10-14; the weights are in the
-    // row labels above. What the score is not is said once, in the strip's score tile (2026-11-19 redesign).
+    // row labels above. What the score is not is said in the footer of every page (the strip's score tile said it
+    // from the 2026-11-19 redesign until 2026-12-11).
     await expect(panel.locator('.md-audit-info')).toHaveCount(0)
-    await expect(page.getByTestId('md-summary-score').getByText('Operational health, not solvency.')).toBeVisible()
+    await expect(page.getByTestId('md-summary-score')).not.toContainText('solvency')
+    await expect(page.getByText('Reliability is a health signal, not solvency.')).toBeVisible()
   })
 
   test('Reliability Score details modal opens from "How it is made" on a phone', async ({ page }) => {

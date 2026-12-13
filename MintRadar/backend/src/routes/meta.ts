@@ -6,6 +6,7 @@ import { METHODOLOGY_CHANGES } from '../shared/methodology.js'
 import { getAuditCzSyncStatus, auditCzSourceStatus } from '../auditCz.js'
 import { getLastProbeCompletedAt } from '../cron.js'
 import { getLastVantageOutageAt } from '../probeCycle.js'
+import { recentVantageGaps } from '../vantageGaps.js'
 import { isReady } from '../readiness.js'
 import { getSyncTimesFromDb, getAuditUpstreamStatus } from '../discovery.js'
 import { isTestMint } from '../testMints.js'
@@ -52,6 +53,20 @@ router.get('/health', async (_req: Request, res: Response) => {
       audit8333: { usedForScore: false, lastSyncAt: lastAuditSyncAt, status: audit8333.auditUpstream },
     },
   })
+})
+
+// When our probe lost its network in the last 24 hours (2026-12-10): the Mints page says so, because the failures of
+// those cycles were not recorded and sent no alerts. `{ gaps: [{ start, end }] }`, ISO times, oldest first.
+router.get('/api/probe-gaps', (_req: Request, res: Response): void => {
+  recentVantageGaps()
+    .then(gaps => {
+      res.set('Cache-Control', 'public, max-age=60')
+      res.json({ gaps })
+    })
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/probe-gaps]', err)
+      res.status(500).json({ error: 'Internal server error' })
+    })
 })
 
 // API root: a pointer for humans who open /api or /api/ (Express answers /api/ for /api too, non-strict

@@ -40,6 +40,15 @@ function supports(nuts: Record<string, unknown> | null, key: string): boolean {
   return (entry as { disabled?: unknown }).disabled !== true
 }
 
+/** Which of NUT-04 / NUT-05 were supported before and are not now (for the DM text). */
+export function lostWatchedNuts(
+  previous: Record<string, unknown> | null,
+  current: Record<string, unknown>,
+): string[] {
+  if (previous === null) return []
+  return WATCHED_NUTS.filter(k => supports(previous, k) && !supports(current, k))
+}
+
 // Compares the nuts object stored before this probe with the one the mint just advertised.
 // 'lost'  — NUT-04 or NUT-05 was supported before and no longer is (edge: fires once);
 // 'restored' — both are supported again (re-arms); null — nothing to do.

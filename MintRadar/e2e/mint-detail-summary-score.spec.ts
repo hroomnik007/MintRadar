@@ -29,8 +29,9 @@ for (const width of [1440, 1200, 1024, 900, 769, 390, 320]) {
     await expect(page.locator('.md-summary > .md-sc').first()).toHaveAttribute('data-testid', 'md-summary-score')
     await expect(tile.locator('.md-sc-value')).toHaveText('92')
     await expect(tile).toContainText('Reliability Score')
-    // The band word alone (owner, 2026-11-19): "High. Operational health, not solvency." on one line from 1280 px.
-    await expect(tile).toContainText('High. Operational health, not solvency.')
+    // The band word alone (owner, 2026-11-19), without the not-solvency sentence since 2026-12-11 (owner).
+    await expect(tile.locator('.md-sc-sub > span').first()).toHaveText('High')
+    await expect(tile).not.toContainText('solvency')
     await expect(tile).not.toContainText('High Reliability')
     if (width >= 1280) {
       const lines = await tile.locator('.md-sc-sub > span').first().evaluate(el => {

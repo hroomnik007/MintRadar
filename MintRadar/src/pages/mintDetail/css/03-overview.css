@@ -1,0 +1,205 @@
+/* ── MOTD ───────────────────────────────────────────────────── */
+.md-motd {
+  border-left: 2px solid var(--accent);
+  background: var(--green-soft);
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  display: inline-block;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.md-motd-label {
+  font-size: 12px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 3px;
+  font-family: var(--font-mono);
+}
+
+.md-motd-text {
+  font-size: 15px;
+  color: var(--text2);
+  font-style: italic;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.md-motd:last-child { margin-bottom: 0; }
+
+/* ── Minting/melting disabled warning ──────────────────────────
+   A call-to-action warning, not a status line: the operator has turned off
+   deposits (or withdrawals) and the user may need to act on funds held here. */
+.md-mint-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-soft-strong);
+  border-left: 3px solid var(--amber);
+  border-radius: 8px;
+  padding: 11px 13px;
+  margin-bottom: 12px;
+}
+.md-mint-alert-icon { color: var(--amber); flex-shrink: 0; margin-top: 1px; }
+.md-mint-alert-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.md-mint-alert-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--amber);
+  font-family: var(--font-mono);
+  line-height: 1.4;
+}
+.md-mint-alert-text {
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+/* short notice ("migrated"): one line, icon + title + text, instead of a two-line box */
+.md-mint-alert--inline { align-items: center; padding: 7px 12px; }
+.md-mint-alert--inline .md-mint-alert-icon { margin-top: 0; }
+.md-mint-alert--inline .md-mint-alert-body { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.md-mint-alert--inline .md-mint-alert-text { font-size: 13px; color: var(--text); }
+/* second block (both minting AND melting disabled) gets a divider above it */
+.md-mint-alert-title:not(:first-child) {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--amber-soft-strong);
+}
+
+/* ── Info rows ──────────────────────────────────────────────── */
+.md-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.md-info-row:last-child { border-bottom: none; }
+
+.md-desc-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+.md-desc-row .md-info-value {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 14px;
+  text-align: left;
+  max-width: none;
+  line-height: 1.5;
+  /* Prose, not an address or a key: wrap at word boundaries; only a single over-long token may break. */
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.md-desc-row .md-info-label { font-family: var(--sans); }
+.md-info-label { font-size: 12px; color: var(--text3); flex-shrink: 0; font-family: var(--font-mono); font-weight: 400; }
+.md-info-value {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+  font-family: var(--font-mono);
+  text-align: right;
+  word-break: break-all;
+  max-width: 60%;
+}
+
+/* Short fields (Name/Version/Discovered/Server time/Public key/ToS) in two columns;
+   collapses to one column on mobile. MOTD/Description/Full description stay full-width. */
+.md-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 40px;
+}
+.md-info-value.green { color: var(--accent); }
+
+/* ── Contact grid ───────────────────────────────────────────── */
+.md-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.md-contact-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.md-contact-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-dim);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.md-contact-type { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 2px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
+.md-contact-val  { font-size: 12px; color: var(--text); font-family: var(--font-mono); word-break: break-all; }
+
+/* The NIP-05 line and the Contact checks line were removed on 2026-11-27 (the checks are in the Contact row's ⓘ). */
+
+/* ── NUT grid ───────────────────────────────────────────────── */
+.nut-summary-line {
+  font-size: 12px;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  margin-bottom: 10px;
+}
+.nut-summary-line strong { color: var(--text); font-weight: 700; }
+
+.nut-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.nut-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.nut-card:hover { border-color: var(--border2); }
+.nut-card.supported { border-color: var(--green-soft-strong); background: var(--green-soft); }
+/* Unsupported = dashed border + muted token colours (NOT opacity: it dropped the text to 2.2-2.6:1); the "–" mark stays. */
+.nut-card.unsupported { border-style: dashed; }
+.nut-card.nut-disabled { border-color: var(--amber-soft-strong); background: var(--amber-soft); }
+
+.nut-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.nut-icon.supported   { background: var(--green-soft); color: var(--accent); }
+.nut-icon.unsupported { background: var(--bg4); color: var(--text3); }
+.nut-icon.nut-disabled { background: var(--amber-soft); color: var(--amber); }
+
+.nut-info { flex: 1; min-width: 0; }
+.nut-name { font-size: 13px; font-weight: 500; color: var(--text); font-family: var(--font-mono); }
+.nut-desc { font-size: 12px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); }
+.nut-check { font-size: 13px; flex-shrink: 0; }
+

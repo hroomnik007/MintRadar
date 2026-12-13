@@ -1,0 +1,134 @@
+/* ── Mockup alignment, 2026-11-19 (owner: "the buttons as in the design") ──────────────────────────────────────────
+   mints.html: one 40 px row of quiet outlined controls on the page background (no filled boxes): search, Filters,
+   the sort select, the view switch (copper line under the chosen view) and "Add a mint" (neutral, not copper). */
+.dashboard-controls { gap: 8px; }
+.dashboard-controls .search-input {
+  height: 40px; background: transparent; border: 1px solid var(--border-strong); border-radius: 8px;
+  font-size: var(--fs-sm); color: var(--text);
+}
+.dashboard-controls .search-input::placeholder { color: var(--text3); }
+.dashboard-controls .search-input:hover { border-color: var(--text3); }
+.dashboard-controls .search-shortcut { border-color: var(--border-strong); color: var(--text2); }
+.dashboard-controls .filter-btn,
+.dashboard-controls .submit-btn,
+.dashboard-controls .reset-filters-btn {
+  height: 40px; padding: 0 14px; gap: 8px;
+  background: transparent; border: 1px solid var(--border-strong); border-radius: 8px;
+  color: var(--text); font: 500 var(--fs-sm) var(--font-body);
+}
+.dashboard-controls .reset-filters-btn { width: 40px; padding: 0; color: var(--text2); }
+.dashboard-controls .filter-btn:hover,
+.dashboard-controls .submit-btn:hover,
+.dashboard-controls .reset-filters-btn:hover { border-color: var(--text3); background: transparent; color: var(--text); }
+.dashboard-controls .filter-btn.active { background: var(--elevated); border-color: var(--text3); }
+.dashboard-controls .sort-select { height: 40px; background: transparent; border-color: var(--border-strong); }
+.dashboard-controls .sort-select:hover { border-color: var(--text3); }
+.dashboard-controls .view-toggle { gap: 0; padding: 0; background: transparent; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.dashboard-controls .view-toggle-btn { width: 38px; height: 38px; padding: 0; border: 0; border-radius: 0; color: var(--text2); }
+.dashboard-controls .view-toggle-btn + .view-toggle-btn { border-left: 1px solid var(--border); }
+.dashboard-controls .view-toggle-btn.active { background: var(--elevated); border-color: var(--border); color: var(--text); box-shadow: inset 0 -2px 0 var(--action); }
+/* The network sentence is framed, not filled (mockup .pulse), and the controls sit a step below it. */
+.dash-intro .dash-status-btn { background: transparent; border-color: var(--border-strong); min-height: 40px; }
+.dashboard-controls { margin-top: 22px; }
+
+/* The sort control is our own list (SortMenu, owner 2026-11-20: the native list looked like a system window and
+   only Chromium can restyle it). The button keeps the select's look; the list is a panel of the page's surface with the
+   chosen option checked and ruled in copper. */
+.sort-menu { position: relative; display: inline-flex; min-width: 0; }
+.dashboard-controls .sort-menu .sort-select {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 12px; min-width: 190px; text-align: left;
+}
+.sort-menu .sort-select-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sort-menu .sort-select-chevron { position: static; transform: none; flex: none; color: var(--text2); transition: transform .15s ease; }
+.sort-menu .sort-select[aria-expanded="true"] .sort-select-chevron { transform: rotate(180deg); }
+.sort-menu-list {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; min-width: 100%; margin: 0; padding: 4px;
+  list-style: none; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .5); outline: none;
+}
+.sort-menu-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 36px; padding: 0 10px 0 12px; border-radius: 6px; cursor: pointer;
+  color: var(--text2); font: 500 var(--fs-sm) var(--font-body); white-space: nowrap;
+}
+.sort-menu-option.is-active { background: var(--elevated); color: var(--text); }
+.sort-menu-option.is-selected { color: var(--text); box-shadow: inset 2px 0 0 var(--action); }
+.sort-menu-option svg { color: var(--action); flex: none; }
+.sort-menu-list:focus-visible .sort-menu-option.is-active { outline: 2px solid var(--action); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .sort-menu .sort-select-chevron { transition: none; } }
+@media (max-width: 900px) {
+  .sort-menu, .dashboard-controls .sort-menu .sort-select { width: 100%; min-width: 0; }
+  .sort-menu-list { right: 0; }
+}
+
+/* M3 (UI/UX report 2026-11-22): touch targets of the small controls of the Mints page reach 44px without changing what is
+   seen. The card ☆ / ⇄ already have invisible bands (the (pointer: coarse) block above: 28 + 20 = 48px and 32 + 20 = 52px
+   tall). The "Start with the basics" link in the intro sentence gets vertical padding that does not move the line
+   (inline padding never does). */
+@media (pointer: coarse) {
+  .dashboard .page-head-desc a { padding-block: 12px; margin-block: -12px; }
+}
+
+/* Follow-ups 2026-11-22 (owner). The status box: "N of M mints online", and under it "Last check <time> from <place>"
+   smaller and muted. The header's "New to Cashu? Start with the basics." on its own line. "Add mint" (the plus) has the
+   copper outline of "Find a mint for me". */
+.dash-intro .dash-status-item { display: flex; flex-direction: column; gap: 1px; line-height: 1.35; }
+.dash-intro .dash-status-main { color: var(--text); }
+.dash-intro .dash-status-sub { font-size: var(--fs-xs); color: var(--text3); }
+.dash-intro .dash-status-btn { align-items: flex-start; }
+.dash-intro .dash-status-live { align-self: flex-start; margin-top: 6px; transform: none; }
+.dashboard .page-head-desc-line { display: block; }
+.dashboard-controls .submit-btn { border-color: var(--action); color: var(--action); }
+.dashboard-controls .submit-btn:hover { border-color: var(--action); background: var(--action-soft); color: var(--action-ink); }
+
+/* Add a mint / Mint QR polish (2026-11-26).
+   - Touch: the Add a mint button and the sort button reach 44px through an invisible ::before (vertical only, 3px each side of the 38px inside the border; the
+     visible 40px stay, the row gap is 6px so the extensions never meet another control's).
+   - The dialog follows the visible part of the page (--vv-top / --vv-h from useVisualViewportFit): with the on-screen
+     keyboard open it is centred above the keyboard, scrolls inside itself, and its buttons stay at the bottom of the box.
+   - "Already tracked" preview: neutral (not the green of a mint that can be added). */
+@media (pointer: coarse) {
+  .dashboard-controls .submit-btn, .dashboard-controls .sort-menu .sort-select { position: relative; }
+  .dashboard-controls .submit-btn::before, .dashboard-controls .sort-menu .sort-select::before {
+    content: ''; position: absolute; left: 0; right: 0; top: -3px; bottom: -3px;
+  }
+}
+@media (pointer: coarse), (max-width: 600px) {
+  /* 16px stops iOS from zooming the page when the field is tapped (the Single field already has it). */
+  .submit-modal .bulk-textarea { font-size: 16px; }
+}
+.submit-modal-overlay { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); }
+.submit-modal { max-height: calc(var(--vv-h, 100dvh) - 24px); }
+.submit-modal .submit-modal-actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 8px 24px 24px; background: var(--surface); z-index: 1; }
+.submit-probe-preview.submit-tracked { background: var(--bg3); border-color: var(--border-strong); }
+.submit-tracked { display: flex; align-items: center; gap: 12px; }
+.submit-tracked-body { min-width: 0; flex: 1; }
+.submit-tracked .submit-probe-meta { flex-wrap: wrap; }
+.submit-tracked .submit-probe-name { color: var(--text); }
+.submit-tracked .submit-probe-meta > span:first-child { overflow-wrap: anywhere; }
+.submit-tracked .submit-probe-meta { color: var(--text2); }
+.submit-tracked .submit-probe-meta a { color: var(--action); text-decoration: underline; text-underline-offset: 2px; font-family: var(--font-body); }
+/* Phones: with "Sort:" back, the row "Sort: <option> | reset | + Add a mint" is tightened a little (Add and Sort 12px / 10px
+   side padding, 6px between the controls of that row) so the longest label "Sort: Most reviewed" still fits at 390px with the
+   reset button showing. At 360px with the reset button AND that label it is ~21px short and ends in an ellipsis (the accessible
+   name stays complete); everywhere else it fits whole. Measured in e2e/addmint-qr-polish.spec.ts. */
+@media (max-width: 600px) {
+  .dashboard-controls { column-gap: 6px; }
+  .dashboard-controls .submit-btn { padding-inline: 12px; }
+  .dashboard-controls .sort-menu .sort-select { padding-inline: 10px; gap: 8px; }
+}
+
+/* ── Add a mint, 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-compare-mockup-1128, A1-A6) ──
+   A4: one copper ring while typing (the field's own border, no second outline). A5: the preview of a mint that answers
+   (initials, name, facts, "Answers as a Cashu mint"). A6: "Open mint page" beside Close after adding. */
+.submit-modal-input:focus, .submit-modal-input:focus-visible,
+.bulk-textarea:focus, .bulk-textarea:focus-visible { outline: none; border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
+.submit-probe-preview.submit-probe-found { display: flex; align-items: center; gap: 12px; }
+.submit-probe-ok { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; color: var(--accent); }
+.submit-probe-ok-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.submit-open-link { margin-right: auto; font-size: 14px; color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+.submit-open-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+.submit-probe-preview.submit-probe-found { background: var(--bg3); border-color: var(--border); }
+.submit-probe-found .submit-probe-name { margin-bottom: 2px; font-size: 15px; }
+.submit-probe-found .submit-probe-meta { display: block; color: var(--text2); font-family: var(--font-body); overflow-wrap: anywhere; }

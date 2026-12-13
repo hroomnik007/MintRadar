@@ -64,7 +64,14 @@ export function _resetNip98NonceCache(): void {
 // otherwise assume the scheme this service is actually reachable on
 // (https in production, http for local dev) — the same default-scheme
 // convention DEFAULT_ORIGINS already uses in index.ts.
+//
+// Production (2026-12-10 hardening, audit run-5): the URL is ALWAYS https://mintradar.org + the path. The Host and
+// X-Forwarded-Proto headers are not used there, so a token signed for another host name that reaches this server
+// (a second vhost, a default_server catch-all, a direct hit on the port) never validates.
+export const NIP98_PUBLIC_ORIGIN = 'https://mintradar.org'
+
 function getRequestUrl(req: Request): string {
+  if (!IS_DEV) return `${NIP98_PUBLIC_ORIGIN}${req.originalUrl}`
   const forwardedProto = req.headers['x-forwarded-proto']
   const proto = typeof forwardedProto === 'string' && forwardedProto.length > 0
     ? forwardedProto.split(',')[0]!.trim()

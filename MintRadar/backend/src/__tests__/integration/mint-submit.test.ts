@@ -119,6 +119,23 @@ describe('POST /api/mint/submit', () => {
     expect(query).toHaveBeenCalledTimes(1)
   })
 
+  it('writes a history row (probeMintToDb) for a new mint only, never for a re-submit', async () => {
+    const prober = await import('../../prober.js')
+    const probeMintToDb = prober.probeMintToDb as unknown as ReturnType<typeof vi.fn>
+    probeMintToDb.mockClear()
+    resolvesTo({ address: '1.2.3.4', family: 4 })
+    mintReachable({ name: 'Test Mint', nuts: {} })
+
+    query.mockResolvedValueOnce({ rowCount: 0 }) // already tracked
+    await post({ url: 'https://mint.example.com' })
+    expect(probeMintToDb).not.toHaveBeenCalled()
+
+    query.mockResolvedValueOnce({ rowCount: 1 }) // new row
+    await post({ url: 'https://mint2.example.com' })
+    expect(probeMintToDb).toHaveBeenCalledTimes(1)
+    expect(probeMintToDb).toHaveBeenCalledWith('https://mint2.example.com')
+  })
+
   it('returns aliasOf when a new URL shares a pubkey with an already-tracked mint', async () => {
     resolvesTo({ address: '1.2.3.4', family: 4 })
     const pubkey = '02' + 'cd'.repeat(32)
@@ -271,5 +288,17 @@ describe('POST /api/mint/submit — new-mint caps', () => {
     expect(res.body).toEqual({ error: ADMISSION_ERRORS.domain_cap })
     expect(safeFetch).not.toHaveBeenCalled()
     expect(query).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO mints'), expect.anything())
+  })
+
+  it('answers 400 when the gate refuses a URL that is not a mint base URL', async () => {
+    const { checkMintAdmission, ADMISSION_ERRORS } = await import('../../mintAdmission.js')
+    ;(checkMintAdmission as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ ok: false, reason: 'not_base_url', error: ADMISSION_ERRORS.not_base_url })
+    resolvesTo({ address: '1.2.3.4', family: 4 })
+
+    const res = await post({ url: 'https://mint.example.com/v1/info?a' })
+
+    expect(res.status).toBe(400)
+    expect(res.body).toEqual({ error: ADMISSION_ERRORS.not_base_url })
+    expect(safeFetch).not.toHaveBeenCalled()
   })
 })

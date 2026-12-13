@@ -26,6 +26,12 @@ export function MintNetworkCard({ rows }: { rows: NetworkRows }) {
         {rows.tor && (
           <div className="md-info-row"><span className="md-info-label">Tor</span><span className="md-info-value">{rows.tor}</span></div>
         )}
+        {rows.tls && (
+          <div className="md-info-row" data-testid="tls-row">
+            <span className="md-info-label">TLS certificate</span>
+            <span className={`md-info-value${rows.tls.soon ? ' md-tls-soon' : ''}`}>{rows.tls.text}</span>
+          </div>
+        )}
       </div>
     </div>
   )

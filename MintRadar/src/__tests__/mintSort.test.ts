@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { KnownMint } from '@/hooks/useKnownMints'
 import { compareMintsForSort, type MintSortKey, type SortDir } from '@/utils/mintSort'
+import { headlineLatencyMs } from '@/utils/mintFormatting'
 
 const mk = (name: string, o: Partial<KnownMint>): KnownMint => ({ url: `https://${name}.example`, name, online: true, ...o } as KnownMint)
 const A = mk('a', { reviewAvgRating: 4.9, reviewRatedCount: 30, reviewCount: 30, latencyMs: 300 })
@@ -23,6 +24,16 @@ describe('compareMintsForSort', () => {
   it('latency: offline or unmeasured mints last in both directions', () => {
     expect(order('latency', 'asc')).toEqual(['b', 'a', 'u', 'off'])
     expect(order('latency', 'desc')).toEqual(['a', 'b', 'u', 'off'])
+  })
+  it('latency sorts by the 24 h median, not by one probe; the latest probe only when there is no median', () => {
+    // C had one slow probe (900 ms) but a 120 ms median; D a fast last probe (80 ms) but a 400 ms median.
+    const C = mk('c', { latencyMs: 900, latencyMedian24hMs: 120 })
+    const D = mk('d', { latencyMs: 80, latencyMedian24hMs: 400 })
+    const E = mk('e', { latencyMs: 200 })
+    const sorted = [D, E, C].sort((x, y) => compareMintsForSort(x, y, 'latency', 'asc', m => m.name ?? '')).map(m => m.name)
+    expect(sorted).toEqual(['c', 'e', 'd'])
+    expect([headlineLatencyMs(C), headlineLatencyMs(D), headlineLatencyMs(E)]).toEqual([120, 400, 200])
+    expect(headlineLatencyMs({ latencyMs: null, latencyMedian24hMs: null })).toBeNull()
   })
   it('name flips with the direction', () => {
     expect(order('name', 'asc')).toEqual(['a', 'b', 'off', 'u'])

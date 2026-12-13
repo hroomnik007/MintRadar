@@ -1,0 +1,189 @@
+/* ── Audit tab, new layout (2026-11-13): verdict, one bar, directions, swaps per day, one swap list ──────────────
+   Red (--red) is only the failures cashu.info attributes to THIS mint. A single failed swap is amber: the source
+   does not say per swap who caused it. "Failed elsewhere" is a hatched neutral. */
+.au-verdict { margin: 6px 0 18px; }
+.au-verdict-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--text2); }
+.au-verdict-text strong { font-size: 17px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.au-verdict-text strong.au-verdict-bad { color: var(--red); }
+.au-verdict-hint { font-size: 13px; line-height: 1.4; color: var(--text3); }
+.au-verdict-more { color: var(--text3); font-size: 13px; }
+.au-seg-ok { background: var(--accent); }
+.au-seg-else { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text3) 70%, var(--bg)) 0 4px, color-mix(in srgb, var(--text3) 40%, var(--bg)) 4px 8px); }
+.au-seg-mint { background: var(--red); }
+.au-seg-fail { background: var(--amber); }
+.au-stack { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; }
+.au-stack i { display: block; height: 100%; flex-basis: 0; min-width: 3px; }
+.au-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--text2); }
+.au-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.au-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.au-legend-small { font-size: 12px; color: var(--text3); margin-top: 8px; }
+.au-figures { margin: 20px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.au-dirs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.au-dirs-metrics { border-top: 1px solid var(--border); }
+.au-dir { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px 14px 0; }
+.au-dir + .au-dir { border-left: 1px solid var(--border); padding-left: 16px; }
+.au-dir-label { font-size: 13px; line-height: 1.4; color: var(--text3); }
+.au-dir-label .info-tooltip { vertical-align: middle; --tt-ml: 3px; }
+.au-dir-value { font-family: var(--font-mono); font-size: 20px; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+.au-dir-value small { font-size: 13px; color: var(--text3); }
+.au-dir-nodata { font-size: 15px; color: var(--text3); }
+.au-dir-sub { font-size: 12px; line-height: 1.4; color: var(--text3); }
+.au-mini { display: flex; gap: 1px; height: 5px; border-radius: 3px; overflow: hidden; }
+.au-mini i { display: block; height: 100%; flex-basis: 0; min-width: 2px; }
+.au-days-wrap { margin-bottom: 20px; }
+.au-days-title { font-size: 13px; line-height: 1.4; color: var(--text2); margin-bottom: 8px; }
+.au-days-title span { color: var(--text3); font-size: 12px; margin-left: 6px; }
+.au-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.au-day { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+.au-day-count { font-family: var(--font-mono); font-size: 12px; line-height: 1.3; min-height: 16px; color: var(--text3); text-align: center; }
+.au-day-col { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 72px; border-bottom: 1px solid var(--border); }
+.au-day-col i { display: block; border-radius: 2px; }
+.au-day-label { font-family: var(--font-mono); font-size: 12px; line-height: 1.3; color: var(--text3); text-align: center; }
+.au-weeks .au-day-label { white-space: normal; }
+/* Hover / tap / focus readout of a column (owner, 2026-11-26): the others dim, the figures sit above the column. */
+.au-day { position: relative; border-radius: 4px; outline: none; -webkit-tap-highlight-color: transparent; }
+.au-day:focus-visible { box-shadow: 0 0 0 2px var(--action); }
+.au-day .au-day-col i { transition: opacity .12s; }
+.au-days[data-active="true"] .au-day:not([data-on]) .au-day-col i { opacity: .35; }
+.au-day-tip {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5;
+  display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; white-space: nowrap; pointer-events: none;
+  border: 1px solid var(--border-strong); border-radius: 6px; background: var(--elevated);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35); font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text);
+}
+.au-day-tip-start { left: 0; transform: none; }
+.au-day-tip-end { left: auto; right: 0; transform: none; }
+.au-day-tip-title { color: var(--text2); }
+.au-day-tip-row { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.au-day-tip-row i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+/* Swap-list filter: same look as the dashboard segmented filters (.filter-seg / .filter-seg-opt).
+   One row always; on a narrow screen the row scrolls sideways instead of wrapping. */
+.au-chips-wrap {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* 8px band so a 28px bar still has a 44px touch target, without clipping ::before (overflow-x would otherwise force overflow-y). */
+  padding-block: 8px;
+  margin-block: -8px 2px;
+  scrollbar-width: thin;
+}
+.au-chips {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: max-content;
+  height: 28px;
+  position: relative;
+  border-radius: 8px;
+}
+/* Overlay frame (not a real border) so the options stay a full 28 px, as .filter-seg does. */
+.au-chips::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.au-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 0 10px;
+  white-space: nowrap;
+  background-color: var(--surface-3);
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text2);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.au-chip + .au-chip { border-left: 1px solid var(--border2); }
+.au-chip:first-child { border-radius: 8px 0 0 8px; }
+.au-chip:last-child { border-radius: 0 8px 8px 0; }
+.au-chip[aria-pressed="true"] {
+  background-image: linear-gradient(var(--accent-dim), var(--accent-dim));
+  box-shadow: inset 0 0 0 1px var(--accent-brd);
+  color: var(--action);
+}
+.au-chip:active:not([aria-pressed="true"]) { background-color: var(--surface-2); }
+.au-chip:focus-visible { z-index: 1; outline: 2px solid var(--action); outline-offset: 2px; }
+@media (hover: hover) {
+  .au-chip:not([aria-pressed="true"]):hover {
+    background-image: linear-gradient(var(--border), var(--border));
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    color: var(--text);
+  }
+  .au-chip:not([aria-pressed="true"]):active { background-image: none; }
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .au-chip::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+}
+.au-chip-n { font-family: var(--font-mono); font-size: 12px; color: var(--text3); margin-left: 4px; }
+.au-chip[aria-pressed="true"] .au-chip-n { color: var(--action); }
+.au-table .au-num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.au-table .au-mono { font-family: var(--font-mono); }
+.au-table td, .au-table th { white-space: nowrap; }
+.au-res { display: inline-block; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; min-height: 24px; box-sizing: border-box; padding: 3px 8px; border-radius: 99px; white-space: normal; }
+.au-res-ok { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.au-res-fail { color: var(--amber); background: color-mix(in srgb, var(--amber) 13%, transparent); }
+.au-res-neutral { color: var(--text3); padding-left: 0; }
+@media (max-width: 767px) {
+  .au-verdict-text strong { font-size: 15px; }
+  .au-dirs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .au-dir { padding: 12px 10px 12px 0; }
+  .au-dir + .au-dir { border-left: 1px solid var(--border); border-top: 0; padding-left: 12px; }
+  .au-dir-label { font-size: 12px; white-space: nowrap; }
+  .au-days { gap: 4px; }
+}
+/* A narrow table box (phones, and the left column of the two-column Mint Detail layout at about 780-1060 px): four
+   columns that fit without a sideways scroll; the host is cut with an ellipsis. Keyed on the box width, not the
+   viewport, because the left column is narrower than a phone screen in part of the desktop range. Phones and small
+   tablets (up to 767 px) keep the same four columns by viewport, as before, so long hosts never scroll sideways there. */
+.audit-swaps-table-wrap { container-type: inline-size; }
+@container (max-width: 559px) {
+  .au-table .au-col-when, .au-table .au-col-fee, .au-table .au-col-dur { display: none; }
+  .au-table { table-layout: fixed; font-size: 12px; }
+  .au-table td, .au-table th { white-space: normal; padding-right: 6px; }
+  .au-table th:nth-child(2), .au-table td:nth-child(2) { width: 82px; }
+  .au-table th:nth-child(3), .au-table td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .au-table th:nth-child(4), .au-table td:nth-child(4) { width: 58px; }
+  .au-table th:nth-child(7), .au-table td:nth-child(7) { width: 78px; padding-right: 0; }
+  .au-res { padding: 2px 6px; border-radius: 8px; }
+}
+@media (max-width: 767px) {
+  .au-table .au-col-when, .au-table .au-col-fee, .au-table .au-col-dur { display: none; }
+  .au-table { table-layout: fixed; font-size: 12px; }
+  .au-table td, .au-table th { white-space: normal; padding-right: 6px; }
+  .au-table th:nth-child(2), .au-table td:nth-child(2) { width: 82px; }
+  .au-table th:nth-child(3), .au-table td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .au-table th:nth-child(4), .au-table td:nth-child(4) { width: 58px; }
+  .au-table th:nth-child(7), .au-table td:nth-child(7) { width: 78px; padding-right: 0; }
+  .au-res { padding: 2px 6px; border-radius: 8px; }
+}
+
+/* Keep the two-column figure rows readable on a 360px-wide phone. */
+@media (max-width: 359px) {
+  .au-dir { padding: 12px 8px 12px 0; }
+  .au-dir + .au-dir { padding-left: 10px; }
+  .au-dir-value { font-size: 18px; }
+}
+
+/* Narrow phones (below 375px): "Your latency: 1387 ms" in the latency button fits its half of the strip on one line
+   (the 12px phone text floor stays: tighter button and tile padding instead of a smaller font). */
+@media (max-width: 374px) {
+  .latency-test-btn { font-size: 12px !important; padding: 3px !important; letter-spacing: -0.01em; }
+}
+
+/* Uptime 24h tile, 30-day line: the outage note (" · 2 outages") is one unit, so on the narrowest phones (below ~390px, where
+   the line cannot fit half the strip at the 12px text floor) it moves to the next line whole instead of breaking inside. */
+.md-uptime-30d-note { white-space: nowrap; }
+

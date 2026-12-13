@@ -31,9 +31,9 @@ It is a React 19 callback ref (works for dialogs rendered conditionally inside a
 |---|---|---|
 | Login | `AppShell.tsx` | `#nostr-modal-title` (both views) |
 | Watch this mint (card / Mint Detail) | `MintCard.tsx` / `MintDetail.tsx` | `aria-label` |
-| Write a review | `MintDetail.tsx` | `aria-label` (already had role + aria-modal before) |
-| Mint QR · Reliability breakdown · NUT detail | `MintDetail.tsx` | `#qr-modal-title` / `#reliability-breakdown-title` / `#nut-modal-title` |
-| Submit a mint | `Dashboard.tsx` | `#submit-modal-title` |
+| Write a review | `mintDetail/ReviewModal.tsx` (in `MintDetail.tsx` until 2026-12-10) | `aria-label` (already had role + aria-modal before) |
+| Mint QR · Reliability breakdown · NUT detail | `mintDetail/MintQrModal.tsx` · `MintDetail.tsx` · `mintDetail/NutModal.tsx` (the QR and NUT dialogs moved out on 2026-12-10; the form state of the review and the shared `dialogRef` stay in `MintDetail.tsx`) | `#qr-modal-title` / `#reliability-breakdown-title` / `#nut-modal-title` |
+| Submit a mint | `dashboard/SubmitMintModal.tsx` | `#submit-modal-title` |
 | Compare picker (Dashboard / Watchlist / Mint Detail) | `MintComparePicker.tsx` | `#md-picker-title` — starts in the search field (`autoFocus` replaced by `useModalFocus('.md-picker-search')`); the list is one Tab stop (listbox of button options, arrow keys inside, ArrowDown from search enters it) |
 | Comparison | `ComparisonModal.tsx` | `#cmp-modal-title` |
 | Stats: software versions / location mints / NUT coverage / other locations / failed checks (bottom sheets up to 767 px since 2026-12-01, `useSheetSwipe`) | `Stats.tsx` | `aria-label` |
@@ -323,8 +323,10 @@ only when it applies (all in `tooltipTexts.ts`; `e2e/tooltip-promoted-lines.spec
 - New mint: `.rb-new-note` "Capped at 75 for the first 30 days (new mint)." under the score in the Reliability Score panel. The panel is hidden at
   <= 640 px, so the "New" badge KEEPS a (shorter) tooltip, `newMintBadgeText()`; the breakdown dialog's visible formula line also states the cap.
 - Operator reviews: `.reviews-disclaimer` line `OPERATOR_REVIEW_NOTE` above the filters (only when an operator review is listed); the badge is a plain span.
-- Watchlist "More alerts": `.notify-more-note` under the three pills while the row is open (`moreAlertsNote()`: what triggers each alert and the
-  12 h / 24 h limits, built from the same constants as the backend's `alertTriggers.ts` / `notificationLimits.ts`).
+- Watchlist "More alerts": was `.notify-more-note` under the three pills; since 2026-12-11 (owner: the open card grew too tall) it is an
+  `InfoTooltip` (`.notify-more-info`, name "When these alerts are sent") after the last pill, present only while the row is open
+  (`moreAlertsNote()`: what triggers each alert and the 12 h / 24 h limits, built from the same constants as the backend's
+  `alertTriggers.ts` / `notificationLimits.ts`). The `watchlist-3-notify` trigger count stays 0 because the rows start closed.
 - The swap bar's outcome marks (still `title`s, hover values) read "OK · 13 Oct 2026, 19:59 UTC" (`formatDateTimeUtc()` in `utils/formatDate.ts`), not the raw ISO timestamp; the extraction fixture normalises both forms (`<ISO>`, `<DATE>`) because the mock times move with the clock.
 
 ## Phone text floor, 24 px targets, steady status strip (2026-10-20)

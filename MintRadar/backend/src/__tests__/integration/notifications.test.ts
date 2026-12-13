@@ -737,3 +737,43 @@ describe('POST /api/notifications/list', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/secret detail/)
   })
 })
+
+// The test DM (2026-12-10). The send itself (relays, text, no cap slot) is unit-tested in nostrService.test.ts; this
+// suite runs without NOTIFICATION_SERVICE_NSEC, so an authenticated request ends in 503 before any database read.
+describe('POST /api/notifications/test', () => {
+  const TEST_PATH = '/api/notifications/test'
+
+  it('requires NIP-98 auth for this route and never caches', async () => {
+    const res = await post(TEST_PATH, {})
+    expect(res.status).toBe(401)
+    expect(res.headers['cache-control']).toBe('private, no-store')
+    const { header } = await nip98Header(LIST_PATH_FOR_TEST, 'POST')
+    expect((await post(TEST_PATH, {}, header)).status).toBe(401)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('answers 503 without the service key, sending nothing', async () => {
+    const { header } = await nip98Header(TEST_PATH, 'POST')
+    const res = await post(TEST_PATH, {}, header)
+    expect(res.status).toBe(503)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('allows 3 requests per pubkey per hour on its own budget', async () => {
+    const sk = generateSecretKey()
+    const base = Math.round(Date.now() / 1000)
+    for (let i = 0; i < 3; i++) {
+      const { header } = await nip98Header(TEST_PATH, 'POST', { sk, createdAt: base - i })
+      expect((await post(TEST_PATH, {}, header)).status).toBe(503)
+    }
+    const { header } = await nip98Header(TEST_PATH, 'POST', { sk, createdAt: base - 4 })
+    const res = await post(TEST_PATH, {}, header)
+    expect(res.status).toBe(429)
+    expect(res.headers['retry-after']).toBeDefined()
+    query.mockResolvedValue({ rows: [] })
+    const list = await nip98Header('/api/notifications/list', 'POST', { sk, createdAt: base - 5 })
+    expect((await post('/api/notifications/list', {}, list.header)).status).toBe(200) // list budget untouched
+  })
+})
+
+const LIST_PATH_FOR_TEST = '/api/notifications/list'

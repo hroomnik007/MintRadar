@@ -9,13 +9,13 @@ import './WatchLoginModal.css'
 import { Zap, ArrowLeftRight } from 'lucide-react'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { UptimeBars } from '@/components/mint/UptimeBars'
-import { uptimeHourReadouts } from '@/utils/uptimeBars'
+import { mintHourTone, uptimeHourReadouts } from '@/utils/uptimeBars'
 import { IcStar } from '@/components/mint/IcStar'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import type { KnownMint } from '@/hooks/useKnownMints'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { displayName as mintDisplayName, shouldShowHostLine, isNewMint, cardLatencyLabel, cardLightningLabel, latencyColor, isUptime30dLow, uptime30dShown, formatUptime30d, formatTimeAgo, statusDotColor, mintStatusLabel } from '@/utils/mintFormatting'
+import { displayName as mintDisplayName, shouldShowHostLine, isNewMint, cardLatencyLabel, cardLightningLabel, headlineLatencyMs, latencyColor, isUptime30dLow, uptime30dShown, formatUptime30d, formatTimeAgo, statusDotColor, mintStatusLabel } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { isTestMint } from '@/constants/testMints'
 import { sortUnits } from '@/utils/sortUnits'
@@ -86,6 +86,8 @@ export function MintCard({
   }, [showWatchLoginModal, closeWatchLoginModal])
   const hostname = getHostname(mint.url)
   const isOnline = mint.online === true
+  // 24 h median, else the latest probe (headlineLatencyMs): the same figure as the list view, Mint Detail and the sort.
+  const latency = headlineLatencyMs(mint)
   const isOfflineDegraded = mint.degraded === true
   // Archived: the backend stopped probing the mint after a long outage. The card says "Archived" (muted,
   // not the red "Degraded"): it is a state of the listing, not a fresh failure. Still dimmed like a degraded card.
@@ -128,7 +130,8 @@ export function MintCard({
   const score = mint.reliabilityScore
   const scoreColor = score == null ? 'var(--text3)' : offlineTone(score >= 70 ? 'var(--green-bright)' : score >= 40 ? 'var(--amber)' : 'var(--red)', 'var(--text3)')
   // The state (Offline / Degraded) is said once, in the card foot; the score keeps its band word (greyed when offline).
-  const scoreWord = score == null ? 'No score yet' : score >= 70 ? 'High' : score >= 40 ? 'Moderate' : 'Low'
+  // No score on an offline mint is said as such, not "yet", which read as a new mint on long-tracked ones (2026-12-13 review, U3).
+  const scoreWord = score == null ? (isOnline ? 'No score yet' : 'No score while offline') : score >= 70 ? 'High' : score >= 40 ? 'Moderate' : 'Low'
   const units = mint.units && mint.units.length > 0 ? sortUnits(mint.units).join(', ') : null
   const lightningText = lightningLabel ? lightningLabel.replace(/^LN/, 'Lightning') : null
   const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
@@ -194,7 +197,7 @@ export function MintCard({
       {/* The last 24 hours, one bar per hour (owner 2026-11-22); Mint Detail keeps the 30 daily bars. */}
       {mint.uptimeHourly24 && (
         <div className="card-trace">
-          <UptimeBars days={mint.uptimeHourly24} unit="hour" readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} />
+          <UptimeBars days={mint.uptimeHourly24} unit="hour" toneOf={mintHourTone} readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} />
           <div className="uptime-scale" aria-hidden="true"><span>24 h</span><span>Now</span></div>
         </div>
       )}
@@ -206,9 +209,9 @@ export function MintCard({
             <dd className="latency-value muted">
               {mint.lastOnlineAt ? formatTimeAgo(new Date(mint.lastOnlineAt)) : 'Never seen online'}
             </dd>
-          ) : isOnline && mint.latencyMs !== null ? (
-            <dd className="latency-value" style={{ color: latencyTone(mint.latencyMs) }}>
-              {mint.latencyMs}<span className="latency-unit">ms</span>
+          ) : isOnline && latency !== null ? (
+            <dd className="latency-value" style={{ color: latencyTone(latency) }}>
+              {latency}<span className="latency-unit">ms</span>
             </dd>
           ) : (
             <dd className="latency-value muted">{cardLatencyLabel(mint)}</dd>

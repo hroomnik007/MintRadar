@@ -3,6 +3,7 @@
 import { type Request, type Response, type NextFunction } from 'express'
 import { rateLimitKey } from './mintAdmission.js'
 import { usesWalletRateLimit, isRecommendPath, sendWalletError } from './walletApi.js'
+import { TEST_DM_PER_HOUR } from './notificationLimits.js'
 export const RATE_LIMIT_WINDOW_MS = 60_000
 
 export const RATE_LIMIT_MAX = 60
@@ -54,12 +55,36 @@ export const readRateLimitStore = new Map<string, RateLimitEntry>()
 export const READ_RATE_LIMIT_PATHS = new Set([
   '/api/mints/known', '/api/mints/history', '/api/mints/version-history', '/api/mints/outages', '/api/mints/changes',
   '/api/mints/nostr-reviews', '/api/mints/swaps', '/api/mints/audit-cz',
-  '/api/stats/reliability-trend', '/api/stats/reliability-movers', '/api/reports',
+  '/api/stats/reliability-trend', '/api/stats/reliability-movers', '/api/reports', '/api/probe-gaps', '/api/mints/maintenance',
 ])
+// Mint icons (/api/mint/icon, 2026-12-10 hardening, audit run-5; exempt before): their own large budget. A cold
+// Dashboard load asks for ~60 icons and nginx's resizing location asks the backend a second time for each, so one
+// load is ~120 requests; browsers then keep an icon 7 days. 600/min = 5 cold loads a minute per address, enough for a
+// NAT, and it bounds how often one client can make nginx resize (image_filter has no cache).
+export const ICON_PATH = '/api/mint/icon'
+export const ICON_RATE_LIMIT_MAX = 600
+export const iconRateLimitStore = new Map<string, RateLimitEntry>()
+
 // One frozen monthly report (/api/reports/YYYY-MM): one page load, read budget like the list.
 const REPORT_MONTH_PATH = /^\/api\/reports\/[^/]+\/?$/i
 // The server-side head of the SPA pages (spaHtml.ts, every non-/api path that reaches the backend) counts against
 // the read budget too: it is one page load, served from the cached snapshot.
+// GET /api/nip05/verify (2026-12-13 review, L2): besides the general budget, at most 30 a minute per address. A Reviews
+// page asks for at most 5 (one page of reviews) and the browser keeps the answers for the session.
+export const NIP05_VERIFY_RATE_LIMIT_MAX = 30
+export const nip05VerifyRateLimitStore = new Map<string, RateLimitEntry>()
+export function checkNip05VerifyRateLimit(ip: string): RateLimitResult {
+  return checkFixedWindow(nip05VerifyRateLimitStore, NIP05_VERIFY_RATE_LIMIT_MAX, ip)
+}
+
+// Token Inspector relay checkstate (POST /api/mint/relay, mintRelay.ts; 2026-12-13 review, U5): at most 10 a minute per
+// address, so one visitor cannot make our address hammer a mint. One "Check if spent" is one request for a usual token.
+export const RELAY_CHECKSTATE_RATE_LIMIT_MAX = 10
+export const relayCheckstateRateLimitStore = new Map<string, RateLimitEntry>()
+export function checkRelayCheckstateRateLimit(ip: string): RateLimitResult {
+  return checkFixedWindow(relayCheckstateRateLimitStore, RELAY_CHECKSTATE_RATE_LIMIT_MAX, ip)
+}
+
 export function usesReadRateLimit(path: string): boolean {
   if (!/^\/api(?:\/|$)/i.test(path)) return true
   return READ_RATE_LIMIT_PATHS.has(path.toLowerCase().replace(/\/+$/, '')) || REPORT_MONTH_PATH.test(path)
@@ -82,7 +107,7 @@ export function setRetryAfter(res: Response, store: Map<string, RateLimitEntry>,
 // Prevent unbounded memory growth: an entry lives at most one window, expired ones are dropped every window.
 setInterval(() => {
   const now = Date.now()
-  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore]) {
+  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore, iconRateLimitStore, nip05VerifyRateLimitStore, relayCheckstateRateLimitStore]) {
     for (const [ip, entry] of store) {
       if (now >= entry.resetAt) store.delete(ip)
     }
@@ -90,7 +115,7 @@ setInterval(() => {
 }, RATE_LIMIT_WINDOW_MS)
 
 // Rate limiting — exempt public read-only endpoints that sit behind Cache-Control
-export const RATE_LIMIT_EXEMPT = new Set(['/health', '/api/stats', '/api/mint/icon'])
+export const RATE_LIMIT_EXEMPT = new Set(['/health', '/api/stats'])
 
 // Stricter limiters for write endpoints that trigger outbound fetches /
 // DNS resolution. Each submit performs 2+ outbound probes; each discovered
@@ -134,6 +159,8 @@ export const notifyUnsubscribeRateLimitStore = new Map<string, RateLimitEntry>()
 // /api/notifications/list (restores the account's settings at login): own 30/hour budget.
 export const notifyListRateLimitStore = new Map<string, RateLimitEntry>()
 export const NOTIFY_RATE_LIMIT_MAX = 30
+// /api/notifications/test (2026-12-10): one real DM per request, so a small budget of its own.
+export const notifyTestRateLimitStore = new Map<string, RateLimitEntry>()
 
 export function checkWindowedLimit(store: Map<string, RateLimitEntry>, max: number, key: string): boolean {
   const now = Date.now()
@@ -224,9 +251,13 @@ export function checkNotifyListRateLimit(pubkey: string): boolean {
   return checkWindowedLimit(notifyListRateLimitStore, NOTIFY_RATE_LIMIT_MAX, pubkey)
 }
 
+export function checkNotifyTestRateLimit(pubkey: string): boolean {
+  return checkWindowedLimit(notifyTestRateLimitStore, TEST_DM_PER_HOUR, pubkey)
+}
+
 setInterval(() => {
   const now = Date.now()
-  for (const store of [submitRateLimitStore, discoverAutoRateLimitStore, discoverBulkRateLimitStore, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore]) {
+  for (const store of [submitRateLimitStore, discoverAutoRateLimitStore, discoverBulkRateLimitStore, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore]) {
     for (const [key, entry] of store) {
       if (now >= entry.resetAt) store.delete(key)
     }
@@ -240,6 +271,19 @@ export function rateLimitMiddleware(req: Request, res: Response, next: NextFunct
     return
   }
   const ip = rateLimitKey(req.ip ?? req.socket.remoteAddress)
+  if (req.path === ICON_PATH) {
+    const r = checkFixedWindow(iconRateLimitStore, ICON_RATE_LIMIT_MAX, ip)
+    // No X-RateLimit-* headers here: icons are cached for 7 days (a counter in them means nothing) and every "no icon"
+    // answer must stay byte-identical (mint-icon.test.ts, no oracle).
+    if (!r.allowed) {
+      // An <img> request: no JSON body, the card shows its letter fallback.
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((r.resetAt - Date.now()) / 1000))))
+      res.status(429).end()
+      return
+    }
+    next()
+    return
+  }
   if (usesWalletRateLimit(req.path)) {
     const r = checkFixedWindow(walletRateLimitStore, WALLET_RATE_LIMIT_MAX, ip)
     const retryAfterSec = setRateLimitHeaders(res, r)

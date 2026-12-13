@@ -24,3 +24,21 @@ updates:
     ignore:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+  # GitHub Actions are pinned to commit SHAs (2026-12-13 review, L5); Dependabot proposes the new SHA with its version comment.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      all-actions:
+        patterns:
+          - "*"
+  # Base images pinned by digest (2026-12-13 review, L6): backend Dockerfile and the Postgres image of docker-compose.
+  - package-ecosystem: "docker"
+    directory: "/MintRadar/backend"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker-compose"
+    directory: "/MintRadar"
+    schedule:
+      interval: "weekly"

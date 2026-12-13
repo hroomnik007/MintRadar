@@ -96,7 +96,7 @@ describe('authenticateNip98 — request URL reconstruction behind nginx', () => 
     expect(await authenticateNip98(req)).toEqual({ ok: true, pubkey })
   })
 
-  it('honors X-Forwarded-Proto when a proxy does set it, even in production', async () => {
+  it('production checks against the fixed https://mintradar.org origin: Host and X-Forwarded-Proto are not used', async () => {
     process.env['NODE_ENV'] = 'production'
     vi.resetModules()
     const { authenticateNip98 } = await import('../nip98Auth.js')
@@ -107,10 +107,20 @@ describe('authenticateNip98 — request URL reconstruction behind nginx', () => 
       host: 'mintradar.org',
       originalUrl: '/api/notifications/subscribe',
       method: 'POST',
+      forwardedProto: 'http',
+    })
+    expect(await authenticateNip98(req)).toEqual({ ok: true, pubkey })
+
+    // A token signed for another host name, sent with that Host header, is refused.
+    const other = await signedToken('https://evil.example/api/notifications/subscribe', 'POST')
+    const req2 = fakeRequest({
+      authorization: other.token,
+      host: 'evil.example',
+      originalUrl: '/api/notifications/subscribe',
+      method: 'POST',
       forwardedProto: 'https',
     })
-
-    expect(await authenticateNip98(req)).toEqual({ ok: true, pubkey })
+    expect((await authenticateNip98(req2)).ok).toBe(false)
   })
 
   it('rejects a token signed for the wrong scheme (proves the check is real, not a no-op)', async () => {

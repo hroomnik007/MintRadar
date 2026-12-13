@@ -216,3 +216,37 @@ describe('runReviewsSync', () => {
     expect(h.saved).toEqual([]) // an incomplete relay is not marked clean
   })
 })
+
+// Security audit run-5, finding 2: rows stored under a mint by an earlier, untrusted announcement d are removed once the
+// same event is seen to belong only to another mint. Never with URL-only identities, never for an uncovered mint.
+describe('runReviewsSync pruneMisattributed', () => {
+  it('passes the owners of each seen event and the covered mints, before persisting', async () => {
+    const ev = review(B, '[5/5] b')
+    const order: string[] = []
+    let seen: { owners: Map<string, Set<string>>; covered: Set<string> } | null = null
+    const h = harness({ 'wss://one': { events: [ev] } }, [A, B], {}, {
+      getMintIdentities: async () => [{ url: A }, { url: B }],
+      pruneMisattributed: async (owners, covered) => {
+        order.push('prune')
+        seen = { owners: new Map([...owners].map(([k, v]) => [k, new Set(v)])), covered: new Set(covered) }
+        return 1
+      },
+      persist: async url => { order.push(`persist ${url}`) },
+    })
+    await runReviewsSync(h.deps)
+    expect(order[0]).toBe('prune')
+    expect(seen!.owners.get(ev.id)).toEqual(new Set([B]))
+    expect(seen!.covered).toEqual(new Set([A, B]))
+    expect(h.logs.some(l => l.includes('removed 1 review row'))).toBe(true)
+  })
+
+  it('is skipped when the mint identities could not be loaded', async () => {
+    const prune = vi.fn(async () => 0)
+    const h = harness({ 'wss://one': { events: [review(A, '[5/5] a')] } }, [A], {}, {
+      getMintIdentities: async () => { throw new Error('db down') },
+      pruneMisattributed: prune,
+    })
+    await runReviewsSync(h.deps)
+    expect(prune).not.toHaveBeenCalled()
+  })
+})

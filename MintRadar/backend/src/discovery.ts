@@ -126,6 +126,33 @@ export function discoveryReachedRelays(queryFulfilled: boolean, relaysWithEvents
   return relaysWithEvents > 0 || failedRelays < totalRelays
 }
 
+// A kind:38172 can be published by any key. An announcement whose d is the mint's own NUT-06 pubkey (stored in
+// mints.pubkey) is never replaced by one whose d is not, however new; and such a matching announcement replaces a
+// non-matching one even when it is older. Otherwise the newer event wins, as before. This keeps the operator label
+// (announcer = contact key) and the review matching (reviewMatching.trustedAnnounceD) from being taken over by a
+// stranger's event (security audit run-5, finding 2). Exported for the real-Postgres test.
+// COALESCE: a NULL d or pubkey must read as "does not match", never as NULL (which would make the CASE fall through).
+const ANNOUNCE_D_MATCHES = `COALESCE(lower(btrim(mints.nostr_announce_d)) = lower(btrim(mints.pubkey)), false)`
+const NEW_D_MATCHES = `COALESCE(lower(btrim(EXCLUDED.nostr_announce_d)) = lower(btrim(mints.pubkey)), false)`
+const REPLACE_ANNOUNCEMENT = `(
+  ((mints.nostr_announced_at IS NULL OR EXCLUDED.nostr_announced_at > mints.nostr_announced_at)
+    AND NOT (${ANNOUNCE_D_MATCHES} AND NOT ${NEW_D_MATCHES}))
+  OR (${NEW_D_MATCHES} AND NOT ${ANNOUNCE_D_MATCHES})
+)`
+export const ANNOUNCEMENT_UPSERT_SQL =
+  `INSERT INTO mints (url, is_known, nostr_announced_at, nostr_announce_id, nostr_announce_pubkey, nostr_announce_d, added_via)
+   VALUES ($1, true, to_timestamp($2), $3, $4, $5, 'nostr')
+   ON CONFLICT (url) DO UPDATE SET
+     nostr_announced_at = CASE WHEN ${REPLACE_ANNOUNCEMENT}
+       THEN EXCLUDED.nostr_announced_at ELSE mints.nostr_announced_at END,
+     nostr_announce_id = CASE WHEN ${REPLACE_ANNOUNCEMENT}
+       THEN EXCLUDED.nostr_announce_id ELSE mints.nostr_announce_id END,
+     nostr_announce_pubkey = CASE WHEN ${REPLACE_ANNOUNCEMENT} OR mints.nostr_announce_pubkey IS NULL
+       THEN EXCLUDED.nostr_announce_pubkey ELSE mints.nostr_announce_pubkey END,
+     nostr_announce_d = CASE WHEN ${REPLACE_ANNOUNCEMENT} OR mints.nostr_announce_d IS NULL
+       THEN EXCLUDED.nostr_announce_d ELSE mints.nostr_announce_d END
+   RETURNING (xmax = 0) AS inserted`
+
 export async function discoverMintsFromNostr(): Promise<number> {
   // Always install 'ws' as globalThis.WebSocket — see nostrService.ts for why
   // this must not be guarded by `if (!globalThis.WebSocket)`: Node 22's native
@@ -267,27 +294,7 @@ export async function discoverMintsFromNostr(): Promise<number> {
   for (const [url, meta] of discovered38172) {
     if (!(await checkMintAdmission(url, 'nostr')).ok) { refused++; continue }
     if (!(await isFunctioningCashuMint(url))) continue
-    const r = await pool.query(
-      `INSERT INTO mints (url, is_known, nostr_announced_at, nostr_announce_id, nostr_announce_pubkey, nostr_announce_d, added_via)
-       VALUES ($1, true, to_timestamp($2), $3, $4, $5, 'nostr')
-       ON CONFLICT (url) DO UPDATE SET
-         nostr_announced_at = CASE
-           WHEN mints.nostr_announced_at IS NULL OR EXCLUDED.nostr_announced_at > mints.nostr_announced_at
-           THEN EXCLUDED.nostr_announced_at ELSE mints.nostr_announced_at END,
-         nostr_announce_id = CASE
-           WHEN mints.nostr_announced_at IS NULL OR EXCLUDED.nostr_announced_at > mints.nostr_announced_at
-           THEN EXCLUDED.nostr_announce_id ELSE mints.nostr_announce_id END,
-         nostr_announce_pubkey = CASE
-           WHEN mints.nostr_announced_at IS NULL OR EXCLUDED.nostr_announced_at > mints.nostr_announced_at
-             OR mints.nostr_announce_pubkey IS NULL
-           THEN EXCLUDED.nostr_announce_pubkey ELSE mints.nostr_announce_pubkey END,
-         nostr_announce_d = CASE
-           WHEN mints.nostr_announced_at IS NULL OR EXCLUDED.nostr_announced_at > mints.nostr_announced_at
-             OR mints.nostr_announce_d IS NULL
-           THEN EXCLUDED.nostr_announce_d ELSE mints.nostr_announce_d END
-       RETURNING (xmax = 0) AS inserted`,
-      [url, meta.createdAt, meta.id, meta.pubkey, meta.dTag],
-    )
+    const r = await pool.query(ANNOUNCEMENT_UPSERT_SQL, [url, meta.createdAt, meta.id, meta.pubkey, meta.dTag])
     // rowCount is 1 for a DO UPDATE as well; (xmax = 0) is true only for a row that was really inserted.
     if (r.rows[0]?.['inserted'] === true) added38172++
   }

@@ -332,18 +332,20 @@ export function localProofKeysetIds(raw: string): string[] | null {
  * fetches /v1/info + /v1/keysets + /v1/keys). Drives the Token Inspector's
  * "Signature check" panel — map its result to a UI state with classifySignatureCheck().
  *
- * With `opts.run`, every mint request is cancellable and time-limited (see mintRequest.ts).
+ * With `opts.run`, every mint request is cancellable and time-limited (see mintRequest.ts). With `opts.viaRelay` (a
+ * tracked mint) every request goes through our /api/mint/relay, so the mint does not see the visitor's address; the
+ * token and its secrets stay in the browser either way (2026-12-13 review, U5).
  *
  * @throws if the mint is unreachable or the token can't be resolved.
  */
-export async function decodeTokenWithMint(raw: string, opts: { run?: TokenRun } = {}): Promise<FullTokenDecode> {
+export async function decodeTokenWithMint(raw: string, opts: { run?: TokenRun; viaRelay?: boolean } = {}): Promise<FullTokenDecode> {
   const token = stripTokenWhitespace(raw)
   const { info, error } = parseCashuToken(token)
   if (!info) throw new Error(error ?? 'Invalid token')
   assertProbeableMintUrl(info.mint)
   assertSupportedKeysets(info)
 
-  const wallet = createMintWallet(info.mint, info.unit, opts.run)
+  const wallet = createMintWallet(info.mint, info.unit, opts.run, {}, opts.viaRelay === true)
   await wallet.loadMint()
 
   const decoded = wallet.decodeToken(token)
@@ -433,14 +435,14 @@ export interface TokenSpentCheck {
  *
  * @throws if the mint is unreachable or the token can't be resolved.
  */
-export async function checkTokenSpentState(raw: string, opts: { run?: TokenRun } = {}): Promise<TokenSpentCheck> {
+export async function checkTokenSpentState(raw: string, opts: { run?: TokenRun; viaRelay?: boolean } = {}): Promise<TokenSpentCheck> {
   const token = stripTokenWhitespace(raw)
   const { info, error } = parseCashuToken(token)
   if (!info) throw new Error(error ?? 'Invalid token')
   assertProbeableMintUrl(info.mint)
   assertSupportedKeysets(info)
 
-  const wallet = createMintWallet(info.mint, info.unit, opts.run)
+  const wallet = createMintWallet(info.mint, info.unit, opts.run, {}, opts.viaRelay === true)
   await wallet.loadMint()
 
   const decoded = wallet.decodeToken(token)

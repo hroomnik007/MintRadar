@@ -18,8 +18,25 @@ if ('serviceWorker' in navigator) {
       }
     })
 
+    // Trusted Types (CSP `require-trusted-types-for 'script'; trusted-types mintradar-sw`): register() takes a
+    // TrustedScriptURL, a plain string is a violation. One policy, allowed by name in the CSP, that lets only
+    // '/sw.js' through. A browser without Trusted Types, or one that refuses the policy, gets the plain string.
+    let swUrl = '/sw.js'
+    try {
+      if (window.trustedTypes && window.trustedTypes.createPolicy) {
+        swUrl = window.trustedTypes.createPolicy('mintradar-sw', {
+          createScriptURL: url => {
+            if (url !== '/sw.js') throw new TypeError('mintradar-sw: only /sw.js')
+            return url
+          },
+        }).createScriptURL('/sw.js')
+      }
+    } catch {
+      // keep the plain string
+    }
+
     navigator.serviceWorker
-      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+      .register(swUrl, { scope: '/', updateViaCache: 'none' })
       .then(reg => {
         // Update check for pages that stay open: when the page becomes visible again (at most once per 30 min) and
         // once per hour while it is visible. sw.js is served no-cache, so this is one revalidation request, nothing

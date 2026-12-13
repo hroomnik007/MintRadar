@@ -53,6 +53,8 @@ describe('GET /api/og/mint', () => {
     query.mockResolvedValueOnce({ rows: [sampleRow()] })
     const res = await request(app).get('/api/og/mint').query({ url: 'https://mint.example.com' })
     expect(res.headers['cache-control']).toMatch(/max-age=\d+/)
+    // The bot-only answer of /mint/:url must not be reused for a person's request.
+    expect(res.headers['vary']).toMatch(/User-Agent/)
   })
 
   it('returns a valid 200 fallback fragment (never 404) when the mint is not in the DB', async () => {

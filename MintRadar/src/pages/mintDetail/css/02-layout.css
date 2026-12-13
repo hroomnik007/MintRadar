@@ -1,0 +1,136 @@
+/* ── Tab Navigation ─────────────────────────────────────────── */
+.md-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 0.5px solid var(--border);
+  margin-bottom: 0;
+  padding: 0 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.md-tabs::-webkit-scrollbar { display: none; }
+.md-tab { flex-shrink: 0; }
+
+.md-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  color: var(--text3);
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+  margin-bottom: -1px;
+}
+
+.md-tab:hover { color: var(--text2); }
+.md-tab.active { color: var(--action); border-bottom-color: var(--action); }
+
+/* ── Body Layout ────────────────────────────────────────────── */
+.md-body {
+  display: grid;
+  /* Right column is a bounded fixed range, not a viewport fraction — a
+     60/40 fr split (tried 2026-09-20) grew to ~650px on a 1920px screen,
+     far wider than the sidebar's own content (gauge, breakdown rows,
+     Units & Methods, Keysets) needs. 380px cap keeps it reasonably sized
+     on any monitor; 280px floor is what the breakdown rows need before
+     wrapping badly on a narrower desktop width. */
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.md-left  { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.md-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.md-um-panel { flex: 1; min-width: 0; margin: 0; }
+@media (min-width: 901px) {
+  /* Asymmetric split, not 50/50 — Units & Methods only ever needs to show a
+     unit badge + a couple of short method chips, while Keysets rows (id +
+     copy + unit + status badge) read better with more room. 38/62 keeps
+     the methods panel from stretching wide for no reason and gives the
+     freed-up width to Keysets instead (2026-09-20). */
+  .md-um-panel-methods { flex: 0 1 46%; }
+  .md-um-panel-keysets { flex: 1 1 54%; }
+}
+
+/* ── Panels ─────────────────────────────────────────────────── */
+.md-panel {
+  background: var(--surface);
+  border: 1px solid var(--brd);
+  border-radius: var(--r);
+  padding: 14px 16px;
+}
+
+.md-panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 11px;
+  font-family: var(--font-mono);
+}
+
+/* ── Version history table ──────────────────────────────────── */
+.md-vh-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.md-vh-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--t3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  padding: 0 16px 4px 0;
+}
+.md-vh-table td {
+  padding: 5px 16px 5px 0;
+  border-top: 0.5px solid var(--border);
+  vertical-align: middle;
+}
+/* Date column = "29 Sep 2026" at 12px monospace plus its right padding; From and To share the rest equally and wrap
+   (after the "/", else anywhere) instead of truncating. Fixed 190/260 px columns left the To column at 0 px when the
+   Mint Detail left column was narrow (two-column layout at about 780-1100 px). */
+.md-vh-col-date { width: 112px; }
+.md-vh-col-from { width: auto; }
+.md-vh-table .md-vh-from, .md-vh-table .md-vh-to { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  /* Date column = "29 Sep 2026" at 12px monospace (11 characters) plus its right padding;
+     From and To share the rest equally and wrap (after the "/", else anywhere) instead of truncating. */
+  .md-vh-col-date { width: 88px; }
+  .md-vh-col-from { width: auto; }
+  .md-vh-table th, .md-vh-table td { padding-right: 8px; min-width: 0; }
+  .md-vh-table th:last-child, .md-vh-table td:last-child { padding-right: 0; }
+  .md-vh-table td { padding-top: 10px; padding-bottom: 10px; vertical-align: top; line-height: 1.4; }
+  .md-vh-table .md-vh-date { padding: 10px 8px 10px 0 !important; }
+  .md-vh-table .md-vh-ver { font-size: 12px; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+}
+.md-vh-table tr:first-child td { border-top: none; }
+.md-vh-table th:last-child,
+.md-vh-table td:last-child { padding-right: 0; }
+.md-vh-date {
+  font-size: 12px;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.md-vh-ver {
+  font-size: 13px;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.md-vh-from { color: var(--text2); }
+.md-vh-to { color: var(--text); font-weight: 500; }
+/* Outage rows share the value style above but wrap (an error text can be long) instead of truncating. */
+.md-vh-wrap { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+

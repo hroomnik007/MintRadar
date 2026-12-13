@@ -18,7 +18,7 @@ import { recommendEnvelope, memoizedBody, buildCachedBody, sendCachedBody, ifNon
 import { readStoredContactChecks } from '../contactChecks.js'
 import { readStoredLastContacts } from '../lastContacts.js'
 import { setDeprecationHeaders, RECOMMEND_DEPRECATION } from '../deprecation.js'
-import { verifyNip05 } from '../nip05Verify.js'
+import { verifyNip05, isShownReviewerNip05 } from '../nip05Verify.js'
 import { isAllowedUrl } from '../allowlist.js'
 import { profileFieldsForReview } from '../profilesSync.js'
 import { KNOWN_MINTS_CACHE_TTL } from '../knownMintsCache.js'
@@ -27,9 +27,10 @@ import { lastInfoOf } from '../lastInfo.js'
 import { historyLatencyPercentilesSql, latencyPercentilesOf } from '../latencyPercentiles.js'
 import { operatorKeysOf, contactKeysOf } from '../reviewsSync.js'
 import { IS_DEV, MAX_URL_LENGTH } from '../serverConfig.js'
-import { tryAcquireUnknownProbe, releaseUnknownProbe } from '../rateLimits.js'
+import { tryAcquireUnknownProbe, releaseUnknownProbe, checkNip05VerifyRateLimit } from '../rateLimits.js'
 import { probeKnownMint, probeMint } from '../onDemandProbe.js'
 import { loadKnownMints } from '../knownMintsSnapshot.js'
+import { maintenanceWindowsOf } from '../maintenanceWindows.js'
 
 export const router = Router()
 
@@ -355,6 +356,33 @@ router.get('/api/mints/history', (req: Request, res: Response): void => {
     })
 })
 
+// Announced maintenance windows of one mint (maintenance.ts, methodology 11): those that ended in the last 30 days and
+// every upcoming one, oldest first. Public; the event content is never stored or returned.
+router.get('/api/mints/maintenance', (req: Request, res: Response): void => {
+  const url = req.query['url']
+  if (typeof url !== 'string' || url.length === 0) {
+    res.status(400).json({ error: 'Missing required query parameter: url' })
+    return
+  }
+  if (!url.startsWith('https://') && !url.startsWith('http://')) {
+    res.status(400).json({ error: 'url must start with https://' })
+    return
+  }
+  if (url.length > MAX_URL_LENGTH) {
+    res.status(400).json({ error: `url exceeds maximum length of ${MAX_URL_LENGTH} characters` })
+    return
+  }
+  maintenanceWindowsOf(url)
+    .then(windows => {
+      res.set('Cache-Control', 'public, max-age=60')
+      res.json({ windows })
+    })
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/mints/maintenance]', err)
+      res.status(500).json({ error: 'Internal server error' })
+    })
+})
+
 router.get('/api/mints/version-history', (req: Request, res: Response): void => {
   const url = req.query['url']
 
@@ -599,7 +627,18 @@ router.get('/api/nip05/verify', (req: Request, res: Response): void => {
     return
   }
 
-  verifyNip05(domain, name, pubkey)
+  // Own budget on top of the general one (2026-12-13 review, L2).
+  const limit = checkNip05VerifyRateLimit(rateLimitKey(req.ip ?? req.socket.remoteAddress))
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))))
+    res.status(429).json({ error: 'Too many requests' })
+    return
+  }
+
+  // Only a claim the site shows (a stored reviewer's stored profile) is looked up; anything else is { verified: false }
+  // without any outbound request (2026-12-13 review, L2: the endpoint used to fetch any domain for anyone).
+  isShownReviewerNip05((sql, params) => pool.query(sql, params), pubkey, name, domain)
+    .then(shown => (shown ? verifyNip05(domain, name, pubkey) : false))
     .then(verified => {
       res.setHeader('Cache-Control', 'public, max-age=1800')
       res.json({ verified })
@@ -616,6 +655,8 @@ router.get('/api/og/mint', (req: Request, res: Response): void => {
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Cache-Control', `max-age=${Math.floor(KNOWN_MINTS_CACHE_TTL / 1000)}`)
+  // Bot-only answer of /mint/:url (nginx picks it by User-Agent): it must not be reused for a person's request.
+  res.vary('User-Agent')
 
   if (!hasValidUrl) {
     res.send(renderMintOgHtml(null, ''))
@@ -644,6 +685,7 @@ router.get('/api/og/page', (req: Request, res: Response): void => {
   }
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.setHeader('Cache-Control', 'public, max-age=300')
+  res.vary('User-Agent')
   res.send(html)
 })
 

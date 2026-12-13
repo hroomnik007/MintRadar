@@ -35,14 +35,14 @@ test.describe('MintCard — copy & reduced badge set', () => {
     await expect(page.locator('.mint-card .card-pill', { hasText: /Nutshell|cdk-mintd/ })).toHaveCount(0)
   })
 
-  test('Reliability block shows a bare number (no %), or "No score yet" when missing', async ({ page }) => {
+  test('Reliability block shows a bare number (no %), or "No score yet" / "No score while offline" when missing', async ({ page }) => {
     await page.goto('/?status=all')
     const alphaReliability = card(page, 'Alpha Mint').locator('.card-reliability')
     await expect(alphaReliability).toBeVisible()
     await expect(alphaReliability.locator('.card-reliability-score')).toHaveText('92')
     await expect(alphaReliability).not.toContainText('%')
-    // Offline mint with a null score still shows the block, as "No score yet" (2026-11-19 redesign).
-    await expect(card(page, 'Charlie Mint').locator('.card-reliability-na')).toHaveText('No score yet')
+    // Offline mint with a null score still shows the block (2026-11-19 redesign), as "No score while offline" (2026-12-13 review, U3).
+    await expect(card(page, 'Charlie Mint').locator('.card-reliability-na')).toHaveText('No score while offline')
   })
 
   // The "up 24h" chip went with the 2026-11-19 redesign; since 2026-11-22 (owner) the card shows the last 24 hours:
@@ -90,6 +90,14 @@ test.describe('MintCard — copy & reduced badge set', () => {
     await expect(card(page, 'Alpha Mint').locator('.latency-value')).toHaveText('50ms')
     await expect(card(page, 'Bravo Mint').locator('.latency-value')).toHaveText('timeout')
     await expect(card(page, 'Charlie Mint').locator('.latency-value')).toHaveText('n/a')
+  })
+
+  test('the card latency is the 24 h median (latencyMedian24hMs), not the last probe', async ({ page }) => {
+    const rows = MOCK_KNOWN_MINTS.map(m => (m.name === 'Alpha Mint' ? { ...m, latencyMs: 900, latencyMedian24hMs: 120 } : m))
+    await page.route('**/api/mints/known', route => route.fulfill({ json: rows }))
+    await page.goto('/?status=all')
+    await expect(page.locator('.mint-card')).toHaveCount(4)
+    await expect(card(page, 'Alpha Mint').locator('.latency-value')).toHaveText('120ms')
   })
 
   test('Degraded card shows Last seen from lastOnlineAt, not the last probe time', async ({ page }) => {

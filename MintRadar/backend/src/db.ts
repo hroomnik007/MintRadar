@@ -53,12 +53,18 @@ export function poolOptions(connectionString: string | undefined, pgOptions: str
   return trimmed ? `${trimmed} ${JIT_OFF_OPTION}` : JIT_OFF_OPTION
 }
 
+export const STATEMENT_TIMEOUT_MS = 60_000
+
 export const pool = new Pool({
   connectionString: process.env['DATABASE_URL'],
   options: poolOptions(process.env['DATABASE_URL'], process.env['PGOPTIONS']),
   max: 5,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
+  // Server-side cap on one statement (2026-12-13 review, L3): the pool has only 5 connections, so a few stuck or runaway
+  // queries would hold all of them and stall the API. 60 s is far above the slowest regular query (/api/mints/known
+  // about 0.5 s, the reliability trend about 0.3 s) and leaves room for the one-time CREATE INDEX of initDb().
+  statement_timeout: STATEMENT_TIMEOUT_MS,
 })
 attachPoolErrorHandler(pool)
 
@@ -410,6 +416,15 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS review_count_pending_low_streak INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_down_at TIMESTAMPTZ',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_up_at TIMESTAMPTZ',
+    // Up/down episode state (2026-12-10): the last state the subscriber was told; NULL = up. Rows that got a down DM
+    // in the last 24 h without an up DM after it start as 'down' (one-time, only while NULL), so they still get
+    // "back online"; older ones start as up.
+    `ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_state TEXT
+       CHECK (last_notified_state IN ('down', 'up'))`,
+    `UPDATE notification_subscriptions SET last_notified_state = CASE
+       WHEN last_notified_down_at > now() - INTERVAL '24 hours'
+        AND (last_notified_up_at IS NULL OR last_notified_down_at > last_notified_up_at) THEN 'down' ELSE 'up' END
+     WHERE last_notified_state IS NULL AND last_notified_down_at IS NOT NULL`,
     // "More alerts" claim slots (nostrService.ts notifyAlert): the time of the subscriber's last claim
     // (NULL = never notified). Never reset by a cleared condition any more; the cooldown and the re-arm
     // (alert_rearmed_*_at, below) decide when the next DM may go out.
@@ -437,6 +452,40 @@ export async function initDb(): Promise<void> {
        summary_sent BOOLEAN NOT NULL DEFAULT false
      )`,
     'CREATE INDEX IF NOT EXISTS idx_notification_dm_quota_window ON notification_dm_quota(window_start)',
+    // Delivery status of the last alert DM of a subscription (2026-12-10, analysis "delivery status"): when it was
+    // published and how many of the relays it went to accepted it (0 = none). Kept and deleted with the row.
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_at TIMESTAMPTZ',
+    // TLS certificate expiry (tlsExpiry.ts, 2026-12-10): read once a day from a TLS handshake; the warned expiry per
+    // subscription so one certificate gives one DM.
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS tls_expires_at TIMESTAMPTZ',
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS tls_checked_at TIMESTAMPTZ',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_tls_expiry TIMESTAMPTZ',
+    // Windows in which our probe lost its network (vantageGaps.ts, 2026-12-10): shown on the Mints page, kept 30 days.
+    `CREATE TABLE IF NOT EXISTS probe_vantage_gaps (
+       id BIGSERIAL PRIMARY KEY,
+       started_at TIMESTAMPTZ NOT NULL,
+       ended_at TIMESTAMPTZ NOT NULL
+     )`,
+    'CREATE INDEX IF NOT EXISTS idx_probe_vantage_gaps_ended ON probe_vantage_gaps(ended_at)',
+    // Announced maintenance (maintenance.ts, methodology 11, 2026-12-11): one row per accepted window (the event id of
+    // the mint-key-signed kind 38190), public, kept 90 days after it ends; first_seen_at is OUR first sighting (the
+    // 1-hour notice is measured from it). The event id of the window each subscription was told about.
+    `CREATE TABLE IF NOT EXISTS mint_maintenance (
+       event_id TEXT PRIMARY KEY,
+       mint_url TEXT NOT NULL REFERENCES mints(url) ON DELETE CASCADE,
+       author TEXT NOT NULL,
+       starts_at TIMESTAMPTZ NOT NULL,
+       ends_at TIMESTAMPTZ NOT NULL,
+       announced_at TIMESTAMPTZ NOT NULL,
+       first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+     )`,
+    'CREATE INDEX IF NOT EXISTS idx_mint_maintenance_mint ON mint_maintenance(mint_url, starts_at)',
+    // Failed checks a window kept out of the history (2026-12-13 review, U6): shown under Uptime in "How the N is made".
+    'ALTER TABLE mint_maintenance ADD COLUMN IF NOT EXISTS excused_checks INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance TEXT',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance_at TIMESTAMPTZ',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_ok INTEGER',
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_total INTEGER',
     // Version freshness grace period (see versionCatalog.ts's effectiveLatestVersions()):
     // released_at is GitHub's own published_at for latest_version, so grace periods are
     // measured from the real upstream release date, not from whenever our daily cron
@@ -586,6 +635,8 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS last_contacts_at TIMESTAMPTZ',
     // Newest mint_changes.id a subscriber was told about (public key / input fee DMs): the dedupe claim, one DM per change row.
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_change_id BIGINT',
+    // Cooldown of the change DMs (CHANGE_DM_COOLDOWN_HOURS, 2026-12-10).
+    'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_change_at TIMESTAMPTZ',
     // Display history of cashu.info's 7-day snapshots (auditCzDetail.ts). Additive, nullable, no rewrite of
     // existing first-of-day rows (ON CONFLICT DO NOTHING stays). The score still reads only total, blamed and
     // the long-window sums. failed was already on the table; the rest is what the per-mint detail provides

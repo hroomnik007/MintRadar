@@ -102,10 +102,17 @@ async function safePoint(page: Page): Promise<{ x: number; y: number }> {
     const vv = window.visualViewport
     const dlg = Array.from(document.querySelectorAll('[role="dialog"]')).pop() ?? null
     const area = dlg ? dlg.getBoundingClientRect() : { left: 0, top: 0, width: vv?.width ?? window.innerWidth, height: vv?.height ?? window.innerHeight }
+    const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="tooltip"], [tabindex]:not([tabindex="-1"])'
+    // Chrome's touch adjustment moves a tap onto a link or button that lies within a few px of the point (a tap 6 px
+    // beside the navbar logo opened "/"), so the point keeps 16 px from anything interactive in every direction.
+    const calm = (x: number, y: number) => {
+      const el = document.elementFromPoint(x, y)
+      return !!el && (!dlg || dlg.contains(el)) && !el.closest(INTERACTIVE)
+    }
+    const R = 16
     for (let gy = 1; gy <= 24; gy++) for (let gx = 1; gx <= 24; gx++) {
       const x = Math.round(area.left + (area.width * gx) / 25), y = Math.round(area.top + (area.height * gy) / 25)
-      const el = document.elementFromPoint(x, y)
-      if (el && (!dlg || dlg.contains(el)) && !el.closest('a, button, input, select, textarea, label, summary, [role="button"], [role="tooltip"], [tabindex]:not([tabindex="-1"])')) return { x, y }
+      if (calm(x, y) && calm(x - R, y) && calm(x + R, y) && calm(x, y - R) && calm(x, y + R)) return { x, y }
     }
     return null
   })

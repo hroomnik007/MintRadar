@@ -249,7 +249,8 @@ describe('Latency caption (Mint Detail)', () => {
   })
 
   it('MintDetail renders the caption and the button label from the constants, and has no Latency tooltip', () => {
-    const md = src('../pages/MintDetail.tsx')
+    // The figure strip moved to mintDetail/MintSummaryStrip.tsx on 2026-12-11.
+    const md = src('../pages/MintDetail.tsx') + src('../pages/mintDetail/MintSummaryStrip.tsx')
     // The button shows the constant until a measurement, then the result in its place (2026-11-15).
     expect(md).toContain('{clientLatency === null ? CLIENT_LATENCY_BUTTON_LABEL')
     expect(md).toContain('{latencyCaption()}')

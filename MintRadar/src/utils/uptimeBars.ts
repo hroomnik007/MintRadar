@@ -8,6 +8,22 @@ export function dayTone(pct: number | null): 'ok' | 'warn' | 'down' | 'none' {
   return 'down'
 }
 
+/** Probes in one full hour of one mint (one every 5 minutes). */
+export const PROBES_PER_HOUR = 12
+
+/**
+ * Bar class of one HOUR of ONE mint (the 24 bars of the home cards and the list view; 2026-12-13 review, U1). An hour
+ * holds about 12 probes, so one failed probe is already 91.7 %: with the daily marks (dayTone) the amber step could never
+ * happen and a single missed probe looked exactly like a whole hour down. Here 1 or 2 failed probes of a full hour
+ * (>= 80 %, 10 of 12) are amber, 3 or more red. The network bars of Stats average many mints and keep dayTone.
+ */
+export function mintHourTone(pct: number | null): 'ok' | 'warn' | 'down' | 'none' {
+  if (pct === null) return 'none'
+  if (pct >= 99.5) return 'ok'
+  if (pct >= 80) return 'warn'
+  return 'down'
+}
+
 /** One sentence for assistive tech: how many of the probed days (or hours, the home cards) were fine and the lowest. */
 export function uptimeBarsSummary(days: ReadonlyArray<number | null>, unit: 'day' | 'hour' = 'day', headText?: string): string {
   // headText: the period in words when it is not the last 30 days / 24 hours (the monthly report: "Uptime per day, November 2026").

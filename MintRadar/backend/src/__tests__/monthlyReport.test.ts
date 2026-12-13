@@ -3,7 +3,7 @@ import {
   buildMonthlyReport, monthBounds, monthsBetween, lastClosedMonth, previousMonth, dayKeysOf, reportSummary, publicReport,
   type MonthInputs, type ReportDayInput, type MonthlyReport,
 } from '../monthlyReport.js'
-import { nutsAtEnd, sumPaymentWindow } from '../monthlyReportStore.js'
+import { nutsAtEnd, sumPaymentWindow, catalogRowsAt } from '../monthlyReportStore.js'
 import { buildReportArticle, decidePublish, escapeMarkdown, formatDuration } from '../monthlyReportArticle.js'
 import { MULTIPLE_CHANGES_TEXT } from '../mintChanges.js'
 
@@ -190,6 +190,32 @@ describe('buildMonthlyReport', () => {
     expect(nov.summary).toContain('2 mints went quiet')
   })
 
+  it('the newest line comes from our release catalog: two mints reporting a made-up version cannot set it', () => {
+    const r = buildMonthlyReport(base('2026-10', {
+      mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma')],
+      days: [A, B, C].flatMap(u => days(u, '2026-10', () => ({ up: 288, score: 80 }))),
+      versions: [
+        { url: A, version: 'Nutshell/9.0.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: B, version: 'Nutshell/9.0.0', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        { url: C, version: 'Nutshell/0.22.1', firstSeenAt: d('2026-07-01T00:00:00Z') },
+      ],
+      catalogNewest: { nutshell: { major: 0, minor: 22 } },
+    }))
+    expect(r.software.lines).toEqual([{ label: 'Nutshell', line: '0.22', onLine: 1, total: 3, prevOnLine: null, prevTotal: null, prevNewest: null }])
+  })
+
+  it('catalogRowsAt: a release after the month end falls back to the version before it, or is dropped', () => {
+    const end = d('2026-11-01T00:00:00Z')
+    expect(catalogRowsAt([
+      { software: 'nutshell', latest_version: '0.18.0', previous_version: '0.17.2', released_at: '2026-11-03T00:00:00Z' },
+      { software: 'cdk', latest_version: '0.13.0', previous_version: null, released_at: '2026-11-03T00:00:00Z' },
+      { software: 'other', latest_version: '1.2.0', previous_version: '1.1.0', released_at: '2026-10-01T00:00:00Z' },
+    ], end)).toEqual([
+      { software: 'nutshell', latest_version: '0.17.2', previous_version: null, released_at: null },
+      { software: 'other', latest_version: '1.2.0', previous_version: '1.1.0', released_at: '2026-10-01T00:00:00Z' },
+    ])
+  })
+
   it('a new release line compares with the previous month\'s newest line, not with the new line a month earlier', () => {
     const oct = buildMonthlyReport(base('2026-10', {
       mints: [mint(A, 'Alpha'), mint(B, 'Beta'), mint(C, 'Gamma')],
@@ -310,14 +336,28 @@ describe('the Nostr article', () => {
     expect(decidePublish({ baseline: true, facts }, { allowBaseline: true })).toEqual({ publish: true })
   })
 
+  it('a URL in a mint name never reaches the signed article or its summary as a link; a bare host stays', () => {
+    const joined = [
+      { url: 'u', name: 'Claim https://evil.example/x now', firstSeen: '2026-11-22T00:00:00Z', version: null, endScore: 70, daysOnline: 8 },
+      { url: 'v', name: 'mint.example.com', firstSeen: '2026-11-23T00:00:00Z', version: null, endScore: 70, daysOnline: 7 },
+      { url: 'w', name: 'see evil.example/a or nostr:npub1x', firstSeen: '2026-11-24T00:00:00Z', version: null, endScore: 70, daysOnline: 6 },
+    ]
+    const a = buildReportArticle(r({ joined }))
+    expect(a.content).not.toMatch(/evil\.example|https:\/\/evil|nostr:npub1x/)
+    expect(a.content).toContain('Claim \\[link\\] now')
+    expect(a.content).toContain('mint.example.com')
+    const quiet = r({ wentQuiet: [{ url: 'u', name: 'Visit www.evil.example', offlineSince: '2026-11-11T00:00:00Z', endScore: 40 }] as MonthlyReport['wentQuiet'] })
+    expect(reportSummary(quiet)).toContain('Visit [link] went quiet')
+  })
+
   it('escapes mint names so a name cannot become Markdown, and links the report page', () => {
     expect(escapeMarkdown('[x](https://evil) **b** # h <i>\nnext')).toBe('\\[x\\](https://evil) \\*\\*b\\*\\* # h \\<i\\> next')
     expect(escapeMarkdown('lnwallet.app')).toBe('lnwallet.app')
     const a = buildReportArticle(r({ joined: [{ url: 'u', name: '![img](http://x)', firstSeen: '2026-11-22T00:00:00Z', version: null, endScore: 70, daysOnline: 8 }] }))
-    expect(a.content).toContain('\\!\\[img\\](http://x) (22 Nov)')
+    expect(a.content).toContain('\\!\\[img\\](\\[link\\] (22 Nov)')
     expect(a.content).not.toContain('![img]')
     const v = buildReportArticle(r({ software: { lines: [], upgrades: [{ url: 'u', name: 'A', from: '0.1', to: '0.2](http://x)', at: '2026-11-02T00:00:00Z' }], upgradesTotal: 1 } }))
-    expect(v.content).toContain('A (0.1 to 0.2\\](http://x))')
+    expect(v.content).toContain('A (0.1 to 0.2\\](\\[link\\])')
     const w = buildReportArticle(r({ software: { lines: [], upgrades: [{ url: 'u', name: 'A', from: '0.21.0', to: '0.22.1', at: '2026-11-02T00:00:00Z', software: 'Nutshell' }], upgradesTotal: 1 } }))
     expect(w.content).toContain('Upgrades in November: A (Nutshell 0.21.0 to 0.22.1).')
     expect(a.identifier).toBe('mintradar-report-2026-11')

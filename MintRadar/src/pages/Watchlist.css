@@ -33,6 +33,17 @@
   color: var(--text3);
 }
 
+/* "Send a test message" (2026-12-10): a text button under the explainer, the result after it. The vertical padding
+   gives the 12px line a 44px hit area without moving the line. */
+.wl-test-dm { margin: 6px 0 0; max-width: 80ch; font-size: 12px; line-height: 1.45; color: var(--text3); }
+.wl-test-dm-btn {
+  all: unset; cursor: pointer; color: var(--action); text-decoration: underline; text-underline-offset: 3px;
+  padding: 14px 0; margin: -14px 0; display: inline-flex; align-items: center; gap: 6px;
+}
+.wl-test-dm-btn:disabled { cursor: default; opacity: .7; }
+.wl-test-dm-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 2px; }
+.wl-test-dm-msg:not(:empty) { margin-left: 8px; color: var(--text2); }
+
 /* ── Card grid ──────────────────────────────────────────────── */
 .wl-grid {
   flex: 1;
@@ -657,7 +668,6 @@
 .watchlist-page .mint-card .notify-strip { display: block; margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--border); position: relative; z-index: 1; }
 .watchlist-page .mint-card .notify-strip-row { display: flex; align-items: center; gap: 8px; }
 .watchlist-page .mint-card .notify-more-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.watchlist-page .mint-card .notify-more-note { flex-basis: 100%; margin: 4px 0 0; font-size: var(--fs-xs); color: var(--text3); }
 .watchlist-page .mint-card .notify-strip-msg { margin-top: 6px; font-size: var(--fs-xs); color: color-mix(in srgb, var(--red) 75%, var(--text)); }
 .watchlist-page .mint-card .notify-strip-msg:empty { display: none; }
 .watchlist-page .mint-card .notify-pill.on { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }

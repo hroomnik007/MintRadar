@@ -29,6 +29,7 @@ import { router as reportsRouter } from './routes/reports.js'
 import { router as walletRouter } from './routes/wallet.js'
 import { router as submitRouter } from './routes/submit.js'
 import { router as notificationsRouter } from './routes/notifications.js'
+import { router as mintRelayRouter } from './routes/mintRelay.js'
 
 // Re-exported for backend/src/__tests__/nostrReviewsRelays.test.ts (a drift
 // tripwire that pins the exact array). The list itself now lives in
@@ -142,6 +143,7 @@ app.use(reportsRouter)
 app.use(walletRouter)
 app.use(submitRouter)
 app.use(notificationsRouter)
+app.use(mintRelayRouter)
 
 // Any /api/* path no route above answered: JSON, never Express's HTML "Cannot GET". /api/v1/* uses the wallet API's
 // error envelope, the other paths the { error: "text" } shape the rest of the API uses (og/page does the same).
@@ -158,6 +160,9 @@ app.use('/api', (req: Request, res: Response): void => {
 // index.html, the page works exactly as before, only without the server-side head and status.
 const SPA_SNAPSHOT_WAIT_MS = 2_000
 const SPA_EXCLUDED_PATH = new RegExp('^(?:/api(?:/|$)|/health$|/sitemap\\.xml$)', 'i')
+// Paths where nginx answers social crawlers with the bot HTML (`$is_social_bot`, deploy/nginx.conf): the same URL gives
+// different bodies by User-Agent, so the SPA answer says so too (2026-12-10, audit run-5 hardening).
+export const BOT_VARIED_PATH = /^(?:\/mint\/|\/methodology\/?$|\/for-wallets\/?$)/i
 app.use((req: Request, res: Response, next: NextFunction): void => {
   if ((req.method !== 'GET' && req.method !== 'HEAD') || SPA_EXCLUDED_PATH.test(req.path)) { next(); return }
   const unavailable = (): void => { res.status(503).set('Cache-Control', 'no-store').type('text/plain').send('Unavailable') }
@@ -177,6 +182,7 @@ app.use((req: Request, res: Response, next: NextFunction): void => {
       res.set('Content-Type', 'text/html; charset=utf-8')
       // index.html is never cached (the hashed assets are); same for its server-rendered form.
       res.set('Cache-Control', 'no-cache')
+      if (BOT_VARIED_PATH.test(req.path)) res.vary('User-Agent')
       res.send(renderSpaHtml(template, head))
     })
     .catch((err: unknown) => {

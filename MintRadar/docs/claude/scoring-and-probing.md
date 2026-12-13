@@ -227,7 +227,46 @@ Percentages are compared as integers (`part * 100 >= whole * percent`), so 49 vs
 
 **What happens in a classified cycle.** `probeMintToDb` with a callback does not record a network failure but hands `{url, kind, commit}` to the cycle, which collects them in memory (one closure per failed mint, bounded by the number of mints). After every mint was probed the cycle decides. Classified: the held failures are dropped for ALL failed mints (also the ones that were already offline: the failure is ours) — no `mint_history` row, `mints.last_error`, `last_online_at`, `invalid_since` and `last_reliability_score` unchanged, no transition and therefore no DM and no alert. Not classified: the `commit`s run (same concurrency 10) and write exactly what the probe wrote before, only at the end of the cycle (`checked_at` a few seconds later). NOT held back and always recorded as normal: mints that answered (also in a classified cycle), HTTP error answers, `not_cashu`, 429 skips, and the on-demand/discovery/submit paths (they pass no callback). The gap in the history is left as it is: the uptime formula already works with the probes that exist. No change to the Reliability Score, the methodology version, the notification rules or the `uncaughtException`/`unhandledRejection` handlers.
 
+**Shown publicly (2026-12-10, analysis batch 7).** A classified cycle also calls `recordVantageGap()` (`vantageGaps.ts`): table `probe_vantage_gaps` (`started_at`, `ended_at`), a cycle within `VANTAGE_GAP_JOIN_MS` (7 min) of the newest window's end extends it, otherwise a new window; rows older than 30 days are deleted on the next write; a failed write only loses the banner (`logCronError`). `GET /api/probe-gaps` (read budget, `max-age=60`) returns the windows that ended in the last 24 h; the Mints page shows them in one amber status line under the network line (`useProbeGaps` + `probeGapText`, `.dash-probe-gap`): "Our probe lost its network from 03:10 to 03:20 UTC. Checks from that time are not counted and sent no alerts." A failed request shows nothing. Tests: `vantageGaps.pg.test.ts`, `probeGaps.test.ts`, `e2e/probe-gap-banner.spec.ts`.
+
 **Reading it.** One log line per classified cycle, numbers only (no mint names, no URLs): `[probe] suspected vantage outage: F of N previously online mints failed (network errors), R of C covered failures seen up by cashu.info: this cycle's failures are not recorded` — F failed (network) of N previously online, R of the C covered-and-fresh failures seen up. In normal operation it never appears (`docker compose logs backend | grep -c "vantage outage"` is 0). `/api/v1/health` carries `lastVantageOutageAt` (ISO 8601 UTC, in memory, `null` until one happens after a restart); `getVantageOutageCount()` is the counter since start. Structural limit: a mint behind a challenge page that blocks only our server is a single failure of kind `blocked_by_host` or `host_error`, never a network failure, and rule (a) needs half of all previously online mints, so it is not affected. cashu.info checks every 5 minutes and our feed sync runs every 10, so a stored `last_check` is 0–15 min old: a mint near the limit is simply not evidence (fail open). Tests: `vantageOutage.test.ts` (boundaries), `probeCycle.test.ts` (the cycle with stubbed fetches), `integration/health.test.ts`; the Methodology page says it in one sentence (Data sources paragraph).
+
+## Announced maintenance (methodology 11, 2026-12-11)
+
+Owner-approved format (analysis report 2026-12-10, "ano" 2026-12-11) with two security narrowings made while building it.
+
+- **Event:** addressable Nostr kind `38190` (`MAINTENANCE_KIND`, `shared/maintenanceRules.ts`; frontend copy
+  `src/utils/maintenanceRules.ts`, pair checked by `sharedModules.test.ts`). Tags `d` and `u` = the mint URL (equal after
+  trimming a trailing slash, a tracked mint), `starts` and `ends` = unix seconds; `["status","cancelled"]` withdraws.
+  Content is ignored, never stored, shown or sent.
+- **Signer: the mint key only.** The x-only form of the NUT-06 `pubkey` (`mints.pubkey`, 02/03 prefix dropped,
+  `xOnlyMintKey`). **Narrowing 1:** the proposal also accepted the author of the mint's NIP-87 announcement
+  (`nostr_announce_pubkey`), but anyone can publish a kind:38172 whose `d` is the public NUT-06 key, so that author is not
+  authenticated: a stranger could have silenced a mint's offline DMs and hidden real outages. Do not add it back.
+- **Rules:** window ≤ 6 h; ≤ 4 windows whose starts lie within 30 days of each other; start ≤ 30 days ahead; the window
+  must be first SEEN by us ≥ 1 h before it starts. **Narrowing 2:** the notice is measured from our first sighting, not
+  `created_at` (the author picks it, so a backdated event could excuse an outage after the fact). A newer event of the
+  mint replaces its windows that have not started (the same times in a new event keep the accepted notice and send no
+  second DM); a cancel deletes them; a started window is never withdrawn.
+- **Sync:** `maintenance.ts` `syncMaintenance()` reads `DISCOVERY_RELAYS` (hard-coded list, root pool with
+  `RelayWebSocket`; the REQ names the x-only keys of the tracked mints as `authors`, so events of other keys cannot crowd
+  the real ones out of the 500 limit) at :06/:21/:36/:51 and 75 s after boot; skipped in allow-list mode. `verifyEvent` always. Rows in
+  `mint_maintenance` (PK event id, `first_seen_at` = our sighting), deleted 90 days after the end.
+- **Effect:** `probeCycle.ts` loads `activeMaintenanceUrls()` (`maintenanceWindows.ts`: starts ≤ now < ends + 15 min) once
+  per cycle and passes `inMaintenance` to `probeMintToDb`; a FAILED check of such a mint returns before anything is
+  recorded (DNS path and the final path): no history row, no score change, no offline DM. A check that answers is
+  recorded as always. A failed window lookup means no exemption (fail closed). After the grace period the normal rules
+  apply (down needs two failed probes in a row, so the first DM comes ~10 min after the grace period at the earliest).
+- **DM:** `notifyMaintenance` (`nostrService.ts`), one template DM per window ("🛠 host plans maintenance on 12 Dec,
+  02:00–04:00 UTC." + link) to subscribers with any alert on, when the window is first stored; claim column
+  `notification_subscriptions.last_notified_maintenance` (event id) + `last_notified_maintenance_at`, given back on a failed
+  send; at most one per subscriber and mint per `MAINTENANCE_DM_COOLDOWN_HOURS` (6, security review 2026-12-11: a mint
+  rescheduling an unstarted window every 15 minutes would otherwise use up its subscribers' daily cap, shared with every
+  other mint); a window inside the cooldown is still public. Counts toward the daily cap.
+- **Public:** `/api/mints/known` field `maintenance` (current or next window incl. grace, or null; website only, not in
+  the wallet API) and `GET /api/mints/maintenance?url=` (windows that ended in the last 30 days and all upcoming; read
+  rate limit). Mint Detail: a line under the header (`maintenanceNotice`) and an "Announced maintenance" panel in History.
+- **Excused time (2026-12-13 review, U6, owner-approved mockup):** each probe skipped because a window is active (both `inMaintenance` early returns in `prober.ts`) adds 1 to `mint_maintenance.excused_checks` of the latest active window (`recordExcusedCheck`, fire-and-forget). Mint Detail "How the N is made" shows under the Uptime row `md-rb-excused`: excused checks x 5 min of windows started in the last 30 days (`maintenanceExcusedSummary`), with a link to History. Shown only when the sum is above 0.
 
 ## Keysets and NUT-02 id check — `mint_keysets` (2026-10-20, task W2a)
 
@@ -287,7 +326,7 @@ wallet API exposes it: `keysets` / `keysetsCheckedAt` (keysets of the latest suc
 
 The production server is a Hetzner Cloud vServer in **Nuremberg, Germany** (datacenter `nbg1-dc3`, region `eu-central`);
 earlier text said Frankfurt, which was wrong. The label shown wherever latency is attributed to the probe (the line above
-the cards "latency from Nuremberg" on the Dashboard and the Watchlist, since 2026-11-10 instead of a suffix on every card;
+the cards "latency: 24 h median from Nuremberg" on the Dashboard and the Watchlist, since 2026-11-10 instead of a suffix on every card;
 Mint Detail latency tile + tooltip, Stats "from Nuremberg") comes from ONE constant,
 `PROBE_LOCATION` in `src/constants/probeLocation.ts`. If the server ever moves, change that value, the root README
 "Real-Time Monitoring" line (`src/__tests__/readmeFacts.test.ts` pins it to the constant) and the SECURITY.md "single … IP" limitation, and update the e2e specs that pin the label

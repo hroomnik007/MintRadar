@@ -252,7 +252,11 @@ export async function installApiMocks(page: Page): Promise<void> {
   })
   // Monthly reports: Stats asks for the archive list (month lines in the score chart); none by default.
   await page.route('**/api/reports', route => route.fulfill({ json: { reports: [] } }))
+  // Our probe's network gaps (Mints page banner): none by default.
+  await page.route('**/api/probe-gaps', route => route.fulfill({ json: { gaps: [] } }))
   await page.route('**/api/mints/history**', route => route.fulfill({ json: historyPayload() }))
+  // Announced maintenance windows (History tab): none by default.
+  await page.route('**/api/mints/maintenance**', route => route.fulfill({ json: { windows: [] } }))
   await page.route('**/api/mints/version-history**', route =>
     route.fulfill({ json: { history: [{ version: 'Nutshell/0.16.0', firstSeenAt: daysAgo(30) }], latestGlobalVersion: 'Nutshell/0.16.0' } }),
   )
@@ -475,7 +479,13 @@ export async function serveMintInPage(
     const realFetch = window.fetch.bind(window)
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     window.fetch = (input, init) => {
-      const url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      let url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      const relay = /\/api\/mint\/relay\?mint=([^&]+)&path=([^&]+)$/.exec(url)
+      if (relay) { // Tracked mints go through our relay since 2026-12-13 (review U5): answer for the mint behind it.
+        url = decodeURIComponent(relay[1]!) + decodeURIComponent(relay[2]!)
+        const w = window as unknown as { __mintRelayHits?: number }
+        w.__mintRelayHits = (w.__mintRelayHits ?? 0) + 1
+      }
       if (!url.startsWith(mint + '/v1/')) return realFetch(input, init)
       const path = url.slice(mint.length)
       if (path === '/v1/info') return Promise.resolve(json(routes.info))

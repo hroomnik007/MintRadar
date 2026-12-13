@@ -95,6 +95,9 @@ export const METHODOLOGY_PAGE = {
   newMint: { capPoints: 75, capDays: 30 },
   recommendation: { minAgeDays: 14, maxProbeAgeHours: 3, minUptime30dPct: 95 },
 
+  /** Announced maintenance (methodology 11): event kind, minimum notice, maximum length, windows per 30 days, grace period. */
+  maintenance: { kind: 38190, minNoticeHours: 1, maxHours: 6, maxPer30Days: 4, graceMinutes: 15, maxAheadDays: 30, syncMinutes: 15 },
+
   cadence: {
     probeMinutes: 5,
     probeTimeoutSeconds: 10,

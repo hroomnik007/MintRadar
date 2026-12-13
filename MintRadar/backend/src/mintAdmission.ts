@@ -29,12 +29,28 @@ export const DAILY_BUDGET: Readonly<Record<AdmissionSource, number>> = {
   nostr: NEW_NOSTR_MINTS_PER_DAY,
 }
 
-export type AdmissionResult = { ok: true } | { ok: false; reason: 'domain_cap' | 'daily_cap'; error: string }
+export type AdmissionResult = { ok: true } | { ok: false; reason: 'domain_cap' | 'daily_cap' | 'not_base_url'; error: string }
 
 export const ADMISSION_ERRORS = {
   domain_cap: 'MintRadar already tracks the maximum number of mints for this domain.',
   daily_cap: 'MintRadar has added the maximum number of new mints for today. Try again tomorrow.',
+  not_base_url: 'Enter the mint base URL without ?, # or /v1/.',
 } as const
+
+/**
+ * A mint URL is its base URL: no query or fragment (also no bare trailing ? or #), no /v1/ in the path and no empty
+ * path segment. Without this, https://mint.x/v1/info?a, ?b, #c … all probe the real /v1/info and register as separate
+ * copies of one mint that fill its domain cap (audit run-5, LOW). Checked for NEW rows only.
+ */
+export function isMintBaseUrl(url: string): boolean {
+  if (url.includes('?') || url.includes('#')) return false
+  try {
+    const p = new URL(url).pathname
+    return !/\/v1(\/|$)/i.test(p) && !p.includes('//')
+  } catch {
+    return false
+  }
+}
 
 // Multi-tenant hosts that the Public Suffix List does not (fully) list: each direct subdomain is a separate tenant.
 // (railway.app: only up.railway.app is in the list.)
@@ -76,6 +92,7 @@ export async function checkMintAdmission(url: string, source: AdmissionSource, q
   )
   const rows = res.rows as { url: string; added_via?: string | null; recent: boolean }[]
   if (rows.some(r => r.url === url)) return { ok: true }
+  if (!isMintBaseUrl(url)) return { ok: false, reason: 'not_base_url', error: ADMISSION_ERRORS.not_base_url }
   const base = baseDomain(host)
   const sameBase = rows.filter(r => { const h = hostOf(r.url); return h !== null && baseDomain(h) === base }).length
   if (sameBase >= MAX_MINTS_PER_BASE_DOMAIN) return { ok: false, reason: 'domain_cap', error: ADMISSION_ERRORS.domain_cap }

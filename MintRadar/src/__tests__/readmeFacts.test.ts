@@ -109,9 +109,9 @@ describe('README numbers equal the code', () => {
   it('Nostr event kinds and chart periods named in the README', () => {
     expect(read('src/core/nostr/mintDiscovery.ts')).toContain('38172')
     expect(read('src/hooks/useSubmitReview.ts')).toContain('38000')
-    expect(read('src/core/nostr/watchlistSync.ts')).toContain('10003')
+    expect(read('src/core/nostr/watchlistSync.ts')).toContain('WATCHLIST_KIND = 30078')
     expect(read('backend/src/shared/healthAssertionConstants.ts')).toContain('30385')
-    for (const k of ['38172', '38000', '10003', '30385']) expect(readme).toContain(`kind:${k}`.replace('kind:30385', 'kind 30385'))
+    for (const k of ['38172', '38000', '30078', '30385']) expect(readme).toContain(`kind:${k}`.replace('kind:30385', 'kind 30385'))
     expect(read('src/pages/MintDetail.tsx')).toContain("'24h' | '7d' | '30d' | '90d'")
     expect(readme).toContain('24 h / 7 d / 30 d / 90 d')
   })

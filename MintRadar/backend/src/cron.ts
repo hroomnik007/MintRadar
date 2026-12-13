@@ -13,6 +13,8 @@ import { refreshReliabilityMoversRollup } from './reliabilityMoversRollup.js'
 import { refreshReviewSurgeBaseline } from './reviewSurgeRollup.js'
 import { pool, pruneOldNotificationSubscriptions, pruneOldMintChanges } from './db.js'
 import { logCronError } from './cronLog.js'
+import { refreshTlsExpiry } from './tlsExpiry.js'
+import { syncMaintenance } from './maintenance.js'
 import { publishServiceProfile } from './nostrService.js'
 import { fetchLatestUpstreamVersions } from './versionCatalog.js'
 import { isAllowlistMode, getAllowlistUrls } from './allowlist.js'
@@ -251,6 +253,35 @@ export function startCron(): void {
     if (isAllowlistMode()) return
     await refreshServerLocations()
   })
+
+  // TLS certificate end dates (tlsExpiry.ts, 2026-12-10): a handshake with each https mint that answered in 24 h,
+  // once after boot, then daily; warns subscribers TLS_WARN_DAYS before the end.
+  const tlsRun = async (): Promise<void> => {
+    try {
+      const r = await refreshTlsExpiry()
+      console.log(`[cron] tls expiry: ${r.read} of ${r.checked} certificates read`)
+    } catch (err) {
+      logCronError('tls expiry', err)
+    }
+  }
+  setTimeout(() => { void tlsRun() }, 150_000)
+  cron.schedule('40 5 * * *', tlsRun)
+
+  // Announced maintenance (maintenance.ts, methodology 11): kind 38190 events from DISCOVERY_RELAYS every 15 minutes
+  // (offset from the probe cycle), once after boot. A window must be seen by us 1 h before it starts.
+  const maintenanceRun = async (): Promise<void> => {
+    if (isAllowlistMode()) return
+    try {
+      const r = await syncMaintenance()
+      if (r.valid > 0 || r.added > 0 || r.cancelled > 0) {
+        console.log(`[cron] maintenance: ${r.events} events, ${r.valid} valid, ${r.added} added, ${r.rejected} rejected, ${r.cancelled} withdrawn`)
+      }
+    } catch (err) {
+      logCronError('maintenance sync', err)
+    }
+  }
+  setTimeout(() => { void maintenanceRun() }, 75_000)
+  cron.schedule('6,21,36,51 * * * *', maintenanceRun)
 
   // Public IPv4 of every mint host (own DNS lookup): once after boot, then every 6 hours.
   setTimeout(() => { if (!isAllowlistMode()) void refreshMintAddresses() }, 45_000)

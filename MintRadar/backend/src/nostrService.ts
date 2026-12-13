@@ -17,8 +17,9 @@ import type { ClientRequestArgs } from 'http'
 import { pool } from './db.js'
 import { safeLookup, isWellFormedMintUrl, isAllowedRelayPort } from './ssrf.js'
 import { reserveDmSlot, releaseDmSlot, resetSummaryFlag, type DmSlot } from './dmQuota.js'
+import { maintenanceWindowText } from './shared/maintenanceRules.js'
 import {
-  ALERT_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
+  ALERT_COOLDOWN_HOURS, CHANGE_DM_COOLDOWN_HOURS, MAINTENANCE_DM_COOLDOWN_HOURS, CLEAR_PROBES_TO_REARM, DM_CAP_SUMMARY_TEXT, TEST_DM_TEXT, UPDOWN_COOLDOWN_MINUTES, type AlertKind,
 } from './notificationLimits.js'
 
 // Always install the 'ws' package as globalThis.WebSocket, even on Node
@@ -311,8 +312,9 @@ export async function publishLongFormArticle(
 
 // ---------------------------------------------------------------------------
 // DM text. EVERY notification text (down, up and the three "More alerts") is built ONLY from a fixed
-// template, the hostname of the mint (validated by isWellFormedMintUrl's hostname rules) and a link
-// https://mintradar.org/mint/<encodeURIComponent(mint url)>. The mint's name, version, MOTD, error
+// template, the hostname of the mint (validated by isWellFormedMintUrl's hostname rules), facts from our own
+// probes and catalog (DmFacts, reduced to fixed words and numbers) and a link https://mintradar.org/mint/<host>
+// (a mint at its host root) or https://mintradar.org/mint/<encodeURIComponent(mint url)>. The mint's name, version, MOTD, error
 // texts and the raw URL (path, query, fragment) are mint-controlled and never reach a DM, so a hostile
 // mint cannot put its own sentences, links, nostr: references or @mentions into a message signed by
 // the MintRadar service key. The only "://" in a DM is the one in "https://mintradar.org/".
@@ -323,12 +325,135 @@ export type DmKind = 'down' | 'up' | AlertKind
 const MINTRADAR_ORIGIN = 'https://mintradar.org'
 const FALLBACK_HOSTNAME = 'A watched mint'
 
-const DM_TEMPLATES: Record<DmKind, (host: string, detailUrl: string) => string> = {
-  down: (host, url) => `⚠️ ${host} just went offline.\nView details: ${url}`,
-  up: (host, url) => `✅ ${host} is back online.\nView details: ${url}`,
-  mint_melt: (host, url) => `⚠️ ${host}: mint or melt issues were detected.\nView details: ${url}`,
-  version_outdated: (host, url) => `ℹ️ ${host} is now running outdated software.\nView details: ${url}`,
-  nut_loss: (host, url) => `⚠️ ${host} no longer supports NUT-04 or NUT-05 (minting or melting).\nView details: ${url}`,
+/**
+ * Facts a DM may state (2026-12-10 texts). All of them come from MintRadar's own probes and catalog, never from
+ * mint-supplied text, and every one is reduced to a fixed vocabulary or plain numbers in buildDmText:
+ * `cause` is our own probe error label (prober.ts) mapped through DM_CAUSES, `software.family` goes through
+ * DM_SOFTWARE_LABELS, `software.latest` must be major.minor numbers, counts must be small integers.
+ */
+export interface DmFacts {
+  /** The probe time the DM is about (defaults to now). */
+  at?: Date
+  /** down / up: the first failed probe of the outage. */
+  since?: Date | null
+  /** down: our label of the latest failure (prober.ts lastError). */
+  cause?: string | null
+  /** mint_melt: test swaps of the last 7 days that failed on the mint's side, of all. */
+  swaps?: { failed: number; total: number } | null
+  /** nut_loss: which of NUT-04 / NUT-05 the mint stopped supporting. */
+  lostNuts?: readonly string[] | null
+  /** version_outdated: the software family and the newest release in our catalog. */
+  software?: { family: string; latest: { major: number; minor: number }; behind?: number | null } | null
+}
+
+// Our probe error labels (prober.ts classifyFetchError / probeMintToDb) → the words a DM uses. Anything else: no cause.
+const DM_CAUSES: Record<string, string> = {
+  'Connection timeout': 'no response',
+  'Unreachable': 'unreachable',
+  'Connection refused': 'connection refused',
+  'DNS resolution failed': 'DNS lookup failed',
+  'TLS/SSL error': 'TLS error',
+  'Invalid Cashu response': 'not answering as a Cashu mint',
+  'Invalid JSON response': 'not answering as a Cashu mint',
+  'Blocked address': 'address not reachable',
+  'HTTP 429': 'rate limited',
+}
+const DM_SOFTWARE_LABELS: Record<string, string> = { nutshell: 'Nutshell', cdk: 'cdk-mintd' }
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** A "down" DM sent later than this after the outage began was held back by the cooldown: "still offline". */
+export const DM_STILL_OFFLINE_AFTER_MS = 20 * 60_000
+
+export function dmCause(label: string | null | undefined): string | null {
+  if (!label) return null
+  const known = DM_CAUSES[label]
+  if (known) return known
+  const http = /^HTTP ([1-5]\d\d)$/.exec(label)
+  return http ? `HTTP ${http[1]}` : null
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+const sameUtcDay = (a: Date, b: Date) =>
+  a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth() && a.getUTCDate() === b.getUTCDate()
+/** "14:20" on the day of `at`, else "9 Dec 14:20" (UTC). */
+function dmClock(d: Date, at: Date): string {
+  const hm = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`
+  return sameUtcDay(d, at) ? hm : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${hm}`
+}
+/** "41 min", "3 h 41 min", "3 h", "2 d 5 h". */
+export function dmDuration(ms: number): string {
+  const min = Math.max(1, Math.round(ms / 60_000))
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  if (h < 48) return m === 0 ? `${h} h` : `${h} h ${m} min`
+  const d = Math.floor(h / 24)
+  const rh = h % 24
+  return rh === 0 ? `${d} d` : `${d} d ${rh} h`
+}
+const isCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 1_000_000
+const validDate = (d: Date | null | undefined): d is Date => d instanceof Date && !Number.isNaN(d.getTime())
+
+/** Short link for a mint at its host root (the Mint Detail route resolves a bare host); else the full encoded URL. */
+export function dmMintLink(mintUrl: string): string {
+  try {
+    const u = new URL(mintUrl)
+    if (isWellFormedMintUrl(mintUrl) && u.protocol === 'https:' && u.port === '' && (u.pathname === '/' || u.pathname === '')
+      && u.search === '' && u.hash === '' && mintUrl.replace(/\/$/, '') === `https://${u.hostname}`) {
+      return `${MINTRADAR_ORIGIN}/mint/${u.hostname}`
+    }
+  } catch { /* fall through */ }
+  return `${MINTRADAR_ORIGIN}/mint/${encodeURIComponent(mintUrl)}`
+}
+
+function dmSentence(kind: DmKind, host: string, f: DmFacts): string {
+  const at = validDate(f.at) ? f.at : new Date()
+  const since = validDate(f.since) && f.since.getTime() <= at.getTime() ? f.since : null
+  switch (kind) {
+    case 'down': {
+      const cause = dmCause(f.cause)
+      const why = cause ? ` (${cause})` : ''
+      if (!since) return `🔴 ${host} is offline${why}.`
+      const ms = at.getTime() - since.getTime()
+      if (ms > DM_STILL_OFFLINE_AFTER_MS) {
+        return `⏳ ${host} is still offline (${dmDuration(ms)}).`
+      }
+      return `🔴 ${host} is offline since ${dmClock(since, at)} UTC${why}.`
+    }
+    case 'up': {
+      if (!since) return `✅ ${host} is back online.`
+      const range = sameUtcDay(since, at)
+        ? `${dmClock(since, at)}–${dmClock(at, at)} UTC`
+        : `${dmClock(since, at)} UTC – ${dmClock(at, at)} UTC`
+      return `✅ ${host} is back online after ${dmDuration(at.getTime() - since.getTime())} (${range}).`
+    }
+    case 'mint_melt': {
+      const s = f.swaps
+      if (s && isCount(s.failed) && isCount(s.total) && s.total > 0 && s.failed <= s.total) {
+        return `⚠️ ${host}: ${s.failed} of ${s.total} test swaps this week failed on the mint's side.`
+      }
+      return `⚠️ ${host}: most test swaps this week failed on the mint's side.`
+    }
+    case 'nut_loss': {
+      const lost = new Set((f.lostNuts ?? []).filter(n => n === '4' || n === '5'))
+      if (lost.has('4') && lost.has('5')) return `⛔ ${host} stopped Lightning deposits and withdrawals (NUT-04 and NUT-05 disabled).`
+      if (lost.has('5')) return `⛔ ${host} stopped Lightning withdrawals (NUT-05 disabled).`
+      if (lost.has('4')) return `⛔ ${host} stopped Lightning deposits (NUT-04 disabled).`
+      return `⛔ ${host} stopped Lightning deposits or withdrawals (NUT-04 or NUT-05 disabled).`
+    }
+    case 'version_outdated': {
+      const sw = f.software
+      const label = sw ? DM_SOFTWARE_LABELS[sw.family] : undefined
+      if (label && sw && isCount(sw.latest.major) && isCount(sw.latest.minor) && sw.latest.major < 1000 && sw.latest.minor < 1000) {
+        const newest = `${sw.latest.major}.${sw.latest.minor}`
+        const behind = sw.behind
+        if (isCount(behind) && behind > 0 && behind < 1000) {
+          return `ℹ️ ${host} is ${behind} ${behind === 1 ? 'release' : 'releases'} behind the newest ${label} (${newest}).`
+        }
+        return `ℹ️ ${host} runs an older ${label} than the newest (${newest}).`
+      }
+      return `ℹ️ ${host} runs outdated mint software.`
+    }
+  }
 }
 
 export function dmHostname(mintUrl: string): string {
@@ -339,8 +464,21 @@ export function dmHostname(mintUrl: string): string {
   }
 }
 
-export function buildDmText(kind: DmKind, mintUrl: string): string {
-  return DM_TEMPLATES[kind](dmHostname(mintUrl), `${MINTRADAR_ORIGIN}/mint/${encodeURIComponent(mintUrl)}`)
+export function buildDmText(kind: DmKind, mintUrl: string, facts: DmFacts = {}): string {
+  return `${dmSentence(kind, dmHostname(mintUrl), facts)}\n${dmMintLink(mintUrl)}`
+}
+
+/** "🔒 host's TLS certificate expires on 24 Dec 2026 (in 9 days)." + link (2026-12-10, tlsExpiry.ts). */
+export function buildTlsDmText(mintUrl: string, expiresAt: Date, now: Date = new Date()): string {
+  const days = Math.floor((expiresAt.getTime() - now.getTime()) / 86_400_000)
+  const when = days >= 2 ? `in ${days} days` : days === 1 ? 'in 1 day' : 'within a day'
+  const date = `${expiresAt.getUTCDate()} ${MONTHS[expiresAt.getUTCMonth()]} ${expiresAt.getUTCFullYear()}`
+  return `🔒 ${dmHostname(mintUrl)}'s TLS certificate expires on ${date} (${when}).\n${dmMintLink(mintUrl)}`
+}
+
+/** "🛠 host plans maintenance on 12 Dec, 02:00–04:00 UTC." + link (2026-12-11, maintenance.ts). Template only. */
+export function buildMaintenanceDmText(mintUrl: string, startsAt: Date, endsAt: Date): string {
+  return `🛠 ${dmHostname(mintUrl)} plans maintenance on ${maintenanceWindowText(startsAt, endsAt)}.\n${dmMintLink(mintUrl)}`
 }
 
 interface ClaimedRow {
@@ -357,20 +495,39 @@ type DeliveryOutcome = 'sent' | 'failed' | 'dropped'
 
 interface RunStats { skippedRelays: number }
 
-// The 13 fixed notification relays plus the subscriber's own. Stored subscriber relays on a port other than
-// 80/443 (accepted before the port rule existed) are skipped, not deleted; the skips are only counted.
-function targetRelaysFor(row: ClaimedRow, stats?: RunStats): string[] {
-  const own = row.relays.filter(isAllowedRelayPort)
+// The subscriber's own stored relays (the browser sends their DM inbox relays, kind 10050, then their NIP-65 relays,
+// or the fixed list when they have none). Stored relays on a port other than 80/443 (accepted before the port rule
+// existed) are skipped, not deleted; the skips are only counted.
+function ownRelaysFor(row: ClaimedRow, stats?: RunStats): string[] {
+  const own = [...new Set(row.relays.filter(isAllowedRelayPort))]
   if (stats) stats.skippedRelays += row.relays.length - own.length
-  return [...new Set([...own, ...NOTIFICATION_RELAYS])]
+  return own
+}
+
+/**
+ * Publishes a gift wrap to the subscriber's own relays first; the fixed NOTIFICATION_RELAYS get it only when none of
+ * those accepted it, or when there are none (2026-12-10, owner decision on the analysis' privacy note: every relay
+ * that carries a wrap sees the recipient's pubkey and when it arrived, and outage times are public, so the 13 fixed
+ * relays no longer see every alert). A random send delay was rejected: one outage per 5-minute probe cycle stays
+ * linkable inside 90 s. `relaysTotal` counts every relay tried, both rounds.
+ */
+export async function publishDm(relays: readonly string[], giftWrap: NostrEvent): Promise<{ relaysOk: number; relaysTotal: number }> {
+  const own = [...new Set(relays)]
+  let relaysOk = 0
+  if (own.length > 0) relaysOk = (await publishToRelays(own, giftWrap)).succeeded
+  if (relaysOk > 0) return { relaysOk, relaysTotal: own.length }
+  const fallback = NOTIFICATION_RELAYS.filter(r => !own.includes(r))
+  if (fallback.length === 0) return { relaysOk, relaysTotal: own.length }
+  relaysOk += (await publishToRelays(fallback, giftWrap)).succeeded
+  return { relaysOk, relaysTotal: own.length + fallback.length }
 }
 
 // Sent once per window to a subscriber whose daily cap was just exceeded (not itself counted).
 async function sendCapSummary(secretKey: Uint8Array, row: ClaimedRow, slot: DmSlot, stats: RunStats): Promise<void> {
   try {
     const giftWrap = nip17.wrapEvent(secretKey, { publicKey: row.pubkey }, DM_CAP_SUMMARY_TEXT)
-    const { succeeded } = await publishToRelays(targetRelaysFor(row, stats), giftWrap)
-    if (succeeded === 0) await resetSummaryFlag(row.pubkey, slot.windowStart)
+    const { relaysOk } = await publishDm(ownRelaysFor(row, stats), giftWrap)
+    if (relaysOk === 0) await resetSummaryFlag(row.pubkey, slot.windowStart)
   } catch (err) {
     console.error(`[notify] cap summary error for pubkey=${row.pubkey.slice(0, 8)}…:`, err)
     await resetSummaryFlag(row.pubkey, slot.windowStart).catch(() => undefined)
@@ -382,9 +539,21 @@ async function sendCapSummary(secretKey: Uint8Array, row: ClaimedRow, slot: DmSl
 //  - published somewhere   -> 'sent'
 //  - nothing went out      -> 'failed': the claim AND the cap slot are given back so the next probe retries
 // Never throws.
+// The delivery status of the subscription (pubkey, mint): when the DM was published and how many relays took it.
+// Never throws (a failed write only loses the status line, not the DM).
+async function recordDelivery(pubkey: string, mintUrl: string, relaysOk: number, relaysTotal: number): Promise<void> {
+  await pool.query(
+    `UPDATE notification_subscriptions
+        SET last_delivery_at = now(), last_delivery_relays_ok = $3, last_delivery_relays_total = $4
+      WHERE pubkey = $1 AND mint_url = $2`,
+    [pubkey, mintUrl, relaysOk, relaysTotal],
+  ).catch(err => console.error(`[notify] failed to record delivery for ${pubkey.slice(0, 8)}…:`, err))
+}
+
 async function deliverDm(
   secretKey: Uint8Array,
   row: ClaimedRow,
+  mintUrl: string,
   message: string,
   errorLabel: string,
   releaseClaim: (row: ClaimedRow) => Promise<unknown>,
@@ -405,8 +574,9 @@ async function deliverDm(
       return 'dropped'
     }
     const giftWrap = nip17.wrapEvent(secretKey, { publicKey: row.pubkey }, message)
-    const { succeeded } = await publishToRelays(targetRelaysFor(row, stats), giftWrap)
-    if (succeeded > 0) return 'sent'
+    const { relaysOk, relaysTotal } = await publishDm(ownRelaysFor(row, stats), giftWrap)
+    await recordDelivery(row.pubkey, mintUrl, relaysOk, relaysTotal)
+    if (relaysOk > 0) return 'sent'
     await giveBack()
     return 'failed'
   } catch (err) {
@@ -416,63 +586,232 @@ async function deliverDm(
   }
 }
 
+/**
+ * The TLS certificate warning (2026-12-10, analysis batch 7): one DM per certificate to every ACTIVE subscriber of the
+ * mint (at least one flag on, like the change DMs), when tlsExpiry.ts finds the certificate expiring within
+ * TLS_WARN_DAYS. The claim stores the warned expiry (last_notified_tls_expiry), so a renewed certificate that again
+ * nears its end gets a new DM; given back when nothing went out. Takes a slot of the daily cap (deliverDm). Never throws.
+ */
+export async function notifyTlsExpiry(mintUrl: string, expiresAt: Date, now: Date = new Date()): Promise<void> {
+  if (!serviceSecretKey) return
+  const secretKey = serviceSecretKey
+  try {
+    const claimed = await pool.query(
+      `WITH cand AS (
+         SELECT ns.pubkey, ns.mint_url, ns.last_notified_tls_expiry AS prev_at
+           FROM notification_subscriptions ns
+          WHERE ns.mint_url = $1
+            AND (ns.notify_on_down OR ns.notify_on_up OR ns.notify_on_mint_melt_issues
+                 OR ns.notify_on_version_outdated OR ns.notify_on_nut_loss)
+            AND ns.last_notified_tls_expiry IS DISTINCT FROM $2::timestamptz
+            FOR UPDATE OF ns
+       )
+       UPDATE notification_subscriptions ns
+          SET last_notified_tls_expiry = $2::timestamptz
+         FROM cand
+        WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
+       RETURNING ns.pubkey, ns.relays, ns.last_notified_tls_expiry AS claimed_at, cand.prev_at`,
+      [mintUrl, expiresAt],
+    )
+    const rows = claimed.rows as ClaimedRow[]
+    if (rows.length === 0) return
+    const message = buildTlsDmText(mintUrl, expiresAt, now)
+    const releaseClaim = (row: ClaimedRow) =>
+      pool.query(
+        `UPDATE notification_subscriptions SET last_notified_tls_expiry = $4
+         WHERE pubkey = $1 AND mint_url = $2 AND last_notified_tls_expiry = $3`,
+        [row.pubkey, mintUrl, row.claimed_at, row.prev_at ?? null],
+      ).catch(err => console.error(`[notify] failed to release tls claim for ${row.pubkey.slice(0, 8)}…:`, err))
+    const count = { sent: 0, failed: 0, dropped: 0 }
+    const stats: RunStats = { skippedRelays: 0 }
+    for (const row of rows) {
+      count[await deliverDm(secretKey, row, mintUrl, message, `tls send error for mint=${mintUrl}`, releaseClaim, stats)]++
+    }
+    console.log(`[notify] tls-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
+  } catch (err) {
+    console.error(`[notify] notifyTlsExpiry error for mint=${mintUrl}:`, err)
+  }
+}
+
+/**
+ * Announced maintenance (2026-12-11, methodology 11): one DM per accepted window (its event id) to every ACTIVE
+ * subscriber of the mint (any flag on, like the TLS and change DMs), sent when maintenance.ts first stores the window.
+ * Claim columns last_notified_maintenance (+ _at, at most one per MAINTENANCE_DM_COOLDOWN_HOURS); given back when nothing
+ * went out. Takes a slot of the daily cap. Never throws.
+ */
+export async function notifyMaintenance(mintUrl: string, eventId: string, startsAt: Date, endsAt: Date): Promise<void> {
+  if (!serviceSecretKey) return
+  const secretKey = serviceSecretKey
+  try {
+    const claimed = await pool.query(
+      `WITH cand AS (
+         SELECT ns.pubkey, ns.mint_url, ns.last_notified_maintenance AS prev_id, ns.last_notified_maintenance_at AS prev_at
+           FROM notification_subscriptions ns
+          WHERE ns.mint_url = $1
+            AND (ns.notify_on_down OR ns.notify_on_up OR ns.notify_on_mint_melt_issues
+                 OR ns.notify_on_version_outdated OR ns.notify_on_nut_loss)
+            AND ns.last_notified_maintenance IS DISTINCT FROM $2
+            AND (ns.last_notified_maintenance_at IS NULL
+                 OR ns.last_notified_maintenance_at < now() - INTERVAL '${MAINTENANCE_DM_COOLDOWN_HOURS} hours')
+            FOR UPDATE OF ns
+       )
+       UPDATE notification_subscriptions ns
+          SET last_notified_maintenance = $2, last_notified_maintenance_at = now()
+         FROM cand
+        WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
+       RETURNING ns.pubkey, ns.relays, now() AS claimed_at, cand.prev_id, cand.prev_at`,
+      [mintUrl, eventId],
+    )
+    const rows = claimed.rows as ClaimedRow[]
+    if (rows.length === 0) return
+    const message = buildMaintenanceDmText(mintUrl, startsAt, endsAt)
+    const releaseClaim = (row: ClaimedRow) =>
+      pool.query(
+        `UPDATE notification_subscriptions SET last_notified_maintenance = $4, last_notified_maintenance_at = $5
+         WHERE pubkey = $1 AND mint_url = $2 AND last_notified_maintenance = $3`,
+        [row.pubkey, mintUrl, eventId, row.prev_id ?? null, row.prev_at ?? null],
+      ).catch(err => console.error(`[notify] failed to release maintenance claim for ${row.pubkey.slice(0, 8)}…:`, err))
+    const count = { sent: 0, failed: 0, dropped: 0 }
+    const stats: RunStats = { skippedRelays: 0 }
+    for (const row of rows) {
+      count[await deliverDm(secretKey, row, mintUrl, message, `maintenance send error for mint=${mintUrl}`, releaseClaim, stats)]++
+    }
+    console.log(`[notify] maintenance-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
+  } catch (err) {
+    console.error(`[notify] notifyMaintenance error for mint=${mintUrl}:`, err)
+  }
+}
+
+/** The newest alert delivery of one pubkey, over all its subscriptions. */
+export interface LastAlertDelivery { mintUrl: string; at: string; relaysOk: number; relaysTotal: number }
+
+export type TestDmResult =
+  | { status: 'unavailable' }
+  | { status: 'no-subscriptions' }
+  | { status: 'sent'; relaysOk: number; relaysTotal: number; lastAlert: LastAlertDelivery | null }
+
+/**
+ * The test DM (POST /api/notifications/test, 2026-12-10): TEST_DM_TEXT to the pubkey over the relays its alerts use
+ * (its stored subscription relays, ports 80/443 only; the fixed list only as the fallback, publishDm), so a subscriber can see alerts reach
+ * them before an outage does. Needs at least one subscription (no stored relays otherwise; it also keeps the route
+ * from being a DM sender for keys that never subscribed). Takes no slot of the daily cap and stores nothing; the
+ * route limits it to TEST_DM_PER_HOUR. Also returns the delivery status of the newest alert.
+ */
+export async function sendTestDm(pubkey: string): Promise<TestDmResult> {
+  if (!serviceSecretKey) return { status: 'unavailable' }
+  const result = await pool.query(
+    `SELECT mint_url, relays, last_delivery_at, last_delivery_relays_ok, last_delivery_relays_total
+       FROM notification_subscriptions WHERE pubkey = $1`,
+    [pubkey],
+  )
+  const rows = result.rows as { mint_url: string; relays: string[] | null; last_delivery_at: Date | null; last_delivery_relays_ok: number | null; last_delivery_relays_total: number | null }[]
+  if (rows.length === 0) return { status: 'no-subscriptions' }
+  const own = rows.flatMap(r => r.relays ?? [])
+  const giftWrap = nip17.wrapEvent(serviceSecretKey, { publicKey: pubkey }, TEST_DM_TEXT)
+  const { relaysOk, relaysTotal } = await publishDm(ownRelaysFor({ pubkey, relays: own, claimed_at: new Date() }), giftWrap)
+  console.log(`[notify] test DM pubkey=${pubkey.slice(0, 8)}…: ${relaysOk} of ${relaysTotal} relays accepted`)
+  const newest = rows
+    .filter(r => r.last_delivery_at !== null)
+    .sort((a, b) => b.last_delivery_at!.getTime() - a.last_delivery_at!.getTime())[0]
+  const lastAlert = newest ? {
+    mintUrl: newest.mint_url,
+    at: newest.last_delivery_at!.toISOString(),
+    relaysOk: newest.last_delivery_relays_ok ?? 0,
+    relaysTotal: newest.last_delivery_relays_total ?? 0,
+  } : null
+  return { status: 'sent', relaysOk, relaysTotal, lastAlert }
+}
+
 function summaryLine(sent: number, failed: number, dropped: number, skippedRelays: number): string {
   return `${sent} sent, ${failed} failed (claim released)` +
     (dropped > 0 ? `, ${dropped} dropped (daily cap)` : '') +
     (skippedRelays > 0 ? `, ${skippedRelays} stored relay(s) skipped (port not 80/443)` : '')
 }
 
-// Fires the DM for a down/up transition to every subscriber with a matching
-// notify flag, respecting a per-direction hourly cooldown. Never throws — every
-// failure (query, per-subscriber send) is caught and logged so a notification
-// failure can never affect the probe loop that triggered it.
-//
-// The cooldown is enforced ATOMICALLY in SQL: a single conditional UPDATE claims
-// the cooldown slot (sets the timestamp to now() only where the cooldown has
-// actually elapsed) and RETURNs exactly the rows it claimed. Two overlapping
-// probe cycles racing on the same up/down transition can't both claim the same
-// subscriber — the loser's UPDATE matches zero rows — so at most one DM is sent.
-// (Replaces a race-prone SELECT-check → send → UPDATE sequence.)
-// Every claimed DM also takes a slot of the subscriber's daily cap (deliverDm).
-export async function notifySubscribers(mintUrl: string, direction: 'down' | 'up', checkedAt: Date): Promise<void> {
+// Up/down DMs, one episode at a time (2026-12-10, analysis "P1/P2"). Each subscription remembers the last
+// state it was told (`last_notified_state`, 'down' | 'up' | NULL = up):
+//  - 'down' is called by the prober on EVERY probe that confirms an outage (this AND the previous probe failed,
+//    the same 2-probe rule as the History tab and the score; a single failed probe sends nothing). It claims
+//    subscribers not yet told 'down' whose down cooldown (UPDOWN_COOLDOWN_MINUTES since their last down DM) has
+//    passed. A down DM held back by the cooldown therefore goes out at the first probe after the cooldown if the
+//    mint is STILL down, so the last message never says "back online" while the mint is down.
+//  - 'up' is called when a probe succeeds after a failed one. It claims only subscribers told 'down'.
+//  - A subscriber with notify_on_down off but notify_on_up on is moved to 'down' silently (no DM, no cap slot;
+//    their own up cooldown applies), so they still get "back online"; with notify_on_up off, 'up' is silent.
+// Claims are one atomic statement (FOR UPDATE + re-check), so overlapping probes or two processes cannot both
+// send. A DM that could not be delivered restores the previous state and timestamp (guarded on the claim time).
+// Every DM also takes a slot of the subscriber's daily cap (deliverDm). Never throws.
+interface UpDownRow extends ClaimedRow { send?: boolean; prev_state?: string | null }
+
+export async function notifySubscribers(
+  mintUrl: string, direction: 'down' | 'up', checkedAt: Date, facts: Omit<DmFacts, 'at'> = {},
+): Promise<void> {
   if (!serviceSecretKey) return
   const secretKey = serviceSecretKey
 
   try {
-    const notifyColumn = direction === 'down' ? 'notify_on_down' : 'notify_on_up'
-    const cooldownColumn = direction === 'down' ? 'last_notified_down_at' : 'last_notified_up_at'
-
-    // The claim time is cut to milliseconds: it is read back as a JS Date and used as the guard of
-    // releaseClaim below, and PostgreSQL's microseconds would never compare equal to it.
-    const claimed = await pool.query(
-      `UPDATE notification_subscriptions
-          SET ${cooldownColumn} = date_trunc('milliseconds', now())
-        WHERE mint_url = $1
-          AND ${notifyColumn} = true
-          AND (${cooldownColumn} IS NULL OR ${cooldownColumn} < now() - INTERVAL '${COOLDOWN_MINUTES} minutes')
-       RETURNING pubkey, relays, ${cooldownColumn} AS claimed_at`,
-      [mintUrl]
-    )
-    const rows = claimed.rows as ClaimedRow[]
+    // The claim time is cut to milliseconds: it is read back as a JS Date and used as the guard of the release
+    // below, and PostgreSQL's microseconds would never compare equal to it.
+    const claimed = direction === 'down'
+      ? await pool.query(
+        `WITH cand AS (
+           SELECT pubkey, mint_url, last_notified_state AS prev_state, last_notified_down_at AS prev_at
+             FROM notification_subscriptions
+            WHERE mint_url = $1
+              AND (notify_on_down = true OR notify_on_up = true)
+              AND last_notified_state IS DISTINCT FROM 'down'
+              AND COALESCE(CASE WHEN notify_on_down THEN last_notified_down_at ELSE last_notified_up_at END,
+                           '-infinity'::timestamptz) < now() - INTERVAL '${COOLDOWN_MINUTES} minutes'
+              FOR UPDATE
+         )
+         UPDATE notification_subscriptions ns
+            SET last_notified_state = 'down',
+                last_notified_down_at = CASE WHEN ns.notify_on_down
+                  THEN date_trunc('milliseconds', now()) ELSE ns.last_notified_down_at END
+           FROM cand
+          WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
+         RETURNING ns.pubkey, ns.relays, ns.notify_on_down AS send, ns.last_notified_down_at AS claimed_at,
+                   cand.prev_state, cand.prev_at`,
+        [mintUrl],
+      )
+      : await pool.query(
+        `WITH cand AS (
+           SELECT pubkey, mint_url, last_notified_up_at AS prev_at
+             FROM notification_subscriptions
+            WHERE mint_url = $1 AND last_notified_state = 'down'
+              FOR UPDATE
+         )
+         UPDATE notification_subscriptions ns
+            SET last_notified_state = 'up',
+                last_notified_up_at = CASE WHEN ns.notify_on_up
+                  THEN date_trunc('milliseconds', now()) ELSE ns.last_notified_up_at END
+           FROM cand
+          WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
+         RETURNING ns.pubkey, ns.relays, ns.notify_on_up AS send, ns.last_notified_up_at AS claimed_at,
+                   'down' AS prev_state, cand.prev_at`,
+        [mintUrl],
+      )
+    const rows = (claimed.rows as UpDownRow[]).filter(r => r.send !== false)
     if (rows.length === 0) return
 
-    const message = buildDmText(direction, mintUrl)
+    const message = buildDmText(direction, mintUrl, { ...facts, at: checkedAt })
+    const stampColumn = direction === 'down' ? 'last_notified_down_at' : 'last_notified_up_at'
 
-    // Release a claim whose DM never went out, so the next probe cycle can
-    // retry that subscriber. Guarded on the exact timestamp we set, so a
-    // concurrent successful claim is never clobbered. Reverting to NULL is
-    // safe — the claim query only matched rows whose cooldown had elapsed.
-    const releaseClaim = (row: ClaimedRow) =>
-      pool.query(
-        `UPDATE notification_subscriptions SET ${cooldownColumn} = NULL
-         WHERE pubkey = $1 AND mint_url = $2 AND ${cooldownColumn} = $3`,
-        [row.pubkey, mintUrl, row.claimed_at]
-      ).catch(err => console.error(`[notify] failed to release claim for ${row.pubkey.slice(0, 8)}…:`, err))
+    // Undo a claim whose DM never went out, so a later probe can retry. Guarded on the exact timestamp we set,
+    // so a newer claim is never clobbered.
+    const releaseClaim = (row: ClaimedRow) => {
+      const r = row as UpDownRow
+      return pool.query(
+        `UPDATE notification_subscriptions SET last_notified_state = $4, ${stampColumn} = $5
+         WHERE pubkey = $1 AND mint_url = $2 AND ${stampColumn} = $3`,
+        [r.pubkey, mintUrl, r.claimed_at, r.prev_state ?? null, r.prev_at ?? null]
+      ).catch(err => console.error(`[notify] failed to release claim for ${r.pubkey.slice(0, 8)}…:`, err))
+    }
 
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
     for (const row of rows) {
-      count[await deliverDm(secretKey, row, message, `send error for mint=${mintUrl}`, releaseClaim, stats)]++
+      count[await deliverDm(secretKey, row, mintUrl, message, `send error for mint=${mintUrl}`, releaseClaim, stats)]++
     }
 
     console.log(
@@ -515,7 +854,7 @@ const ALERTS: Record<AlertKind, { flag: string; claim: string; streak: string; r
 
 // Sends one DM per subscriber of `mintUrl` who has the alert's flag on and can be claimed (see above).
 // Never throws.
-export async function notifyAlert(mintUrl: string, kind: AlertKind): Promise<void> {
+export async function notifyAlert(mintUrl: string, kind: AlertKind, facts: DmFacts = {}): Promise<void> {
   if (!serviceSecretKey) return
   const secretKey = serviceSecretKey
   const cfg = ALERTS[kind]
@@ -551,7 +890,7 @@ export async function notifyAlert(mintUrl: string, kind: AlertKind): Promise<voi
     const rows = claimed.rows as ClaimedRow[]
     if (rows.length === 0) return
 
-    const message = buildDmText(kind, mintUrl)
+    const message = buildDmText(kind, mintUrl, facts)
 
     // Guarded on the exact timestamp we set (ms precision, see the claim) so a newer claim is never clobbered.
     const releaseClaim = (row: ClaimedRow) =>
@@ -564,7 +903,7 @@ export async function notifyAlert(mintUrl: string, kind: AlertKind): Promise<voi
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
     for (const row of rows) {
-      count[await deliverDm(secretKey, row, message, `${kind} send error for mint=${mintUrl}`, releaseClaim, stats)]++
+      count[await deliverDm(secretKey, row, mintUrl, message, `${kind} send error for mint=${mintUrl}`, releaseClaim, stats)]++
     }
     console.log(`[notify] ${kind}-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
@@ -626,7 +965,7 @@ export function buildChangeDmText(mintUrl: string, notices: readonly ChangeNotic
   const sentences = notices.map(n => n.type === 'pubkey_changed'
     ? CHANGE_DM_SENTENCES.pubkey_changed(host, dmUtcTime(n.observedAt))
     : CHANGE_DM_SENTENCES.input_fee_changed(host, dmUtcTime(n.observedAt), n.fees ?? []))
-  return `ℹ️ ${sentences.join('\n')}\nView details: ${MINTRADAR_ORIGIN}/mint/${encodeURIComponent(mintUrl)}`
+  return `ℹ️ ${sentences.join('\n')}\n${dmMintLink(mintUrl)}`
 }
 
 /**
@@ -642,19 +981,21 @@ export async function notifyMintChanges(mintUrl: string, notices: readonly Chang
   try {
     const claimed = await pool.query(
       `WITH cand AS (
-         SELECT ns.pubkey, ns.mint_url, ns.last_notified_change_id AS prev_id
+         SELECT ns.pubkey, ns.mint_url, ns.last_notified_change_id AS prev_id, ns.last_notified_change_at AS prev_at
            FROM notification_subscriptions ns
           WHERE ns.mint_url = $1
             AND (ns.notify_on_down OR ns.notify_on_up OR ns.notify_on_mint_melt_issues
                  OR ns.notify_on_version_outdated OR ns.notify_on_nut_loss)
             AND (ns.last_notified_change_id IS NULL OR ns.last_notified_change_id < $2::bigint)
+            AND (ns.last_notified_change_at IS NULL
+                 OR ns.last_notified_change_at < now() - INTERVAL '${CHANGE_DM_COOLDOWN_HOURS} hours')
             FOR UPDATE OF ns
        )
        UPDATE notification_subscriptions ns
-          SET last_notified_change_id = $2::bigint
+          SET last_notified_change_id = $2::bigint, last_notified_change_at = now()
          FROM cand
         WHERE ns.pubkey = cand.pubkey AND ns.mint_url = cand.mint_url
-       RETURNING ns.pubkey, ns.relays, cand.prev_id AS prev_id`,
+       RETURNING ns.pubkey, ns.relays, cand.prev_id AS prev_id, cand.prev_at AS prev_at`,
       [mintUrl, newestId]
     )
     const rows = (claimed.rows as ClaimedRow[]).map(r => ({ ...r, claimed_at: new Date() }))
@@ -663,15 +1004,15 @@ export async function notifyMintChanges(mintUrl: string, notices: readonly Chang
     const message = buildChangeDmText(mintUrl, notices)
     const releaseClaim = (row: ClaimedRow) =>
       pool.query(
-        `UPDATE notification_subscriptions SET last_notified_change_id = $4::bigint
+        `UPDATE notification_subscriptions SET last_notified_change_id = $4::bigint, last_notified_change_at = $5
          WHERE pubkey = $1 AND mint_url = $2 AND last_notified_change_id = $3::bigint`,
-        [row.pubkey, mintUrl, newestId, row.prev_id ?? null]
+        [row.pubkey, mintUrl, newestId, row.prev_id ?? null, row.prev_at ?? null]
       ).catch(err => console.error(`[notify] failed to release change claim for ${row.pubkey.slice(0, 8)}…:`, err))
 
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
     for (const row of rows) {
-      count[await deliverDm(secretKey, row, message, `change send error for mint=${mintUrl}`, releaseClaim, stats)]++
+      count[await deliverDm(secretKey, row, mintUrl, message, `change send error for mint=${mintUrl}`, releaseClaim, stats)]++
     }
     console.log(`[notify] change-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {

@@ -2,6 +2,7 @@
 // published at all (N1): only with a frozen previous month and at least MIN_FACTS_FOR_ARTICLE delta facts. A baseline
 // month (no previous report) is published only when the caller says so explicitly (the owner's one-off exception for
 // October 2026, run by hand with the script). PURE: no keys, no relays. docs/claude/monthly-reports.md.
+import { defangUrls } from './urlDefang.js'
 import { MIN_FACTS_FOR_ARTICLE, MOVER_THRESHOLD, monthLabel, monthName, type MonthlyReport } from './monthlyReport.js'
 
 export const SITE_ORIGIN = 'https://mintradar.org'
@@ -45,6 +46,11 @@ export function decidePublish(r: Pick<MonthlyReport, 'baseline' | 'facts'>, opts
  *  images need [ and ], emphasis, code, strike-through, HTML), so a name cannot become any of them. Parentheses are left
  *  alone (without a ] before them they are plain text; "Cashu mint (host)" stays readable). A name never starts a line in
  *  the article, so line-start syntax (#, -, 1.) needs no escape; line breaks become spaces. */
+/** A mint name with every URL-like part replaced by "[link]" (bare host names stay). */
+export function defangName(s: string): string {
+  return defangUrls(s)
+}
+
 export function escapeMarkdown(s: string): string {
   return s.replace(/[\\`*_[\]!<>~]/g, c => `\\${c}`).replace(/[\r\n]+/g, ' ')
 }
@@ -75,7 +81,8 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
   const label = monthLabel(r.month)
   const name = monthName(r.month)
   const prevName = r.prevMonth ? monthName(r.prevMonth) : null
-  const n = (s: string): string => escapeMarkdown(s)
+  // Names: URL-like text becomes "[link]" first (a signed article must carry no link a mint chose; audit run-5).
+  const n = (s: string): string => escapeMarkdown(defangName(s))
   const out: string[] = []
 
   if (r.baseline) {

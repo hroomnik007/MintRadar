@@ -20,7 +20,7 @@ function defaultQuery(sql: string) {
 }
 
 const MINT = 'https://mint.example.com'
-const DETAIL = `https://mintradar.org/mint/${encodeURIComponent(MINT)}`
+const DETAIL = 'https://mintradar.org/mint/mint.example.com'
 const WHEN = new Date('2026-10-20T14:05:33.000Z')
 const WHEN_TEXT = '2026-10-20 14:05 UTC'
 
@@ -39,6 +39,7 @@ beforeEach(() => {
   publishMock.mockImplementation((relays: string[]) => relays.map(() => Promise.resolve('ok')))
 })
 
+const PREV_AT = new Date('2026-12-01T00:00:00Z')
 const pubkeyNotice = { id: 11, type: 'pubkey_changed', observedAt: WHEN } as const
 const feeNotice = { id: 12, type: 'input_fee_changed', observedAt: WHEN, fees: [{ unit: 'sat', old: 0, new: 100 }] } as const
 const claimCalls = () => query.mock.calls.filter(c => /last_notified_change_id = \$2::bigint/.test(String(c[0]))) as Array<[string, unknown[]]>
@@ -57,12 +58,12 @@ describe('wording', () => {
   it('public key: neutral, factual, hostname + UTC time + the MintRadar page, no verdict and no advice', async () => {
     const svc = await load()
     const text = await sentText(svc, [pubkeyNotice])
-    expect(text).toBe(`ℹ️ Mint mint.example.com changed its public key on ${WHEN_TEXT}.\nView details: ${DETAIL}`)
+    expect(text).toBe(`ℹ️ Mint mint.example.com changed its public key on ${WHEN_TEXT}.\n${DETAIL}`)
   })
 
   it('input fee: old → new ppk (unit)', async () => {
     const svc = await load()
-    expect(await sentText(svc, [feeNotice])).toBe(`ℹ️ Mint mint.example.com changed its input fee on ${WHEN_TEXT}: 0 → 100 ppk (sat).\nView details: ${DETAIL}`)
+    expect(await sentText(svc, [feeNotice])).toBe(`ℹ️ Mint mint.example.com changed its input fee on ${WHEN_TEXT}: 0 → 100 ppk (sat).\n${DETAIL}`)
   })
 
   it('several units, a unit that did not exist and an unknown unit', async () => {
@@ -77,7 +78,7 @@ describe('wording', () => {
     const text = await sentText(svc, [pubkeyNotice, feeNotice])
     expect(text).toBe(
       `ℹ️ Mint mint.example.com changed its public key on ${WHEN_TEXT}.\n` +
-      `Mint mint.example.com changed its input fee on ${WHEN_TEXT}: 0 → 100 ppk (sat).\nView details: ${DETAIL}`)
+      `Mint mint.example.com changed its input fee on ${WHEN_TEXT}: 0 → 100 ppk (sat).\n${DETAIL}`)
     expect(publishMock).toHaveBeenCalledTimes(1)
     expect(text.match(/https?:\/\//g)).toHaveLength(1)
   })
@@ -104,6 +105,9 @@ describe('claim, dedupe and the cases that send nothing', () => {
     expect(sql).toContain('FOR UPDATE OF ns')
     expect(sql).toContain('ns.notify_on_down OR ns.notify_on_up OR ns.notify_on_mint_melt_issues')
     expect(sql).toContain('ns.last_notified_change_id IS NULL OR ns.last_notified_change_id < $2::bigint')
+    // At most one change DM per subscriber and mint per cooldown: a fee-flipping mint cannot use up the daily cap.
+    expect(sql).toContain("ns.last_notified_change_at < now() - INTERVAL '6 hours'")
+    expect(sql).toContain('last_notified_change_at = now()')
     expect(params).toEqual([MINT, 12])
   })
 
@@ -128,11 +132,12 @@ describe('claim, dedupe and the cases that send nothing', () => {
     const svc = await load()
     publishMock.mockImplementation((relays: string[]) => relays.map(() => Promise.reject(new Error('refused'))))
     query.mockImplementation((sql: string) => /last_notified_change_id = \$2::bigint/.test(sql)
-      ? Promise.resolve({ rows: [{ pubkey: getPublicKey(generateSecretKey()), relays: [], prev_id: '7' }], rowCount: 1 })
+      ? Promise.resolve({ rows: [{ pubkey: getPublicKey(generateSecretKey()), relays: [], prev_id: '7', prev_at: PREV_AT }], rowCount: 1 })
       : defaultQuery(sql))
     await svc.notifyMintChanges(MINT, [pubkeyNotice])
     const release = query.mock.calls.find(c => /SET last_notified_change_id = \$4::bigint/.test(String(c[0]))) as [string, unknown[]]
-    expect(release[1]).toEqual([expect.any(String), MINT, 11, '7'])
+    expect(release[1]).toEqual([expect.any(String), MINT, 11, '7', PREV_AT])
+    expect(release[0]).toContain('last_notified_change_at = $5')
   })
 
   it('nothing to send, or no service key: nothing is queried', async () => {

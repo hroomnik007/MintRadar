@@ -29,7 +29,7 @@ const UPSTREAM_REPOS: UpstreamRepo[] = [
 // before the next release ships on top of it.
 export const VERSION_GRACE_PERIOD_MS = 14 * 24 * 60 * 60 * 1000
 
-interface SoftwareVersionRow {
+export interface SoftwareVersionRow {
   software: string
   latest_version: string | null
   previous_version: string | null

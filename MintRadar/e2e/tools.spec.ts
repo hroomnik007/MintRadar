@@ -172,6 +172,7 @@ test.describe('Tools', () => {
   test('A malformed token never triggers the DLEQ network step', async ({ page }) => {
     let mintFetchSeen = false
     await page.route('**/v1/keysets', route => { mintFetchSeen = true; return route.abort() })
+    await page.route('**/api/mint/relay**', route => { mintFetchSeen = true; return route.abort() })
 
     await page.locator('.token-input').fill('this-is-not-a-cashu-token')
     await page.getByRole('button', { name: 'Inspect token' }).click()

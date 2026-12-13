@@ -30,6 +30,9 @@ let log: ReturnType<typeof vi.spyOn>
 /** What the stub database holds. */
 let cashuRows: Array<{ url: string; state: string; age_ms: number }>
 let cashuQueryFails = false
+/** Mints inside an announced maintenance window (maintenance.ts). */
+let maintenanceRows: string[] = []
+let maintenanceQueryFails = false
 
 beforeEach(async () => {
   vi.resetModules()
@@ -50,13 +53,20 @@ beforeEach(async () => {
 
   cashuRows = []
   cashuQueryFails = false
+  prevOnline = true
+  maintenanceRows = []
+  maintenanceQueryFails = false
   query.mockImplementation(async (sql: string) => {
+    if (/FROM mint_maintenance/.test(sql)) {
+      if (maintenanceQueryFails) throw new Error('connection terminated')
+      return { rows: maintenanceRows.map(mint_url => ({ mint_url })) }
+    }
     if (/DISTINCT ON \(url\)/.test(sql)) return { rows: Array.from({ length: 50 }, (_, i) => ({ url: urlOf(i), online: true })) }
     if (/JOIN audit_cz_mints/.test(sql)) {
       if (cashuQueryFails) throw new Error('connection terminated')
       return { rows: cashuRows }
     }
-    if (/SELECT online FROM mint_history WHERE url = \$1/.test(sql)) return { rows: [{ online: true }] }
+    if (/SELECT online FROM mint_history WHERE url = \$1/.test(sql)) return { rows: [{ online: prevOnline }] }
     if (/INSERT INTO mint_history/.test(sql)) return { rows: [{ id: 1 }] }
     if (/SELECT version, pubkey FROM mints WHERE url = \$1/.test(sql)) return { rows: [{ version: '1.0.0', pubkey: null }] }
     if (/SELECT server_location FROM mints/.test(sql)) return { rows: [{ server_location: 'X, Y' }] }
@@ -97,6 +107,11 @@ async function runCycle(count = 50): Promise<void> {
   await p
 }
 
+// The stored last probe of every mint. "down" needs two failed probes in a row (2026-12-10), so the tests that
+// expect notifications start from a mint whose previous probe already failed.
+let prevOnline = true
+const downCalls = () => notifySubscribers.mock.calls.filter(c => c[1] === 'down')
+
 const historyInserts = () => query.mock.calls.filter(c => /INSERT INTO mint_history/.test(c[0] as string))
 const lastErrorUpdates = () => query.mock.calls.filter(c => /UPDATE mints SET last_reliability_score/.test(c[0] as string))
 const vantageLines = () => log.mock.calls.filter(c => String(c[0]).includes('vantage outage'))
@@ -129,25 +144,27 @@ describe('runProbeCycle — suspected vantage outage', () => {
   })
 
   it('cashu.info says "error" for the mints: normal writes and normal notifications', async () => {
+    prevOnline = false
     stubFetches(50)
     cashu(50, 'error', 2 * MIN)
     await runCycle()
 
     expect(historyInserts()).toHaveLength(50)
     expect(historyInserts().every(c => (c[1] as unknown[])[1] === false)).toBe(true)
-    expect(notifySubscribers).toHaveBeenCalledTimes(50)
-    expect(notifySubscribers).toHaveBeenCalledWith(urlOf(0), 'down', expect.any(Date))
+    expect(downCalls()).toHaveLength(50)
+    expect(notifySubscribers).toHaveBeenCalledWith(urlOf(0), 'down', expect.any(Date), expect.any(Object))
     expect(vantageLines()).toHaveLength(0)
     expect(getLastVantageOutageAt()).toBeNull()
   })
 
   it('cashu.info checks are stale: normal writes', async () => {
+    prevOnline = false
     stubFetches(50)
     cashu(50, 'ok', 16 * MIN)
     await runCycle()
 
     expect(historyInserts()).toHaveLength(50)
-    expect(notifySubscribers).toHaveBeenCalledTimes(50)
+    expect(downCalls()).toHaveLength(50)
     expect(getLastVantageOutageAt()).toBeNull()
   })
 
@@ -159,23 +176,25 @@ describe('runProbeCycle — suspected vantage outage', () => {
   })
 
   it('the cashu.info lookup throws: fails open, normal writes', async () => {
+    prevOnline = false
     stubFetches(50)
     cashu(50, 'ok', 2 * MIN)
     cashuQueryFails = true
     await runCycle()
     expect(historyInserts()).toHaveLength(50)
-    expect(notifySubscribers).toHaveBeenCalledTimes(50)
+    expect(downCalls()).toHaveLength(50)
     expect(getLastVantageOutageAt()).toBeNull()
   })
 
   it('only 10 of 50 mints fail: normal writes for all 50', async () => {
+    prevOnline = false
     stubFetches(10)
     cashu(50, 'ok', 2 * MIN)
     await runCycle()
 
     expect(historyInserts()).toHaveLength(50)
     expect(historyInserts().filter(c => (c[1] as unknown[])[1] === false)).toHaveLength(10)
-    expect(notifySubscribers).toHaveBeenCalledTimes(10)
+    expect(downCalls()).toHaveLength(10)
     expect(getLastVantageOutageAt()).toBeNull()
   })
 
@@ -193,12 +212,13 @@ describe('runProbeCycle — suspected vantage outage', () => {
   })
 
   it('HTTP errors of the mints are not our network: recorded even when cashu.info sees them up', async () => {
+    prevOnline = false
     stubFetches(50, 'http500')
     cashu(50, 'ok', 2 * MIN)
     await runCycle()
 
     expect(historyInserts()).toHaveLength(50)
-    expect(notifySubscribers).toHaveBeenCalledTimes(50)
+    expect(downCalls()).toHaveLength(50)
     expect(getLastVantageOutageAt()).toBeNull()
   })
 
@@ -207,5 +227,51 @@ describe('runProbeCycle — suspected vantage outage', () => {
     await runCycle()
     expect(query.mock.calls.filter(c => /audit_cz_mints/.test(c[0] as string))).toHaveLength(0)
     expect(historyInserts()).toHaveLength(50)
+  })
+})
+
+describe('runProbeCycle — announced maintenance (methodology 11)', () => {
+  it('failed checks of a mint in its window are not recorded and send no alert; the others are as always', async () => {
+    prevOnline = false
+    stubFetches(10, 'http500')
+    maintenanceRows = [urlOf(0), urlOf(1), urlOf(2)]
+    await runCycle()
+    const inserted = historyInserts().map(c => (c[1] as unknown[])[0])
+    expect(inserted).toHaveLength(47)
+    expect(inserted).not.toContain(urlOf(0))
+    expect(downCalls()).toHaveLength(7)
+    expect(downCalls().map(c => c[0])).not.toContain(urlOf(2))
+    // Each dropped failure is counted on its window (2026-12-13 review, U6): the line under Uptime on Mint Detail.
+    const counted = query.mock.calls.filter(c => /UPDATE mint_maintenance SET excused_checks/.test(c[0] as string)).map(c => (c[1] as unknown[])[0])
+    expect(counted.sort()).toEqual([urlOf(0), urlOf(1), urlOf(2)].sort())
+  })
+
+  it('a DNS failure inside the window is not recorded either', async () => {
+    prevOnline = false
+    stubFetches(10)
+    maintenanceRows = Array.from({ length: 10 }, (_, i) => urlOf(i))
+    await runCycle()
+    expect(historyInserts()).toHaveLength(40)
+    expect(historyInserts().every(c => (c[1] as unknown[])[1] === true)).toBe(true)
+    expect(downCalls()).toHaveLength(0)
+  })
+
+  it('a mint in its window that answers is recorded online', async () => {
+    stubFetches(0)
+    maintenanceRows = [urlOf(5)]
+    await runCycle()
+    expect(historyInserts().map(c => (c[1] as unknown[])[0])).toContain(urlOf(5))
+  })
+
+  it('the window lookup throws: no exemption (failures are recorded)', async () => {
+    prevOnline = false
+    stubFetches(10, 'http500')
+    maintenanceRows = [urlOf(0)]
+    maintenanceQueryFails = true
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await runCycle()
+    err.mockRestore()
+    expect(historyInserts()).toHaveLength(50)
+    expect(downCalls()).toHaveLength(10)
   })
 })

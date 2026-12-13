@@ -18,16 +18,15 @@ const TOLERANCE = 12 // a reservation may differ from the loaded height by at mo
 // `boardMin`: at 768px the movers card shares its row with the taller Geography card, so the note makes the board no taller
 // than this (the loaded board is the larger of board + note and boardMin).
 const LOADED: Record<number, { head: number; board: number; nhi: number; stack: number; boardMin?: number }> = {
-  // Re-measured 2026-12-01 after the Stats review (the network's 24 hours under the figures, the failed-check tile, "Where
-  // the mints are" with a longer line): 1 px sweep with the reservations off. Row 1 is now set by The network right now
-  // below 1224 px; the phone board grew by the 24-hour block and the geography line.
-  1440: { head: 93.6, board: 1445.0, nhi: 330.7, stack: 743.7 },
+  // Re-measured 2026-12-10 after the Stats type scale cleanup (six --fs-* steps): 1 px sweep with the reservations off.
+  // `board` = the loaded board minus the one-line note (32, 50 at 320).
+  1440: { head: 93.6, board: 1453.8, nhi: 334.1, stack: 746.6 },
   // 1024: another card in the Movers card's row is taller, so the movers note (32 or 50 px) does not make the board
-  // taller: 2236.9 with and without it. `board` is that minus the tallest note (50), so board + note never exceeds boardMin.
-  1024: { head: 93.6, board: 2186.9, nhi: 370.7, stack: 743.7, boardMin: 2236.9 },
-  768: { head: 93.6, board: 1839.8, nhi: 378.0, stack: 641.0 },
-  390: { head: 104.8, board: 3396.3, nhi: 441.0, stack: 615.0 },
-  320: { head: 104.8, board: 3549.8, nhi: 441.0, stack: 650.0 },
+  // taller: 2254.2 with and without it. `board` is that minus the tallest note (50), so board + note never exceeds boardMin.
+  1024: { head: 93.6, board: 2204.2, nhi: 377.8, stack: 746.6, boardMin: 2254.2 },
+  768: { head: 93.6, board: 1850.7, nhi: 387.2, stack: 641.8 },
+  390: { head: 104.8, board: 3420.8, nhi: 442.3, stack: 628.6 },
+  320: { head: 104.8, board: 3571.5, nhi: 442.3, stack: 662.2 },
 }
 
 // The REAL height of the movers note (px) by the number of changes it lists, as [from width, to width, height] ranges,
@@ -194,7 +193,7 @@ for (const width of WIDTHS) {
 // + lines, within 1 px) at every width, for 1 to 5 changes. These tests pin the date on purpose: with the real date the
 // note disappears from the 7d window a week after a change. METHODOLOGY_CHANGES: v2 on 2026-10-08, v3 on 2026-10-09, v4 on
 // 2026-10-21, v5 on 2026-10-27, v6 on 2026-10-28, v7 on 2026-11-10, v8 on 2026-11-13, v9 on 2026-11-15, v10 on 2026-12-07 (the date of the keysets v3 PR; re-check these dates if it goes live
-// on another day). A window always holds the NEWEST changes, so each date below gives the
+// on another day), v11 on 2026-12-11 (announced maintenance). A window always holds the NEWEST changes, so each date below gives the
 // text that the live page can show for that count (the dates are day-granular, both ends included).
 const NOTE_CASES = [
   // `note7` = the note of the default 7d view (what the waiting block and the first paint show), `note` = the note of `period`.
@@ -210,12 +209,12 @@ const NOTE_CASES = [
   { name: '30d window holds five changes, 7d none (v5 to v9)', date: '2026-11-23T12:00:00Z', period: '30d', note7: false, note: false },
   { name: '30d window holds four changes, 7d none (v6, v7, v8, v9)', date: '2026-11-27T12:00:00Z', period: '30d', note7: false, note: false },
   { name: '30d window holds three changes, 7d none (v7, v8, v9)', date: '2026-11-28T12:00:00Z', period: '30d', note7: false, note: false },
-  // Since v10 (2026-12-07) no day has v8 and v9 alone in 30d with an empty 7d window (11-13 Dec hold v10 in 7d): v9 and v10.
-  { name: '30d window holds two changes, 7d none (v9, v10)', date: '2026-12-15T12:00:00Z', period: '30d', note7: false, note: false },
+  // Since v11 (2026-12-11) no day has v9 and v10 alone in 30d with an empty 7d window (12-11 is in 7d until 12-18): v10 and v11.
+  { name: '30d window holds two changes, 7d none (v10, v11)', date: '2026-12-20T12:00:00Z', period: '30d', note7: false, note: false },
   { name: '7d window holds no change', date: '2026-11-05T12:00:00Z', period: '7d', note7: false, note: false },
-  { name: '30d window holds one change, 7d none (v10)', date: '2026-12-17T12:00:00Z', period: '30d', note7: false, note: false },
-  // Methodology 10 went live on 2026-12-07: its 30 days end on 2027-01-06.
-  { name: '30d window holds no change', date: '2027-01-08T12:00:00Z', period: '30d', note7: false, note: false },
+  // Methodology 10 went live on 2026-12-07 (30 days end 2027-01-06), 11 on 2026-12-11 (30 days end 2027-01-10).
+  { name: '30d window holds one change, 7d none (v11)', date: '2027-01-08T12:00:00Z', period: '30d', note7: false, note: false },
+  { name: '30d window holds no change', date: '2027-01-12T12:00:00Z', period: '30d', note7: false, note: false },
 ] as const
 
 for (const width of [1440, 1024, 768, 390, 320]) {

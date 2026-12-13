@@ -142,7 +142,8 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   and the foot line are 13px (`--fs-label`); "24 h" / "Now" and the chips stay 12px.
 - **Latency location:** no "· Nuremberg" suffix on the card (it read as the mint's location). The probe location is said
   once above the cards: `cardsLatencyNote()` (`constants/probeLocation.ts`) in the Dashboard status strip ("last checked …
-  · latency from Nuremberg") and in the Watchlist summary line.
+  · latency: 24 h median from Nuremberg") and in the Watchlist summary line.
+- **Latency value = 24-hour median (2026-12-10, analysis P4):** `headlineLatencyMs(m)` (`mintFormatting.ts`) = `latencyMedian24hMs` from `/api/mints/known` (median of our successful probes of the last 24 h, the wallet API's `latency24h.p50Ms`), else the latest probe `latencyMs`. Used by the card, the Dashboard list view, the Mint Detail latency tile, Compare's server row ("From Nuremberg, median of 24 h") and the Latency sort (`mintSort.ts`), so a single slow probe no longer moves a mint (8 of 47 mints were off their own median by more than 1.5x). Browser measurements (wizard, Compare's browser row, "Show my latency", the add-mint probe) are unchanged. No "last check" line on the card (the History tab has every probe).
 - **Foot:** status dot + word (`.card-state-word`; the dot has no `title`; Degraded/offline red and bold, no Degraded
   badge), badges (`.card-pills`), units and Lightning as text ("sat, usd, Lightning"), Compare (an icon button, `.card-compare-btn`) on the
   right (`e2e/watchlist-card-action-row.spec.ts`). The foot is 43px high with or without Compare (offline cards have none).
@@ -250,7 +251,9 @@ remove the `MintDetail.css` copies unless it imports `WatchLoginModal.css`.
   lighter with a copper line under it.
 - Every "All mints" / "All modules" back link is one component, `BackLink` (chevron + label).
 
-## Mint Detail header (`.md-header.md-dh`)
+## Mint Detail header (`.md-header.md-dh`, `mintDetail/MintDetailHeader.tsx`)
+
+Moved out of `MintDetail.tsx` on 2026-12-11 (no behaviour change) with `MintBackLink` and `httpErrorTooltip`; every value and setter still comes from `MintDetail.tsx` as props.
 
 Styles in the "phase 4a" and "Mockup alignment, 2026-11-19" blocks at the end of `MintDetail.css`.
 - **Back:** "‹ All mints", a link to `/` on its own row; a mint opened from Stats shows "‹ Stats" instead (see
@@ -272,15 +275,18 @@ Styles in the "phase 4a" and "Mockup alignment, 2026-11-19" blocks at the end of
   badge's DOM and in the unavailable block. `long-text-overflow.spec.ts` ("a 600-character lastError is clamped in the
   header and overlaps nothing").
 
-## Figure strip (`.md-summary.md-strip`)
+## Figure strip (`.md-summary.md-strip`, `mintDetail/MintSummaryStrip.tsx`)
+
+Moved out of `MintDetail.tsx` on 2026-12-11 (no behaviour change); the latency-test state and every figure stay in `MintDetail.tsx` and are passed in. `uptimeColor` lives in `mintDetail/uptimeColor.ts` (also used by the score breakdown).
 
 Five figures in one frame with thin rules; every figure has one line box (`height: 1.1em`) so "—" and "50 ms" are the
 same height; the whole value is one size ("50 ms", "11 NUTs"). Phones: the score spans the first row (number left, words
 right), then 2 x 2.
 
-- **Reliability Score:** the condensed readout, the sentence "<band>. Operational health, not solvency." with the band
-  word alone ("High. …"; one line from 1280 px; while pending "Pending. …", same length so nothing moves) and a "How it is
-  made" button (`.md-sc-score-link`) that opens the breakdown dialog, at every width (`data-testid="md-summary-score"`; `e2e/mint-detail-summary-score.spec.ts`).
+- **Reliability Score:** the condensed readout, the band word alone ("High"; "Pending" while pending) and a "How it is
+  made" button on the same line where it fits. The sentence "Operational health, not solvency." was removed from the tile
+  on 2026-12-11 (owner: it made the whole strip row taller); the site footer says "Reliability is a health signal, not
+  solvency." on every page, and /methodology explains it. The button (`.md-sc-score-link`) opens the breakdown dialog, at every width (`data-testid="md-summary-score"`; `e2e/mint-detail-summary-score.spec.ts`).
   An unavailable mint's score is grey (see "Grey score").
 - **Latency:** caption `latencyCaption()` ("From Nuremberg", `src/constants/probeLocation.ts`; no ⓘ; `networkHealthIndex.test.ts`,
   `e2e/tooltip-facts.spec.ts`, `e2e/tooltips-removed-captions.spec.ts`). "Show my latency"
@@ -416,6 +422,8 @@ Styles in the "phase 4b" block of `MintDetail.css`.
   njump.me is contacted only on click; no relay connection from the page. `healthIdentifier()` is a copy of the
   backend's; `healthRecord.test.ts` compares them on a URL table. Tests: `e2e/mint-detail-w5b.spec.ts`,
   `w5bMintDetail.test.ts`, `healthRecord.test.ts`.
+- **Announced maintenance (2026-12-11, methodology 11):** under the header, `maintenanceNotice(knownMint.maintenance, now)` (`src/utils/maintenanceText.ts`) in an amber-tinted box (`.md-maintenance`, `role="status"`, `data-testid="md-maintenance"`): "Planned maintenance on 12 Dec, 02:00–04:00 UTC, announced with the mint's own key. …" before, "In planned maintenance: …" during the window and its 15-minute grace period; gone after. History tab: an "Announced maintenance" panel (`data-testid="md-hist-maint"`) listing `/api/mints/maintenance` windows ("(upcoming)" suffix), fetched only while History is open, hidden without windows or on a failed fetch. e2e: `e2e/maintenance.spec.ts`.
+- **TLS certificate row (2026-12-10)** in the Network card (last row, `data-testid="tls-row"`): `tlsLabel(knownMint.tlsExpiresAt)` = "Valid until 1 Mar 2027"; within `TLS_WARN_DAYS` (14, the server's DM window) "Valid until 19 Dec 2026 (in 9 days)" in amber bold (`.md-tls-soon`); past the end "Expired on …" (amber). Hidden without a date. Source: `backend/src/tlsExpiry.ts` (`backend-api-and-data.md`).
 - **Network** (`src/components/MintNetworkCard.tsx`, `src/utils/networkInfo.ts`), measured by our backend and delivered
   with `/api/mints/known`, independent of cashu.info. `networkRows(knownMint)` returns null when nothing is measured (no
   section). Rows (each hidden without data): **IP address** = `ipAddress` (own DNS `resolve4` in

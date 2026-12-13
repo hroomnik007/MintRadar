@@ -12,7 +12,7 @@ import './About.css'
 const REPO_URL = 'https://github.com/hroomnik007/MintRadar'
 const NPUB = 'npub1zatej55x47xzhnw06yarqr5ugz7y5el8vygcckek24e5qmrtx77qnmd6rg'
 const NIP05 = 'wildcitizen7@mintradar.org'
-const PRIVACY_UPDATED = '15 November 2026'
+const PRIVACY_UPDATED = '13 December 2026'
 const RULES_UPDATED = '17 October 2026'
 
 // Scrolls the element named by the URL hash into view and moves keyboard focus to it. The
@@ -132,7 +132,8 @@ export default function About() {
             </li>
             <li>
               <strong>Notifications (optional):</strong> if you turn them on we store your Nostr public key, the
-              mint, your message relays, your settings and a timestamp. A subscription is deleted when you turn all
+              mint, your message relays, your settings, a timestamp, and when the last alert was sent and how many
+              relays accepted it. A test message stores nothing. A subscription is deleted when you turn all
               alerts for that mint off, when you remove the mint from your watchlist, or about 30 days after its last
               update (logging in to MintRadar refreshes it). Logging out does not cancel a notification.
             </li>
@@ -149,14 +150,17 @@ export default function About() {
             </li>
             <li>
               <strong>In your browser</strong> we store your watchlist and notification settings. A private key
-              (nsec) stays in memory for the session only and is never stored or sent.
+              (nsec) stays in memory for the session only and is never stored or sent. When you are logged in, your
+              watchlist is also published to public Nostr relays so it syncs between your devices; it is encrypted to
+              your key, so only you can read it.
             </li>
             <li>
               <strong>Your browser contacts some services directly,</strong> and they see your IP address: Nostr
-              relays, a mint when you test latency or inspect a token, the online mints you compare (Compare measures
+              relays, a mint when you test latency or inspect a token from a mint we do not track, the online mints you compare (Compare measures
               their latency from your browser when it opens), the host of your own profile picture, cashu.me
-              when you click &ldquo;Open in cashu.me&rdquo;, and a remote signer&rsquo;s pairing relays. Mint icons
-              and NIP-05 checks go through our server. A review loads the author&rsquo;s https profile picture from their Nostr profile; if it fails, the initial stays. That host sees your IP address.
+              when you click &ldquo;Open in cashu.me&rdquo;, and a remote signer&rsquo;s pairing relays. Mint icons,
+              NIP-05 checks and Token Inspector checks of mints we track go through our server (it relays the mint&rsquo;s
+              public info and keys and the spent-check values, never the token itself). A review loads the author&rsquo;s https profile picture from their Nostr profile; if it fails, the initial stays. That host sees your IP address.
             </li>
           </ul>
           <p>

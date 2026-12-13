@@ -54,13 +54,15 @@ export default defineConfig(({ command }) => ({
         // Workbox's default ignores only utm_*/fbclid; "v" is the brand-asset content hash (?v=…).
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /^\/docs\//, /^\/llms\.txt$/],
+        // A RegExp urlPattern is matched against the FULL href (https://…), so /^\/api\// never matched (audit run-5
+        // hardening, 2026-12-10). Callbacks on the same-origin pathname say what was meant: never cache these.
         runtimeCaching: [
           {
-            urlPattern: /^\/api\//,
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/api/'),
             handler: 'NetworkOnly',
           },
           {
-            urlPattern: /^\/\.well-known\//,
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/.well-known/'),
             handler: 'NetworkOnly',
           },
         ],

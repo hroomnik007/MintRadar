@@ -18,6 +18,7 @@
 //   comparison is with that line (prevNewest), not with this month's line a month earlier.
 // - A first month with no frozen previous month is a BASELINE: no comparisons, no movers, no "came back".
 import { isTestMint } from './testMints.js'
+import { defangUrls } from './urlDefang.js'
 import { splitVersionString, canonicalSoftwareName, parseVersion, compareMintVersionNumbers, newestStableByFamily } from './shared/versionRule.js'
 
 export const REPORT_FORMAT_VERSION = 1
@@ -131,6 +132,10 @@ export interface MonthInputs {
   reviews: readonly ReportReviewInput[]
   /** cashu.info long window ending on the month's last day; absent mint = no data. */
   payments: ReadonlyMap<string, ReportPaymentInput>
+  /** Newest release line per family from OUR release catalog (software_versions) as of the month's end. Where it has a
+   *  value it sets the "newest line"; the mints' own versions are only the fallback (audit run-5: two submitted mints
+   *  reporting a made-up version could otherwise set it in the signed article). Absent = mints only (older inputs). */
+  catalogNewest?: Readonly<Record<string, { major: number; minor: number }>>
   prev: MonthlyReport | null
 }
 
@@ -400,7 +405,7 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
   }
   const endVersion = new Map<string, string | null>()
   for (const a of live) endVersion.set(a.url, versionAt(versionsByUrl.get(a.url) ?? [], endMs))
-  const newest = newestStableByFamily(live.map(a => endVersion.get(a.url)))
+  const newest = { ...newestStableByFamily(live.map(a => endVersion.get(a.url))), ...(input.catalogNewest ?? {}) }
   const prevVersion = new Map(prev ? prev.perMint.filter(p => p.live).map(p => [p.url, p.version]) : [])
   const lines: MonthlyReport['software']['lines'] = []
   for (const { family, label } of REPORT_SOFTWARE) {
@@ -578,7 +583,7 @@ export function reportSummary(r: MonthlyReport): string {
   if (r.joined.length > 0) tail.push(`${plural(r.joined.length, 'new mint', 'new mints')} joined`)
   if (r.wentQuiet.length > 0) {
     tail.push(r.wentQuiet.length === 1
-      ? `${r.wentQuiet[0]!.name} went quiet`
+      ? `${defangUrls(r.wentQuiet[0]!.name)} went quiet`
       : `${r.wentQuiet.length} mints went quiet`)
   }
   const top = r.software.lines[0]

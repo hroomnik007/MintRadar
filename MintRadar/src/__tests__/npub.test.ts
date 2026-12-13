@@ -24,4 +24,8 @@ describe('avatarInitial', () => {
     expect(avatarInitial('   ')).toBeNull()
     expect(avatarInitial(NPUB)).toBeNull()
   })
+  it('gives null instead of throwing for a non-string that came from untrusted profile JSON', () => {
+    expect(avatarInitial(42 as unknown as string)).toBeNull()
+    expect(avatarInitial({} as unknown as string)).toBeNull()
+  })
 })

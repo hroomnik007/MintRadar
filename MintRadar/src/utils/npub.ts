@@ -12,7 +12,8 @@ export function shortNpub(npub: string): string {
 // the avatar then shows a User icon instead of a letter (every npub would otherwise get "N").
 const graphemes = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
 export function avatarInitial(name: string | null | undefined): string | null {
-  const t = name?.trim() ?? ''
+  // typeof check, not name?.trim(): profile data is untrusted JSON and a non-string must not throw in render.
+  const t = typeof name === 'string' ? name.trim() : ''
   if (t === '' || /^npub1[0-9a-z]{20,}$/i.test(t)) return null
   const first = graphemes ? graphemes.segment(t)[Symbol.iterator]().next().value?.segment : Array.from(t)[0]
   return first ? first.toLocaleUpperCase() : null

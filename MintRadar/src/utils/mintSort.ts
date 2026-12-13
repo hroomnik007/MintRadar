@@ -1,6 +1,7 @@
 import type { KnownMint } from '@/hooks/useKnownMints'
 import { ratingSortKey } from '@/utils/bayesianRating'
 import { compareReliabilityThenRating } from '@/utils/reliabilitySort'
+import { headlineLatencyMs } from '@/utils/mintFormatting'
 
 export type MintSortKey = 'name' | 'latency' | 'rating' | 'reliability' | 'reviewCount'
 export type SortDir = 'asc' | 'desc'
@@ -13,7 +14,7 @@ function optionalKey(m: KnownMint, sortBy: 'rating' | 'latency' | 'reviewCount')
     const k = ratingSortKey(m)
     return k < 0 ? null : k
   }
-  if (sortBy === 'latency') return m.online === true && m.latencyMs != null ? m.latencyMs : null
+  if (sortBy === 'latency') return m.online === true ? headlineLatencyMs(m) : null
   return m.reviewCount && m.reviewCount > 0 ? m.reviewCount : null
 }
 

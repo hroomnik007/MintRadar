@@ -59,9 +59,52 @@ function addId(map: Map<string, string>, key: string, url: string): void {
   map.set(k.toLowerCase(), url)
 }
 
+/**
+ * The announcement `d` stored on a mint row comes from whoever published the newest kind:38172 naming the
+ * mint's URL, so any Nostr key can set it. It is used to match reviews only when it names THIS mint: its own
+ * NUT-06 pubkey, or its own URL, or, for a row without a stored pubkey, an identifier that no other row claims
+ * (`claimedElsewhere`). Otherwise one event could point another mint's reviews at this one (security audit
+ * run-5, finding 2). Returns the trimmed `d`, or null when it must not be used.
+ */
+export function trustedAnnounceD(
+  m: MintReviewIdentity,
+  claimedElsewhere?: (idLower: string) => boolean,
+): string | null {
+  const ad = typeof m.announceD === 'string' ? m.announceD.trim() : ''
+  if (!ad || ad.length > 2048) return null
+  const asUrl = reviewUrlCandidate(ad)
+  if (asUrl) {
+    const own = reviewUrlCandidate(m.url.trim())
+    return asUrl === m.url.trim() || (own !== null && asUrl === own) ? ad : null
+  }
+  const ownKey = typeof m.pubkey === 'string' ? m.pubkey.trim().toLowerCase() : ''
+  if (ownKey) {
+    const d = ad.toLowerCase()
+    // The 64-hex x-only form of the same compressed key also names this mint.
+    const same = d === ownKey || (ownKey.length === 66 && d.length === 64 && ownKey.slice(2) === d)
+    return same ? ad : null
+  }
+  if (claimedElsewhere?.(ad.toLowerCase())) return null
+  return ad
+}
+
 export function buildMintReviewIndex(mints: readonly MintReviewIdentity[]): MintReviewIndex {
   const urls = new Set<string>()
   const byId = new Map<string, string>()
+  // How many rows claim each identifier (own pubkey or raw announce d): a pubkey-less row may use its
+  // announce d only when it is the sole claimant.
+  const claims = new Map<string, number>()
+  const claim = (v: string | null | undefined) => {
+    const k = typeof v === 'string' ? v.trim().toLowerCase() : ''
+    if (k) claims.set(k, (claims.get(k) ?? 0) + 1)
+  }
+  for (const m of mints) {
+    claim(m.pubkey)
+    const ownKey = typeof m.pubkey === 'string' ? m.pubkey.trim().toLowerCase() : ''
+    const ad = typeof m.announceD === 'string' ? m.announceD.trim().toLowerCase() : ''
+    if (ad && ad !== ownKey) claim(ad)
+  }
+  const claimedElsewhere = (idLower: string) => (claims.get(idLower) ?? 0) > 1
   for (const m of mints) {
     const url = m.url.trim()
     if (!url) continue
@@ -74,13 +117,13 @@ export function buildMintReviewIndex(mints: readonly MintReviewIdentity[]): Mint
       byId.set(`url:${norm}`, url)
     }
     if (m.pubkey) addId(byId, m.pubkey, url)
-    if (m.announceD) {
-      addId(byId, m.announceD, url)
-      const asUrl = reviewUrlCandidate(m.announceD)
+    const ad = trustedAnnounceD(m, claimedElsewhere)
+    if (ad) {
+      addId(byId, ad, url)
+      const asUrl = reviewUrlCandidate(ad)
       if (asUrl) byId.set(`url:${asUrl}`, url)
     }
     const ap = typeof m.announcePubkey === 'string' ? m.announcePubkey.trim() : ''
-    const ad = typeof m.announceD === 'string' ? m.announceD.trim() : ''
     if (ap && ad && HEX64.test(ap)) {
       addId(byId, `38172:${ap}:${ad}`, url)
     }
@@ -180,9 +223,11 @@ export function reviewFiltersForMintBatch(
     urls.push(url)
     dVals.add(url)
     if (m.pubkey && isReviewMintPubkey(m.pubkey)) dVals.add(m.pubkey.trim())
-    if (m.announceD && m.announceD.trim()) dVals.add(m.announceD.trim())
+    // Same trust rule as the index (no global view per batch: an untrusted d only costs extra events,
+    // which the index then does not assign).
+    const ad = trustedAnnounceD(m)
+    if (ad) dVals.add(ad)
     const ap = typeof m.announcePubkey === 'string' ? m.announcePubkey.trim() : ''
-    const ad = typeof m.announceD === 'string' ? m.announceD.trim() : ''
     if (ap && ad && HEX64.test(ap)) aVals.add(`38172:${ap}:${ad}`)
   }
   const base: { since?: number } = since !== undefined ? { since } : {}

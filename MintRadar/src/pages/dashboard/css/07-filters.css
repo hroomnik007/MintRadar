@@ -1,0 +1,455 @@
+/* ── Filter Button ──────────────────────────────────────────── */
+.filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all var(--transition);
+  flex-shrink: 0;
+  position: relative;
+}
+.filter-btn:hover { border-color: var(--border2); color: var(--text); }
+.filter-btn.active { background: var(--bg2); border-color: var(--border2); color: var(--text); }
+
+.filter-badge {
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 99px;
+  padding: 0 5px;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 15px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* ── Filter Panel ────────────────────────────────────────────── */
+/* Constrained + centered to the same width as .mint-grid so the filter bar
+   inside it lines up with the card row. */
+.filter-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 12px;
+  margin-inline: auto;
+  /* Unlike .dashboard-controls / .dash-intro (which inset their children by
+     var(--page-pad) inside a --dash-chrome-max box), this panel's own border
+     IS the visible edge — so its border-box must equal the card row's content
+     width directly (--dash-chrome-max minus the two page-pad gutters), or it
+     overhangs the mint row by var(--page-pad) on each side. */
+  max-width: calc(var(--dash-chrome-max) - var(--page-pad) * 2);
+  /* Below the chrome max the panel is inset by the same --page-pad gutters as the
+     Search row and the cards (it used to run edge to edge). */
+  width: calc(100% - var(--page-pad) * 2);
+  margin-top: 8px;
+}
+
+.filter-active-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.active-nut-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 var(--page-pad) 12px;
+}
+
+.filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--accent-dim);
+  border: 0.5px solid var(--accent-brd);
+  color: var(--accent);
+  border-radius: 5px;
+  padding: 2px 6px 2px 8px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.filter-tag > button:not([data-tooltip-trigger]) {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  opacity: 0.7;
+}
+.filter-tag > button:not([data-tooltip-trigger]):hover { opacity: 1; }
+
+/* Filters panel (F2, 2026-10-29). Desktop: row 1 (.filter-main) = the four segmented groups Status · Unit · Method ·
+   Software, row 2 (.filter-footer) = Hide outdated software · Hide test mints · Reliability · Reset · Show N of M. Phones: DOM
+   order (Status, Unit, Method, Software, then the two checkboxes on one row, Reliability, Reset + Show). Every segmented group uses the
+   same .filter-seg / .filter-seg-opt rules. */
+.filter-bar {
+  /* Vertical gap between rows that wrap or stack, for EVERY pointer (the touch layout must stay
+     identical to the mouse layout, see dashboard-filters-panel.spec.ts). Hit-area arithmetic: a
+     28px segment (visible) + an 8px invisible band above + 8px below = 44px, and the Reliability
+     slider grows 8px above and below its box the same way. Two neighbouring rows own their
+     bands only if the gap holds both of them: 8 + 8 = 16px. With 8px the later row's band wins
+     the overlap and the earlier row loses the pixels it needs (a tap just under "Status All"
+     landed on the Unit chip; the Unit chips under the slider and Reset lost theirs too). */
+  --filter-row-gap: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--filter-row-gap) 12px;
+  /* Lets .filter-main ask how wide the panel is (container query below), not how wide the window is. */
+  container-type: inline-size;
+}
+
+/* Row 1. While all four groups fit on one line (container query: their measured width with the live Method options,
+   1186px, plus a few px of margin) the free space goes BETWEEN the groups (space-between), so the row has no empty
+   end and the controls keep their size; narrower, the groups wrap left-aligned with the normal 12px gap. */
+.filter-main {
+  flex: 1 1 100%;
+  min-width: 0; /* may shrink below its content, like .filter-field: the phone rows then shrink their options instead of overflowing the panel */
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--filter-row-gap) 12px;
+}
+@container (min-width: 1190px) {
+  .filter-main { justify-content: space-between; }
+}
+
+/* Field = plain text label in front of a segmented control. The label is not part of the
+   control: no fill, no border, default cursor, not focusable. Both labels get the same width so
+   the Status and Unit controls start at the same left edge whenever they sit on their own rows. */
+.filter-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.filter-field-label {
+  flex: 0 0 auto;
+  /* The labels ("Status", "Unit", "Method") share one width so the controls start at the same left edge;
+     the info icons sit in the empty tail of their label. 72px (was 64) since the Method filter (2026-10-27): its
+     icon's 44px touch area must end before the control starts. */
+  /* Desktop: as wide as the word, so each label sits right before its control. Phones: see the media block. */
+  font-family: var(--font-body);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text2);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.grid-unit-hidden-note { opacity: 0.85; }
+
+/* Segmented control — a row of buttons in the shared .md-seg look (D2, UI/UX report 2026-11-22: it was the only segmented
+   control at 28px / 12.5px without the copper line): 36px visible, 14px text, hairline separators, the chosen option a
+   step lighter with a copper line under it; a touch target over 44px through an invisible ::before (36 + 8 + 8, see .filter-bar). */
+.filter-seg {
+  /* One column per option, all 1fr: the options of a group are equally wide (as wide as the longest text); when the
+     control is narrower than that, the longer texts keep their own width and the others share the rest. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: stretch;
+  position: relative;
+  height: 36px;
+  min-width: 0;
+  border-radius: 8px;
+}
+/* The 1px outer frame is drawn as an overlay (not a real border) so the options inside are the full 36px. */
+.filter-seg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.filter-seg-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 8px;
+  white-space: nowrap;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text2);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.filter-seg-opt + .filter-seg-opt { border-left: 1px solid var(--border); }
+.filter-seg-opt:first-child { border-radius: 8px 0 0 8px; }
+.filter-seg-opt:last-child { border-radius: 0 8px 8px 0; }
+/* Selected: as .md-seg button.on, a step lighter with a copper line under it (inset, so no size change). */
+.filter-seg-opt.active {
+  background-color: var(--elevated);
+  box-shadow: inset 0 -2px 0 var(--action);
+  color: var(--text);
+}
+/* Native radio stays in the DOM and focusable (arrow keys work); it just covers its segment. */
+.filter-seg-opt input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.filter-seg-opt:active:not(.active) { background-color: var(--surface-2); }
+.filter-seg-opt:focus-visible,
+.filter-seg-opt:has(input:focus-visible) { z-index: 1; outline: 2px solid var(--action); outline-offset: 2px; }
+@media (hover: hover) {
+  .filter-seg-opt:not(.active):hover { color: var(--text); }
+  .filter-seg-opt:not(.active):active { background-image: none; }
+}
+/* Touch: visible height stays 36px; an invisible extension (8px above/below only, never
+   sideways) brings the target to 52px: 36 + 8 + 8. Same technique as .wizard-unit-opt / .md-back.
+   The rows around a segment must leave 8px each for it, see --filter-row-gap on .filter-bar. */
+@media (pointer: coarse), (max-width: 600px) {
+  .filter-seg-opt::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+}
+
+.filter-rel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.filter-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 1 1 100%;
+  /* Row 2: Hide outdated software · Hide test mints · Reliability · [Reset · Show N of M at the right end]. 12px between wrapped lines (a button's 8px touch band + the checkbox's / slider's 4px). */
+  gap: 12px 12px;
+}
+.filter-check,
+.filter-outdated-check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  font-size: 12px;
+  color: var(--text2);
+  cursor: pointer;
+  font-family: var(--font-body);
+  white-space: nowrap;
+}
+.filter-check input[type="checkbox"],
+.filter-outdated-check input[type="checkbox"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+  /* Override the global `input { width: 100% }` base rule (src/index.css). */
+  width: auto;
+  flex: 0 0 auto;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .filter-check::before,
+  .filter-outdated-check::before { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+}
+/* "Hide outdated software" (first item of .filter-footer, right after Software in the DOM): the checkbox and, while it is on,
+   the "N mints with unknown software are kept." note, which wraps instead of widening the row. */
+.filter-outdated { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; row-gap: 0; min-width: 0; }
+.filter-hint {
+  flex: 1 1 220px;
+  max-width: 380px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text2);
+}
+
+.filter-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Phones: one column in DOM order (Status, Unit, Method, Software, the two checkboxes side by side, Reliability, Reset + Show). The
+   labels share one 72px column and every segmented control fills the rest of its row. Rows keep --filter-row-gap
+   (16px: the 8px touch bands of two neighbouring segments meet); inside the footer the gap is 12px (a segment's or
+   button's 8px band + the checkbox's / slider's 4px). */
+@media (max-width: 600px) {
+  .filter-panel { padding-block: 7px; }
+  .filter-bar, .filter-main { gap: var(--filter-row-gap) 8px; }
+  .filter-field { flex: 1 1 100%; }
+  .filter-field-label { width: 72px; }
+  .filter-field .filter-seg { flex: 1 1 auto; }
+  /* min-content: an option is never narrower than its text (the grid then gives the longer texts their own width) */
+  .filter-seg-opt { min-width: min-content; padding: 0 4px; font-size: 12.5px; font-weight: 400; } /* D2: 14px from 601px up; a phone row of options keeps the old 12.5px so it fits */
+  .filter-footer { flex: 1 1 100%; gap: 12px 6px; }
+  .filter-rel { flex: 1 1 100%; }
+  .filter-rel .filter-slider { flex: 1 1 auto; width: auto; min-width: 0; }
+  /* The two checkboxes share a row; when both labels no longer fit (about 360px and below) the second wraps onto its own row. */
+  .filter-check, .filter-outdated { flex: 0 1 auto; }
+  .filter-actions-row { flex: 1 1 100%; margin-left: 0; gap: 6px; }
+  .filter-apply-btn { flex: 1 1 auto; }
+}
+/* Below ~380px the label column plus the longest group (Method) no longer fit on one line: every label sits above its control. */
+@media (max-width: 380px) {
+  .filter-field { flex-direction: column; align-items: stretch; gap: 4px; }
+  .filter-field-label { width: auto; }
+}
+
+.filter-group-nuts {
+  flex: 1;
+  min-width: 0;
+}
+
+.filter-nut-grid-nowrap {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 1200px) {
+  .filter-nut-grid-nowrap {
+    flex-wrap: wrap;
+  }
+}
+
+.filter-group-row-top { display: contents; }
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.filter-group-label {
+  font-size: 13px;
+  color: var(--text2);
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-body);
+}
+.filter-group-label strong,
+.filter-rel-sizer b {
+  color: var(--text);
+  display: inline-block;
+  min-width: 4ch; /* "100%" — the label doesn't change width while the slider moves */
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+/* The Reliability label is as wide as its widest form ("Reliability ≥ 100" or "Reliability: any", whichever the font
+   makes wider): the sizers sit hidden in the same grid cell as the text, so the slider never shifts sideways. */
+.filter-rel-label { display: inline-grid; flex: 0 0 auto; }
+.filter-rel-label > * { grid-area: 1 / 1; white-space: nowrap; }
+.filter-rel-sizer { visibility: hidden; }
+
+.filter-slider {
+  width: 140px;
+  height: 28px;
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+/* Touch: 44px hit area. A range input can't take a ::before, so the input itself grows to 44px
+   and an equal negative margin keeps its layout box at 28px (row/panel heights unchanged); the
+   native track and thumb stay centred, so nothing visible moves. z-index lifts the extra 8px above
+   the neighbouring rows' own 4px ::before touch bands (the slider wins that overlap). */
+@media (pointer: coarse) {
+  .filter-slider { height: 44px; margin-block: -8px; position: relative; z-index: 1; }
+}
+
+.filter-pills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--text2);
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all var(--transition);
+}
+.filter-pill:hover { border-color: var(--border2); color: var(--text); }
+.filter-pill.active { background: var(--accent-dim); border-color: var(--accent-brd); color: var(--accent); }
+
+.filter-nut-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.filter-nut-chip {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text3);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.filter-nut-chip:hover { border-color: var(--border2); color: var(--text2); }
+.filter-nut-chip.active { background: var(--action-soft); border-color: var(--copper-soft-strong); color: var(--action-ink); }
+
+.filter-reset-btn,
+.filter-apply-btn {
+  position: relative;
+  height: 36px; /* the same as the segments (.filter-seg), 36px since D2 (2026-11-22) */
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all var(--transition);
+}
+.filter-reset-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 0 10px;
+  color: var(--text3);
+}
+.filter-reset-btn:hover { border-color: var(--border2); color: var(--text2); }
+
+.filter-apply-btn {
+  background: var(--action);
+  border: none;
+  padding: 0 10px;
+  color: var(--bg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  /* "Show 120 of 120" at 12px is ~124px wide (since the 2026-11-18 type change) — the button never resizes with the count */
+  min-width: 134px;
+}
+.filter-apply-btn:hover { opacity: 0.9; }
+.filter-reset-btn:focus-visible,
+.filter-apply-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@media (pointer: coarse), (max-width: 600px) {
+  /* 36 + 8 + 8 = 52px target, like the segments (the rows around leave 8px each for it, see .filter-bar) */
+  .filter-reset-btn::before,
+  .filter-apply-btn::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+  /* Reset has a 1px border and ::before is positioned against the padding box → 1px more each side */
+  .filter-reset-btn::before { top: -9px; bottom: -9px; }
+}
+

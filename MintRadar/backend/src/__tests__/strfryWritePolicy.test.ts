@@ -39,6 +39,11 @@ describe.skipIf(!hasJq)('deploy/strfry/writePolicy.sh', { timeout: 30_000 }, () 
     expect(run([ev('aaaa', 38000, '1.1.1.1', 'y'.repeat(20000))])).toEqual(['reject'])
   })
 
+  it('measures the size in UTF-8 bytes: 5000 four-byte emoji (5000 characters, 20000 bytes) are too large', () => {
+    expect(run([ev('aaaa', 38000, '1.1.1.1', '😀'.repeat(5000))])).toEqual(['reject'])
+    expect(run([ev('aaaa', 38000, '1.1.1.1', '😀'.repeat(3000))])).toEqual(['accept'])
+  })
+
   it('limits one IP per hour but not another IP or a privileged key', () => {
     const flood = Array.from({ length: 125 }, () => ev('bbbb', 38172, '2.2.2.2'))
     const out = run([...flood, ev('cccc', 38172, '3.3.3.3'), ev(privileged, 1, '2.2.2.2')])

@@ -1,0 +1,175 @@
+/* ── Submit Modal ───────────────────────────────────────────── */
+.submit-modal-overlay {
+  /* Field and Cancel borders at 3:1 against the modal surface (the old --border was 1.3:1). */
+  --submit-error-text: color-mix(in srgb, var(--red) 55%, var(--text));
+  --submit-field-border: color-mix(in srgb, var(--text3) 62%, var(--bg2));
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.78); backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.submit-modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  padding: 20px;
+  max-width: 440px;
+  width: 100%;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.03);
+  position: relative; /* anchors the corner close button; nothing else moves */
+  /* Low screens: the dialog scrolls inside the viewport (margin: auto keeps it centred when it fits and lets it
+     scroll from the top when it does not); nothing changes at normal heights. */
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  margin: auto;
+}
+/* Corner close button — same look as .nut-modal-close; absolutely positioned, so the modal's layout is unchanged. */
+.submit-modal-close {
+  position: absolute; top: 12px; right: 12px;
+  background: none; border: 1px solid var(--border); color: var(--text2);
+  font-size: 14px; line-height: 1; cursor: pointer;
+  width: 32px; height: 32px; padding: 0; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.submit-modal-close:hover { background: var(--bg3); color: var(--text); }
+
+.submit-modal-eyebrow {
+  font-size: 12px; font-weight: 600; color: var(--green-bright);
+  text-transform: uppercase; letter-spacing: 0.1em;
+  font-family: var(--font-mono); margin-bottom: 2px;
+}
+.submit-modal-title {
+  font-size: 17px; font-weight: 600; color: var(--text);
+  letter-spacing: -0.01em; line-height: 1.2;
+  font-family: var(--font-body); margin-bottom: 12px; padding-right: 40px;
+}
+.submit-modal-desc {
+  font-size: 13px; color: var(--text2); margin-bottom: 12px;
+  line-height: 1.5; font-family: var(--font-body);
+}
+.submit-modal-desc code { font-family: var(--font-mono); }
+.submit-modal-input {
+  width: 100%; background: var(--bg3); border: 1px solid var(--submit-field-border);
+  border-radius: 8px; padding: 10px 14px; color: var(--text);
+  font-size: 15px; outline: none; font-family: var(--font-body);
+  margin-bottom: 6px; box-sizing: border-box;
+  transition: border-color var(--transition);
+}
+.submit-modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.submit-modal-input::placeholder, .bulk-textarea::placeholder { color: var(--text3); opacity: 1; }
+
+.submit-input-hint {
+  font-size: 12px; color: var(--text3); font-family: var(--font-body);
+  margin-bottom: 10px; letter-spacing: 0.01em;
+}
+
+/* Buttons side by side at their natural width, right-aligned: quiet Cancel, then the primary action. */
+.submit-modal-actions { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; }
+
+.submit-cancel-btn {
+  background: transparent; border: 1px solid var(--submit-field-border);
+  border-radius: 12px; padding: 6px 16px; color: var(--text2);
+  font-size: 13px; cursor: pointer; font-family: var(--font-body);
+  transition: all var(--transition); border-color: transparent;
+}
+.submit-cancel-btn:hover { border-color: var(--text3); color: var(--text); }
+
+.submit-ok-btn {
+  background: var(--action); color: var(--bg); border: 1px solid var(--action);
+  border-radius: 12px; padding: 9px 20px; font-size: 14px;
+  font-weight: 700; cursor: pointer; font-family: var(--font-body);
+  transition: all var(--transition);
+  letter-spacing: 0.03em;
+}
+.submit-ok-btn:hover:not([aria-disabled="true"]):not(:disabled) { background: color-mix(in srgb, var(--action) 85%, #fff); border-color: var(--action); }
+.submit-ok-btn:disabled, .submit-ok-btn[aria-disabled="true"] {
+  /* Unavailable: still a solid button, in a muted green fill with light text (3:1+ instead of faded green at 0.4 opacity). */
+  background: color-mix(in srgb, var(--green) 38%, var(--bg3)); border-color: color-mix(in srgb, var(--action) 38%, var(--bg3)); color: var(--text);
+  cursor: not-allowed;
+}
+
+.submit-result {
+  font-size: 12px; margin-bottom: 12px; padding: 8px 12px;
+  border-radius: 7px; font-family: var(--font-body);
+}
+.submit-result.success {
+  background: var(--green-soft); color: var(--accent);
+  border: 1px solid var(--green-soft-strong);
+}
+.submit-result.error {
+  background: var(--red-soft); color: var(--submit-error-text);
+  border: 1px solid var(--red-soft-strong);
+}
+
+/* Partial success: neutral/warning tone (some mints failed, some succeeded). */
+.submit-result.warning {
+  background: var(--amber-soft); color: var(--amber);
+  border: 1px solid var(--amber-soft-strong);
+}
+
+.submit-alias-hint {
+  font-size: 12px; margin: -6px 0 12px; padding: 8px 12px;
+  border-radius: 7px; font-family: var(--font-body);
+  background: var(--copper-soft); color: var(--copper);
+  border: 1px solid var(--copper-soft-strong);
+}
+.submit-alias-hint a { color: inherit; text-decoration: underline; }
+
+/* Why the field's value cannot be used (Single tab). Muted; the private-key warning is tinted. */
+.submit-reason {
+  font-size: 12px; color: var(--text3); font-family: var(--font-body);
+  margin-bottom: 10px; line-height: 1.5;
+}
+.submit-reason.warn { color: color-mix(in srgb, var(--red) 85%, var(--text)); }
+
+/* The status region keeps one reason line of height (11px x 1.5 line-height + 10px margin) even when it is empty, so
+   the dialog does not jump when the first character produces a reason. Taller content simply grows past it. */
+.submit-status-reserve { min-height: calc(11px * 1.5 + 10px); }
+
+/* The mint a Nostr key's announcement points to — the full URL that will be submitted. */
+.submit-found {
+  display: flex; gap: 6px; align-items: baseline;
+  font-size: 12px; color: var(--text3); font-family: var(--font-body);
+  margin-bottom: 10px; padding: 6px 10px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+}
+.submit-found > span:first-child { flex-shrink: 0; }
+.submit-found-url {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text2); font-family: var(--font-mono);
+}
+
+.submit-probe-loading {
+  font-size: 12px; color: var(--text3);
+  font-family: var(--font-body);
+  margin-bottom: 10px; padding: 6px 10px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.submit-probe-preview {
+  margin-bottom: 10px; padding: 10px 12px;
+  background: var(--green-soft);
+  border: 1px solid var(--green-soft-strong);
+  border-radius: 8px;
+}
+
+.submit-probe-name {
+  font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;
+}
+
+.submit-probe-meta {
+  display: flex; gap: 6px; font-size: 12px;
+  color: var(--text3); font-family: var(--font-mono); align-items: center;
+}
+
+.submit-probe-error {
+  font-size: 12px; color: var(--submit-error-text);
+  background: var(--red-soft);
+  border: 1px solid var(--red-soft-strong);
+  border-radius: 6px; padding: 6px 10px;
+  margin-bottom: 10px; font-family: var(--font-body);
+}
+

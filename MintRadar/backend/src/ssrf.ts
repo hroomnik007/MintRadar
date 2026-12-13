@@ -342,6 +342,11 @@ export interface SafeFetchOptions {
   onRejected?: (reason: 'blocked' | 'dns-error' | 'bad-redirect') => void
   /** Extra request headers (e.g. an Accept header for a JSON API). A User-Agent given here wins over the default. */
   headers?: Record<string, string>
+  /**
+   * A JSON body to POST instead of a GET (the Token Inspector's NUT-07 checkstate, mintRelay.ts). A POST never follows a
+   * redirect: a 3xx is 'bad-redirect' (cashu-ts does the same with redirect: "error" for a request with a body).
+   */
+  jsonBody?: string
 }
 
 /**
@@ -378,7 +383,9 @@ export async function safeFetch(
         credentials: 'omit',
         redirect: 'manual',
         dispatcher: safeAgent,
-        headers: requestHeaders,
+        ...(options.jsonBody !== undefined
+          ? { method: 'POST', body: options.jsonBody, headers: { ...requestHeaders, 'Content-Type': 'application/json' } }
+          : { headers: requestHeaders }),
       }) as unknown as Response
     } catch (err) {
       options.onError?.(err)
@@ -387,6 +394,11 @@ export async function safeFetch(
 
     // Manually follow redirects, re-validating each Location.
     if (res.status >= 300 && res.status < 400) {
+      if (options.jsonBody !== undefined) {
+        void res.body?.cancel().catch(() => undefined)
+        options.onRejected?.('bad-redirect')
+        return null
+      }
       const location = res.headers.get('location')
       if (!location) {
         options.onRejected?.('bad-redirect')

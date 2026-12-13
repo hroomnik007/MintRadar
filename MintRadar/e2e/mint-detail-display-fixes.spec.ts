@@ -156,6 +156,6 @@ test.describe('Compare: stored fallbacks and labels', () => {
     await expect(cells.nth(1)).toContainText('free')
     await expect(cells.nth(1).locator('.cmp-fee-lastchecked')).toHaveCount(0)
     await expect(page.locator('.cx-lbl', { hasText: 'Uptime 24 h' })).toHaveCount(1)
-    await expect(page.locator('.cx-lbl', { hasText: 'From Nuremberg, our last check' })).toHaveCount(1)
+    await expect(page.locator('.cx-lbl', { hasText: 'From Nuremberg, median of 24 h' })).toHaveCount(1)
   })
 })

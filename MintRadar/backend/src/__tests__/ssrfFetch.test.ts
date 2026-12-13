@@ -100,6 +100,28 @@ describe('safeFetch: the request itself', () => {
   })
 })
 
+describe('safeFetch: jsonBody (POST, mintRelay checkstate)', () => {
+  it('POSTs the body as JSON with the same agent and no credentials', async () => {
+    undiciFetch.mockResolvedValue(ok())
+    expect(await safeFetch('https://mint.example.com/v1/checkstate', { jsonBody: '{"Ys":[]}' })).not.toBeNull()
+    const init = undiciFetch.mock.calls[0]![1] as { method: string; body: string; headers: Record<string, string>; credentials: string; redirect: string }
+    expect(init.method).toBe('POST')
+    expect(init.body).toBe('{"Ys":[]}')
+    expect(init.headers['Content-Type']).toBe('application/json')
+    expect(init.headers['User-Agent']).toBe(SAFE_FETCH_USER_AGENT)
+    expect(init.credentials).toBe('omit')
+    expect(init.redirect).toBe('manual')
+  })
+
+  it('never follows a redirect for a POST', async () => {
+    undiciFetch.mockResolvedValue(redirect('https://mint.example.com/elsewhere', 307))
+    const why: string[] = []
+    expect(await safeFetch('https://mint.example.com/v1/checkstate', { jsonBody: '{}', onRejected: r => why.push(r) })).toBeNull()
+    expect(why).toEqual(['bad-redirect'])
+    expect(undiciFetch).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('safeFetch: redirects are re-validated hop by hop', () => {
   it.each([
     ['an IPv4 literal', 'https://127.0.0.1/admin'], ['the metadata address', 'https://169.254.169.254/latest/meta-data/'],

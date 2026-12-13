@@ -193,7 +193,8 @@ export async function persistMintReviews(url: string, reviews: SyncedReview[]): 
       )
     }
     // Aggregates are computed here, from the stored rows, with the operator's own reviews left out
-    // (stored rows are never changed or deleted; the operator is a key the mint lists as a nostr
+    // (stored rows are not deleted for a missing event, only by pruneMisattributedReviews for an event seen to
+    // belong to another mint; the operator is a key the mint lists as a nostr
     // contact AND that authored its NIP-87 announcement — shared/operatorPubkeys.ts).
     const { rows: mintRows } = await client.query(
       `SELECT contact_nostr, nostr_announce_pubkey FROM mints WHERE url = $1`,
@@ -304,6 +305,12 @@ export interface ReviewsSyncDeps {
   persist: (url: string, reviews: SyncedReview[]) => Promise<void>
   /** Per-relay delivery counters (reviewsRelayStats.ts). Both optional: without them the run only logs. */
   loadExistingEventIds?: (ids: readonly string[]) => Promise<Set<string>>
+  /**
+   * Removes stored rows whose event was seen in this run and now belongs only to OTHER mints (an earlier,
+   * untrusted announcement d had matched it here; audit run-5, finding 2). Called only when the mint
+   * identities loaded and only for covered mints, whose aggregates the persist step then recomputes.
+   */
+  pruneMisattributed?: (ownersByEventId: ReadonlyMap<string, ReadonlySet<string>>, covered: ReadonlySet<string>) => Promise<number>
   saveCounters?: (rows: readonly RelayRunCounters[]) => Promise<void>
   connect: ConnectRelay
   now: () => number
@@ -348,11 +355,13 @@ export async function runReviewsSync(deps: ReviewsSyncDeps): Promise<ReviewsSync
 
   const urls = [...new Set(await deps.getMints())]
   let identities: MintReviewIdentity[] = urls.map(url => ({ url }))
+  let identitiesLoaded = false
   if (deps.getMintIdentities) {
     try {
       const loaded = await deps.getMintIdentities()
       const byUrl = new Map(loaded.map(m => [m.url, m]))
       identities = urls.map(url => byUrl.get(url) ?? { url })
+      identitiesLoaded = true
     } catch (err) {
       deps.log(`[reviews-sync] mint identities unavailable, using URLs only: ${err instanceof Error ? err.message : err}`)
     }
@@ -405,6 +414,23 @@ export async function runReviewsSync(deps: ReviewsSyncDeps): Promise<ReviewsSync
   const countsOf = new Map((accounting?.counts ?? []).map(c => [c.relay, c]))
   const covered = new Set<string>()
   for (const { result } of relays) for (const url of result.covered) covered.add(url)
+
+  // With URL-only identities an event addressed by d=pubkey resolves nowhere, so pruning would be wrong then.
+  if (identitiesLoaded && deps.pruneMisattributed) {
+    const ownersByEventId = new Map<string, Set<string>>()
+    for (const [url, evs] of byMint) {
+      for (const e of evs) {
+        const set = ownersByEventId.get(e.id)
+        if (set) set.add(url); else ownersByEventId.set(e.id, new Set([url]))
+      }
+    }
+    try {
+      const pruned = await deps.pruneMisattributed(ownersByEventId, covered)
+      if (pruned > 0) deps.log(`[reviews-sync] removed ${pruned} review row(s) stored under a mint the event does not name`)
+    } catch (err) {
+      deps.log(`[reviews-sync] prune skipped: ${err instanceof Error ? err.message : err}`)
+    }
+  }
 
   // Mints no relay answered for are left alone (no stamp, no change).
   let updated = 0
@@ -486,6 +512,28 @@ export async function runReviewsSync(deps: ReviewsSyncDeps): Promise<ReviewsSync
 }
 
 
+/** Rows (url, event_id) of seen events stored under a covered mint the event no longer resolves to. */
+export async function pruneMisattributedReviews(
+  ownersByEventId: ReadonlyMap<string, ReadonlySet<string>>,
+  covered: ReadonlySet<string>,
+): Promise<number> {
+  const ids = [...ownersByEventId.keys()]
+  if (ids.length === 0) return 0
+  const { rows } = await pool.query(
+    'SELECT url, event_id FROM mint_reviews WHERE event_id = ANY($1::text[])',
+    [ids],
+  )
+  const stale = (rows as Array<{ url: string; event_id: string }>)
+    .filter(r => covered.has(r.url) && !ownersByEventId.get(r.event_id)?.has(r.url))
+  if (stale.length === 0) return 0
+  await pool.query(
+    `DELETE FROM mint_reviews m USING unnest($1::text[], $2::text[]) AS s(url, event_id)
+     WHERE m.url = s.url AND m.event_id = s.event_id`,
+    [stale.map(r => r.url), stale.map(r => r.event_id)],
+  )
+  return stale.length
+}
+
 async function loadMintReviewIdentities(): Promise<MintReviewIdentity[]> {
   const { rows } = await pool.query(
     'SELECT url, pubkey, nostr_announce_pubkey, nostr_announce_d FROM mints',
@@ -524,6 +572,7 @@ export async function refreshAllMintReviews(): Promise<number> {
       saveState: saveRelayState,
       persist: persistMintReviews,
       loadExistingEventIds,
+      pruneMisattributed: pruneMisattributedReviews,
       saveCounters: saveRelayCounters,
       connect: connectRelayWs,
       now: Date.now,

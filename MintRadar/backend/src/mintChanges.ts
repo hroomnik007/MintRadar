@@ -17,6 +17,7 @@
 //  - Noise control: at most MAX_CHANGES_PER_MINT_PER_DAY rows per mint and UTC day; the rest of that day is merged into
 //    ONE row per change type whose new_value is MULTIPLE_CHANGES_TEXT (no counter, old_value NULL).
 import { pool } from './db.js'
+import { defangUrls } from './urlDefang.js'
 import { normalizeMintPubkey } from './mintPubkey.js'
 import { isNutDeclaredSupported } from './shared/nutSupport.js'
 import { notifyMintChanges, isNotificationServiceEnabled, type ChangeNotice } from './nostrService.js'
@@ -46,12 +47,6 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2069\ufeff]/g
-const URL_RES = [
-  /\b[a-z][a-z0-9+.-]*:\/\/\S*/gi,
-  /\b(?:mailto|nostr|lightning|bitcoin|cashu[a-z]*|data|javascript|tel):\S+/gi,
-  /\bwww\.\S+/gi,
-  /\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*|:\d+\S*)/gi,
-]
 
 function collapse(s: string): string {
   return s.replace(/\s+/g, ' ').trim()
@@ -66,7 +61,7 @@ function cap(s: string, max: number): string {
 export function sanitizeText(raw: unknown, max: number = TEXT_MAX): string | null {
   if (typeof raw !== 'string') return null
   let s = collapse(raw).replace(CONTROL_RE, '')
-  for (const re of URL_RES) s = s.replace(re, '[link]')
+  s = defangUrls(s)
   return cap(collapse(s), max)
 }
 

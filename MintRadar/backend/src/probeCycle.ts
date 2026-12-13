@@ -2,6 +2,8 @@ import pLimit from 'p-limit'
 import { pool } from './db.js'
 import { logCronError } from './cronLog.js'
 import { probeMintToDb, type DeferredProbeFailure } from './prober.js'
+import { recordVantageGap } from './vantageGaps.js'
+import { activeMaintenanceUrls } from './maintenanceWindows.js'
 import {
   evaluateVantageOutage, VANTAGE_MIN_FAILED_COUNT,
   type VantageCashuInfo, type VantageMintResult,
@@ -72,9 +74,18 @@ export async function runProbeCycle(urls: string[]): Promise<void> {
     logCronError('probe previous status', err)
   }
 
+  // Mints inside an announced maintenance window (maintenance.ts): their failed checks are not recorded. A failed read
+  // means no exemption (fail closed: checks count as always).
+  let maintenance = new Set<string>()
+  try {
+    maintenance = await activeMaintenanceUrls()
+  } catch (err) {
+    logCronError('maintenance windows', err)
+  }
+
   const deferred: DeferredProbeFailure[] = []
   const limit = pLimit(PROBE_CONCURRENCY)
-  await Promise.allSettled(urls.map(url => limit(() => probeMintToDb(url, f => { deferred.push(f) }))))
+  await Promise.allSettled(urls.map(url => limit(() => probeMintToDb(url, f => { deferred.push(f) }, maintenance.has(url)))))
 
   if (deferred.length >= VANTAGE_MIN_FAILED_COUNT) {
     try {
@@ -86,6 +97,8 @@ export async function runProbeCycle(urls: string[]): Promise<void> {
       const decision = evaluateVantageOutage(results, await loadCashuInfo(deferred.map(f => f.url)))
       if (decision.classified) {
         noteVantageOutage()
+        // The window is shown on the Mints page (GET /api/probe-gaps); a failed write only loses the banner.
+        await recordVantageGap().catch(err => logCronError('vantage gap record', err))
         console.log(
           `[probe] suspected vantage outage: ${decision.failed} of ${decision.previousOnline} previously online mints failed (network errors), ` +
           `${decision.seenUp} of ${decision.covered} covered failures seen up by cashu.info: this cycle's failures are not recorded`,

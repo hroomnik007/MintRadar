@@ -3,9 +3,10 @@ import { installTooltipMocks, mintPath, ALPHA, NEW_MINT, OPERATOR_MINT } from '.
 import { openWatchlist, mockNotifyApi } from './fixtures/watchlistNotify'
 import { mockRelays, installApiMocks } from './fixtures/mocks'
 
-// Four explanations that used to live only in a tooltip (or nowhere) are visible text now: the Keysets hint, "Capped
-// at 75" under a new mint's score, the Operator note above the reviews, and the More alerts note. Each one shows where it
-// belongs, only when it applies, and fits at 320 / 390 / 1440 px without widening the page or being cut.
+// Three explanations that used to live only in a tooltip (or nowhere) are visible text now: the Keysets hint, "Capped
+// at 75" under a new mint's score and the Operator note above the reviews. Each one shows where it belongs, only when it
+// applies, and fits at 320 / 390 / 1440 px without widening the page or being cut. The More alerts note was a visible
+// line from 2026-10-14 and is behind an ⓘ after the pills since 2026-12-11 (owner: the open card grew too tall).
 
 const VIEWPORTS = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]
 
@@ -75,21 +76,23 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByText('Operator:')).toHaveCount(0)
     })
 
-    test('Watchlist: the More alerts note shows only while the row is open and stays inside its card', async ({ page }) => {
+    test('Watchlist: the More alerts note is an ⓘ after the pills, only while the row is open', async ({ page }) => {
       await mockRelays(page); await installApiMocks(page); await mockNotifyApi(page)
       await openWatchlist(page, { size: vp })
       const card = page.locator('.wl-grid .mint-card').first()
-      await expect(card.locator('.notify-more-note')).toHaveCount(0)
+      const info = card.getByRole('button', { name: 'When these alerts are sent' })
+      await expect(info).toHaveCount(0)
       await card.getByRole('button', { name: /More alerts/ }).click()
-      const note = card.locator('.notify-more-note')
-      await expect(note).toHaveText("Mint/melt: half or more of the last 7 days' swaps attributed to the mint. Version: 2+ minor versions behind. NUT: NUT-04 or NUT-05 lost. At most one message per 12 h (mint/melt) or 24 h (others).")
-      const [n, c] = await Promise.all([note.boundingBox(), card.boundingBox()])
-      expect(n!.x).toBeGreaterThanOrEqual(c!.x - 0.5)
-      expect(n!.x + n!.width).toBeLessThanOrEqual(c!.x + c!.width + 0.5)
-      expect(await note.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
+      await expect(info).toBeVisible()
+      await expect(card.locator('.notify-more-note')).toHaveCount(0)
+      const [i, c] = await Promise.all([info.boundingBox(), card.boundingBox()])
+      expect(i!.x).toBeGreaterThanOrEqual(c!.x - 0.5)
+      expect(i!.x + i!.width).toBeLessThanOrEqual(c!.x + c!.width + 0.5)
+      await info.click()
+      await expect(page.getByRole('tooltip')).toHaveText("Mint/melt: half or more of the last 7 days' swaps attributed to the mint. Version: 2+ minor versions behind. NUT: NUT-04 or NUT-05 lost. At most one message per 12 h (mint/melt) or 24 h (others).")
       expect(await noSideScroll(page)).toBe(true)
       await card.getByRole('button', { name: /More alerts/ }).click()
-      await expect(card.locator('.notify-more-note')).toHaveCount(0)
+      await expect(info).toHaveCount(0)
     })
   })
 }
