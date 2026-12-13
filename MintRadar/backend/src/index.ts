@@ -29,6 +29,7 @@ import { router as reportsRouter } from './routes/reports.js'
 import { router as walletRouter } from './routes/wallet.js'
 import { router as submitRouter } from './routes/submit.js'
 import { router as notificationsRouter } from './routes/notifications.js'
+import { router as mintRelayRouter } from './routes/mintRelay.js'
 
 // Re-exported for backend/src/__tests__/nostrReviewsRelays.test.ts (a drift
 // tripwire that pins the exact array). The list itself now lives in
@@ -142,6 +143,7 @@ app.use(reportsRouter)
 app.use(walletRouter)
 app.use(submitRouter)
 app.use(notificationsRouter)
+app.use(mintRelayRouter)
 
 // Any /api/* path no route above answered: JSON, never Express's HTML "Cannot GET". /api/v1/* uses the wallet API's
 // error envelope, the other paths the { error: "text" } shape the rest of the API uses (og/page does the same).

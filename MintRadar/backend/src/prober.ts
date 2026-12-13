@@ -19,6 +19,7 @@ import { computeScoreBreakdown } from './scoreBreakdown.js'
 import { summarizeOutages, type OutageRow } from './outages.js'
 import { isAllowlistMode } from './allowlist.js'
 import { classifyProbeFailure, failureFromResponse, isAbortLike, type ProbeErrorKind, type SafeFetchRejection } from './probeErrorKind.js'
+import { recordExcusedCheck } from './maintenanceWindows.js'
 
 function isCloudflareIP(address: string): boolean {
   const parts = address.split('.').map(Number)
@@ -457,6 +458,13 @@ const rateLimitedProbes = new Map<string, number>()
  * instead of being recorded. Without it (discovery, submit) behaviour is unchanged.
  * With `inMaintenance` (probe cycle only) a failed check is dropped: the mint announced maintenance (maintenance.ts).
  */
+// The count shown under Uptime (maintenanceWindows.ts recordExcusedCheck). A failed write only loses one count.
+function countExcusedCheck(url: string): void {
+  recordExcusedCheck(url).catch((err: unknown) => {
+    if (process.env['NODE_ENV'] !== 'production') console.warn('[prober] excused-check count failed:', err)
+  })
+}
+
 export async function probeMintToDb(
   url: string,
   onDeferFailure?: (f: DeferredProbeFailure) => void,
@@ -483,7 +491,7 @@ export async function probeMintToDb(
     const recordDnsFailure = (): Promise<void> => recordProbeResult(url, {
       online: false, latencyMs: null, lastError: 'DNS resolution failed', contactCount: null, nutTransition: null,
     })
-    if (inMaintenance) return // announced maintenance (maintenance.ts): a failed check is not recorded
+    if (inMaintenance) { countExcusedCheck(url); return } // announced maintenance (maintenance.ts): a failed check is not recorded
     if (onDeferFailure) onDeferFailure({ url, kind: 'dns', commit: recordDnsFailure })
     else await recordDnsFailure()
     return
@@ -713,7 +721,7 @@ export async function probeMintToDb(
 
   // Announced maintenance of this mint (maintenance.ts, methodology 11): a failed check inside the window or its grace
   // period is not recorded at all (no history row, no score change, no offline DM). A check that answers is recorded.
-  if (!online && inMaintenance) return
+  if (!online && inMaintenance) { countExcusedCheck(url); return }
   if (!online && networkFailed && onDeferFailure) {
     onDeferFailure({
       url,

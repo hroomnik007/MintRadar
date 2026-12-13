@@ -3,7 +3,7 @@ import { njumpEventUrl } from '@/utils/nostrLinks'
 import { nip87AnnouncementOf } from '@/utils/nip87Announcement'
 import { NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
 import { useParams, useNavigate, useLocation, Navigate, Link } from 'react-router-dom'
-import { useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
+import { Fragment, useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { outageDays, utcDayOfBar, uptimeDayReadouts } from '@/utils/uptimeBars'
@@ -77,7 +77,7 @@ const HISTORY_FOCUS_MS = 4000
 import { AuditTab } from './mintDetail/AuditTab'
 import { ReviewsTab } from './mintDetail/ReviewsTab'
 import { OverviewTab } from './mintDetail/OverviewTab'
-import { maintenanceNotice, parseMaintenanceWindows } from '@/utils/maintenanceText'
+import { excusedLineText, maintenanceExcusedSummary, maintenanceNotice, parseMaintenanceWindows } from '@/utils/maintenanceText'
 import { MintQrModal } from './mintDetail/MintQrModal'
 import { ReviewModal } from './mintDetail/ReviewModal'
 import { NutModal } from './mintDetail/NutModal'
@@ -384,7 +384,8 @@ function MintDetailContent({ url }: { url: string }) {
   // changes a count, an average or a filter.
   const contactListed = useMemo(() => contactListedKeys(nostrReviewsData), [nostrReviewsData])
   const [activeTab, setActiveTab] = useState<MintTab>('overview')
-  // Announced maintenance windows (methodology 11) for the History tab; only fetched there. A failure hides the list.
+  // Announced maintenance windows (methodology 11) for the History tab and, since 2026-12-13 (review U6), the excused
+  // line under Uptime in "How the N is made" on the Overview. A failure hides both.
   const { data: maintenanceWindows } = useQuery({
     queryKey: ['mint', 'maintenance', url],
     queryFn: async () => {
@@ -392,7 +393,7 @@ function MintDetailContent({ url }: { url: string }) {
       if (!res.ok) throw new Error('Failed to fetch maintenance windows')
       return parseMaintenanceWindows(await res.json())
     },
-    enabled: activeTab === 'history',
+    enabled: activeTab === 'history' || activeTab === 'overview',
     staleTime: 5 * 60 * 1000,
     retry: false,
   })
@@ -945,6 +946,9 @@ function MintDetailContent({ url }: { url: string }) {
   // 2026-11-27 (owner): the muted line under "Get in touch" is gone.
   const contactChecksFacts = contactChecksLine(readContactChecks(data?.contactChecks), now)
   const contactTooltip = contactChecksFacts ? `${contactRowText()} ${contactChecksText(contactChecksFacts)}.` : contactRowText()
+  // Time announced maintenance excused in the last EXCUSED_WINDOW_DAYS (review U6), shown under the Uptime row; null = no line.
+  const excusedSum = maintenanceExcusedSummary(maintenanceWindows ?? [], now)
+  const excused = excusedSum && { ...excusedSum, text: excusedLineText(excusedSum.minutes, excusedSum.windows) }
   const reliabilityBreakdownRows = [
     { label: UPTIME_ROW_LABEL, display: uptimeRowPending ? SCORE_PENDING_TEXT : uptimeRowDisplay, ...(uptimeRowPending ? { displayLabel: UPTIME_PENDING_ARIA_LABEL } : {}), score: rowUScore, max: UPTIME_POINTS, color: storedBreakdown ? breakdownPointsColor(rowUScore, UPTIME_POINTS) : uptimeRowPending ? 'var(--text3)' : uptimeColor(uptimePct), tooltip: uptimeTooltip },
     { label: AUDIT_ROW_LABEL, display: breakdownAuditDisplay, ...(auditDetailText ? { detail: auditDetailText } : {}), score: rowAScore, max: AUDIT_POINTS, color: auditRowColor, tooltip: auditRowText(), ...(auditStaleNote ? { note: auditStaleNote } : {}) },
@@ -1475,8 +1479,19 @@ function MintDetailContent({ url }: { url: string }) {
             {unavailable && <div className="rb-scope-note md-ua-caption">{LAST_SCORE_CAPTION}</div>}
             {isNew && <div className="rb-new-note">{newMintCapNote()}</div>}
             <div className="md-rb-rows">
-              {reliabilityBreakdownRows.map(row => (
-                <ReliabilityBreakdownRow key={row.label} {...row} />
+              {reliabilityBreakdownRows.map((row, i) => (
+                <Fragment key={row.label}>
+                  <ReliabilityBreakdownRow {...row} />
+                  {i === 0 && excused && (
+                    <div className="md-rb-excused" data-testid="md-rb-excused">
+                      <span className="md-rb-excused-ic" aria-hidden="true">◷</span>
+                      <span>
+                        <strong>{excused.text.strong}</strong>{excused.text.rest}
+                        {' '}<button type="button" className="md-strip-link" onClick={() => selectTab('history')}>{excused.text.link}</button>
+                      </span>
+                    </div>
+                  )}
+                </Fragment>
               ))}
               {storedCapLine}
             </div>

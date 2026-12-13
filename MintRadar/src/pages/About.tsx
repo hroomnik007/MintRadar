@@ -12,7 +12,7 @@ import './About.css'
 const REPO_URL = 'https://github.com/hroomnik007/MintRadar'
 const NPUB = 'npub1zatej55x47xzhnw06yarqr5ugz7y5el8vygcckek24e5qmrtx77qnmd6rg'
 const NIP05 = 'wildcitizen7@mintradar.org'
-const PRIVACY_UPDATED = '10 December 2026'
+const PRIVACY_UPDATED = '13 December 2026'
 const RULES_UPDATED = '17 October 2026'
 
 // Scrolls the element named by the URL hash into view and moves keyboard focus to it. The
@@ -156,10 +156,11 @@ export default function About() {
             </li>
             <li>
               <strong>Your browser contacts some services directly,</strong> and they see your IP address: Nostr
-              relays, a mint when you test latency or inspect a token, the online mints you compare (Compare measures
+              relays, a mint when you test latency or inspect a token from a mint we do not track, the online mints you compare (Compare measures
               their latency from your browser when it opens), the host of your own profile picture, cashu.me
-              when you click &ldquo;Open in cashu.me&rdquo;, and a remote signer&rsquo;s pairing relays. Mint icons
-              and NIP-05 checks go through our server. A review loads the author&rsquo;s https profile picture from their Nostr profile; if it fails, the initial stays. That host sees your IP address.
+              when you click &ldquo;Open in cashu.me&rdquo;, and a remote signer&rsquo;s pairing relays. Mint icons,
+              NIP-05 checks and Token Inspector checks of mints we track go through our server (it relays the mint&rsquo;s
+              public info and keys and the spent-check values, never the token itself). A review loads the author&rsquo;s https profile picture from their Nostr profile; if it fails, the initial stays. That host sees your IP address.
             </li>
           </ul>
           <p>

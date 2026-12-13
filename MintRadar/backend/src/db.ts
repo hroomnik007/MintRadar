@@ -53,12 +53,18 @@ export function poolOptions(connectionString: string | undefined, pgOptions: str
   return trimmed ? `${trimmed} ${JIT_OFF_OPTION}` : JIT_OFF_OPTION
 }
 
+export const STATEMENT_TIMEOUT_MS = 60_000
+
 export const pool = new Pool({
   connectionString: process.env['DATABASE_URL'],
   options: poolOptions(process.env['DATABASE_URL'], process.env['PGOPTIONS']),
   max: 5,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
+  // Server-side cap on one statement (2026-12-13 review, L3): the pool has only 5 connections, so a few stuck or runaway
+  // queries would hold all of them and stall the API. 60 s is far above the slowest regular query (/api/mints/known
+  // about 0.5 s, the reliability trend about 0.3 s) and leaves room for the one-time CREATE INDEX of initDb().
+  statement_timeout: STATEMENT_TIMEOUT_MS,
 })
 attachPoolErrorHandler(pool)
 
@@ -474,6 +480,8 @@ export async function initDb(): Promise<void> {
        first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
      )`,
     'CREATE INDEX IF NOT EXISTS idx_mint_maintenance_mint ON mint_maintenance(mint_url, starts_at)',
+    // Failed checks a window kept out of the history (2026-12-13 review, U6): shown under Uptime in "How the N is made".
+    'ALTER TABLE mint_maintenance ADD COLUMN IF NOT EXISTS excused_checks INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance TEXT',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance_at TIMESTAMPTZ',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_ok INTEGER',

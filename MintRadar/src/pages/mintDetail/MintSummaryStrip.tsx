@@ -125,7 +125,9 @@ export function MintSummaryStrip({
       </div>
       <div className="md-sc md-sc-software">
         <div className="md-sc-value"><span className="md-sc-nut-count">{nutCount}</span><span className="md-strip-unit"> NUTs</span></div>
-        <div className="md-sc-label">Software</div>
+        {/* The figure is the NUT count and the line under it the software version: the label names both, so "11 NUTs" does
+            not read as the software (2026-12-13 review, U2). */}
+        <div className="md-sc-label">NUTs · Software</div>
         <div className="md-sc-sub">
           <span className="md-strip-code">{version ?? 'Version unknown'}</span>
           {isOutdated && <span className="md-outdated-pill">Outdated</span>}

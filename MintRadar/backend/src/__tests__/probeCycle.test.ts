@@ -241,6 +241,9 @@ describe('runProbeCycle — announced maintenance (methodology 11)', () => {
     expect(inserted).not.toContain(urlOf(0))
     expect(downCalls()).toHaveLength(7)
     expect(downCalls().map(c => c[0])).not.toContain(urlOf(2))
+    // Each dropped failure is counted on its window (2026-12-13 review, U6): the line under Uptime on Mint Detail.
+    const counted = query.mock.calls.filter(c => /UPDATE mint_maintenance SET excused_checks/.test(c[0] as string)).map(c => (c[1] as unknown[])[0])
+    expect(counted.sort()).toEqual([urlOf(0), urlOf(1), urlOf(2)].sort())
   })
 
   it('a DNS failure inside the window is not recorded either', async () => {

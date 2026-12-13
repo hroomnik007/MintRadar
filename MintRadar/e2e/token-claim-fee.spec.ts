@@ -48,7 +48,13 @@ test('mint unreachable and no stored keysets: fee unknown, nothing guessed', asy
   await page.addInitScript(mint => {
     const realFetch = window.fetch.bind(window)
     window.fetch = (input, init) => {
-      const url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      let url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      const relay = /\/api\/mint\/relay\?mint=([^&]+)&path=([^&]+)$/.exec(url)
+      if (relay) { // Tracked mints go through our relay since 2026-12-13 (review U5): answer for the mint behind it.
+        url = decodeURIComponent(relay[1]!) + decodeURIComponent(relay[2]!)
+        const w = window as unknown as { __mintRelayHits?: number }
+        w.__mintRelayHits = (w.__mintRelayHits ?? 0) + 1
+      }
       return url.startsWith(mint + '/v1/') ? Promise.reject(new TypeError('mint down')) : realFetch(input, init)
     }
   }, fx.mint)

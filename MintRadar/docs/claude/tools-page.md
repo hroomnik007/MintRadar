@@ -63,6 +63,8 @@ Pure logic: `src/utils/wizardScoring.ts` (tests `wizardScoring.test.ts`), `src/u
 
 ## Token Inspector (`Tools.tsx`, `src/utils/cashuToken.ts`, `utils/tokenVerdict.ts`)
 
+- **Relay for tracked mints (2026-12-13 review, U5):** when the token's mint is in the known-mints list (`isTrackedMint`, normalized URL), Inspect and Check if spent pass `viaRelay` → `createMintWallet(..., viaRelay=true)` rewrites each cashu-ts request to `/api/mint/relay?mint=&path=` (`relayEndpoint`), so the mint sees our server, not the visitor. It fails closed (`MintRelayUnavailableError`) rather than contacting the mint directly. The token itself never leaves the browser: only `/v1/info|keysets|keys` GETs and `/v1/checkstate` with `Ys`. Untracked mints stay direct from the browser (owner's choice). The Best Mint wizard stays direct (it measures the visitor's latency) and gets no disclosure sentence (owner). Tests: `mintRelayClient.test.ts`, backend `integration/mint-relay.test.ts`.
+
 ### Privacy (what the code does; the tooltip text must not be softened past it)
 
 - Decoded in the browser, never sent to MintRadar's servers: React state only (no storage API, no query cache, no logging; cashu-ts with its NullLogger).

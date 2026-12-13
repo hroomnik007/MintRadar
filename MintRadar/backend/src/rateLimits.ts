@@ -69,6 +69,22 @@ export const iconRateLimitStore = new Map<string, RateLimitEntry>()
 const REPORT_MONTH_PATH = /^\/api\/reports\/[^/]+\/?$/i
 // The server-side head of the SPA pages (spaHtml.ts, every non-/api path that reaches the backend) counts against
 // the read budget too: it is one page load, served from the cached snapshot.
+// GET /api/nip05/verify (2026-12-13 review, L2): besides the general budget, at most 30 a minute per address. A Reviews
+// page asks for at most 5 (one page of reviews) and the browser keeps the answers for the session.
+export const NIP05_VERIFY_RATE_LIMIT_MAX = 30
+export const nip05VerifyRateLimitStore = new Map<string, RateLimitEntry>()
+export function checkNip05VerifyRateLimit(ip: string): RateLimitResult {
+  return checkFixedWindow(nip05VerifyRateLimitStore, NIP05_VERIFY_RATE_LIMIT_MAX, ip)
+}
+
+// Token Inspector relay checkstate (POST /api/mint/relay, mintRelay.ts; 2026-12-13 review, U5): at most 10 a minute per
+// address, so one visitor cannot make our address hammer a mint. One "Check if spent" is one request for a usual token.
+export const RELAY_CHECKSTATE_RATE_LIMIT_MAX = 10
+export const relayCheckstateRateLimitStore = new Map<string, RateLimitEntry>()
+export function checkRelayCheckstateRateLimit(ip: string): RateLimitResult {
+  return checkFixedWindow(relayCheckstateRateLimitStore, RELAY_CHECKSTATE_RATE_LIMIT_MAX, ip)
+}
+
 export function usesReadRateLimit(path: string): boolean {
   if (!/^\/api(?:\/|$)/i.test(path)) return true
   return READ_RATE_LIMIT_PATHS.has(path.toLowerCase().replace(/\/+$/, '')) || REPORT_MONTH_PATH.test(path)
@@ -91,7 +107,7 @@ export function setRetryAfter(res: Response, store: Map<string, RateLimitEntry>,
 // Prevent unbounded memory growth: an entry lives at most one window, expired ones are dropped every window.
 setInterval(() => {
   const now = Date.now()
-  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore, iconRateLimitStore]) {
+  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore, iconRateLimitStore, nip05VerifyRateLimitStore, relayCheckstateRateLimitStore]) {
     for (const [ip, entry] of store) {
       if (now >= entry.resetAt) store.delete(ip)
     }

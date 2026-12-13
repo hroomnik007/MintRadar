@@ -9,7 +9,7 @@ import './WatchLoginModal.css'
 import { Zap, ArrowLeftRight } from 'lucide-react'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { UptimeBars } from '@/components/mint/UptimeBars'
-import { uptimeHourReadouts } from '@/utils/uptimeBars'
+import { mintHourTone, uptimeHourReadouts } from '@/utils/uptimeBars'
 import { IcStar } from '@/components/mint/IcStar'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import type { KnownMint } from '@/hooks/useKnownMints'
@@ -130,7 +130,8 @@ export function MintCard({
   const score = mint.reliabilityScore
   const scoreColor = score == null ? 'var(--text3)' : offlineTone(score >= 70 ? 'var(--green-bright)' : score >= 40 ? 'var(--amber)' : 'var(--red)', 'var(--text3)')
   // The state (Offline / Degraded) is said once, in the card foot; the score keeps its band word (greyed when offline).
-  const scoreWord = score == null ? 'No score yet' : score >= 70 ? 'High' : score >= 40 ? 'Moderate' : 'Low'
+  // No score on an offline mint is said as such, not "yet", which read as a new mint on long-tracked ones (2026-12-13 review, U3).
+  const scoreWord = score == null ? (isOnline ? 'No score yet' : 'No score while offline') : score >= 70 ? 'High' : score >= 40 ? 'Moderate' : 'Low'
   const units = mint.units && mint.units.length > 0 ? sortUnits(mint.units).join(', ') : null
   const lightningText = lightningLabel ? lightningLabel.replace(/^LN/, 'Lightning') : null
   const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
@@ -196,7 +197,7 @@ export function MintCard({
       {/* The last 24 hours, one bar per hour (owner 2026-11-22); Mint Detail keeps the 30 daily bars. */}
       {mint.uptimeHourly24 && (
         <div className="card-trace">
-          <UptimeBars days={mint.uptimeHourly24} unit="hour" readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} />
+          <UptimeBars days={mint.uptimeHourly24} unit="hour" toneOf={mintHourTone} readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} />
           <div className="uptime-scale" aria-hidden="true"><span>24 h</span><span>Now</span></div>
         </div>
       )}

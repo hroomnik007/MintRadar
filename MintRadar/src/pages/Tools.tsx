@@ -196,6 +196,10 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     return m
   }, [knownMints])
 
+  // A tracked mint is contacted through our server (/api/mint/relay), so it does not see the visitor's address; an
+  // untracked one is still contacted by the browser (owner decision 2026-12-13, review U5).
+  const isTrackedMint = (mint: string): boolean => knownMap.has(normalizeMintUrl(mint)) || knownMap.has(mint)
+
   const mintInfo = useMemo(() => {
     if (!result) return null
     const normalized = normalizeMintUrl(result.mint)
@@ -281,7 +285,7 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     let outcome: VerifyResult | null
     let facts: TokenFeeFacts | null = null
     try {
-      const decoded = await run.race(decodeTokenWithMint(token, { run }))
+      const decoded = await run.race(decodeTokenWithMint(token, { run, viaRelay: isTrackedMint(info.mint) }))
       facts = decoded.keysets
       // Only a DLEQ that was present AND checked AND failed is "invalid"; a missing DLEQ
       // or an unresolved keyset is never evidence against the token (see classifySignatureCheck).
@@ -328,7 +332,8 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
 
     let outcome: SpentCheckResult | null
     try {
-      const data = await run.race(checkTokenSpentState(token, { run }))
+      const tokenMint = parseCashuToken(token).info?.mint
+      const data = await run.race(checkTokenSpentState(token, { run, viaRelay: tokenMint !== undefined && isTrackedMint(tokenMint) }))
       outcome = { status: 'ok', data }
     } catch (err) {
       if (err instanceof InvalidMintUrlError) {

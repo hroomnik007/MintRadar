@@ -96,3 +96,33 @@ async function fetchAndVerify(domain: string, name: string, pubkey: string): Pro
     return false
   }
 }
+
+/**
+ * The lower-cased forms under which a stored kind:0 `nip05` can name this identifier: "name@domain", and for the root
+ * identifier "_" also the bare "domain" (NIP-05 allows both).
+ */
+export function nip05StoredForms(name: string, domain: string): string[] {
+  const n = name.toLowerCase(), d = domain.toLowerCase()
+  return n === '_' ? [`_@${d}`, d] : [`${n}@${d}`]
+}
+
+/**
+ * Only identifiers the site shows are looked up (2026-12-13 review, L2): the pubkey wrote a review we store and its
+ * stored profile (nostr_profiles, refreshed by the hourly profiles sync) claims exactly this name@domain. Before this,
+ * anyone could make the server send a request to any public domain. A reviewer who changed the nip05 after the last
+ * profiles sync gets no badge until the next sync (fail closed, the same as an unverifiable claim).
+ */
+export async function isShownReviewerNip05(
+  query: (sql: string, params: unknown[]) => Promise<{ rows: unknown[] }>,
+  pubkey: string, name: string, domain: string,
+): Promise<boolean> {
+  if (!isValidNip05Domain(domain) || !isValidNip05Name(name) || !isValidPubkeyHex(pubkey)) return false
+  const { rows } = await query(
+    `SELECT 1 FROM nostr_profiles p
+      WHERE p.pubkey = $1 AND p.found AND lower(p.nip05) = ANY($2::text[])
+        AND EXISTS (SELECT 1 FROM mint_reviews r WHERE r.pubkey = p.pubkey)
+      LIMIT 1`,
+    [pubkey.toLowerCase(), nip05StoredForms(name, domain)],
+  )
+  return rows.length > 0
+}
