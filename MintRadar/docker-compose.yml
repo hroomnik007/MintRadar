@@ -34,10 +34,14 @@ services:
         max-file: "3"
 
   postgres:
-    image: postgres:17-alpine
+    # Pinned to the digest the live database runs on (2026-12-13 review, L6), so a deploy never pulls a different
+    # Postgres build by itself; Dependabot (docker-compose ecosystem) proposes the next digest as a PR.
+    image: postgres:17-alpine@sha256:1bcc18d81671b02906296aad470ec9778a6b71016ce953092024b680bad007b0
     restart: unless-stopped
     environment:
       POSTGRES_DB: mintradar
+      # Bootstrap SUPERUSER: backups (scripts/backup-db.sh) and administration only. The backend connects as the
+      # separate non-superuser role mintradar_app (DATABASE_URL in backend/.env), which owns the app's tables.
       POSTGRES_USER: mintradar
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     # No `ports:` — Postgres stays on the compose network only.
