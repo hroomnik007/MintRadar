@@ -157,7 +157,7 @@ Read-only JSON under `https://mintradar.org/api/`, including a stable API for wa
 - Self-hosted open-source fonts: **MintRadar Sans** and **MintRadar Sans Mono** (subsets of GitHub's Mona Sans, SIL OFL 1.1) and the wordmark in **DM Sans** — no Google Fonts, no CDN
 
 **Backend**
-- Node.js 22 + Express 5 + TypeScript
+- Node.js 26 + Express 5 + TypeScript
 - PostgreSQL 17 (via `pg`)
 - nostr-tools for relay communication
 
@@ -182,7 +182,7 @@ Supported login methods:
 
 ### Prerequisites
 
-- Node.js 22 or newer
+- Node.js 26 or newer
 - Docker and Docker Compose
 - Nginx (for production deployments)
 
