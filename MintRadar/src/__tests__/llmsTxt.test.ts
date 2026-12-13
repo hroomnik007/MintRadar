@@ -87,6 +87,7 @@ describe('public/llms.txt', () => {
 // There is no parser test for deploy/nginx.conf in this repository; these checks only pin the Task D1b blocks.
 describe('deploy/nginx.conf, Task D1b blocks', () => {
   const conf = read('deploy/nginx.conf')
+  const SNIPPET_INCLUDE = 'include /etc/nginx/snippets/mintradar-security-headers.conf;'
   const block = (loc: string) => {
     const i = conf.indexOf(`location = ${loc} {`)
     expect(i, loc).toBeGreaterThan(-1)
@@ -102,12 +103,26 @@ describe('deploy/nginx.conf, Task D1b blocks', () => {
       const b = block(loc)
       expect(b, loc).toContain('try_files $uri =404;')
       expect(b, loc).toContain('add_header Access-Control-Allow-Origin * always;')
-      for (const h of ['X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security', 'Content-Security-Policy']) {
-        expect(b, `${loc} ${h}`).toContain(`add_header ${h} `)
-      }
+      // The security headers come from the one snippet (2026-12-13 review, L4); its content is pinned below.
+      expect(b, loc).toContain(SNIPPET_INCLUDE)
     }
     expect(block('/llms.txt')).toContain('default_type text/plain;')
     expect(block('/llms.txt')).toContain('charset utf-8;')
+  })
+
+  it('keeps every security header in the snippet and includes it wherever a location has its own add_header', () => {
+    const snippet = read('deploy/nginx-security-headers.conf')
+    for (const h of ['X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security', 'Content-Security-Policy', 'Content-Security-Policy-Report-Only', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy']) {
+      expect(snippet, h).toMatch(new RegExp(`^add_header ${h} .* always;$`, 'm'))
+    }
+    // No copy of a security header left in nginx.conf itself: one place to change them.
+    expect(conf).not.toMatch(/add_header (X-Frame-Options|Strict-Transport-Security|Content-Security-Policy|Cross-Origin-)/)
+    // A block with any add_header inherits nothing from the server level, so it must include the snippet again.
+    for (const m of conf.matchAll(/\n {4}location [^{]+\{([\s\S]*?)\n {4}\}/g)) {
+      if ((m[1] ?? '').includes('add_header')) expect(m[0], m[0].split('\n')[1]).toContain(SNIPPET_INCLUDE)
+    }
+    // The CORP map: same-origin by default, cross-origin only for files other sites embed or fetch.
+    expect(conf).toMatch(/map \$uri \$mintradar_corp \{\n {4}default same-origin;/)
   })
 
   it('answers the AI catalog path with a real 404 and leaves location / alone', () => {
