@@ -170,6 +170,10 @@ After `initDb()` and the seed, a fire-and-forget warm-up and a 45 s refresh time
 
 `scripts/backup-db.sh` dumps the database every 6 hours (owner's crontab; rotated by age; readable only by the deploy user; a dump during a DB gap fails cleanly). The own relay is exported on a similar schedule; `deploy/strfry/backup-own-events.sh` copies public events onto the own relay. Same server, not encrypted: protects against mistakes, not server loss. **Never create a `.env` backup inside the checkout** (`.gitignore` has `.env.bak*` as a safety net only).
 
+## fail2ban
+
+Jails on server01 (applied by hand; nothing here is deployed by CI): `sshd`, `nginx-scanners` (scan paths, 2 hits / 10 min) and since 2026-12-13 (review L7) `mintradar-api-401` (401 on `/api/notifications/*` or `/api/v1/notifications/*`, 20 / 10 min) and `mintradar-api-429` (429 on any `/api/` path, 30 / 10 min). The two API jails and their filters are in `deploy/fail2ban/` (server copies: `/etc/fail2ban/jail.d/mintradar-api-abuse.conf`, `/etc/fail2ban/filter.d/mintradar-api-401.conf`, `mintradar-api-429.conf`; not part of the drift check). All jails: ban 1 h, `bantime.increment = true`, records kept 1 day (`dbpurgeage = 1d`, the About claim); ban action `ufw` (from `jail.local`). The API jails ignore loopback, the server's own addresses and the owner's egress address; a jail.d file must not have a `[DEFAULT]` section (it would change every jail). Filters read `/var/log/nginx/access.log` in the `combined_host` format and anchor `<HOST>` at the line start. Test a filter change with `fail2ban-regex <log> <filter>` before `fail2ban-client -t` and `reload`. Measured before enabling (14 days): at most 3 x 401 and 6 x 429 per address in 10 minutes, so neither jail had anything to ban.
+
 ## Mint icons resized by nginx
 
 Every mint icon is reduced to at most 144 x 144 px by nginx (owner chose nginx over an image library in the backend). Live on server01 since 2026-11-13.
