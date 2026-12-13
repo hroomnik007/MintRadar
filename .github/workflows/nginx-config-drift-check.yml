@@ -1,7 +1,7 @@
 name: Nginx Config Drift Check
 
-# Read-only check: compares the repo's deploy/nginx.conf against
-# the live nginx config on the VPS (which is deployed manually — see MintRadar/docs/claude/deploy-and-infra.md
+# Read-only check: compares the repo's deploy/nginx.conf (and, since 2026-12-13, deploy/nginx-security-headers.conf,
+# the headers snippet it includes) against the live nginx files on the VPS (which is deployed manually — see MintRadar/docs/claude/deploy-and-infra.md
 # "deploy/nginx.conf is reference/documentation only"). Runs independently of
 # the deploy workflow: no `needs:` link to it, so it can never block a deploy. It writes the diff to the Job Summary and,
 # as its LAST step (after the summary of every file is complete), fails the run when a file drifted or could not be
@@ -50,6 +50,11 @@ jobs:
               echo "@@@MINTRADAR-DRIFT-B64@@@ nginx.conf $out"
             else
               echo "@@@MINTRADAR-DRIFT-MISSING@@@ nginx.conf"
+            fi
+            if out=$(sudo base64 -w0 /etc/nginx/snippets/mintradar-security-headers.conf); then
+              echo "@@@MINTRADAR-DRIFT-B64@@@ nginx-security-headers.conf $out"
+            else
+              echo "@@@MINTRADAR-DRIFT-MISSING@@@ nginx-security-headers.conf"
             fi
 
       - name: Diff repo config against live config
@@ -100,6 +105,31 @@ jobs:
               echo "If it isn't, the server is running an unreviewed config."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "nginx.conf (drift)" >> "$PROBLEMS"
+          fi
+
+          # The security-headers snippet that nginx.conf includes (2026-12-13 review, L4).
+          REPO_SNIPPET="MintRadar/deploy/nginx-security-headers.conf"
+          LIVE_SNIPPET="$RUNNER_TEMP/live-nginx-security-headers.conf"
+          {
+            echo ""
+            echo "Comparing \`deploy/nginx-security-headers.conf\` (repo) against"
+            echo "\`/etc/nginx/snippets/mintradar-security-headers.conf\` (live on server)."
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! decode_live nginx-security-headers.conf "$LIVE_SNIPPET"; then
+            echo "⚠️ **Could not read the live headers snippet on the server** (missing or empty)." >> "$GITHUB_STEP_SUMMARY"
+            echo "nginx-security-headers.conf (could not be read)" >> "$PROBLEMS"
+          elif diff -u "$REPO_SNIPPET" "$LIVE_SNIPPET" > "$RUNNER_TEMP/diff-snippet.txt"; then
+            echo "✅ **No drift detected** — repo and live snippet match." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "⚠️ **Drift detected** — repo and live snippet differ."
+              echo ""
+              echo '```diff'
+              cat "$RUNNER_TEMP/diff-snippet.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "nginx-security-headers.conf (drift)" >> "$PROBLEMS"
           fi
 
       - name: Fetch live strfry config from server
@@ -181,9 +211,9 @@ jobs:
         run: |
           set -euo pipefail
           PROBLEMS="$RUNNER_TEMP/drift-problems.txt"
-          # The Job Summary of all five files is complete at this point. Only file names and the reason are printed.
+          # The Job Summary of all six files is complete at this point. Only file names and the reason are printed.
           if [ -s "$PROBLEMS" ]; then
             echo "::error title=Config drift::Problem in: $(paste -sd ',' "$PROBLEMS" | sed 's/,/, /g')"
             exit 1
           fi
-          echo "No drift: all five files are identical to the repo."
+          echo "No drift: all six files are identical to the repo."
