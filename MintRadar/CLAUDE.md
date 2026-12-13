@@ -42,7 +42,7 @@ Sensitive values are in CLAUDE.local.md (gitignored) — ask the developer
 
 ## Stack
 - Frontend: React 19 + TypeScript + Vite 8 + TanStack Query v5 + Zustand + Dexie (IndexedDB) + Recharts + vite-plugin-pwa
-- Backend: Node.js 22 + Express 5 + TypeScript + pg (PostgreSQL 17) + nostr-tools
+- Backend: Node.js 26 + Express 5 + TypeScript + pg (PostgreSQL 17) + nostr-tools
 - Auth: Nostr NIP-07 (nos2x-fox, Alby) + nsec manual entry (key held in memory for the session to enable signing, zeroed on logout — see Nostr Login below) + NIP-46 bunker (implemented, nostr-tools/nip46 BunkerSigner)
 - Fonts and CSS: MintRadar Sans + MintRadar Sans Mono (self-hosted subsets of Mona Sans, OFL; the wordmark alone stays DM Sans), CSS variables with the "patina/copper" palette, copper `--action` for anything clickable; hex values, tokens and the type rules: `docs/claude/design-palette-and-chrome.md`.
 
@@ -142,7 +142,7 @@ A change to the Reliability Score formula (component weights, the audit rule, th
 - Never rsync `dist/` by hand: CI deploys on push to `main`
 - ALWAYS push to both remotes: `git push origin main && git push gitea main`
 - Commit messages: a short imperative sentence. The prefixes the repository actually uses (`fix:`, `style:`, `feat:`, `test:`, `e2e:`, `docs:`, `chore:`) are allowed, not required.
-- Node 22 is required (`engines`, `.nvmrc`, Dockerfile, deploy workflow): Node 20 fails the frontend and backend unit suites with `webidl.util.markAsUncloneable is not a function`; `docs/claude/deploy-and-infra.md` ("Dependency policy")
+- Node 26 is required since 2026-12-13 (`engines`, `.nvmrc`, Dockerfile, every workflow; it was 22): Node 20 fails the frontend and backend unit suites with `webidl.util.markAsUncloneable is not a function`; `docs/claude/deploy-and-infra.md` ("Dependency policy")
 - New dependency: only with a written reason in the commit message, prefer Node/browser APIs and packages already installed, no packages with install scripts; rules, the quarterly audit method and the kept-on-purpose list are in `docs/claude/deploy-and-infra.md` ("Dependency policy")
 - Security: always audit new code for SSRF, rate limits, XSS
 - Outbound connections to non-hard-coded hosts go through `backend/src/ssrf.ts` (`safeFetch`, `safeLookup`, `DnsPinnedWebSocket`); every nostr-tools pool connects with `RelayWebSocket` (`wsPolyfill.ts`) so a connection error never becomes an uncaughtException; rule table, tests and icon-proxy failure reasons: `docs/claude/backend-api-and-data.md` ("Network layer")
