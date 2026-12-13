@@ -123,6 +123,8 @@ describe('deploy/nginx.conf, Task D1b blocks', () => {
     }
     // The CORP map: same-origin by default, cross-origin only for files other sites embed or fetch.
     expect(conf).toMatch(/map \$uri \$mintradar_corp \{\n {4}default same-origin;/)
+    // Trusted Types: the one registerSW.js policy, never on the service worker script (Workbox uses importScripts there).
+    expect(conf).toMatch(/map \$uri \$mintradar_trusted_types \{\n {4}default "require-trusted-types-for 'script'; trusted-types mintradar-sw;";\n {4}\/sw\.js "";\n\}/)
   })
 
   it('answers the AI catalog path with a real 404 and leaves location / alone', () => {
