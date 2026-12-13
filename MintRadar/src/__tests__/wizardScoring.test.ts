@@ -124,8 +124,10 @@ describe('whyBestReasons / whyBestText', () => {
   it('a higher Reliability Score, the browser latency and the preferred software', () => {
     const best = entry({ reliability: 0.7, latency: 0.3, software: 0.02 }, { reliabilityScore: 95 }, 120)
     const second = entry({ reliability: 0.6, latency: 0.1 }, { reliabilityScore: 85 }, 900)
-    expect(whyBestReasons(best, second)).toEqual(['faster from your browser (120 vs 900 ms)', 'higher Reliability Score (95 vs 85)'])
+    // The latency without numbers: the row says #1's latency once, in its reason or meta line.
+    expect(whyBestReasons(best, second)).toEqual(['faster from your browser', 'higher Reliability Score (95 vs 85)'])
     expect(whyBestReasons(best, second, 3)[2]).toBe('your preferred software')
+    expect(whyBestReasons(best, entry({ reliability: 0.6, latency: 0.1 }, { reliabilityScore: 85 }, null))[0]).toBe('reachable from your browser')
   })
   it('never praises reviews that do not count, and falls back without a runner-up or a lead', () => {
     const best = entry({ reviews: 0.08 }, { reviewAvgRating: 5, reviewRatedCount: 1 })

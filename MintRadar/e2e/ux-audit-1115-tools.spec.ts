@@ -91,19 +91,22 @@ const OLD = new Date(Date.now() - 400 * 86_400_000).toISOString()
 const mk = (id: string, version: string, score: number) => ({ ...base, url: `https://${id}.mint.example`, name: `${id[0]!.toUpperCase()}${id.slice(1)} Mint`, version, reliabilityScore: score, discoveredAt: OLD, online: true, lastCheckedAt: new Date().toISOString(), units: ['sat'] })
 const KNOWN = [mk('alpha', 'Nutshell/0.16.0', 92), mk('delta', 'cdk-mintd/0.9.1', 90), mk('echo', 'LekMint/0.17.0', 80), mk('foxtrot', 'Moksha/0.9.0', 70)]
 
-async function openWizard(page: Page, size: [number, number]) {
+// delays: how long each mint's /v1/info takes (ms, by mint id), so the measured latencies are far enough apart to
+// rank the same way on every run. Without it every mint answers after 30 ms.
+async function openWizard(page: Page, size: [number, number], delays: Record<string, number> = {}) {
   await mockRelays(page)
   await installApiMocks(page)
   await page.route('**/api/mints/known', r => r.fulfill({ json: KNOWN }))
   // The dev CSP blocks real mint fetches, so /v1/info is answered in the page (as in tools-wizard-b2.spec.ts).
-  await page.addInitScript(() => {
+  await page.addInitScript(delays => {
     const real = window.fetch.bind(window)
     window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-      if (!/^https:\/\/[a-z]+\.mint\.example\/v1\/info$/.test(url)) return real(input, init)
-      return new Promise<Response>(resolve => setTimeout(() => resolve(new Response(JSON.stringify({ name: 'Mint', nuts: {} }), { status: 200 })), 30))
+      const m = /^https:\/\/([a-z]+)\.mint\.example\/v1\/info$/.exec(url)
+      if (!m) return real(input, init)
+      return new Promise<Response>(resolve => setTimeout(() => resolve(new Response(JSON.stringify({ name: 'Mint', nuts: {} }), { status: 200 })), delays[m[1]!] ?? 30))
     }
-  })
+  }, delays)
   await page.setViewportSize({ width: size[0], height: size[1] })
   await page.goto('/tools')
   await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
@@ -130,14 +133,21 @@ for (const size of [[390, 844], [1280, 800]] as [number, number][]) {
   })
 }
 
+// Each row says its latency once: in the reason line when speed was asked for, else in the meta line. The "why #1"
+// line names a lead on speed without numbers (until 2026-12-13 it read "faster from your browser (30 vs 31 ms)" above
+// "30 ms from your browser", whenever #1 happened to measure 1 ms faster than #2). The mints answer 100 ms apart, so
+// the order and the "why #1" line are the same on every run.
+const msPerRow = (page: Page) => page.locator('.wizard-rec-row').evaluateAll(rows => rows.map(r => ((r as HTMLElement).innerText.match(/\bms\b/g) ?? []).length))
+
 test('latency appears once per row: in the reason line when speed was asked for, else in the meta line', async ({ page }) => {
-  await openWizard(page, [1280, 800])
+  await openWizard(page, [1280, 800], { delta: 20, alpha: 120, echo: 220, foxtrot: 320 })
   await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
   await page.getByRole('button', { name: /Find my mint/ }).click()
-  const row = page.locator('.wizard-rec-row').first()
-  await expect(row).toBeVisible()
-  await expect(row.locator('.wizard-rec-facts')).toContainText(/\d+ ms from your browser/)
-  expect((await row.innerText()).match(/ms/g)?.length).toBe(1)
+  const rows = page.locator('.wizard-rec-row')
+  await expect(rows.first()).toBeVisible()
+  await expect(page.getByTestId('wizard-why-best')).toContainText('faster from your browser')
+  for (const row of await rows.all()) await expect(row.locator('.wizard-rec-facts')).toContainText(/\d+ ms from your browser/)
+  expect(new Set(await msPerRow(page))).toEqual(new Set([1]))
 
   await page.getByRole('button', { name: /Start over/ }).click()
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
@@ -146,7 +156,8 @@ test('latency appears once per row: in the reason line when speed was asked for,
   await page.getByRole('button', { name: /Find my mint/ }).click()
   const row2 = page.locator('.wizard-rec-row').first()
   await expect(row2.locator('.wizard-rec-meta')).toContainText(/\d+ ms from your browser/)
-  expect((await row2.innerText()).match(/ms/g)?.length).toBe(1)
+  await expect(page.getByTestId('wizard-why-best')).not.toContainText('ms')
+  expect(new Set(await msPerRow(page))).toEqual(new Set([1]))
 })
 
 for (const width of [390, 700, 760, 901, 960, 1020, 1100, 1280, 1440]) {

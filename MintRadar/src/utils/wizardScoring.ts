@@ -188,8 +188,11 @@ function reasonText(k: keyof WizardParts, best: WhyBestEntry, other: WhyBestEntr
     case 'nuts':
       return best.mint.nutCount != null && other.mint.nutCount != null ? `more NUTs supported (${best.mint.nutCount} vs ${other.mint.nutCount})` : null
     case 'latency':
+      // No numbers here: the row already gives #1's latency (the reason line when speed was asked for, else the meta
+      // line), and the latency is said once per row. Until 2026-12-13 this read "faster from your browser (30 vs 31 ms)"
+      // above "30 ms from your browser".
       if (best.latencyMs === null) return null
-      return other.latencyMs !== null ? `faster from your browser (${best.latencyMs} vs ${other.latencyMs} ms)` : `${best.latencyMs} ms from your browser`
+      return other.latencyMs !== null ? 'faster from your browser' : 'reachable from your browser'
     case 'software':
       return 'your preferred software'
   }
