@@ -15,6 +15,8 @@ export interface MintInfo {
   time?: number
   tos_url?: string
   icon_url?: string
+  /** Top-level, not a NUT: the most items the mint takes in one request ("Coins per request" on the NUTs tab). Unvalidated. */
+  max_array_length?: unknown
 }
 
 export interface MintKeyset {

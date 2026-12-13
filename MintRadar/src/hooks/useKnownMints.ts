@@ -90,6 +90,8 @@ export interface KnownMint {
   netCountry?: string | null
   /** True when the mint's own /v1/info `urls` lists a .onion address; null until probed. */
   hasOnion?: boolean | null
+  /** The mint's /v1/info max_array_length (most items in one request, 1 to 1,000,000), stored by the prober; null when not declared. */
+  maxArrayLength?: number | null
   lastCheckedAt?: string | null
   /** Only for a mint that is not online (null/[] otherwise): start of the current offline streak, and the keysets of
    *  the last successful keysets check with its time (Mint Detail's "unavailable" block). */

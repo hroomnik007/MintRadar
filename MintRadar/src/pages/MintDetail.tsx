@@ -15,7 +15,7 @@ import {
   uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT,
   versionRowText, contactRowText, scoreFormulaText,
   operatorExcludedText,
-  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V3_TEXT, newMintCapNote,
+  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V1_TEXT, KEYSET_V2_TEXT, KEYSET_V3_TEXT, KEYSET_LEGACY_TEXT, newMintCapNote,
   UPTIME_ROW_LABEL, AUDIT_ROW_LABEL, NUT_ROW_LABEL, VERSION_ROW_LABEL, CONTACT_ROW_LABEL,
   UPTIME_POINTS, AUDIT_POINTS, NUT_POINTS, VERSION_POINTS, CONTACT_POINTS,
   auditTooFewDetail, auditTooOldDetail, OUTAGES_WINDOW_DAYS, AUDIT_WINDOW_DAYS,
@@ -32,8 +32,8 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { InfoTooltip } from '@/components/InfoTooltip'
-import { isV3KeysetId } from '@/utils/keysetVersion'
-import { supportedNutKeys, offeredNutKeys } from '@/utils/nutSupport'
+import { keysetIdVersion, type KeysetIdVersion } from '@/utils/keysetVersion'
+import { supportedNutKeys, offeredNutKeys, mintSupportsNut } from '@/utils/nutSupport'
 import { formatDate } from '@/utils/formatDate'
 import { displayName as mintDisplayName, isNewMint, firstSeenLabel, reliabilityScoreColor, reliabilityScoreInfo, SCORE_PENDING_INFO, SCORE_PENDING_TEXT, UPTIME_PENDING_ARIA_LABEL, SCORE_PENDING_ARIA_LABEL, auditReliabilityColor, mintHostname, resolveMintDetailUrl, computeDuplicateMintNames, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
@@ -48,8 +48,8 @@ import { IcClose } from '@/components/IcClose'
 import { useAuditCz } from '@/hooks/useAuditCz'
 import { adaptAuditCz, auditCzSyncNote } from '@/utils/auditCz'
 import { sortUnits } from '@/utils/sortUnits'
-import { methodsCell } from '@/utils/compareMethods'
-import { methodDisplayText } from '@/utils/methodFilter'
+import { methodNames, METHODS_DISABLED, METHODS_NONE } from '@/utils/compareMethods'
+import { MethodLegend } from '@/components/mint/MintFeesLimits'
 import {
   computeReliabilityScore as sharedComputeReliabilityScore,
   uptimeComponent, nutComponent, versionComponent, contactComponent,
@@ -131,12 +131,12 @@ function ReliabilityBreakdownRow({ label, display, displayLabel, score, max, col
   )
 }
 
-/** A payment method as a reader says it, in the Units and methods table (2026-11-19 mockup alignment): bolt11 is a
- *  Lightning invoice, so "Lightning"; bolt12 keeps its name; "On-chain". Other methods as the mint names them. */
-function methodPlainText(method: string): string {
-  if (method === 'bolt11') return 'Lightning'
-  if (method === 'bolt12') return 'Lightning (BOLT12)'
-  return methodDisplayText(method)
+/** The tooltip of a keyset's version chip (2026-12-13; v3 keeps its text from 2026-12-07). */
+const KEYSET_VERSION_TEXT: Record<KeysetIdVersion, string> = { v1: KEYSET_V1_TEXT, v2: KEYSET_V2_TEXT, v3: KEYSET_V3_TEXT, legacy: KEYSET_LEGACY_TEXT }
+
+/** A whole number from 1 to 1,000,000 from a mint's /v1/info, else null (never shown as a number). */
+function infoCount(v: unknown): number | null {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= 1_000_000 ? v : null
 }
 
 const MINT_TABS = ['overview', 'history', 'nuts', 'audit', 'reviews'] as const
@@ -861,6 +861,14 @@ function MintDetailContent({ url }: { url: string }) {
   // capability that actually gates seed-phrase backup/restore is NUT-09
   // (restore signatures) — check that instead.
   const supportsBackupRestore = supportedNutNumbers.has('9')
+  // "What works with this mint" rows from /v1/info (2026-12-13): login (NUT-21 / NUT-22), the NUT-29 batch size and the
+  // top-level max_array_length (live answer, else the stored one: nuts_limits and the prober's max_array_length).
+  const nut29 = nutsDeclared?.['29']
+  const nutsExtras = {
+    auth: { clear: mintSupportsNut(nutsDeclared, '21'), blind: mintSupportsNut(nutsDeclared, '22') },
+    batchMax: nut29 !== null && typeof nut29 === 'object' ? infoCount((nut29 as Record<string, unknown>)['max_batch_size']) : null,
+    maxArrayLength: data?.info ? infoCount(data.info.max_array_length) : (knownMint?.maxArrayLength ?? null),
+  }
 
   // The stored (server-side) score wins. Without one, the score is computed here from the 24 h uptime: until that history
   // has arrived (or when its request failed) there is no score to show, and computing it with uptime 0 showed a wrong
@@ -925,7 +933,6 @@ function MintDetailContent({ url }: { url: string }) {
   const czSyncNote = czView ? auditCzSyncNote(czView, now) : null
 
   // Latest successful /v1/info fetch: the latest probe while the mint is online, else the last time it was seen online.
-  const infoFetchedAt = isOnline ? knownMint?.lastCheckedAt : knownMint?.lastOnlineAt
   const rowUScore = breakdownRowScore(storedBreakdown, 'uptime', uptimeRowPending ? null : breakdownUScore)
   const rowAScore = breakdownRowScore(storedBreakdown, 'audit', breakdownAScore)
   const rowNScore = breakdownRowScore(storedBreakdown, 'nuts', breakdownNScore)
@@ -1140,9 +1147,13 @@ function MintDetailContent({ url }: { url: string }) {
                   <span className={`md-ks-dot${ks.active ? ' is-on' : ''}`} aria-hidden="true" />
                   <span className="md-ks-unit">{ks.unit}</span>
                   <span className="sr-only">{ks.active ? 'Active' : 'Inactive'}</span>
-                  {isV3KeysetId(ks.id) && (
-                    <InfoTooltip text={KEYSET_V3_TEXT} width={240} className="md-ks-v3-tip"><span className="md-ks-v3" data-testid="keyset-v3-chip">v3</span></InfoTooltip>
-                  )}
+                  {(() => {
+                    // The NUT-02 id version of every keyset (2026-12-13; only v3 had a chip before), its meaning in the tooltip.
+                    const v = keysetIdVersion(ks.id)
+                    return v && (
+                      <InfoTooltip text={KEYSET_VERSION_TEXT[v]} width={240} className="md-ks-v3-tip"><span className="md-ks-v3" data-testid="keyset-version-chip">{v}</span></InfoTooltip>
+                    )
+                  })()}
                   {typeof ks.input_fee_ppk === 'number' && (
                     <InfoTooltip text={KEYSET_FEE_TEXT} width={200} className="md-keyset-fee-tip"><span className="md-ks-fee">{keysetFeeText(ks.input_fee_ppk, ks.unit)}</span></InfoTooltip>
                   )}
@@ -1378,7 +1389,6 @@ function MintDetailContent({ url }: { url: string }) {
                 mintMethods: knownMint.mintMethods,
                 meltMethods: knownMint.meltMethods,
                 disabled: { mint: nut4Disabled, melt: nut5Disabled },
-                fetchedAt: infoFetchedAt,
                 now,
                 changes: mintChanges,
               } : null}
@@ -1386,6 +1396,7 @@ function MintDetailContent({ url }: { url: string }) {
               supportedNuts={offeredNuts}
               disabledNuts={disabledNuts}
               onSelectNut={setSelectedNut}
+              extras={nutsExtras}
             />
           )}
 
@@ -1500,7 +1511,8 @@ function MintDetailContent({ url }: { url: string }) {
           {knownMint?.units && knownMint.units.length > 0 && (
             <section className="md-panel md-um-panel md-um-panel-methods" aria-labelledby="md-um-title">
               <h2 id="md-um-title" className="md-panel-title">Units and methods</h2>
-              {/* One row per unit: what you can deposit with (NUT-04) and withdraw with (NUT-05), as the mint declares it. */}
+              {/* One row per unit: what you can deposit with (NUT-04) and withdraw with (NUT-05), as the mint declares it. Method
+                  names as the mint states them, one per line (bolt11, not "Lightning"; 2026-12-13), the legend says what they are. */}
               <table className="md-methods-table">
                 <thead>
                   <tr><th scope="col">Unit</th><th scope="col">Mint (deposit)</th><th scope="col">Melt (withdraw)</th></tr>
@@ -1508,10 +1520,11 @@ function MintDetailContent({ url }: { url: string }) {
                 <tbody>
                   {sortUnits(knownMint.units).map(unit => {
                     const cell = (list: typeof knownMint.mintMethods, off: boolean) => {
-                      const c = methodsCell((list ?? []).filter(m => m.unit === unit), off)
-                      return c.state === 'list'
-                        ? <span className="md-methods-list">{c.text.split(', ').map(methodPlainText).join(', ')}</span>
-                        : <span className={`md-methods-${c.state}`}>{c.text}</span>
+                      if (off) return <span className="md-methods-disabled">{METHODS_DISABLED}</span>
+                      const names = methodNames((list ?? []).filter(m => m.unit === unit))
+                      return names.length === 0
+                        ? <span className="md-methods-none">{METHODS_NONE}</span>
+                        : <span className="md-methods-list">{names.map(n => <code key={n} className="md-method-name md-method-line">{n}</code>)}</span>
                     }
                     return (
                       <tr key={unit}>
@@ -1523,6 +1536,7 @@ function MintDetailContent({ url }: { url: string }) {
                   })}
                 </tbody>
               </table>
+              <MethodLegend methods={[...methodNames(knownMint.mintMethods), ...methodNames(knownMint.meltMethods)]} />
               <p className="md-panel-hint">Limits and fees are on the <button type="button" className="md-strip-link" onClick={() => selectTab('nuts')}>NUTs tab</button>.</p>
             </section>
           )}

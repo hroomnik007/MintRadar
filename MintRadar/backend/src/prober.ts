@@ -171,6 +171,12 @@ function isMintMethodArray(val: unknown): val is MintMethodEntry[] {
   )
 }
 
+// /v1/info top-level `max_array_length` (the most items the mint takes in one request): a whole number from 1 to 1,000,000,
+// anything else (absent, a string, a fraction, out of range) is not stored. Shown as "Coins per request" on the NUTs tab.
+export function maxArrayLengthOf(v: unknown): number | null {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= 1_000_000 ? v : null
+}
+
 // Derives units/mint_methods/melt_methods from a mint's `nuts` object (the
 // same object already stored verbatim in nuts_limits) — no new network call,
 // pure re-parsing of NUT-04 (mint methods) / NUT-05 (melt methods). Some
@@ -598,6 +604,7 @@ export async function probeMintToDb(
           }
 
           const { units, mintMethods, meltMethods } = parseMintMethods(nuts)
+          const maxArrayLength = maxArrayLengthOf(raw['max_array_length'])
 
           await pool.query(
             `UPDATE mints SET
@@ -621,7 +628,9 @@ export async function probeMintToDb(
               has_onion        = $15,
               -- last published NUT-06 contacts (method + info, max 10). Overwritten every successful probe.
               last_contacts    = $16::jsonb,
-              last_contacts_at = NOW()
+              last_contacts_at = NOW(),
+              -- successful probes only, not COALESCE'd: the mint's own current answer (it can drop the field)
+              max_array_length = $17
             WHERE url = $8`,
             [
               name, iconUrl, version, nutCount, tosUrl, descriptionLong, JSON.stringify(nuts), url,
@@ -633,6 +642,7 @@ export async function probeMintToDb(
               JSON.stringify(contactNostr),
               hasOnion,
               JSON.stringify(extractLastContacts(raw['contact'])),
+              maxArrayLength,
             ]
           )
 

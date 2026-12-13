@@ -19,20 +19,32 @@ export interface NutsTabProps {
   /** Tracked NUTs the mint declares but switched off (NUT-04/05 `disabled: true`, live /v1/info else the stored one). */
   disabledNuts: string[]
   onSelectNut: (nut: string) => void
+  /** From the mint's /v1/info (live, else the stored copy): NUT-21 / NUT-22 declared, NUT-29 max_batch_size, the top-level
+   *  max_array_length (stored by the prober). Rows of "What works with this mint" since 2026-12-13. */
+  extras: { auth: { clear: boolean; blind: boolean }; batchMax: number | null; maxArrayLength: number | null }
 }
 
-export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disabledNuts, onSelectNut }: NutsTabProps) {
+export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disabledNuts, onSelectNut, extras }: NutsTabProps) {
   // 2026-11-19 redesign (phase 4d): the tracked NUTs in groups with one plain sentence each, Fees and limits and
   // "What works with this mint" (the NUTs as things a user knows) beside them. No verdict words.
   const state = (nut: string): 'nut-disabled' | 'supported' | 'unsupported' =>
     disabledNuts.includes(nut) ? 'nut-disabled' : supportedNuts.includes(nut) ? 'supported' : 'unsupported'
   const has = (nut: string) => state(nut) === 'supported'
   const nutzapMissing = NUTZAP_NUTS.filter(n => !has(n))
-  const works: Array<{ label: string; yes: boolean; text: string }> = [
-    { label: 'Nutzaps (NIP-61)', yes: nutzapMissing.length === 0, text: nutzapMissing.length === 0 ? 'Yes, NUT-07, 10, 11 and 12 are supported' : `No, ${nutzapMissing.join(', ')} ${nutzapMissing.length === 1 ? 'is' : 'are'} missing` },
-    { label: 'Restore from seed', yes: supportsBackupRestore, text: supportsBackupRestore ? 'Yes, NUT-09' : 'No, keep your own token backups' },
-    { label: 'Live updates', yes: has('NUT-17'), text: has('NUT-17') ? 'Yes, WebSocket (NUT-17)' : 'No, wallets ask the mint again' },
-    { label: 'Pay one invoice from several mints', yes: has('NUT-15'), text: has('NUT-15') ? 'Yes, NUT-15' : 'No' },
+  // Login (NUT-21 clear auth, NUT-22 blind auth): what is declared, named in the "No" text.
+  const authNuts = [extras.auth.clear && 'NUT-21', extras.auth.blind && 'NUT-22'].filter(Boolean) as string[]
+  // tone: 'yes' (accent), 'no' (muted), 'warn' (amber: login required). One list, every row in the same form: what a user
+  // can do, and the NUT behind it (owner, 2026-12-13: no "Wallet features" sub-heading).
+  const works: Array<{ label: string; tone: 'yes' | 'no' | 'warn'; text: string }> = [
+    { label: 'Nutzaps (NIP-61)', tone: nutzapMissing.length === 0 ? 'yes' : 'no', text: nutzapMissing.length === 0 ? 'Yes, NUT-07, 10, 11 and 12 are supported' : `No, ${nutzapMissing.join(', ')} ${nutzapMissing.length === 1 ? 'is' : 'are'} missing` },
+    { label: 'Restore from seed', tone: supportsBackupRestore ? 'yes' : 'no', text: supportsBackupRestore ? 'Yes, NUT-09' : 'No, keep your own token backups' },
+    { label: 'Live updates', tone: has('NUT-17') ? 'yes' : 'no', text: has('NUT-17') ? 'Yes, WebSocket (NUT-17)' : 'No, wallets ask the mint again' },
+    { label: 'Pay one invoice from several mints', tone: has('NUT-15') ? 'yes' : 'no', text: has('NUT-15') ? 'Yes, NUT-15' : 'No' },
+    { label: 'Use without an account', tone: authNuts.length === 0 ? 'yes' : 'warn', text: authNuts.length === 0 ? 'Yes, no login required' : `No, login required (${authNuts.join(', ')})` },
+    { label: 'Safe retry after a dropped connection', tone: has('NUT-19') ? 'yes' : 'no', text: has('NUT-19') ? 'Yes, NUT-19' : 'No' },
+    { label: 'Mint several payments at once', tone: has('NUT-29') ? 'yes' : 'no', text: has('NUT-29') ? (extras.batchMax !== null ? `Yes, up to ${extras.batchMax.toLocaleString('en-US')}, NUT-29` : 'Yes, NUT-29') : 'No' },
+    // Not a NUT: the /v1/info max_array_length, so a plain number and no "Yes".
+    { label: 'Coins per request', tone: 'no', text: extras.maxArrayLength !== null ? `Up to ${extras.maxArrayLength.toLocaleString('en-US')}` : 'not declared' },
   ]
   return (
     <div className="md-nuts">
@@ -75,7 +87,7 @@ export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disa
             {works.map(w => (
               <div key={w.label} className="md-info-row">
                 <dt className="md-info-label">{w.label}</dt>
-                <dd className={`md-info-value md-works-${w.yes ? 'yes' : 'no'}`}>{w.text}</dd>
+                <dd className={`md-info-value md-works-${w.tone}`}>{w.text}</dd>
               </div>
             ))}
           </dl>

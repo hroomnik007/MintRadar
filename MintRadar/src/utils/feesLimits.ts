@@ -4,8 +4,6 @@
 // Nothing here judges a number and nothing is requested from a mint.
 import { feeExamplesOf, FEE_EXAMPLE_PROOFS, type FeeKeysetLike } from './feeExamples'
 import { sortUnits } from './sortUnits'
-import { formatTimeAgo } from './mintFormatting'
-import { formatDateTimeUtc } from './formatDate'
 
 export const FEES_NOT_CHECKED = 'Keyset data not available yet'
 export const FEES_NO_ACTIVE_KEYSET = 'No active keyset'
@@ -109,19 +107,13 @@ export function limitRows(
   ]
 }
 
-/** The source line under the limits: where the numbers come from and when they were fetched (absolute UTC time in the title). */
-export function limitsSource(fetchedAt: string | null | undefined, now: number): { text: string; time: { label: string; title: string } | null } {
-  const d = fetchedAt ? new Date(fetchedAt) : null
-  const time = d && Number.isFinite(d.getTime()) ? { label: formatTimeAgo(d, now), title: formatDateTimeUtc(d) } : null
-  return { text: 'declared by the mint in /v1/info', time }
-}
-
 /** Number of fee lines to reserve while the keysets load: one per unit the mint lists (at least one). */
 export function reservedFeeLines(units: readonly string[] | null | undefined): number {
   return Math.max(1, sortUnits(units).length)
 }
 
-/** One row of the Mint Detail limits table (2026-11-19 redesign): a method and unit with its deposit and withdrawal limits. */
+/** One row of the per-unit limits table the Compare modal reads (compareMethodRows.ts; it was the Mint Detail table until
+ *  2026-12-13): a method and unit with its deposit and withdrawal limits. */
 export interface LimitTableRow {
   key: string
   /** "bolt11 · sat", "On-chain · sat" */
@@ -141,7 +133,7 @@ function rangeText(m: MethodLike): string {
 }
 
 /**
- * The declared limits as a table, one row per method and unit (known units first, then by method), deposit (NUT-04) and
+ * The declared limits per method and unit, for the Compare modal (Mint Detail uses methodLimitTable since 2026-12-13): one row per method and unit (known units first, then by method), deposit (NUT-04) and
  * withdrawal (NUT-05) side by side; "—" where a side does not offer the method, "Disabled by the mint" for a side the mint
  * switched off. Same input checks as limitRows (method and unit names from the mint are filtered, never rendered raw).
  */
@@ -182,4 +174,79 @@ export function limitTable(
 /** A payment method in words: "Lightning" for bolt11, "Lightning (BOLT12)", "On-chain"; any other name as it is. */
 export function paymentMethodWord(m: string): string {
   return m === 'bolt11' ? 'Lightning' : m === 'bolt12' ? 'Lightning (BOLT12)' : m === 'onchain' ? 'On-chain' : m
+}
+
+/** One row of the Mint Detail limits table (table B, 2026-12-13, methodLimitTable): a method, the units it is offered in with the same
+ *  limits, and the deposit and withdrawal limits. */
+export interface MethodLimitRow {
+  key: string
+  /** The method as the mint names it ("bolt11", "bolt12", "onchain", "transfer"), lowercase. */
+  method: string
+  /** The units of this row, known units first: one unit, or several that share the same limits on both sides. */
+  units: string[]
+  deposit: string
+  withdrawal: string
+}
+
+/** "1 – 1,000,000", "from 1", "up to 500,000", "no limits declared". */
+function rangeDash(m: MethodLike): string {
+  const ok = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+  const min = m['min_amount'], max = m['max_amount']
+  if (ok(min) && ok(max)) return `${min.toLocaleString('en-US')} – ${max.toLocaleString('en-US')}`
+  if (ok(min)) return `from ${min.toLocaleString('en-US')}`
+  if (ok(max)) return `up to ${max.toLocaleString('en-US')}`
+  return 'no limits declared'
+}
+
+export const SWITCHED_OFF = 'switched off'
+
+/** Known payment methods first, in this order; any other method after them, by name. */
+const METHOD_ORDER = ['bolt11', 'bolt12', 'onchain']
+const methodRank = (m: string) => { const i = METHOD_ORDER.indexOf(m); return i === -1 ? METHOD_ORDER.length : i }
+
+/**
+ * The declared limits as table B (owner, 2026-12-13): one row per method, deposit (NUT-04) and withdrawal (NUT-05) side by
+ * side. Units of one method whose limits are the same on both sides share a row ("sat · msat · usd"); a unit with other
+ * limits gets its own row. "—" where a side does not offer the method, "switched off" for a side the mint switched off.
+ * Method and unit names from the mint are filtered (METHOD_RE, UNIT_RE), never rendered raw.
+ */
+export function methodLimitTable(
+  mintMethods: readonly MethodLike[] | null | undefined,
+  meltMethods: readonly MethodLike[] | null | undefined,
+  disabled: { mint?: boolean; melt?: boolean } = {},
+): MethodLimitRow[] {
+  const valid = (list: readonly MethodLike[] | null | undefined) => (list ?? [])
+    .filter(m => typeof m.method === 'string' && METHOD_RE.test(m.method) && typeof m.unit === 'string' && UNIT_RE.test(m.unit))
+  const keyOf = (m: MethodLike) => `${m.method.toLowerCase()}|${m.unit.toLowerCase()}`
+  const dep = new Map(valid(mintMethods).map(m => [keyOf(m), m] as const))
+  const wd = new Map(valid(meltMethods).map(m => [keyOf(m), m] as const))
+  const keys = [...new Set([...dep.keys(), ...wd.keys()])]
+  const rank = new Map(sortUnits(keys.map(k => k.split('|')[1]!)).map((u, i) => [u.toLowerCase(), i] as const))
+  keys.sort((a, b) => {
+    const [am, au] = a.split('|') as [string, string], [bm, bu] = b.split('|') as [string, string]
+    return methodRank(am) - methodRank(bm) || (am < bm ? -1 : am > bm ? 1 : 0) || (rank.get(au) ?? 0) - (rank.get(bu) ?? 0)
+  })
+  const rows: MethodLimitRow[] = []
+  for (const k of keys) {
+    const [method, unit] = k.split('|') as [string, string]
+    const d = dep.get(k), w = wd.get(k)
+    const deposit = disabled.mint ? SWITCHED_OFF : d ? rangeDash(d) : '—'
+    const withdrawal = disabled.melt ? SWITCHED_OFF : w ? rangeDash(w) : '—'
+    const same = rows.find(r => r.method === method && r.deposit === deposit && r.withdrawal === withdrawal)
+    if (same) { same.units.push(unit); same.key += `,${unit}` } else rows.push({ key: k, method, units: [unit], deposit, withdrawal })
+  }
+  return rows
+}
+
+/** What the known payment methods are, for the line under a methods table. */
+export const PAYMENT_METHOD_MEANING: Readonly<Record<string, string>> = {
+  bolt11: 'Lightning invoice',
+  bolt12: 'Lightning offer',
+  onchain: 'Bitcoin transaction',
+}
+
+/** The known methods among `methods`, once each, in table order (bolt11, bolt12, onchain): the legend under a methods table. */
+export function methodLegend(methods: readonly string[]): Array<{ method: string; meaning: string }> {
+  const present = new Set(methods.map(m => m.toLowerCase()))
+  return METHOD_ORDER.filter(m => present.has(m)).map(m => ({ method: m, meaning: PAYMENT_METHOD_MEANING[m]! }))
 }

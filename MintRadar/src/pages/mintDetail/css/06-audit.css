@@ -194,8 +194,8 @@
   color: var(--text3);
   font-family: var(--font-mono);
 }
-/* "· synced 2h ago" after "via cashu.info": the same look as the "fetched 5 min ago" under Fees & limits (.md-fl-note:
-   muted 12 px body font, dotted underline on the time); wraps as one unit on narrow screens; amber once not updated recently. */
+/* "· synced 2h ago" after "via cashu.info": muted 12 px body font, dotted underline on the time (it matched the "fetched
+   5 min ago" line of Fees & limits, removed 2026-12-13); wraps as one unit on narrow screens; amber once not updated recently. */
 .md-audit-sync { white-space: nowrap; font-family: var(--font-body); font-size: 12px; line-height: 1.5; color: var(--text3); }
 .md-audit-sync-stale { color: var(--amber); }
 .md-audit-sync .md-audit-sync-time { text-decoration: underline dotted; text-underline-offset: 2px; }

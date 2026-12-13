@@ -179,6 +179,15 @@ export const KEYSET_FEE_TEXT = 'Input fee in parts per thousand of the smallest 
 /** Mint Detail, Keysets panel: the "v3" mark of a keyset whose id starts with 02 (NUT-02 keysets v3). */
 export const KEYSET_V3_TEXT = 'Keysets v3: a newer NUT-02 keyset format (id version 02, BLS12-381 keys). A wallet needs keysets v3 support to receive or spend coins from this keyset.'
 
+/** Mint Detail, Keysets panel: the version chip of a keyset with a v1 id (00 + 14 hex, NUT-02). */
+export const KEYSET_V1_TEXT = 'Keyset id version 00 (NUT-02), the original format.'
+
+/** Mint Detail, Keysets panel: the version chip of a keyset with a v2 id (01 + 64 hex, NUT-02 v2). */
+export const KEYSET_V2_TEXT = 'Keyset id version 01 (NUT-02 v2). The id also commits to the unit, the input fee and the expiry.'
+
+/** Mint Detail, Keysets panel: the version chip of a keyset with an old base64-style id. */
+export const KEYSET_LEGACY_TEXT = 'An older id format the mint still lists.'
+
 /** Stats, NUT coverage panel: the keysets v3 line (from MintRadar's hourly keysets check). */
 export const STATS_KEYSETS_V3_TEXT = "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check."
 

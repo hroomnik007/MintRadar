@@ -179,7 +179,7 @@ describe('MintFeesLimits with change dates', () => {
   const props = {
     keysets: [{ unit: 'sat', active: true, inputFeePpk: 200 }, { unit: 'usd', active: true, inputFeePpk: 0 }],
     keysetsPending: false, units: ['sat', 'usd'], mintMethods: [], meltMethods: [],
-    disabled: { mint: false, melt: false }, fetchedAt: null, now: NOW,
+    disabled: { mint: false, melt: false }, now: NOW,
   }
   const changes = [
     ch('input_fee_changed', 'sat: 100 ppk, usd: 0 ppk', 'sat: 200 ppk, usd: 0 ppk', '2026-10-23T09:00:00Z', 'fees'),
@@ -266,7 +266,7 @@ describe('after the backfill deploy (mint.lnpay.cz): pending keyset and fee chan
 
   it('the Fees and limits card renders the tag and no "unchanged since" for sat', () => {
     render(<MintFeesLimits keysets={[{ unit: 'sat', active: true, inputFeePpk: 200 }]} keysetsPending={false} units={['sat']} mintMethods={[]} meltMethods={[]}
-      disabled={{ mint: false, melt: false }} fetchedAt={null} now={NOW} changes={lnpay()} />)
+      disabled={{ mint: false, melt: false }} now={NOW} changes={lnpay()} />)
     const sat = screen.getByTestId('fee-row-sat')
     expect(sat.querySelector('[data-testid="fee-unchanged"]')).toBeNull()
     expect(sat.querySelector('[data-testid="fee-since"]')).toBeNull()
