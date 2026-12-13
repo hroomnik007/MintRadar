@@ -30,7 +30,13 @@ async function gatedMint(page: Page, fx: DleqMintFixture, mode: 'gate' | 'fail')
     ;(window as unknown as { __releaseMint: () => void }).__releaseMint = release
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     window.fetch = async (input, init) => {
-      const url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      let url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      const relay = /\/api\/mint\/relay\?mint=([^&]+)&path=([^&]+)$/.exec(url)
+      if (relay) { // Tracked mints go through our relay since 2026-12-13 (review U5): answer for the mint behind it.
+        url = decodeURIComponent(relay[1]!) + decodeURIComponent(relay[2]!)
+        const w = window as unknown as { __mintRelayHits?: number }
+        w.__mintRelayHits = (w.__mintRelayHits ?? 0) + 1
+      }
       if (!url.startsWith(mint + '/v1/')) return realFetch(input, init)
       if (mode === 'fail') throw new TypeError('mint down')
       const path = url.slice(mint.length)
@@ -250,4 +256,26 @@ test('a keysets v3 token (version byte 02): read locally, a calm "newer keyset f
   await expect(page.getByTestId('token-spent-chip')).toHaveText('Spent check not available')
   await expect(page.getByTestId('token-verdict-sub')).toContainText('No request was made to the mint.')
   expect(mintRequests).toEqual([])
+})
+
+// 2026-12-13 review, U5: a tracked mint is asked through our relay (the mint sees our server, not the visitor), an
+// untracked one directly from the browser (owner's choice). The token itself is never sent anywhere.
+test('a tracked mint is asked through /api/mint/relay (Inspect and Check if spent)', async ({ page }) => {
+  const fx = makeDleqMint(MINT, [{ amount: 1, dleq: 'valid' }])
+  await serveMintInPage(page, fx, { checkstate: 'UNSPENT' })
+  await open(page)
+  await inspect(page, fx.token)
+  await expect(sigChip(page)).toHaveText('Signed by Alpha Mint', { timeout: 15_000 })
+  await page.getByTestId('token-verdict').getByRole('button', { name: 'Check if spent' }).click()
+  await expect(page.getByTestId('token-spent-source')).toBeVisible({ timeout: 15_000 })
+  expect(await page.evaluate(() => (window as unknown as { __mintRelayHits?: number }).__mintRelayHits ?? 0)).toBeGreaterThan(3)
+})
+
+test('an untracked mint is asked directly, not through the relay', async ({ page }) => {
+  const fx = makeDleqMint('https://untracked.mint.example', [{ amount: 1, dleq: 'valid' }])
+  await serveMintInPage(page, fx)
+  await open(page)
+  await inspect(page, fx.token)
+  await expect(sigChip(page)).toHaveText(/^Signed by/, { timeout: 15_000 })
+  expect(await page.evaluate(() => (window as unknown as { __mintRelayHits?: number }).__mintRelayHits ?? 0)).toBe(0)
 })

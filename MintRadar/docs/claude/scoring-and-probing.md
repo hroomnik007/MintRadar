@@ -266,6 +266,7 @@ Owner-approved format (analysis report 2026-12-10, "ano" 2026-12-11) with two se
 - **Public:** `/api/mints/known` field `maintenance` (current or next window incl. grace, or null; website only, not in
   the wallet API) and `GET /api/mints/maintenance?url=` (windows that ended in the last 30 days and all upcoming; read
   rate limit). Mint Detail: a line under the header (`maintenanceNotice`) and an "Announced maintenance" panel in History.
+- **Excused time (2026-12-13 review, U6, owner-approved mockup):** each probe skipped because a window is active (both `inMaintenance` early returns in `prober.ts`) adds 1 to `mint_maintenance.excused_checks` of the latest active window (`recordExcusedCheck`, fire-and-forget). Mint Detail "How the N is made" shows under the Uptime row `md-rb-excused`: excused checks x 5 min of windows started in the last 30 days (`maintenanceExcusedSummary`), with a link to History. Shown only when the sum is above 0.
 
 ## Keysets and NUT-02 id check — `mint_keysets` (2026-10-20, task W2a)
 

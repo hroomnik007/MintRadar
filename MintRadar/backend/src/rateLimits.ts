@@ -77,6 +77,14 @@ export function checkNip05VerifyRateLimit(ip: string): RateLimitResult {
   return checkFixedWindow(nip05VerifyRateLimitStore, NIP05_VERIFY_RATE_LIMIT_MAX, ip)
 }
 
+// Token Inspector relay checkstate (POST /api/mint/relay, mintRelay.ts; 2026-12-13 review, U5): at most 10 a minute per
+// address, so one visitor cannot make our address hammer a mint. One "Check if spent" is one request for a usual token.
+export const RELAY_CHECKSTATE_RATE_LIMIT_MAX = 10
+export const relayCheckstateRateLimitStore = new Map<string, RateLimitEntry>()
+export function checkRelayCheckstateRateLimit(ip: string): RateLimitResult {
+  return checkFixedWindow(relayCheckstateRateLimitStore, RELAY_CHECKSTATE_RATE_LIMIT_MAX, ip)
+}
+
 export function usesReadRateLimit(path: string): boolean {
   if (!/^\/api(?:\/|$)/i.test(path)) return true
   return READ_RATE_LIMIT_PATHS.has(path.toLowerCase().replace(/\/+$/, '')) || REPORT_MONTH_PATH.test(path)
@@ -99,7 +107,7 @@ export function setRetryAfter(res: Response, store: Map<string, RateLimitEntry>,
 // Prevent unbounded memory growth: an entry lives at most one window, expired ones are dropped every window.
 setInterval(() => {
   const now = Date.now()
-  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore, iconRateLimitStore, nip05VerifyRateLimitStore]) {
+  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore, iconRateLimitStore, nip05VerifyRateLimitStore, relayCheckstateRateLimitStore]) {
     for (const [ip, entry] of store) {
       if (now >= entry.resetAt) store.delete(ip)
     }

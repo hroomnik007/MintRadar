@@ -480,6 +480,8 @@ export async function initDb(): Promise<void> {
        first_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
      )`,
     'CREATE INDEX IF NOT EXISTS idx_mint_maintenance_mint ON mint_maintenance(mint_url, starts_at)',
+    // Failed checks a window kept out of the history (2026-12-13 review, U6): shown under Uptime in "How the N is made".
+    'ALTER TABLE mint_maintenance ADD COLUMN IF NOT EXISTS excused_checks INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance TEXT',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_notified_maintenance_at TIMESTAMPTZ',
     'ALTER TABLE notification_subscriptions ADD COLUMN IF NOT EXISTS last_delivery_relays_ok INTEGER',

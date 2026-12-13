@@ -479,7 +479,13 @@ export async function serveMintInPage(
     const realFetch = window.fetch.bind(window)
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     window.fetch = (input, init) => {
-      const url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      let url = typeof input === 'string' ? input : (input as Request).url ?? String(input)
+      const relay = /\/api\/mint\/relay\?mint=([^&]+)&path=([^&]+)$/.exec(url)
+      if (relay) { // Tracked mints go through our relay since 2026-12-13 (review U5): answer for the mint behind it.
+        url = decodeURIComponent(relay[1]!) + decodeURIComponent(relay[2]!)
+        const w = window as unknown as { __mintRelayHits?: number }
+        w.__mintRelayHits = (w.__mintRelayHits ?? 0) + 1
+      }
       if (!url.startsWith(mint + '/v1/')) return realFetch(input, init)
       const path = url.slice(mint.length)
       if (path === '/v1/info') return Promise.resolve(json(routes.info))

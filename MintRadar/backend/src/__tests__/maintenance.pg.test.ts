@@ -121,7 +121,8 @@ describe.skipIf(!url)('announced maintenance against a real Postgres', () => {
       // The public list: every stored window of the last 30 days and to come (real clock: these are in 2030).
       const list = await maintenanceWindowsOf(MINT)
       expect(list).toHaveLength(4)
-      expect(Object.keys(list[0]!).sort()).toEqual(['announcedAt', 'endsAt', 'eventId', 'firstSeenAt', 'startsAt'])
+      expect(Object.keys(list[0]!).sort()).toEqual(['announcedAt', 'endsAt', 'eventId', 'excusedChecks', 'firstSeenAt', 'startsAt'])
+      expect(list.every(w => w.excusedChecks === 0)).toBe(true)
     } finally {
       await pool.query('DELETE FROM notification_subscriptions WHERE mint_url = $1', [MINT])
       await pool.query('DELETE FROM notification_dm_quota WHERE pubkey = $1', [sub])

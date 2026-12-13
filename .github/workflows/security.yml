@@ -59,6 +59,12 @@ jobs:
               - MintRadar/scripts
             paths-ignore:
               - '**/__tests__/**'
+            # js/missing-rate-limiting knows only libraries such as express-rate-limit. Every route here is limited by the
+            # in-house limiter (backend/src/rateLimits.ts, rateLimitMiddleware plus per-route budgets) and its tests, so the
+            # query only reports false positives (owner decision 2026-12-13, PR #254).
+            query-filters:
+              - exclude:
+                  id: js/missing-rate-limiting
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:javascript-typescript

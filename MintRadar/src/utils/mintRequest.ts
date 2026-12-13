@@ -31,15 +31,48 @@ export interface MintRequestDeps {
  * and after `requestTimeoutMs` (the run is marked timed out first, then everything in flight is
  * aborted, so the sibling requests of loadMint stop too). Without a run it is a plain Wallet.
  */
-export function createMintWallet(mintUrl: string, unit: string, run?: TokenRun, deps: MintRequestDeps = {}): Wallet {
+/** Thrown when a request would have to leave the relay (wrong origin or path); nothing was sent. */
+export class MintRelayUnavailableError extends Error {
+  constructor() { super('The request cannot go through the MintRadar relay'); this.name = 'MintRelayUnavailableError' }
+}
+
+/**
+ * The same-origin relay URL for one request of the browser library to a TRACKED mint (2026-12-13 review, U5;
+ * backend/src/mintRelay.ts): the mint sees our server, not the visitor. Only the path below the mint URL is passed;
+ * the server forwards /v1/info, /v1/keysets, /v1/keys(/id) and a checkstate { Ys } and refuses everything else.
+ * Null when the endpoint is not below the mint URL (never sent then).
+ */
+export function relayEndpoint(endpoint: string, mintUrl: string, origin: string): string | null {
+  let target: URL, base: URL
+  try { target = new URL(endpoint); base = new URL(mintUrl) } catch { return null }
+  if (target.origin !== base.origin || target.search !== '' || target.hash !== '') return null
+  const prefix = base.pathname.replace(/\/+$/, '')
+  if (!target.pathname.startsWith(prefix + '/')) return null
+  const path = target.pathname.slice(prefix.length)
+  return `${origin}/api/mint/relay?mint=${encodeURIComponent(`${base.origin}${prefix}`)}&path=${encodeURIComponent(path)}`
+}
+
+export function createMintWallet(mintUrl: string, unit: string, run?: TokenRun, deps: MintRequestDeps = {}, viaRelay = false): Wallet {
   const { MintCtor = Mint, WalletCtor = Wallet, requestTimeoutMs = REQUEST_TIMEOUT_MS } = deps
-  if (!run) return new WalletCtor(mintUrl, { unit })
+  if (!run && !viaRelay) return new WalletCtor(mintUrl, { unit })
 
   const base = new MintCtor(mintUrl) as unknown as { _request?: unknown }
   const defaultRequest = base._request
-  if (typeof defaultRequest !== 'function') return new WalletCtor(mintUrl, { unit })
+  if (typeof defaultRequest !== 'function') {
+    // Fail closed through the relay: a plain Wallet would contact the mint directly and show it the visitor's address.
+    if (viaRelay) throw new MintRelayUnavailableError()
+    return new WalletCtor(mintUrl, { unit })
+  }
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
 
-  const customRequest = (async args => {
+  const customRequest = (async (rawArgs: Parameters<NonNullable<RequestFn>>[0]) => {
+    let args = rawArgs
+    if (viaRelay) {
+      const endpoint = relayEndpoint(String(args.endpoint), mintUrl, origin)
+      if (!endpoint) throw new MintRelayUnavailableError()
+      args = { ...args, endpoint }
+    }
+    if (!run) return await (defaultRequest as NonNullable<RequestFn>)(args)
     const controller = new AbortController()
     const abort = () => controller.abort()
     if (run.signal.aborted) abort()
