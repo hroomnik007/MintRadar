@@ -32,7 +32,7 @@ jobs:
     # Typical 8-13 s over the last 12 runs; 3x the slowest is under a minute, 2 minutes leaves room for the extra file reads.
     timeout-minutes: 2
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Fetch live nginx config from server
         id: fetch_live_conf

@@ -29,12 +29,16 @@ describe('Node major version', () => {
   it('the exact Node version is pinned identically in Dockerfile, .nvmrc and both workflows (bump on every Node security release)', () => {
     const wf = (f: string) => /node-version:\s*(\S+)/.exec(readFileSync(resolve(root, '..', '.github/workflows', f), 'utf8'))?.[1]
     const pins = [
-      /^FROM node:(\d+\.\d+\.\d+)-alpine\s*$/m.exec(read('backend/Dockerfile'))?.[1],
+      /^FROM node:(\d+\.\d+\.\d+)-alpine(?:@sha256:[0-9a-f]{64})?\s*$/m.exec(read('backend/Dockerfile'))?.[1],
       /^(\d+\.\d+\.\d+)\s*$/.exec(read('.nvmrc'))?.[1],
       wf('deploy.yml'),
       wf('tests.yml'),
     ]
     expect(pins).toEqual(['22.23.4', '22.23.4', '22.23.4', '22.23.4'])
+  })
+
+  it('the backend base image is pinned by digest as well as by tag (2026-12-13 review, L6)', () => {
+    expect(read('backend/Dockerfile')).toMatch(/^FROM node:\d+\.\d+\.\d+-alpine@sha256:[0-9a-f]{64}\s*$/m)
   })
 
   it('the engines field stays a warning (no engine-strict)', () => {
