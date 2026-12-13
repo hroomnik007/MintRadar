@@ -382,6 +382,10 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS net_org TEXT',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS net_country TEXT',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS has_onion BOOLEAN',
+    // /v1/info top-level `max_array_length`: the most items (coins, outputs, ids) the mint takes in one request (wallets split
+    // bigger requests; cashu-ts assumes 500 when absent). Successful probes only, not COALESCE'd: a mint can drop it. Shown on
+    // the Mint Detail NUTs tab ("Coins per request", 2026-12-13).
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS max_array_length INTEGER',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS units JSONB',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS mint_methods JSONB',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS melt_methods JSONB',

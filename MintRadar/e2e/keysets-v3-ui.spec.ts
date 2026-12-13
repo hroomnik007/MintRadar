@@ -2,12 +2,14 @@ import { test, expect, type Page } from '@playwright/test'
 import { installApiMocks, mockRelays, MOCK_KNOWN_MINTS, MOCK_STATS } from './fixtures/mocks'
 import { resize } from './fixtures/settle'
 
-// Keysets v3 (NUT-02 id version 02): Mint Detail marks such a keyset with a "v3" chip (read from the id, display only),
-// and Stats shows how many checked online mints have one (/api/stats keysetsV3). Classic keysets show no chip.
+// Keyset id versions: since 2026-12-13 Mint Detail marks EVERY keyset with its NUT-02 id version chip (v1, v2, v3, legacy;
+// read from the id, display only, the meaning in a tooltip). Stats shows how many checked online mints have a keysets v3
+// keyset (/api/stats keysetsV3).
 
 const ALPHA = 'https://alpha.mint.example'
 const V1 = '00ad268c4d1f5826'
 const V3 = '02' + '3f'.repeat(32)
+const V2 = '01' + '7b'.repeat(32)
 
 function probe() {
   return {
@@ -16,6 +18,7 @@ function probe() {
     keysets: [
       { id: V3, unit: 'sat', active: true, input_fee_ppk: 0 },
       { id: V1, unit: 'sat', active: true, input_fee_ppk: 100 },
+      { id: V2, unit: 'usd', active: true, input_fee_ppk: 0 },
     ],
     checkedAt: new Date().toISOString(),
   }
@@ -32,15 +35,18 @@ async function openMint(page: Page) {
 
 const keysetRow = (page: Page, id: string) => page.locator('.md-keyset-row:visible', { hasText: id.slice(0, 8) })
 
-test('Mint Detail: a v3 keyset carries the "v3" chip with its tooltip, a classic keyset does not', async ({ page }) => {
+test('Mint Detail: every keyset carries its id version chip (v1, v2, v3) with its tooltip', async ({ page }) => {
   await openMint(page)
   const v3 = keysetRow(page, V3)
   await expect(v3).toBeVisible()
-  const chip = v3.getByTestId('keyset-v3-chip')
+  const chip = v3.getByTestId('keyset-version-chip')
   await expect(chip).toHaveText('v3')
-  await expect(keysetRow(page, V1).getByTestId('keyset-v3-chip')).toHaveCount(0)
+  await expect(keysetRow(page, V1).getByTestId('keyset-version-chip')).toHaveText('v1')
+  await expect(keysetRow(page, V2).getByTestId('keyset-version-chip')).toHaveText('v2')
   await chip.hover()
   await expect(page.getByRole('tooltip').filter({ hasText: /Keysets v3: a newer NUT-02 keyset format/ })).toBeVisible()
+  await keysetRow(page, V2).getByTestId('keyset-version-chip').hover()
+  await expect(page.getByRole('tooltip').filter({ hasText: 'Keyset id version 01 (NUT-02 v2). The id also commits to the unit, the input fee and the expiry.' })).toBeVisible()
 })
 
 test('Stats: the keysets v3 line shows the count of checked online mints', async ({ page }) => {

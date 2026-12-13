@@ -4,16 +4,30 @@ import { ChangeDate, PendingTag } from '@/components/mint/ChangeDate'
 import { feeDates } from '@/utils/changeDates'
 import type { MintChangesData } from '@/utils/mintChangeLog'
 import type { FeeKeysetLike } from '@/utils/feeExamples'
-import { feesView, limitTable, limitsSource, reservedFeeLines, LIMITS_NOTE, NO_INPUT_FEE } from '@/utils/feesLimits'
+import { feesView, methodLimitTable, methodLegend, reservedFeeLines, LIMITS_NOTE, NO_INPUT_FEE } from '@/utils/feesLimits'
 import { FEE_PER_COIN_TEXT } from '@/utils/tooltipTexts'
 
 type MethodLike = { method: string; unit: string; [key: string]: unknown }
 
+/** The line under a methods table: what each known method there is ("bolt11 = Lightning invoice"); nothing for other methods. */
+export function MethodLegend({ methods }: { methods: readonly string[] }) {
+  const items = methodLegend(methods)
+  if (items.length === 0) return null
+  return (
+    <p className="md-method-legend" data-testid="method-legend">
+      {items.map((it, i) => (
+        <span key={it.method}>{i > 0 && ' · '}<code className="md-method-name">{it.method}</code> = {it.meaning}</span>
+      ))}
+    </p>
+  )
+}
+
 /**
- * NUTs tab card "Fees and limits": the input fee rate and rounded examples per unit (from the stored keysets) and the limits the mint
- * declares in /v1/info. Label left, value right (the .md-info-row recipe); every number is plain text.
+ * NUTs tab card "Fees and limits": the limits the mint declares in /v1/info as table B (method | unit | deposit | withdrawal,
+ * 2026-12-13), then, under a rule, the input fee rate and rounded examples per unit (from the stored keysets). Every number is
+ * plain text. No "fetched … ago" footer since 2026-12-13 (owner): the subtitle says where the limits come from.
  */
-export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, meltMethods, disabled, fetchedAt, now, changes }: {
+export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, meltMethods, disabled, now, changes }: {
   keysets: readonly FeeKeysetLike[] | null | undefined
   /** The keysets have not arrived yet: reserve the height of the final rows instead of showing a state. */
   keysetsPending: boolean
@@ -21,16 +35,13 @@ export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, me
   mintMethods: readonly MethodLike[] | null | undefined
   meltMethods: readonly MethodLike[] | null | undefined
   disabled: { mint: boolean; melt: boolean }
-  fetchedAt: string | null | undefined
   now: number
   /** /api/mints/changes of the mint: "since <date>", the fee history and a fee seen once. Without it no dates show. */
   changes?: MintChangesData | null | undefined
 }) {
   const [historyOpen, setHistoryOpen] = useState<string | null>(null)
   const fees = feesView(keysets)
-  const limits = limitTable(mintMethods, meltMethods, disabled)
-  const limitUnits = [...new Set(limits.map(r => r.key.split('|')[1]!))]
-  const src = limitsSource(fetchedAt, now)
+  const limits = methodLimitTable(mintMethods, meltMethods, disabled)
   const reserved = reservedFeeLines(units)
   // With the change data known, every fee row gets a dates line ("since" / "unchanged since"): reserve it too while waiting.
   const datesLine = !!changes && (changes.trackingSince !== null || changes.changes.length > 0)
@@ -39,32 +50,35 @@ export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, me
       <div className="md-fl-head">
         <div>
           <div className="md-panel-title">Fees and limits</div>
-          {/* What the numbers are, under the title (2026-11-19 mockup alignment): one unit is named here, not on every row. */}
-          {limits.length > 0 && <p className="md-panel-sub">Per payment{limitUnits.length === 1 ? `, in ${limitUnits[0]}` : ''}.</p>}
+          {limits.length > 0 && <p className="md-panel-sub">Limits per payment, as the mint declares them.</p>}
         </div>
         <InfoTooltip iconSize={12} width={240} about="Fees and limits" text={LIMITS_NOTE} />
       </div>
-      {/* Limits per payment as a table, method x deposit / withdrawal (2026-11-19 redesign; they were "Deposit (mint) ·
-          bolt11 · sat" rows). The empty and switched-off cases keep their sentence. */}
+      {/* Table B (owner, 2026-12-13): method | unit | deposit | withdrawal, units with the same limits in one row; method
+          names as the mint states them (bolt11, not "Lightning"), explained by the legend under the table. */}
       {limits.length === 0 ? (
         <div className="md-info-grid md-info-list" data-testid="mint-limits">
           <div className="md-info-row"><span className="md-info-label">Limits</span><span className="md-info-value">no methods declared</span></div>
         </div>
       ) : (
-        <table className="md-limits-table" data-testid="mint-limits">
-          <thead><tr><th scope="col">Method</th><th scope="col" className="n">Deposit</th><th scope="col" className="n">Withdrawal</th></tr></thead>
-          <tbody>
-            {limits.map(r => (
-              <tr key={r.key}>
-                <th scope="row">{r.label}</th>
-                <td className="n">{r.deposit}</td>
-                <td className="n">{r.withdrawal}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          <table className="md-limits-table" data-testid="mint-limits">
+            <thead><tr><th scope="col">Method</th><th scope="col">Unit</th><th scope="col" className="n">Deposit (mint)</th><th scope="col" className="n">Withdrawal (melt)</th></tr></thead>
+            <tbody>
+              {limits.map(r => (
+                <tr key={r.key}>
+                  <th scope="row"><code className="md-method-name">{r.method}</code></th>
+                  <td className="md-limits-unit">{r.units.join(' · ')}</td>
+                  <td className="n">{r.deposit}</td>
+                  <td className="n">{r.withdrawal}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <MethodLegend methods={limits.map(r => r.method)} />
+        </>
       )}
-      {/* The input fee under the limits (2026-11-19 mockup alignment; it headed the card). */}
+      {/* The input fee under the limits, below a rule (2026-12-13: it read like one more row of the limits table). */}
       <div className="md-info-grid md-info-list md-fl-fees" style={keysetsPending ? { minHeight: `calc(${reserved} * (var(--md-fl-row-h)${datesLine ? ' + var(--md-fl-date-h)' : ''}))` } : undefined} data-testid="mint-fees">
         {keysetsPending ? (
           <div className="md-info-row"><span className="md-info-label">Checking keysets…</span></div>
@@ -103,12 +117,6 @@ export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, me
             </div>
           )
         })}
-      </div>
-      <div className="md-fl-note">
-        <div>
-          {src.text}
-          {src.time && <>{' · '}<span title={src.time.title}>fetched {src.time.label}</span></>}
-        </div>
       </div>
     </div>
   )

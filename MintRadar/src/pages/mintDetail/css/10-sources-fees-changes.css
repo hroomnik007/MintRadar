@@ -87,7 +87,9 @@
 .md-fees-limits .md-info-value { flex: 1 1 auto; min-width: 0; text-align: right; word-break: normal; overflow-wrap: break-word; max-width: 100%; }
 .md-fl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
 .md-fl-head .md-panel-title { margin-bottom: 0; min-width: 0; overflow-wrap: anywhere; }
-.md-fees-limits .md-fl-fees .md-info-row:last-child { border-bottom: 1px solid var(--border); }
+/* The input fee sits under a rule below the limits table (2026-12-13): it read like one more row of the table. No rule
+   under the last fee row: the card ends there (the "fetched … ago" footer is gone). */
+.md-fees-limits .md-fl-fees { margin-top: 12px; border-top: 1px solid var(--border); }
 /* Fee row (Task B2): the rate on the first line, the rounded examples under it (muted, still 12px or more). */
 .md-fees-limits .md-fee-rate, .md-fees-limits .md-fee-examples { display: block; }
 .md-fees-limits .md-fee-examples { margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--text3); font-family: var(--font-body); } /* a sentence, not code */
@@ -96,8 +98,6 @@
 @media (max-width: 359px) { .md-fees-limits .md-fee-examples { font-stretch: 90%; } }
 /* Keysets panel "150 ppk" chip: 11px text made the trigger 23.5px high at desktop size; 4px above and below makes it 24.5px (the layout does not move). */
 .info-tooltip.md-keyset-fee-tip { --tt-hit-t: 4px; --tt-hit-b: 4px; }
-.md-fl-note { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--text3); overflow-wrap: anywhere; }
-.md-fl-note span[title] { text-decoration: underline dotted; text-underline-offset: 2px; }
 @media (max-width: 480px) {
   .md-fees-limits { --md-fl-row-h: 78px; } /* the value sits under the label: "No input fee" row ~60px, fee row ~96px */
   .md-fees-limits .md-info-value { text-align: left; flex-basis: 100%; }

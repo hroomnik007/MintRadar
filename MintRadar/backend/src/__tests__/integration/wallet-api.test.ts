@@ -194,6 +194,7 @@ describe('contract', () => {
         "latencyMedian24hMs",
         "latencyMs",
         "maintenance",
+        "maxArrayLength",
         "meltMethods",
         "mintMethods",
         "name",
