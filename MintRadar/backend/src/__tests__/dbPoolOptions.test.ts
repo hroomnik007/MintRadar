@@ -29,6 +29,7 @@ describe('pool configuration', () => {
       max: 5,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
+      statement_timeout: 60_000,
     })
   })
 

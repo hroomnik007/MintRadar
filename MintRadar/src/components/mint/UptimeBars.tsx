@@ -14,12 +14,12 @@ import './UptimeBars.css'
 /** How long a readout opened by a tap stays (ms). */
 export const TOUCH_READOUT_MS = 4000
 
-export function UptimeBars({ days, variant = 'card', className = '', readouts, unit = 'day', selectable, onSelect, selectHint, summaryHead }: {
+export function UptimeBars({ days, variant = 'card', className = '', readouts, unit = 'day', selectable, onSelect, selectHint, summaryHead, toneOf = dayTone }: {
   days: ReadonlyArray<number | null> | null | undefined
   variant?: 'card' | 'wide'
   className?: string
   readouts?: ReadonlyArray<{ date: string; text: string }>
-  /** 'hour': the 24 hourly bars of the home cards (owner 2026-11-22); same colours, same thresholds. */
+  /** 'hour': the 24 hourly bars of the home cards (owner 2026-11-22); same colours (one mint's hours: see toneOf). */
   unit?: 'day' | 'hour'
   /** Mint Detail (owner 2026-11-26): the bars with an outage open it in the History tab. A mouse click opens it; on touch
    *  the first tap shows the readout with `selectHint` ("Tap again to see it in History") and a second tap opens it. */
@@ -28,6 +28,8 @@ export function UptimeBars({ days, variant = 'card', className = '', readouts, u
   selectHint?: { mouse: string; touch: string }
   /** The period in words for assistive tech when the bars are not the last 30 days (the monthly report's days of one month). */
   summaryHead?: string
+  /** Colour class of one bar. Default dayTone; the hourly bars of one mint pass mintHourTone (utils/uptimeBars.ts). */
+  toneOf?: (pct: number | null) => 'ok' | 'warn' | 'down' | 'none'
 }) {
   const [hover, setHover] = useState<number | null>(null)
   const [touchOpen, setTouchOpen] = useState(false)
@@ -109,7 +111,7 @@ export function UptimeBars({ days, variant = 'card', className = '', readouts, u
       onPointerLeave={readouts ? e => { if (e.pointerType === 'mouse') setHover(null) } : undefined}
     >
       {days.map((d, i) => {
-        const tone = dayTone(d)
+        const tone = toneOf(d)
         // A bad day is drawn as tall as its uptime (at least a stub), so a 40 % day reads lower than a 90 % one.
         const h = tone === 'ok' || tone === 'none' ? 100 : Math.max(22, d ?? 0)
         return (

@@ -18,7 +18,7 @@ import { recommendEnvelope, memoizedBody, buildCachedBody, sendCachedBody, ifNon
 import { readStoredContactChecks } from '../contactChecks.js'
 import { readStoredLastContacts } from '../lastContacts.js'
 import { setDeprecationHeaders, RECOMMEND_DEPRECATION } from '../deprecation.js'
-import { verifyNip05 } from '../nip05Verify.js'
+import { verifyNip05, isShownReviewerNip05 } from '../nip05Verify.js'
 import { isAllowedUrl } from '../allowlist.js'
 import { profileFieldsForReview } from '../profilesSync.js'
 import { KNOWN_MINTS_CACHE_TTL } from '../knownMintsCache.js'
@@ -27,7 +27,7 @@ import { lastInfoOf } from '../lastInfo.js'
 import { historyLatencyPercentilesSql, latencyPercentilesOf } from '../latencyPercentiles.js'
 import { operatorKeysOf, contactKeysOf } from '../reviewsSync.js'
 import { IS_DEV, MAX_URL_LENGTH } from '../serverConfig.js'
-import { tryAcquireUnknownProbe, releaseUnknownProbe } from '../rateLimits.js'
+import { tryAcquireUnknownProbe, releaseUnknownProbe, checkNip05VerifyRateLimit } from '../rateLimits.js'
 import { probeKnownMint, probeMint } from '../onDemandProbe.js'
 import { loadKnownMints } from '../knownMintsSnapshot.js'
 import { maintenanceWindowsOf } from '../maintenanceWindows.js'
@@ -627,7 +627,18 @@ router.get('/api/nip05/verify', (req: Request, res: Response): void => {
     return
   }
 
-  verifyNip05(domain, name, pubkey)
+  // Own budget on top of the general one (2026-12-13 review, L2).
+  const limit = checkNip05VerifyRateLimit(rateLimitKey(req.ip ?? req.socket.remoteAddress))
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))))
+    res.status(429).json({ error: 'Too many requests' })
+    return
+  }
+
+  // Only a claim the site shows (a stored reviewer's stored profile) is looked up; anything else is { verified: false }
+  // without any outbound request (2026-12-13 review, L2: the endpoint used to fetch any domain for anyone).
+  isShownReviewerNip05((sql, params) => pool.query(sql, params), pubkey, name, domain)
+    .then(shown => (shown ? verifyNip05(domain, name, pubkey) : false))
     .then(verified => {
       res.setHeader('Cache-Control', 'public, max-age=1800')
       res.json({ verified })

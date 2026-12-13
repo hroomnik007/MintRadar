@@ -559,9 +559,17 @@ export function AppShell() {
                       <TriangleAlert size={13} strokeWidth={2} aria-hidden="true" />
                       <span>Pasting a private key into a browser is risky. Prefer a NIP-07 extension or a remote signer, and only use this on a device you control.</span>
                     </div>
+                    {/* A visible label (the placeholder disappears once a key is pasted). No autofill, spell check or capitalisation:
+                        a password manager must not offer to save the key as the site's password (2026-12-13 review, L1/U4). */}
+                    <label className="nostr-nsec-label" htmlFor="nostr-nsec-input">Private key (nsec or hex)</label>
                     <input
+                      id="nostr-nsec-input"
                       className="nostr-nsec-input"
                       type="password"
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
                       placeholder="nsec1... or 64-char hex private key"
                       value={nsecInput}
                       onChange={e => { setNsecInput(e.target.value); setNsecError('') }}
@@ -569,7 +577,7 @@ export function AppShell() {
                       onKeyDown={e => { if (e.key === 'Enter' && !isLoading && nsecInput.trim()) { e.preventDefault(); void handleModalConnect() } }}
                       autoFocus
                     />
-                    {nsecError && <div className="nostr-nsec-error">{nsecError}</div>}
+                    {nsecError && <div className="nostr-nsec-error" role="alert">{nsecError}</div>}
                   </div>
                 )}
 
@@ -648,6 +656,11 @@ export function AppShell() {
                       <input
                         className="nostr-nsec-input"
                         type="text"
+                        aria-label="Connection link (bunker://)"
+                        autoComplete="off"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
                         placeholder="bunker://..."
                         value={bunkerInput}
                         onChange={e => { setBunkerInput(e.target.value); setBunkerError('') }}

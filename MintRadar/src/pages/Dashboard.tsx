@@ -6,7 +6,7 @@ import { PageHead } from '@/components/layout/PageHead'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNostrDiscovery } from '@/hooks/useNostrDiscovery'
 import { UptimeBars } from '@/components/mint/UptimeBars'
-import { uptimeHourReadouts } from '@/utils/uptimeBars'
+import { mintHourTone, uptimeHourReadouts } from '@/utils/uptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { useProbeGaps, probeGapText } from '@/hooks/useProbeGaps'
@@ -448,7 +448,7 @@ function MintListView({
                       {displayName !== getHostname(mint.url) && <div className="mint-list-url" title={getHostname(mint.url)}>{getHostname(mint.url)}</div>}
                     </div>
                   </td>
-                  <td className="mint-list-bars">{mint.uptimeHourly24 ? <UptimeBars days={mint.uptimeHourly24} unit="hour" readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} /> : '—'}</td>
+                  <td className="mint-list-bars">{mint.uptimeHourly24 ? <UptimeBars days={mint.uptimeHourly24} unit="hour" toneOf={mintHourTone} readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} /> : '—'}</td>
                   <td className="num" style={{ color: isOnline ? latencyColor(headlineLatencyMs(mint)) : 'var(--text3)' }}>
                     {isOnline && headlineLatencyMs(mint) != null ? <>{headlineLatencyMs(mint)}<span className="mint-list-unit">ms</span></> : '—'}
                   </td>

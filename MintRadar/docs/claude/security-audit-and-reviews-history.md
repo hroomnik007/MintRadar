@@ -56,6 +56,8 @@ notes / AUDIT.md's body is stale, see its UPDATE banner).
     can't appear "watched" before real auth; nsec never persisted/logged; SQL fully
     parameterized; OG fragment XSS-safe.
 
+- **Review 2026-12-13 (OWASP Top 10 / ASVS + UI/UX, after run-5).** 0 critical/high. Fixed in code: L1 nsec field (label, `autoComplete="off"`, `role="alert"`), L2 `/api/nip05/verify` only for shown reviewer claims + 30/min, L3 `statement_timeout` 60 s on the pool, L5 actions pinned by SHA + Dependabot actions/docker + CodeQL + npm audit, L6 Node image by digest, L8 ToS link https only; UX: U1 one mint's hourly bars use `mintHourTone` (1 to 2 failed probes amber), U2 tile label "NUTs · Software", U3 "No score while offline". Left for the server (by hand): M1 app role without superuser, M2 encrypted off-site backups, L4 COOP/CORP/Trusted Types/HSTS preload + one headers snippet, L7 fail2ban on 401/429, the Postgres image digest.
+
 #### Watchlist sync + relay bootstrap hardening (2026-09-07, audit M4/M5/M6, commit `5ff2b8d`)
 
 - **M4 — `useWatchlistSync.doSync()`** captured `pubkey` at effect time and never re-checked

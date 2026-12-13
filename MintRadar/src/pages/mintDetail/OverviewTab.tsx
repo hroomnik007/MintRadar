@@ -277,7 +277,8 @@ export function OverviewTab({
               </details>
             )}
           </div>
-          {tosUrl && (tosUrl.startsWith('https://') || tosUrl.startsWith('http://')) && (
+          {/* https only (2026-12-13 review, L8): the link comes from the mint's /v1/info, like the avatar (https-only too). */}
+          {tosUrl?.startsWith('https://') && (
             <div className="md-info-row">
               <span className="md-info-label">Terms of service</span>
               <a
