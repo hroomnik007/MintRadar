@@ -16,9 +16,17 @@ const TIMEOUT_MS = 12000
 
 export function sanitizeText(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined
-  // Tags first, then any `<` or `>` left over ("<<b>script>", an unclosed "<img"): the result is plain text with no angle
-  // brackets at all. It is rendered as React text anyway; this keeps the stored value free of markup (CodeQL 2026-12-13).
-  return raw.replace(/<[^>]*>/g, '').replace(/[<>]/g, '').slice(0, MAX_TEXT_LENGTH) || undefined
+  // One pass, no regex (CodeQL 2026-12-13: a tag-stripping regex can leave a `<` behind, "<<b>script>"): text inside
+  // angle brackets is dropped with the brackets, an unclosed `<` drops the rest. The result has no `<` or `>` at all.
+  // It is rendered as React text anyway; this keeps the stored value free of markup.
+  let out = ''
+  let depth = 0
+  for (const ch of raw) {
+    if (ch === '<') depth++
+    else if (ch === '>') depth = Math.max(0, depth - 1)
+    else if (depth === 0) out += ch
+  }
+  return out.slice(0, MAX_TEXT_LENGTH) || undefined
 }
 
 function extractTag(tags: string[][], name: string): string | undefined {

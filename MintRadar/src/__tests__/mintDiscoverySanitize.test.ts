@@ -20,3 +20,11 @@ describe('sanitizeText (Nostr mint announcement name and description)', () => {
     expect(sanitizeText(undefined)).toBeUndefined()
   })
 })
+
+describe('sanitizeText keeps the old results for ordinary input', () => {
+  it('same output as the former tag-strip regex where that regex left no bracket', () => {
+    expect(sanitizeText('a < b > c')).toBe('a  c')
+    expect(sanitizeText('Mint <i>by</i> Bob')).toBe('Mint by Bob')
+    expect(sanitizeText('<p>Fast</p><br/>mint')).toBe('Fastmint')
+  })
+})
