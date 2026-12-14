@@ -407,6 +407,7 @@ export default function Watchlist() {
               candidates={candidates}
               baseLabel={baseMint ? mintDisplayName(baseMint, duplicateDisplayNames) : compareBaseUrl}
               duplicateDisplayNames={duplicateDisplayNames}
+              baseUnits={baseMint?.units}
               onClose={() => setShowComparePicker(false)}
               onConfirm={urls => {
                 setSearchParams(prev => {

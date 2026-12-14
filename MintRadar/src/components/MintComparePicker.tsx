@@ -4,6 +4,8 @@ import { type KnownMint } from '@/hooks/useKnownMints'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { displayName as mintDisplayName, mintHostname as getHostname } from '@/utils/mintFormatting'
 import { isTestMint } from '@/constants/testMints'
+import { useWatchlistStore } from '@/stores/watchlist.store'
+import { applyQuickPick, sharesUnits, QUICK_PICK_LABELS, type QuickPick } from '@/utils/comparePicks'
 import './MintComparePicker.css'
 
 // Shared "Compare with..." mint picker — opened from both Dashboard (per-card
@@ -28,6 +30,7 @@ export function MintComparePicker({
   onClose,
   onConfirm,
   duplicateDisplayNames,
+  baseUnits,
 }: {
   candidates: KnownMint[]
   baseLabel: string
@@ -38,6 +41,8 @@ export function MintComparePicker({
   // `candidates`, which is already filtered to online mints) — see MintCard's
   // own duplicateDisplayNames prop for why this matters.
   duplicateDisplayNames?: ReadonlySet<string> | undefined
+  /** The base mint's units, for the "Same units" quick pick (no chip without them). */
+  baseUnits?: readonly string[] | null | undefined
 }) {
   // Search field first on a mouse/keyboard device (was autoFocus). On touch (M6, UI/UX report 2026-11-22) the dialog itself
   // takes focus: focusing the field opened the on-screen keyboard over half of the list.
@@ -58,7 +63,17 @@ export function MintComparePicker({
     const byName = mintDisplayName(a, duplicateDisplayNames).localeCompare(mintDisplayName(b, duplicateDisplayNames), 'en', { sensitivity: 'base', numeric: true })
     return byName !== 0 ? byName : a.url.localeCompare(b.url)
   }), [candidates, duplicateDisplayNames])
-  const filtered = sorted.filter(m =>
+  // Quick picks (2026-12-14, owner-approved mockup): one chip at a time re-orders or narrows the list (utils/comparePicks.ts).
+  // A chip that would show nothing (no shared units, no watched candidate) is not offered.
+  const watched = useWatchlistStore(state => state.mints)
+  const [pick, setPick] = useState<QuickPick>('score')
+  const picks = useMemo(() => (Object.keys(QUICK_PICK_LABELS) as QuickPick[]).filter(p =>
+    p === 'units' ? candidates.some(m => sharesUnits(m, baseUnits))
+      : p === 'watchlist' ? candidates.some(m => watched.includes(m.url))
+        : true), [candidates, baseUnits, watched])
+  const activePick: QuickPick = picks.includes(pick) ? pick : 'score'
+  const picked = useMemo(() => applyQuickPick(activePick, sorted, { baseUnits, watched }), [activePick, sorted, baseUnits, watched])
+  const filtered = picked.filter(m =>
     q === '' || mintDisplayName(m, duplicateDisplayNames).toLowerCase().includes(q) || m.url.toLowerCase().includes(q)
   )
   // Roving tabindex: the one option in the Tab order. Clamped so a narrower search never points past the end.
@@ -115,6 +130,15 @@ export function MintComparePicker({
               )
             })}
           </ul>
+          <div className="md-picker-picks" role="group" aria-label="Quick picks">
+            <span className="md-picker-picks-label" aria-hidden="true">Quick picks</span>
+            {picks.map(p => (
+              <button key={p} type="button" className={`md-picker-pick${activePick === p ? ' active' : ''}`} aria-pressed={activePick === p}
+                onClick={() => { setPick(p); setActive(0) }}>
+                {QUICK_PICK_LABELS[p]}
+              </button>
+            ))}
+          </div>
           <input
             className="md-picker-search"
             type="text"
