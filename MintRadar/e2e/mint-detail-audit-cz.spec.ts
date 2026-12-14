@@ -957,7 +957,7 @@ test.describe('verdict-to-bar spacing', () => {
 // ── score breakdown row: identical whether or not the Audit tab was opened ──
 test.describe('Reliability breakdown: audit row', () => {
   const auditRow = (page: Page) => page.locator('.md-reliability-panel .rb-row', { hasText: 'Audit reliability (25%)' })
-  const TIP = 'Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25.'
+  const TIP = 'Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.'
   const detail = () => czDetail({ swaps7d: { all: { total: 105, success: 89, failed: 16, avgMs: 9418 }, asSource: { total: 54, success: 42, failed: 12 }, asDest: { total: 51, success: 47, failed: 4 }, errorsBlamed: 0, dleq: { valid: 47, invalid: 0, missing: 0 } } })
   const snapshot = async (page: Page) => ({
     detail: await auditRow(page).locator('.rb-row-detail').count(),

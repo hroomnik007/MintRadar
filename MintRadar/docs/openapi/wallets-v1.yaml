@@ -835,6 +835,16 @@ components:
           properties:
             points: { type: integer, maximum: 0 }
             cap: { type: integer }
+        auditQuotes:
+          type: object
+          description: >-
+            Since methodology 13; present only when the audit points came from MintRadar's own quote check because
+            cashu.info had no usable data. The deposit and withdrawal quotes asked in the last 7 days and how many the
+            mint answered (nothing is ever paid).
+          required: [ok, total]
+          properties:
+            ok: { type: integer, minimum: 0 }
+            total: { type: integer, minimum: 0 }
         newMintCap:
           type: object
           description: The correction (0 or negative) the cap for mints younger than 30 days made, and the cap.

@@ -857,6 +857,9 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
         m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
         m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days,
         m.discovered_at,
+        -- Methodology 13: our own quote checks of the last 7 days (quoteCheck.ts), the audit fallback.
+        (SELECT COUNT(*)::int FROM mint_quote_checks q WHERE q.url = $1 AND q.checked_at > NOW() - INTERVAL '7 days') AS quote_total,
+        (SELECT COUNT(*)::int FROM mint_quote_checks q WHERE q.url = $1 AND q.ok AND q.checked_at > NOW() - INTERVAL '7 days') AS quote_ok,
         COUNT(h.online) AS total,
         COALESCE(SUM(CASE WHEN h.online THEN 1 ELSE 0 END), 0) AS online_count
        FROM mints m
@@ -890,6 +893,7 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
           total: row.audit_cz_long_total as number | null,
           days: row.audit_cz_long_days as number | null,
         },
+        quotes: { ok: row.quote_ok as number | null, total: row.quote_total as number | null },
       }
       // One `now` for the score and its breakdown, written in the same UPDATE (scoreBreakdown.ts).
       const scoreNow = Date.now()

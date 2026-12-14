@@ -129,3 +129,48 @@ test.describe('Reliability breakdown: payout-failure cap (methodology 12)', () =
     await expect(panel.getByTestId('md-rb-capnote')).toHaveCount(0)
   })
 })
+
+test.describe('Reliability breakdown: own quote check (methodology 13)', () => {
+  const breakdown = (quotes: { ok: number; total: number } | null, auditPoints: number) => ({
+    uptime: { points: 40, max: 40 }, audit: { points: auditPoints, max: 25 }, nuts: { points: 12, max: 15 },
+    version: { points: 15, max: 15 }, contact: { points: 5, max: 5 }, auditCap: { points: 0, cap: 49 },
+    ...(quotes ? { auditQuotes: quotes } : {}), newMintCap: { points: 0, cap: 75 }, sum: Math.round(72 + auditPoints),
+  })
+  async function open(page: Page, audit: { total: number | null; blamed: number | null; fetchedAt: string | null }, quotes: { ok: number; total: number } | null, auditPoints: number) {
+    await mockRelays(page)
+    await installApiMocks(page)
+    const rows = MOCK_KNOWN_MINTS.map((m, i) => (i === 0
+      ? { ...m, reliabilityScore: Math.round(72 + auditPoints), scoreBreakdown: breakdown(quotes, auditPoints), auditCzTotal: audit.total, auditCzBlamed: audit.blamed, auditCzFetchedAt: audit.fetchedAt }
+      : m))
+    await page.route('**/api/mints/known', route => route.fulfill({ json: rows }))
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`/mint/${encodeURIComponent(ALPHA)}`)
+    const panel = page.locator('.md-reliability-panel')
+    await expect(panel.getByText('Audit reliability (25%)')).toBeVisible()
+    return panel
+  }
+
+  test('no cashu.info data: the row shows the own check and an amber note says why', async ({ page }) => {
+    const panel = await open(page, { total: null, blamed: null, fetchedAt: null }, { ok: 14, total: 14 }, 18)
+    const row = auditRow(panel)
+    await expect(row.locator('.rb-row-score')).toHaveText('18/25')
+    await expect(row).toContainText('own check · 14 / 14')
+    await expect(row).not.toContainText('No cashu.info audit data')
+    const note = panel.getByTestId('md-rb-quotenote')
+    await expect(note).toContainText('cashu.info has no data for this mint.')
+    await expect(note).toContainText('the mint answered 14 of 14 deposit and withdrawal quotes in the last 7 days (nothing was paid). A quote check can earn at most 18 of 25.')
+    await expect(page.locator('.md-limited-data')).toHaveCount(0)
+  })
+
+  test('stale cashu.info data: the note names its age', async ({ page }) => {
+    const panel = await open(page, { total: 100, blamed: 0, fetchedAt: ago(9 * D + H) }, { ok: 13, total: 14 }, 12)
+    await expect(auditRow(panel).locator('.rb-row-score')).toHaveText('12/25')
+    await expect(panel.getByTestId('md-rb-quotenote')).toContainText('cashu.info data is 9 days old.')
+  })
+
+  test('a stored score without the quote record shows no quote note', async ({ page }) => {
+    const panel = await open(page, { total: null, blamed: null, fetchedAt: null }, null, 12.5)
+    await expect(panel.getByTestId('md-rb-quotenote')).toHaveCount(0)
+    await expect(auditRow(panel)).toContainText('No cashu.info audit data')
+  })
+})

@@ -11,7 +11,7 @@
 // possible and 220 at most, no ALL CAPS, no verdict words (safe, secure, trusted, guaranteed, recommended), nothing that
 // implies solvency, the terms "Reliability Score", "Community Rating", "audit data from cashu.info", "attributed to this
 // mint", "probe", "mint".
-import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, AUDIT_FAILING_CAP, auditComponent } from './auditScore'
+import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, AUDIT_FAILING_CAP, QUOTE_FALLBACK_MAX, QUOTE_WINDOW_DAYS, auditComponent } from './auditScore'
 import {
   NEW_MINT_MAX_DAYS, NEW_MINT_RELIABILITY_CAP, TRACKED_NUT_COUNT, contactComponent, nutComponent, uptimeComponent,
   UPTIME_24H_MAX, UPTIME_30D_MAX, LONGEST_OUTAGE_MAX, OUTAGE_COUNT_MAX,
@@ -138,7 +138,7 @@ export function uptimeRowTooltip(stored: StoredScoreBreakdown | null | undefined
   ].join(' ')
 }
 export function auditRowText(): string {
-  return `Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days. Under ${AUDIT_MIN_SAMPLES} swaps or no recent data: neutral ${AUDIT_NEUTRAL} of ${AUDIT_POINTS}.`
+  return `Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days counts. Under ${AUDIT_MIN_SAMPLES} swaps: neutral ${AUDIT_NEUTRAL} of ${AUDIT_POINTS}. No recent data: our quote check, at most ${QUOTE_FALLBACK_MAX}.`
 }
 export const NUT_ROW_TEXT = 'Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.'
 export function versionRowText(): string {
@@ -250,6 +250,17 @@ export function auditFailingCapText(blamed: number, total: number): { strong: st
     rest: ` in the last ${AUDIT_WINDOW_DAYS} days. When most payouts fail, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
     link: 'See them on Audit',
   }
+}
+
+/**
+ * Mint Detail, under the Audit row (methodology 13): the audit part comes from our own quote check because cashu.info has
+ * nothing usable. `ageDays`: how old the stored cashu.info detail is (null = cashu.info has no data for the mint).
+ */
+export function auditQuoteFallbackText(ok: number, total: number, ageDays: number | null): { strong: string; rest: string } {
+  const quotes = `the mint answered ${ok} of ${total} deposit and withdrawal quotes in the last ${QUOTE_WINDOW_DAYS} days (nothing was paid). A quote check can earn at most ${QUOTE_FALLBACK_MAX} of 25.`
+  return ageDays === null
+    ? { strong: 'cashu.info has no data for this mint.', rest: ` This part comes from our own quote check: ${quotes}` }
+    : { strong: `cashu.info data is ${ageDays} days old.`, rest: ` Until it is fresh again, this part comes from our own quote check: ${quotes}` }
 }
 
 /**

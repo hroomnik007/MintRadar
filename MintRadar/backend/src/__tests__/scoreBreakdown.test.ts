@@ -17,6 +17,9 @@ const AUDITS = [
   { blamed: 10, total: 100, fetchedAt: fresh },
   { blamed: 40, total: 100, fetchedAt: fresh },
   { blamed: 7, total: 12, fetchedAt: fresh }, // methodology 12: most payouts fail -> capped at 49
+  { blamed: null, total: null, fetchedAt: null, quotes: { ok: 14, total: 14 } }, // methodology 13: quote check -> 18
+  { blamed: 0, total: 100, fetchedAt: new Date(NOW - 200 * 3_600_000), quotes: { ok: 10, total: 14 } }, // stale -> quote check 6
+  { blamed: 0, total: 100, fetchedAt: fresh, quotes: { ok: 0, total: 14 } }, // fresh cashu.info wins -> 25
 ]
 const VERSIONS = [null, 'Nutshell/0.21.0', 'Nutshell/0.19.0', 'cdk/0.14.0', 'Unknown/1.0.0']
 const DISCOVERED = [null, new Date(NOW - 5 * 86_400_000).toISOString(), new Date(NOW - 29.9 * 86_400_000).toISOString(), new Date(NOW - 400 * 86_400_000).toISOString()]
@@ -71,6 +74,27 @@ describe('computeScoreBreakdown', () => {
     const b = computeScoreBreakdown(50, 1, '1.0.0', 0, AUDITS[0]!, LATEST, null, NOW)
     expect(b.audit.points).toBe(12.5)
     expect(b.sum).toBe(38) // 37.5 rounded once, as the stored score
+  })
+})
+
+describe('methodology 13: own quote check as the audit fallback', () => {
+  it('scores the quote check and records it when cashu.info has nothing usable', () => {
+    const b = computeScoreBreakdown(100, 14, 'Nutshell/0.21.0', 3, { blamed: null, total: null, fetchedAt: null, quotes: { ok: 13, total: 14 } }, LATEST, null, NOW)
+    expect(b.audit.points).toBe(12)
+    expect(b.auditQuotes).toEqual({ ok: 13, total: 14 })
+    expect(readStoredBreakdown(JSON.parse(JSON.stringify(b)))).toEqual(b)
+  })
+  it('no record when cashu.info scores or the check has too few quotes', () => {
+    expect(computeScoreBreakdown(100, 14, null, 3, { blamed: 0, total: 100, fetchedAt: fresh, quotes: { ok: 0, total: 14 } }, LATEST, null, NOW).auditQuotes).toBeUndefined()
+    const few = computeScoreBreakdown(100, 14, null, 3, { blamed: null, total: null, fetchedAt: null, quotes: { ok: 4, total: 4 } }, LATEST, null, NOW)
+    expect(few.audit.points).toBe(12.5)
+    expect(few.auditQuotes).toBeUndefined()
+  })
+  it('a malformed stored record is dropped, the breakdown stays', () => {
+    const b = computeScoreBreakdown(100, 14, null, 3, AUDITS[3]!, LATEST, null, NOW)
+    for (const q of [{ ok: 5, total: 4 }, { ok: -1, total: 4 }, { ok: 'x', total: 4 }, null]) {
+      expect(readStoredBreakdown({ ...b, auditQuotes: q })).toEqual(b)
+    }
   })
 })
 
