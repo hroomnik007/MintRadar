@@ -1679,6 +1679,12 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 .stats-conc-key { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--text); }
 .stats-conc-node-n { font-size: var(--fs-sm); font-weight: 600; color: var(--amber); white-space: nowrap; }
 .stats-conc-node-via { font-size: var(--fs-sm); color: var(--text3); margin-top: 2px; }
+.stats-conc-node-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+.stats-conc-alias { font-size: var(--fs-md); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.stats-conc-key-sm { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); }
+.stats-conc-node-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: var(--fs-sm); color: var(--text2); margin-top: 2px; }
+.stats-conc-node-link { color: var(--action); }
+.stats-conc-node-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .stats-conc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .stats-conc-chip {
   display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;

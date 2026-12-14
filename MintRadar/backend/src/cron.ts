@@ -4,6 +4,7 @@ import { runProbeCycle, getLastVantageOutageAt } from './probeCycle.js'
 import { runKeysetsTick } from './keysetsSync.js'
 import { runQuoteTick } from './quoteCheck.js'
 import { runTorChecks } from './torCheck.js'
+import { runLnNodeLookups } from './lnNodeInfo.js'
 import { discoverMintsFromNostr, discoverMintsFromApi } from './discovery.js'
 import { syncAuditCz } from './auditCz.js'
 import { syncAuditCzDetails } from './auditCzDetail.js'
@@ -132,6 +133,17 @@ export function startCron(): void {
       await runTorChecks({ lastVantageOutageAt: getLastVantageOutageAt })
     } catch (err) {
       logCronError('tor', err)
+    }
+  })
+
+  // Lightning node names (lnNodeInfo.ts): every hour at minute 47, the node keys from the quote check that were not looked
+  // up in the last 24 hours, asked one at a time from mempool.space's public graph (MEMPOOL_API_URL; "off" turns it off).
+  cron.schedule('47 * * * *', async () => {
+    if (isAllowlistMode()) return
+    try {
+      await runLnNodeLookups()
+    } catch (err) {
+      logCronError('ln-nodes', err)
     }
   })
 

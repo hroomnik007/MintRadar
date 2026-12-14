@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { MintFavicon } from '../mint/MintFavicon'
 import { FROM_STATS, rememberStatsScroll } from '../../utils/statsReturn'
-import { hostLabel, shortNodeKey, type StatsConcentration } from '../../utils/concentration'
+import { hostLabel, mempoolNodeUrl, nodeSizeText, shortNodeKey, type StatsConcentration } from '../../utils/concentration'
 
 // "Mints that can fail together" (2026-12-14, item 5b of the competitor comparison, owner-approved mockup
 // m5-concentration-*.png): the hosting networks of the online mints and the Lightning nodes several mints share.
@@ -75,9 +75,17 @@ export function ConcentrationPanel({ data, iconOf }: {
               {data.sharedNodes.map(n => (
                 <li key={n.node} className="stats-conc-node">
                   <div className="stats-conc-node-head">
-                    <code className="stats-conc-key">{shortNodeKey(n.node)}</code>
+                    {n.info?.inGraph && n.info.alias ? (
+                      <span className="stats-conc-node-name" data-testid="stats-conc-node-name">
+                        <span className="stats-conc-alias">{n.info.alias}</span>
+                        <code className="stats-conc-key-sm">{shortNodeKey(n.node)}</code>
+                      </span>
+                    ) : (
+                      <code className="stats-conc-key">{shortNodeKey(n.node)}</code>
+                    )}
                     <span className="stats-conc-node-n">{n.mints.length} mints</span>
                   </div>
+                  <NodeMeta node={n.node} info={n.info ?? null} />
                   {n.via === 'hint' && <div className="stats-conc-node-via">Reached through a liquidity provider</div>}
                   <div className="stats-conc-chips">
                     {n.mints.map(m => (
@@ -95,9 +103,30 @@ export function ConcentrationPanel({ data, iconOf }: {
       </div>
       <p className="stats-conc-foot">
         Hosting from the network (ASN) of each mint's server, as on Mint Detail. Lightning node from a Lightning invoice the
-        mint creates once a day for its smallest amount (a deposit quote that is never paid). Online mints only, test mints
-        left out.
+        mint creates once a day for its smallest amount (a deposit quote that is never paid); node name, channels and
+        capacity from the public Lightning graph on mempool.space. Online mints only, test mints left out.
       </p>
     </section>
+  )
+}
+
+/** Channels and capacity with a link to the node on mempool.space, or a note that the node is not in the public graph. */
+function NodeMeta({ node, info }: { node: string; info: StatsConcentration['sharedNodes'][number]['info'] | null }) {
+  if (!info) return null
+  if (!info.inGraph) {
+    return <div className="stats-conc-node-meta" data-testid="stats-conc-node-private">Not in the public Lightning graph (private node)</div>
+  }
+  const size = nodeSizeText(info)
+  const href = mempoolNodeUrl(node)
+  if (!size && !href) return null
+  return (
+    <div className="stats-conc-node-meta" data-testid="stats-conc-node-meta">
+      {size && <span>{size}</span>}
+      {href && (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="stats-conc-node-link">
+          mempool.space<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      )}
+    </div>
   )
 }

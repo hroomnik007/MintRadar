@@ -47,6 +47,23 @@ test('Stats: the concentration panel shows hosting shares and the shared Lightni
   await expect(page).toHaveURL(/\/mint\//)
 })
 
+test('Stats: a shared node in the public graph shows its name, channels, capacity and a mempool.space link; a private one says so', async ({ page }) => {
+  // A real 33-byte key (K() above makes a longer one, which gets no link).
+  const key = '03' + 'a1'.repeat(32)
+  const named = { node: key, via: 'payee', mints: MOCK_CONCENTRATION.sharedNodes[0]!.mints, info: { inGraph: true, alias: 'minibits.cash', capacitySat: 297713563, channels: 28 } }
+  const priv = { node: K('b2'), via: 'payee', mints: MOCK_CONCENTRATION.sharedNodes[0]!.mints.slice(0, 2), info: { inGraph: false, alias: null, capacitySat: null, channels: null } }
+  await openStats(page, { ...MOCK_STATS, concentration: { ...MOCK_CONCENTRATION, sharedNodes: [named, priv], sharedNodeCount: 2 } })
+  const panel = page.getByTestId('stats-concentration')
+  await expect(panel.getByTestId('stats-conc-node-name')).toContainText('minibits.cash')
+  await expect(panel.getByTestId('stats-conc-node-name')).toContainText('03a1…a1a1')
+  await expect(panel.getByTestId('stats-conc-node-meta')).toContainText('28 channels · 2.98 BTC')
+  const link = panel.getByRole('link', { name: /mempool\.space/ })
+  await expect(link).toHaveAttribute('href', `https://mempool.space/lightning/node/${key}`)
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(panel.getByTestId('stats-conc-node-private')).toHaveText('Not in the public Lightning graph (private node)')
+  await expect(panel.locator('.stats-conc-key')).toHaveText('03b2…b2b2')
+})
+
 test('Stats: no shared node says so; an API without concentration shows no panel', async ({ page }) => {
   await openStats(page, { ...MOCK_STATS, concentration: { ...MOCK_CONCENTRATION, sharedNodes: [], mintsOnSharedNodes: 0, sharedNodeCount: 0 } })
   await expect(page.getByTestId('stats-concentration')).toContainText('No two of the 4 checked mints share a Lightning node.')
