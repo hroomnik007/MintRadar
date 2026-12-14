@@ -39,7 +39,7 @@ services:
   postgres:
     # Pinned to the digest the live database runs on (2026-12-13 review, L6), so a deploy never pulls a different
     # Postgres build by itself; Dependabot (docker-compose ecosystem) proposes the next digest as a PR.
-    image: postgres:17-alpine@sha256:1bcc18d81671b02906296aad470ec9778a6b71016ce953092024b680bad007b0
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     restart: unless-stopped
     environment:
       POSTGRES_DB: mintradar
