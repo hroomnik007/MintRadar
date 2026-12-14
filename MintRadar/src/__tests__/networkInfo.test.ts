@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countryName, ipv4Address, networkLabel, networkRows, tlsLabel, torLabel } from '@/utils/networkInfo'
+import { countryName, ipv4Address, networkLabel, networkRows, tlsLabel, torLabel, torCheckRow } from '@/utils/networkInfo'
 
 describe('ipv4Address', () => {
   it('keeps a plain dotted IPv4 address, drops anything else', () => {
@@ -99,5 +99,28 @@ describe('tlsLabel (2026-12-10)', () => {
   })
   it('networkRows carries it; a date alone is enough for the card', () => {
     expect(networkRows({ tlsExpiresAt: '2027-03-01T00:00:00Z' }, NOW)?.tls).toEqual({ text: 'Valid until 1 Mar 2027', soon: false })
+  })
+})
+
+describe('torCheckRow (Over Tor)', () => {
+  const NOW = Date.parse('2026-12-14T12:00:00Z')
+  const t = { ok: 29, total: 30, lastOk: true, lastAt: '2026-12-14T10:00:00Z', lastLatencyMs: 2412 }
+  it('reachable with the latency and the 7-day count', () => {
+    expect(torCheckRow(t, NOW)).toEqual({ ok: true, text: 'Reachable · 2.4 s', sub: '29 of 30 checks in 7 days · last 2 h ago' })
+  })
+  it('not reachable; minutes and days', () => {
+    expect(torCheckRow({ ...t, lastOk: false, lastLatencyMs: null, lastAt: '2026-12-14T11:55:00Z' }, NOW))
+      .toEqual({ ok: false, text: 'Not reachable', sub: '29 of 30 checks in 7 days · last 5 min ago' })
+    expect(torCheckRow({ ...t, ok: 1, total: 1, lastAt: '2026-12-11T12:00:00Z' }, NOW)?.sub).toBe('1 of 1 check in 7 days · last 3 days ago')
+  })
+  it('null when missing or malformed', () => {
+    expect(torCheckRow(null, NOW)).toBeNull()
+    expect(torCheckRow({ ...t, total: 0 }, NOW)).toBeNull()
+    expect(torCheckRow({ ...t, ok: 31 }, NOW)).toBeNull()
+    expect(torCheckRow({ ...t, lastAt: 'x' }, NOW)).toBeNull()
+  })
+  it('networkRows adds it only for a mint with an onion address', () => {
+    expect(networkRows({ hasOnion: true, torCheck: t }, NOW)?.torCheck?.text).toBe('Reachable · 2.4 s')
+    expect(networkRows({ hasOnion: false, torCheck: t }, NOW)?.torCheck).toBeUndefined()
   })
 })

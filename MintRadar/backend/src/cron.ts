@@ -3,6 +3,7 @@ import { getKnownMints, pruneOldHistory, pruneUnvalidatedMints, pruneAbandonedMi
 import { runProbeCycle, getLastVantageOutageAt } from './probeCycle.js'
 import { runKeysetsTick } from './keysetsSync.js'
 import { runQuoteTick } from './quoteCheck.js'
+import { runTorChecks } from './torCheck.js'
 import { discoverMintsFromNostr, discoverMintsFromApi } from './discovery.js'
 import { syncAuditCz } from './auditCz.js'
 import { syncAuditCzDetails } from './auditCzDetail.js'
@@ -120,6 +121,17 @@ export function startCron(): void {
       await runQuoteTick({ lastVantageOutageAt: getLastVantageOutageAt })
     } catch (err) {
       logCronError('quotes', err)
+    }
+  })
+
+  // Tor check (torCheck.ts): every 6 hours at minute 25, the online mints that list a Tor address, one at a time.
+  // Dormant without TOR_SOCKS_URL (docker-compose.yml sets it to the Tor client container). Allowlist mode skips it.
+  cron.schedule('25 */6 * * *', async () => {
+    if (isAllowlistMode()) return
+    try {
+      await runTorChecks({ lastVantageOutageAt: getLastVantageOutageAt })
+    } catch (err) {
+      logCronError('tor', err)
     }
   })
 

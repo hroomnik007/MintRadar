@@ -222,6 +222,7 @@ describe('contract', () => {
         "serverLocation",
         "softwareLatest",
         "tlsExpiresAt",
+        "torCheck",
         "tosUrl",
         "units",
         "uptimeDaily30",

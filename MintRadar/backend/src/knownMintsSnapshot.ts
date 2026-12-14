@@ -14,6 +14,7 @@ import { healthRecordPublishedAtIso } from './healthAssertions.js'
 import { getDailyUptime } from './dailyUptime.js'
 import { getHourlyUptime } from './hourlyUptime.js'
 import { keysetsOf, changesOf, type Snapshot, type WalletExtra, type AuditDirectionsRow, latency24hOf } from './walletApi.js'
+import { torCheckOf, TOR_WINDOW_DAYS } from './torCheck.js'
 import { readStoredBreakdown } from './scoreBreakdown.js'
 import { readStoredContactChecks } from './contactChecks.js'
 import { createSwrCache, makeRefreshErrorLogger } from './knownMintsCache.js'
@@ -126,7 +127,12 @@ export function computeKnownMints(): Promise<Snapshot> {
         -- The current or next announced maintenance window (maintenance.ts, methodology 11), with its grace period.
         (SELECT json_build_object('startsAt', mm.starts_at, 'endsAt', mm.ends_at) FROM mint_maintenance mm
           WHERE mm.mint_url = m.url AND mm.ends_at + make_interval(mins => ${MAINTENANCE_GRACE_MINUTES}) > NOW()
-          ORDER BY mm.starts_at LIMIT 1) AS maintenance_next
+          ORDER BY mm.starts_at LIMIT 1) AS maintenance_next,
+        -- Tor check (torCheck.ts): the last 7 days and the newest check.
+        (SELECT json_build_object('ok', COUNT(*) FILTER (WHERE t.ok), 'total', COUNT(*)) FROM mint_tor_checks t
+          WHERE t.url = m.url AND t.checked_at > NOW() - INTERVAL '${TOR_WINDOW_DAYS} days') AS tor_7d,
+        (SELECT json_build_object('ok', t.ok, 'latencyMs', t.latency_ms, 'at', t.checked_at) FROM mint_tor_checks t
+          WHERE t.url = m.url AND t.checked_at > NOW() - INTERVAL '${TOR_WINDOW_DAYS} days' ORDER BY t.checked_at DESC LIMIT 1) AS tor_last
       FROM mints m
       LEFT JOIN mint_history h ON h.url = m.url AND h.checked_at > NOW() - INTERVAL '24 hours'
       LEFT JOIN (
@@ -192,6 +198,8 @@ export function computeKnownMints(): Promise<Snapshot> {
           tlsExpiresAt: r.tls_expires_at ? new Date(r.tls_expires_at as Date | string).toISOString() : null,
           // The current or next announced maintenance window (maintenance.ts, 2026-12-11); website only.
           maintenance: maintenanceOf(r.maintenance_next),
+          // Tor check of the last 7 days (torCheck.ts, 2026-12-14); null without a check. Website only.
+          torCheck: torCheckOf(r.tor_7d, r.tor_last),
           lastOnlineAt: (r.last_online_at as Date | string | null)
             ? new Date(r.last_online_at as Date | string).toISOString()
             : null,

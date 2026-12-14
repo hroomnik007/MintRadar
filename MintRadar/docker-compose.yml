@@ -8,6 +8,8 @@ services:
       - ./backend/.env
     environment:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      # Tor check (torCheck.ts): the Tor client container below. Remove the line to switch the check off.
+      - TOR_SOCKS_URL=socks5://tor:9050
     # Host bind is loopback only. Do not change this to "3002:3002" — that
     # would expose Express on the public NIC and skip Nginx rate-limit/IP headers.
     ports:
@@ -18,6 +20,7 @@ services:
       - ${MINTRADAR_DIST_DIR:-/var/www/mintradar/dist}:/srv/mintradar-dist:ro
     depends_on:
       - postgres
+      - tor
     networks:
       - mintradar_net
     # Runs as USER node, binds 3002 (>1024) and only reads the dist mount: it needs no
@@ -54,6 +57,25 @@ services:
     security_opt:
       - "no-new-privileges:true"
     # Bound the json-file logs by size (matches the strfry relay container): 3 x 10 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Tor CLIENT for the Tor check (deploy/tor: Alpine + tor, SocksPort only, no relay/exit/hidden service). No `ports:`:
+  # reachable only from the compose network. Its state (consensus cache) lives in the container and is rebuilt on start.
+  tor:
+    build:
+      context: ./deploy/tor
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - mintradar_net
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
     logging:
       driver: json-file
       options:

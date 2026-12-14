@@ -196,3 +196,11 @@ button[aria-label^="Copy"] { min-width: 24px; min-height: 24px; display: inline-
   .md-tab { padding: 10px 7px; font-size: 12.5px; }
 }
 
+
+/* Over Tor row (2026-12-14): the newest Tor check with a status dot, the 7-day count under it. */
+.md-network-card .md-tor-row { align-items: flex-start; }
+.md-network-card .md-tor-value { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.md-tor-state { display: inline-flex; align-items: center; gap: 6px; }
+.md-tor-state > i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.md-tor-state.is-bad > i { background: var(--red); }
+.md-tor-sub { font-size: var(--fs-xs); color: var(--text3); }

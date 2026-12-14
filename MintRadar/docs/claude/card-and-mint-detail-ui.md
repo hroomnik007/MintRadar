@@ -436,7 +436,7 @@ Styles in the "phase 4b" block of `MintDetail.css`.
   resolved". **Hosting network** = "AS{asn} {name}" from `netAsn` / `netOrg` (the `asName` text after the first " - ", cut at the first comma, capped at 48
   characters: "AS14061 DigitalOcean"). **Registered in** = `netCountry` as an English name from `Intl.DisplayNames` (only for two capital
   letters) with the ⓘ "Country where the network block is registered, not necessarily where the server stands." **Tor** =
-  "Onion address available" / "No onion address" (`hasOnion`; the address itself is never stored). `netAsn` / `netOrg` / `netCountry` are the `org` and `country` of the ipinfo.io answer that also gives the city
+  "Onion address available" / "No onion address" (`hasOnion`; the address itself is never stored). **Over Tor** (2026-12-14, item 5d) replaces that row when `/api/mints/known` `torCheck` has a check of the last 7 days and `hasOnion` is true (`torCheckRow`, `data-testid="tor-check-row"`): a dot (accent / red) and "Reachable · 2.4 s" or "Not reachable" from the newest check, under it "29 of 30 checks in 7 days · last 2 h ago", ⓘ "Every 6 hours MintRadar asks the mint's own Tor address…". Tests: `networkInfo.test.ts`, `e2e/mint-detail-network-card.spec.ts`. `netAsn` / `netOrg` / `netCountry` are the `org` and `country` of the ipinfo.io answer that also gives the city
   (`lookupGeo` in `prober.ts`, next to `server_location`, `parseIpinfoOrg`; backfilled at boot for `net_country IS NULL`,
   refreshed daily). No TLS row. Tests:
   `networkInfo.test.ts`, `e2e/mint-detail-network-card.spec.ts`, `backend/src/__tests__/refreshServerLocations.test.ts`.
