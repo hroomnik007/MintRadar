@@ -97,9 +97,14 @@ Dashboard and Stats. **"Tracked" = every mint in the DB, archived included** (= 
 - Dashboard header: `<online> online mints` · `<tracked> tracked mints` (both counts show an em dash while `/api/mints/known` is pending, never 0); grid footer
   "Showing X of <tracked>" (the Filters panel shows the same numbers on its "Show X of <tracked>" button, for the draft); Stats "Mints Tracked" / "Online Now" use the same helper.
 - Counts in visible text go through `pluralize(count, noun)` (`src/utils/plural.ts`): "1 mint hidden", "2 mints hidden"; never write `{n} mints` by hand where `n` can be 1.
-- Banner "N mints hidden (offline 24h+)": N = mints the default view hides, computed from the Status radio
+- **Download CSV** (2026-12-14, owner-approved mockup): "Showing X of N · Download CSV" (`.grid-foot-line`, `CsvDownload` in
+  `Dashboard.tsx`, grid and list view). Exports every mint the filters + search show (`sortedFiltered`, also the ones a collapsed phone
+  list hides), built in the browser by `src/utils/mintsCsv.ts` (`MINTS_CSV_COLUMNS`; no request, no contact values; text cells starting
+  with = + - @ get a leading apostrophe against CSV injection). File `mintradar-mints-YYYY-MM-DD.csv`. Tests: `mintsCsv.test.ts`,
+  `e2e/dashboard-csv.spec.ts`.
+- Banner "N mints hidden (offline 24h or gone quiet)" (wording since 2026-12-14, owner: "gone quiet" = archived, in place of a separate "Gone quiet" section): N = mints the default view hides, computed from the Status radio
   only (online → every non-online mint: degraded + archived + <24h offline; all → nothing (2026-10-01: All = every tracked mint, "Show 76 of 76", no banner);
-  offline → banner hidden). The wording "(offline 24h+)" is deliberately kept although the set also holds
+  offline → banner hidden). The wording "(offline 24h …)" is deliberately kept although the set also holds
   <24h-offline mints; the degraded rule is untouched. Reliability slider / Hide test mints / search never change N.
 - **Show now reveals ALL hidden mints** (was: degraded only), so the footer reads "Showing <tracked> of <tracked>".
   Archived cards then appear in the grid with no "Archived" label. Status=Offline also includes archived mints.
@@ -110,7 +115,7 @@ Dashboard and Stats. **"Tracked" = every mint in the DB, archived included** (= 
 Current wording, from `src/utils/mintCounts.ts` (see "Mint counts"): the header says `<online> online mints` ·
 `<tracked> tracked mints`, and the status box "**N of M** mints online". "Tracked" is every mint in the DB, archived
 included; "online" is the latest probe. The grid hides mints that are not online by default (Status "Online") behind
-the "N mints hidden (offline 24h+) — Show" note; that decluttering is intentional, and the footer shows "Showing X of N"
+the "N mints hidden (offline 24h or gone quiet) — Show" note; that decluttering is intentional, and the footer shows "Showing X of N"
 (`.grid-showing-note`).
 
 **Single source of truth for the total:** `knownTotal = knownMintsData?.length ?? 0` is the one number behind the

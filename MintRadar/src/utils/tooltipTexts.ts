@@ -252,6 +252,17 @@ export function auditFailingCapText(blamed: number, total: number): { strong: st
   }
 }
 
+/**
+ * Mints card: the red pill after the units when cashu.info blamed swaps on the mint in the last 7 days (2026-12-14).
+ * Two parts: the card drops `tail` from view when the foot has no room for it (the tooltip says it in full).
+ */
+export function failedPayoutsPillText(blamed: number): { lead: string; tail: string } {
+  return { lead: `${blamed} failed`, tail: blamed === 1 ? 'payout' : 'payouts' }
+}
+export function failedPayoutsTooltip(blamed: number, total: number): string {
+  return `${blamed} of ${total} cashu.info test swaps in the last ${AUDIT_WINDOW_DAYS} days failed on the mint's side. Details on the mint's Audit tab.`
+}
+
 /** Mint Detail > Reviews: the visible line that explains the "Operator" badge (it replaced the badge's tooltip). */
 export const OPERATOR_REVIEW_NOTE = "Operator: a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. Reviews from such a key are not counted."
 
@@ -330,7 +341,7 @@ export function notifyStopNotice(name: string, days: number = NOTIFICATION_RETEN
 export function notifyLimitText(max: number = MAX_NOTIFICATION_SUBSCRIPTIONS): string {
   return `Notification limit reached (${max} mints).`
 }
-/** Dashboard: the note that counts the mints hidden as degraded. */
+/** Dashboard: the note that counts the mints the default view hides; archived ones are "gone quiet" (owner, 2026-12-14). */
 export function hiddenMintsText(count: number, hours: number): string {
-  return `${pluralize(count, 'mint')} hidden (offline ${hours}h+)`
+  return `${pluralize(count, 'mint')} hidden (offline ${hours}h or gone quiet)`
 }

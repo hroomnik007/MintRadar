@@ -3,6 +3,8 @@ import { DEGRADED_AFTER_HOURS } from '@/utils/networkHealthIndex'
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHead } from '@/components/layout/PageHead'
+import { Download } from 'lucide-react'
+import { downloadMintsCsv } from '@/utils/mintsCsv'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNostrDiscovery } from '@/hooks/useNostrDiscovery'
 import { UptimeBars } from '@/components/mint/UptimeBars'
@@ -474,10 +476,28 @@ function MintListView({
       </div>
       {collapsed && onShowAll && <ShowAllButton total={onlineTotal} onClick={onShowAll} />}
       {!collapsed && onShowLess && onlineTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
-      <div className="grid-showing-note" style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', marginTop: 16, fontFamily: 'var(--font-mono)' }}>
-        {showingNoteText(shown, totalAll || sortedFiltered.length, { collapsed, onlineTotal })}
-        <UnitHiddenNote excluded={unitExcluded} selected={unitSelected} search={search} />
+      <div className="grid-foot-line">
+        <div className="grid-showing-note" style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
+          {showingNoteText(shown, totalAll || sortedFiltered.length, { collapsed, onlineTotal })}
+          <UnitHiddenNote excluded={unitExcluded} selected={unitSelected} search={search} />
+        </div>
+        <CsvDownload mints={sortedFiltered} />
       </div>
+    </>
+  )
+}
+
+// "Download CSV" (2026-12-14, owner-approved): every mint the current filters and search show, not only the cards on
+// screen (a collapsed phone list included). Built in the browser from the list already loaded (utils/mintsCsv.ts).
+function CsvDownload({ mints }: { mints: readonly KnownMint[] }) {
+  if (mints.length === 0) return null
+  return (
+    <>
+      <span className="grid-csv-sep" aria-hidden="true">·</span>
+      <button type="button" className="grid-csv-btn" onClick={() => downloadMintsCsv(mints)}>
+        <Download size={14} aria-hidden="true" />
+        Download CSV
+      </button>
     </>
   )
 }
@@ -550,9 +570,12 @@ function MintGrid({
       </div>
       {collapsed && onShowAll && <ShowAllButton total={onlineTotal} onClick={onShowAll} />}
       {!collapsed && onShowLess && onlineTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
-      <div className="grid-showing-note" style={{fontSize:13,color:'var(--text3)',textAlign:'center',marginTop:16,fontFamily:'var(--font-mono)'}}>
-        {showingNoteText(shown, totalAll || sortedFiltered.length, { collapsed, onlineTotal })}
-        <UnitHiddenNote excluded={unitExcluded} selected={unitSelected} search={search} />
+      <div className="grid-foot-line">
+        <div className="grid-showing-note" style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
+          {showingNoteText(shown, totalAll || sortedFiltered.length, { collapsed, onlineTotal })}
+          <UnitHiddenNote excluded={unitExcluded} selected={unitSelected} search={search} />
+        </div>
+        <CsvDownload mints={sortedFiltered} />
       </div>
     </>
   )

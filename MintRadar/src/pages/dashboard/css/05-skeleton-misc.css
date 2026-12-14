@@ -100,6 +100,18 @@
   border-color: var(--border-strong);
 }
 
+/* "Showing N of M · Download CSV" (2026-12-14, owner-approved mockup): one centred line that wraps on narrow screens.
+   The button keeps a 44 px target; the line's own height comes from it. */
+.grid-foot-line { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; column-gap: 6px; margin-top: 6px; }
+.grid-csv-sep { font-family: var(--font-mono); font-size: 13px; color: var(--text3); }
+.grid-csv-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px;
+  background: none; border: 0; cursor: pointer;
+  font-family: var(--font-mono); font-size: 13px; color: var(--action);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.grid-csv-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
+
 .degraded-note-action {
   color: var(--action);
   font-weight: 600;

@@ -44,7 +44,7 @@ describe('texts equal the literals they replaced (current values)', () => {
     expect(T.notifyLimitText()).toBe('Notification limit reached (50 mints).')
   })
   it('hidden mints note and the Network Health Index texts', () => {
-    expect(T.hiddenMintsText(3, DEGRADED_AFTER_HOURS)).toBe('3 mints hidden (offline 24h+)')
+    expect(T.hiddenMintsText(3, DEGRADED_AFTER_HOURS)).toBe('3 mints hidden (offline 24h or gone quiet)')
     expect(nhiBaseSubtitle()).toBe('Five factors, weighted.')
     expect(nhiFormulaText()).toContain('Tracking history (share of mints tracked 1 month+) stands in for churn rate')
   })
@@ -70,7 +70,7 @@ describe('each text follows its constant', () => {
     expect(T.notifyStopNotice('Alpha', 7)).toContain('within 7 days.')
     expect(T.notifyLimitText(10)).toBe('Notification limit reached (10 mints).')
   })
-  it('hidden mints note', () => { expect(T.hiddenMintsText(2, 48)).toBe('2 mints hidden (offline 48h+)') })
+  it('hidden mints note', () => { expect(T.hiddenMintsText(2, 48)).toBe('2 mints hidden (offline 48h or gone quiet)') })
   it('NHI subtitle counts the weights, the formula names the Fresh threshold', () => {
     const six = { ...NHI_WEIGHTS, extra: 0 } as unknown as typeof NHI_WEIGHTS
     expect(nhiBaseSubtitle(six)).toBe('Six factors, weighted.')

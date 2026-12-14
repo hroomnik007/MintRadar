@@ -3,6 +3,7 @@
 // for deterministic testing.
 
 import { MIN_RECOMMENDATION_UPTIME_30D_PCT } from '@/utils/reliabilityScore'
+import { auditAgeHours, AUDIT_MAX_AGE_HOURS } from '@/utils/auditScore'
 import { cleanMintName } from '@/utils/cleanMintName'
 import { duplicateNamesOf, mintHostname, resolveStrippedMintName, stripCleanedNameQuotes } from '@/utils/mintSlug'
 import type { MintStatus } from '@/utils/mintStatus'
@@ -232,6 +233,21 @@ export function methodsHaveMethod(methods: CardMethodEntry[] | null | undefined,
 
 function methodsHaveLightning(methods: CardMethodEntry[] | null | undefined): boolean {
   return methodsHaveMethod(methods, 'bolt11') || methodsHaveMethod(methods, 'bolt12')
+}
+
+/**
+ * The card's failed-payouts pill (2026-12-14, owner-approved mockup): cashu.info swaps of the last 7 days whose failure
+ * it blames on the mint, from fresh data (the score's own freshness rule), any number of swaps. null = no pill.
+ */
+export function cardFailedPayouts(
+  mint: { auditCzBlamed?: number | null; auditCzTotal?: number | null; auditCzFetchedAt?: string | null },
+  now: number = Date.now(),
+): { blamed: number; total: number } | null {
+  const { auditCzBlamed: b, auditCzTotal: t } = mint
+  if (typeof b !== 'number' || typeof t !== 'number' || !Number.isFinite(b) || !Number.isFinite(t) || t <= 0 || b <= 0) return null
+  const age = auditAgeHours(mint.auditCzFetchedAt, now)
+  if (age === null || age > AUDIT_MAX_AGE_HOURS) return null
+  return { blamed: Math.min(b, t), total: t }
 }
 
 export function cardLightningLabel(mint: {

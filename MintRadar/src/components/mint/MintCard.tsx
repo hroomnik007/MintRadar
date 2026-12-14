@@ -1,4 +1,5 @@
-import { reviewSurgeText, sameOperatorText, TEST_MINT_TEXT } from '@/utils/tooltipTexts'
+import { reviewSurgeText, sameOperatorText, TEST_MINT_TEXT, failedPayoutsPillText, failedPayoutsTooltip } from '@/utils/tooltipTexts'
+import { cardFailedPayouts } from '@/utils/mintFormatting'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { IcClose } from '@/components/IcClose'
 import { Link } from 'react-router-dom'
@@ -133,7 +134,10 @@ export function MintCard({
   // No score on an offline mint is said as such, not "yet", which read as a new mint on long-tracked ones (2026-12-13 review, U3).
   const scoreWord = score == null ? (isOnline ? 'No score yet' : 'No score while offline') : score >= 70 ? 'High' : score >= 40 ? 'Moderate' : 'Low'
   const units = mint.units && mint.units.length > 0 ? sortUnits(mint.units).join(', ') : null
-  const lightningText = lightningLabel ? lightningLabel.replace(/^LN/, 'Lightning') : null
+  // "LN" as such since 2026-12-14 (owner: wallet users know it, and the failed-payouts pill needs the room).
+  const lightningText = lightningLabel
+  const failedPayouts = cardFailedPayouts(mint)
+  const payoutText = failedPayouts ? failedPayoutsPillText(failedPayouts.blamed) : null
   const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
   const lowUptime24h = isUptime30dLow(uptime24h)
   const stateBadge = isArchived && !isOnline ? (
@@ -266,6 +270,11 @@ export function MintCard({
             {units && lightningText ? ', ' : ''}
             {lightningText && <span className="card-ln">{lightningText}</span>}
           </span>
+        )}
+        {failedPayouts && (
+          <InfoTooltip width={240} text={failedPayoutsTooltip(failedPayouts.blamed, failedPayouts.total)}>
+            <span className="card-payout-pill"><span>{payoutText!.lead}</span>{' '}<span>{payoutText!.tail}</span></span>
+          </InfoTooltip>
         )}
         {onCompare && isOnline && (
           <button

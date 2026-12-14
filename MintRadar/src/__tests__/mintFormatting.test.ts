@@ -20,6 +20,7 @@ import {
   cardLightningLabel,
   resolveMintDetailUrl,
   statusDotColor,
+  cardFailedPayouts,
 } from '../utils/mintFormatting'
 
 const M = (method: string, unit = 'sat') => ({ method, unit, min_amount: 0, max_amount: 1000 })
@@ -711,3 +712,19 @@ describe('statusDotColor', () => {
     expect(statusDotColor('Unknown')).toBe('var(--text3)')
   })
 })
+
+describe('cardFailedPayouts (card pill, 2026-12-14)', () => {
+  const NOW = Date.parse('2026-12-14T12:00:00Z')
+  const at = (h: number) => new Date(NOW - h * 3_600_000).toISOString()
+  it('blamed swaps from fresh data give the pill, clamped to the total', () => {
+    expect(cardFailedPayouts({ auditCzBlamed: 2, auditCzTotal: 12, auditCzFetchedAt: at(1) }, NOW)).toEqual({ blamed: 2, total: 12 })
+    expect(cardFailedPayouts({ auditCzBlamed: 9, auditCzTotal: 3, auditCzFetchedAt: at(1) }, NOW)).toEqual({ blamed: 3, total: 3 })
+  })
+  it('no pill without a blamed swap, without data, or with data older than 168 h', () => {
+    expect(cardFailedPayouts({ auditCzBlamed: 0, auditCzTotal: 12, auditCzFetchedAt: at(1) }, NOW)).toBeNull()
+    expect(cardFailedPayouts({ auditCzBlamed: null, auditCzTotal: null, auditCzFetchedAt: null }, NOW)).toBeNull()
+    expect(cardFailedPayouts({ auditCzBlamed: 2, auditCzTotal: 12, auditCzFetchedAt: at(169) }, NOW)).toBeNull()
+    expect(cardFailedPayouts({ auditCzBlamed: 2, auditCzTotal: 12, auditCzFetchedAt: null }, NOW)).toBeNull()
+  })
+})
+
