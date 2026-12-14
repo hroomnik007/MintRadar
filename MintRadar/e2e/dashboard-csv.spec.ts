@@ -31,7 +31,8 @@ test.describe('Download CSV', () => {
     const lines = text.trimEnd().split('\r\n')
     expect(lines[0]!.startsWith('name,url,status,reliability_score')).toBe(true)
     expect(lines).toHaveLength(MOCK_KNOWN_MINTS.length + 1)
-    expect(requests.filter(u => /\/api\//.test(u))).toEqual([])
+    // The page may refresh its own data in the background (/api/stats); nothing asks the server for a CSV.
+    expect(requests.filter(u => /csv|\/api\/wallets/i.test(u))).toEqual([])
   })
 
   test('the default view exports the filtered list only', async ({ page }) => {
