@@ -344,6 +344,12 @@ Current layout (owner-approved mockup v4 `~/Claude/refs/mintradar-compare-mockup
 Dashboard route), opened from a card's Compare button and Mint Detail's header Compare, ahead of `ComparisonModal`.
 Callers pass a pre-filtered `candidates` pool (online mints only, so archived mints never enter) and get the URLs via
 `onConfirm`; Escape closes.
+**Quick picks** (2026-12-14, owner-approved mockup; `src/utils/comparePicks.ts`): a chip group above the search ("Top score"
+default, "Lowest latency", "Most reviewed", "Same units", "My watchlist"; `aria-pressed`, one at a time). A chip re-orders or
+narrows the list and never selects anything. Lowest latency = our 24-hour median (`headlineLatencyMs`); the mockup's
+"Fastest from you" was renamed because the picker does not measure from the browser. Same units = the candidate offers
+every unit of the base mint (`baseUnits` prop, passed by Dashboard, Watchlist and Mint Detail); the chip and "My
+watchlist" are hidden when they would show nothing. Tests: `comparePicks.test.ts`, `e2e/compare-quick-picks.spec.ts`.
 - Title "Compare with <base mint>", "Pick up to 3 mints.", chips of the mints in the comparison (`.md-picker-chips`: the
   base mint with "this mint", each picked one with a × "Remove <name>"), the search, the list and the footer. A full pick
   does not dim the list: other rows stay readable with a dashed box (`aria-disabled`) and the footer says "Up to 3. Remove

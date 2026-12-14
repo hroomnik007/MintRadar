@@ -1639,6 +1639,7 @@ function MintDetailContent({ url }: { url: string }) {
             candidates={candidates}
             baseLabel={baseMint ? mintDisplayName(baseMint, duplicateDisplayNames) : displayName}
             duplicateDisplayNames={duplicateDisplayNames}
+            baseUnits={baseMint?.units}
             onClose={() => setShowComparePicker(false)}
             onConfirm={urls => {
               setCompareSelectedUrls(new Set(urls))
