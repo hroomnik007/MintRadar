@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import * as T from '@/utils/tooltipTexts'
-import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL } from '@/utils/auditScore'
+import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, AUDIT_FAILING_CAP } from '@/utils/auditScore'
 import { NEW_MINT_MAX_DAYS, NEW_MINT_RELIABILITY_CAP, TRACKED_NUT_COUNT, computeReliabilityScore, contactComponent, uptimeComponent, uptimeParts, UPTIME_24H_MAX, UPTIME_30D_MAX, LONGEST_OUTAGE_MAX, OUTAGE_COUNT_MAX, type UptimeInput } from '@/utils/reliabilityScore'
 import { formatDuration, type StoredScoreBreakdown } from '@/utils/mintDetailFacts'
 import { UNKNOWN_SOFTWARE_POINTS, classifyMintVersion, pointsForMinorsBehind } from '@/utils/versionRule'
@@ -95,6 +95,12 @@ describe('numbers in the built texts equal their sources', () => {
   it('new-mint cap texts carry the cap and the days', () => {
     expect(numbers(T.newMintBadgeText())).toEqual([NEW_MINT_RELIABILITY_CAP, NEW_MINT_MAX_DAYS])
     expect(numbers(T.newMintCapNote())).toEqual([NEW_MINT_RELIABILITY_CAP, NEW_MINT_MAX_DAYS])
+  })
+  it('payout-failure cap line (methodology 12): the counts, the window and the cap', () => {
+    const t = T.auditFailingCapText(7, 12)
+    expect(t.strong).toBe("7 of 12 test swaps failed on the mint's side")
+    expect(numbers(t.rest)).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_FAILING_CAP])
+    expect(t.link).toBe('See them on Audit')
   })
   it('outdated-software text', () => expect(T.outdatedSoftwareText()).toContain('two or more minor versions'))
   it('Compare audit success text: 7 days, 10 swaps', () => {

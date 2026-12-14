@@ -12,7 +12,7 @@
 //
 // `latestVersions` (family -> latest) is the value the API sends with each mint (`softwareLatest`);
 // pass it so the breakdown uses the same "latest" as the stored score. There is no static fallback.
-import { auditComponent, type AuditLongWindow } from './auditScore'
+import { auditComponent, auditFailingCapApplies, AUDIT_FAILING_CAP, type AuditLongWindow } from './auditScore'
 import { classifyMintVersion, type LatestVersions } from './versionRule'
 
 /**
@@ -246,5 +246,10 @@ export function computeReliabilityScore(
   const cScore = contactComponent(contactCount)
   const aScore = auditComponent(audit.blamed, audit.total, audit.fetchedAt, now, audit.long)
   const total = Math.min(100, Math.round(uScore + nScore + vScore + cScore + aScore))
-  return applyNewMintCap(total, discoveredAt, now)
+  return applyNewMintCap(applyAuditFailingCap(total, audit, now), discoveredAt, now)
+}
+
+/** Methodology 12: the score capped at AUDIT_FAILING_CAP when most 7-day swaps failed on the mint's side (auditScore.ts). */
+export function applyAuditFailingCap(score: number, audit: AuditInput, now: number = Date.now()): number {
+  return auditFailingCapApplies(audit.blamed, audit.total, audit.fetchedAt, now) ? Math.min(score, AUDIT_FAILING_CAP) : score
 }

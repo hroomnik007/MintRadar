@@ -15,7 +15,7 @@ import {
   uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT,
   versionRowText, contactRowText, scoreFormulaText,
   operatorExcludedText,
-  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V1_TEXT, KEYSET_V2_TEXT, KEYSET_V3_TEXT, KEYSET_LEGACY_TEXT, newMintCapNote,
+  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V1_TEXT, KEYSET_V2_TEXT, KEYSET_V3_TEXT, KEYSET_LEGACY_TEXT, newMintCapNote, auditFailingCapText,
   UPTIME_ROW_LABEL, AUDIT_ROW_LABEL, NUT_ROW_LABEL, VERSION_ROW_LABEL, CONTACT_ROW_LABEL,
   UPTIME_POINTS, AUDIT_POINTS, NUT_POINTS, VERSION_POINTS, CONTACT_POINTS,
   auditTooFewDetail, auditTooOldDetail, OUTAGES_WINDOW_DAYS, AUDIT_WINDOW_DAYS,
@@ -42,7 +42,7 @@ import { operatorPubkeys } from '@/utils/operatorPubkeys'
 import { cleanMintNameDetailed } from '@/utils/cleanMintName'
 import { keysetFeeText, urlIsOnion, listHasOnion } from '@/utils/mintProbeDisplay'
 import { keysetExpiry, keysetExpiryMs } from '@/utils/keysetExpiry'
-import { auditComponent, auditDataState, auditAgeHours, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
+import { auditComponent, auditDataState, auditAgeHours, auditFailingCapApplies, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
 import { auditLongOf, decidingAuditWindow } from '@/utils/auditWindows'
 import { IcClose } from '@/components/IcClose'
 import { useAuditCz } from '@/hooks/useAuditCz'
@@ -967,6 +967,14 @@ function MintDetailContent({ url }: { url: string }) {
   const storedCapLine = storedBreakdown && storedBreakdown.newMintCap.points < 0
     ? <div className="rb-cap-line" data-testid="rb-cap-line">New-mint cap: {storedBreakdown.newMintCap.points} (score capped at {storedBreakdown.newMintCap.cap})</div>
     : null
+  // Methodology 12: the stored correction of the payout-failure cap, the same kind of line as the new-mint cap.
+  const storedAuditCapLine = storedBreakdown?.auditCap && storedBreakdown.auditCap.points < 0
+    ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Payout-failure cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
+    : null
+  // Methodology 12: the red line under the Audit row while most of the 7-day swaps failed on the mint's side.
+  const auditCapNote = auditFailingCapApplies(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now)
+    ? auditFailingCapText(Math.min(auditCzBlamed as number, auditCzTotal as number), auditCzTotal as number)
+    : null
   // "Limited data": the audit part is neutral, or the new-mint cap applies (the score's own constants).
   const limitedReasons = limitedDataReasons({ auditBlamed: auditCzBlamed, auditTotal: auditCzTotal, auditFetchedAt: auditCzFetchedAt, auditLong, discoveredAt, now })
   const limitedDataLabel = limitedReasons.length > 0 ? (
@@ -1493,6 +1501,15 @@ function MintDetailContent({ url }: { url: string }) {
               {reliabilityBreakdownRows.map((row, i) => (
                 <Fragment key={row.label}>
                   <ReliabilityBreakdownRow {...row} />
+                  {i === 1 && auditCapNote && (
+                    <div className="md-rb-excused md-rb-capnote" data-testid="md-rb-capnote">
+                      <span className="md-rb-excused-ic" aria-hidden="true">!</span>
+                      <span>
+                        <strong>{auditCapNote.strong}</strong>{auditCapNote.rest}
+                        {' '}<button type="button" className="md-strip-link" onClick={() => selectTab('audit')}>{auditCapNote.link}</button>
+                      </span>
+                    </div>
+                  )}
                   {i === 0 && excused && (
                     <div className="md-rb-excused" data-testid="md-rb-excused">
                       <span className="md-rb-excused-ic" aria-hidden="true">◷</span>
@@ -1504,6 +1521,7 @@ function MintDetailContent({ url }: { url: string }) {
                   )}
                 </Fragment>
               ))}
+              {storedAuditCapLine}
               {storedCapLine}
             </div>
           </section>

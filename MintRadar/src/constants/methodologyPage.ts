@@ -56,8 +56,13 @@ export const METHODOLOGY_PAGE = {
       { label: 'below 1 %', below: 0.01, zero: false, points: 20 },
       { label: '1 % to below 5 %', below: 0.05, zero: false, points: 15 },
       { label: '5 % to below 15 %', below: 0.15, zero: false, points: 10 },
-      { label: '15 % and above', below: null as number | null, zero: false, points: 5 },
+      { label: '15 % to below 30 %', below: 0.3, zero: false, points: 5 },
+      { label: '30 % and above', below: null as number | null, zero: false, points: 0 },
     ],
+    /** Methodology 12: more than this share of at least `minSwaps` swaps in the 7-day window failing on the mint's side
+     *  caps the whole score at `failingCapPoints`. */
+    failingShare: 0.5,
+    failingCapPoints: 49,
   },
 
   nuts: {

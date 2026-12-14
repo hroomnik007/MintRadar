@@ -793,7 +793,8 @@ components:
       type: object
       description: >-
         What the score used at its last computation, written in the same step as the score. Neutral audit data counts
-        12.5 points, so the five parts can end in .5: `sum` is the parts added, rounded once, plus `newMintCap.points`.
+        12.5 points, so the five parts can end in .5: `sum` is the parts added, rounded once, plus `auditCap.points`
+        (when present) and `newMintCap.points`.
         Null until the first probe after this field was introduced.
       required: [uptime, audit, nuts, version, contact, newMintCap, sum]
       properties:
@@ -824,6 +825,16 @@ components:
         nuts: { $ref: '#/components/schemas/ScorePart' }
         version: { $ref: '#/components/schemas/ScorePart' }
         contact: { $ref: '#/components/schemas/ScorePart' }
+        auditCap:
+          type: object
+          description: >-
+            Since methodology 12 (absent in a breakdown stored before it). The correction (0 or negative) the cap of 49
+            made when more than half of at least 10 cashu.info swaps in the last 7 days failed on the mint's side, and
+            the cap. Applied before `newMintCap`.
+          required: [points, cap]
+          properties:
+            points: { type: integer, maximum: 0 }
+            cap: { type: integer }
         newMintCap:
           type: object
           description: The correction (0 or negative) the cap for mints younger than 30 days made, and the cap.

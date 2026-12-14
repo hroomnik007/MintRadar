@@ -1,9 +1,9 @@
 import {
-  uptimeComponent, uptimeParts, nutComponent, versionComponent, contactComponent, applyNewMintCap, NEW_MINT_RELIABILITY_CAP,
+  uptimeComponent, uptimeParts, nutComponent, versionComponent, contactComponent, applyNewMintCap, applyAuditFailingCap, NEW_MINT_RELIABILITY_CAP,
   UPTIME_24H_MAX, UPTIME_30D_MAX, LONGEST_OUTAGE_MAX, OUTAGE_COUNT_MAX,
   type AuditInput, type UptimeInput,
 } from './shared/reliabilityScore.js'
-import { auditComponent } from './shared/auditScore.js'
+import { auditComponent, AUDIT_FAILING_CAP } from './shared/auditScore.js'
 import type { LatestVersions } from './shared/versionRule.js'
 
 // The per-component points behind a stored Reliability Score, for the wallet API (`scoreBreakdown`). Backend only:
@@ -41,9 +41,14 @@ export interface ScoreBreakdown {
   nuts: BreakdownPart
   version: BreakdownPart
   contact: BreakdownPart
+  /**
+   * Methodology 12: the correction (0 or negative) the 49-point cap for a mint where most 7-day swaps failed on its side
+   * applied; cap: that ceiling. Applied before newMintCap. Absent in a breakdown stored before methodology 12.
+   */
+  auditCap?: { points: number; cap: number }
   /** points: the correction (0 or negative) the 75-point cap for mints younger than 30 days applied; cap: that ceiling. */
   newMintCap: { points: number; cap: number }
-  /** The stored score: min(100, round(sum of the five components)) + newMintCap.points. */
+  /** The stored score: min(100, round(sum of the five components)) + auditCap.points + newMintCap.points. */
   sum: number
 }
 
@@ -68,7 +73,8 @@ export function computeScoreBreakdown(
   const versionPts = versionComponent(version, latestVersions)
   const contact = contactComponent(contactCount)
   const uncapped = Math.min(100, Math.round(uptime + nuts + versionPts + contact + auditPts))
-  const sum = applyNewMintCap(uncapped, discoveredAt, now)
+  const afterAuditCap = applyAuditFailingCap(uncapped, audit, now)
+  const sum = applyNewMintCap(afterAuditCap, discoveredAt, now)
   return {
     uptime: { points: uptime, max: BREAKDOWN_MAX.uptime },
     ...(parts ? { uptimeParts: {
@@ -81,7 +87,8 @@ export function computeScoreBreakdown(
     nuts: { points: nuts, max: BREAKDOWN_MAX.nuts },
     version: { points: versionPts, max: BREAKDOWN_MAX.version },
     contact: { points: contact, max: BREAKDOWN_MAX.contact },
-    newMintCap: { points: sum - uncapped, cap: NEW_MINT_RELIABILITY_CAP },
+    auditCap: { points: afterAuditCap - uncapped, cap: AUDIT_FAILING_CAP },
+    newMintCap: { points: sum - afterAuditCap, cap: NEW_MINT_RELIABILITY_CAP },
     sum,
   }
 }
@@ -114,9 +121,17 @@ export function readStoredBreakdown(raw: unknown): ScoreBreakdown | null {
   const sum = o['sum']
   if (!uptime || !audit || !nuts || !version || !contact) return null
   if (cap === null || typeof cap !== 'object' || !isNum(cap['points']) || cap['points'] > 0 || !Number.isInteger(sum) || (sum as number) < 0 || (sum as number) > 100) return null
+  // Optional (methodology 12): a malformed or positive correction makes the whole record unusable, like newMintCap.
+  const rawAuditCap = o['auditCap']
+  let auditCap: { points: number; cap: number } | null = null
+  if (rawAuditCap !== undefined) {
+    const a = rawAuditCap as Record<string, unknown> | null
+    if (a === null || typeof a !== 'object' || !isNum(a['points']) || a['points'] > 0) return null
+    auditCap = { points: a['points'], cap: AUDIT_FAILING_CAP }
+  }
   const uptimeParts = readUptimeParts(o['uptimeParts'], uptime.points)
   const uptimeInputs = uptimeParts ? readUptimeInputs(o['uptimeInputs']) : null
-  return { uptime, ...(uptimeParts && uptimeInputs ? { uptimeParts, uptimeInputs } : {}), audit, nuts, version, contact, newMintCap: { points: cap['points'], cap: NEW_MINT_RELIABILITY_CAP }, sum: sum as number }
+  return { uptime, ...(uptimeParts && uptimeInputs ? { uptimeParts, uptimeInputs } : {}), audit, nuts, version, contact, ...(auditCap ? { auditCap } : {}), newMintCap: { points: cap['points'], cap: NEW_MINT_RELIABILITY_CAP }, sum: sum as number }
 }
 
 /** The stored uptime parts, or null when they are missing, malformed or do not add up to the uptime points. */

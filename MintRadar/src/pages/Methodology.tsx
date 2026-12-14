@@ -95,8 +95,8 @@ export default function Methodology() {
           <h2 id="components" tabIndex={-1} className="about-h2">The five components</h2>
           <p>
             The score is the sum of five components. Each component is rounded to whole points on its own (the neutral
-            audit value of {M.audit.neutral} is the one exception), the sum is rounded once and limited to 100, and the
-            cap for new mints is applied last.
+            audit value of {M.audit.neutral} is the one exception), the sum is rounded once and limited to 100, then the
+            cap for mints that fail most payouts and, last, the cap for new mints are applied.
           </p>
           <div className="doc-table-wrap" tabIndex={0} role="region" aria-label="Components and maximum points">
             <table className="doc-table">
@@ -278,6 +278,13 @@ export default function Methodology() {
               <strong>New mints are capped at {M.newMint.capPoints}.</strong> For the first {M.newMint.capDays} days after
               MintRadar first saw a mint, its score is the lower of the computed sum and {M.newMint.capPoints}. The wallet
               API marks this with <code>scoreCappedNew</code>.
+            </li>
+            <li>
+              <strong>Mints that fail most payouts are capped at {M.audit.failingCapPoints}.</strong> When more than{' '}
+              {M.audit.failingShare * 100} % of at least {M.audit.minSwaps} cashu.info swaps in the last{' '}
+              {M.audit.windowDays} days failed on the mint&apos;s side, the score is the lower of the computed sum and{' '}
+              {M.audit.failingCapPoints} (shown in red), whatever the other components give. Good uptime and many NUTs do not make
+              a mint that cannot pay out a moderate choice.
             </li>
             <li>
               <strong>Recommendations need {M.recommendation.minAgeDays} days.</strong> A mint is eligible to appear in a

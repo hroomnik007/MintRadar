@@ -52,7 +52,31 @@ function band(blamed: number, total: number): number {
   if (errorRate < 0.01) return 20
   if (errorRate < 0.05) return 15
   if (errorRate < 0.15) return 10
-  return 5
+  // Methodology 12: from 30 % of swaps failing on the mint's side the part gives nothing.
+  if (errorRate < AUDIT_ZERO_FROM_RATE) return 5
+  return 0
+}
+
+/** Methodology 12: an error rate at or above this scores 0 audit points (below it, 15 % and up scores 5). */
+export const AUDIT_ZERO_FROM_RATE = 0.3
+/** Methodology 12: when MORE than this share of the 7-day swaps failed on the mint's side, the whole score is capped. */
+export const AUDIT_FAILING_SHARE = 0.5
+/** Methodology 12: the ceiling for a mint where most payouts fail (red, below the 50 from which a score is shown in amber). */
+export const AUDIT_FAILING_CAP = 49
+
+/**
+ * Methodology 12: true when the 7-day window (not the long one) is scored, has at least AUDIT_MIN_SAMPLES swaps and
+ * more than AUDIT_FAILING_SHARE of them failed on the mint's side. A mint that cannot pay out most of the time is not
+ * "Moderate" because its uptime and NUTs are fine, so the whole score is then capped at AUDIT_FAILING_CAP.
+ */
+export function auditFailingCapApplies(
+  blamed: number | null | undefined,
+  total: number | null | undefined,
+  fetchedAt: string | Date | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (auditDataState(blamed, total, fetchedAt, now) !== 'scored') return false
+  return Math.min(blamed as number, total as number) / (total as number) > AUDIT_FAILING_SHARE
 }
 
 function toMs(fetchedAt: string | Date | null | undefined): number | null {

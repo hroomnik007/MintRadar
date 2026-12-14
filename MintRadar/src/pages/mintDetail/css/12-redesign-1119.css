@@ -192,6 +192,12 @@
 }
 .md-rb-excused strong { color: var(--text); font-weight: 600; }
 .md-rb-excused-ic { color: var(--amber); }
+/* Most payouts fail on the mint's side, score capped at 49 (methodology 12; owner-approved mockup 2026-12-14). */
+.md-rb-capnote {
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+  border-color: color-mix(in srgb, var(--red) 30%, transparent);
+}
+.md-rb-capnote .md-rb-excused-ic { color: var(--red); font-weight: 700; }
 
 .md-methods-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .md-methods-table th, .md-methods-table td { text-align: left; padding: 8px 10px 8px 0; border-top: 1px solid var(--border); vertical-align: top; }
