@@ -97,16 +97,7 @@ Dashboard and Stats. **"Tracked" = every mint in the DB, archived included** (= 
 - Dashboard header: `<online> online mints` · `<tracked> tracked mints` (both counts show an em dash while `/api/mints/known` is pending, never 0); grid footer
   "Showing X of <tracked>" (the Filters panel shows the same numbers on its "Show X of <tracked>" button, for the draft); Stats "Mints Tracked" / "Online Now" use the same helper.
 - Counts in visible text go through `pluralize(count, noun)` (`src/utils/plural.ts`): "1 mint hidden", "2 mints hidden"; never write `{n} mints` by hand where `n` can be 1.
-- **Most reliable right now, `/reliable`** (2026-12-14, owner-approved mockup; `src/pages/Reliable.tsx`, logic
-  `src/utils/reliableList.ts`): built from `/api/mints/known` only. Five checks (`RELIABLE_CHECKS`): online at a probe at most
-  3 h old, tracked 14+ days, unrounded 30-day uptime ≥ 95 %, not a test mint (the four of the Stats Top five / wallet API
-  `eligibleForRecommendation`), plus this page's own **no swap blamed on the mint in 7 days** (`cardFailedPayouts`, fresh data;
-  NOT part of the recommendation gate or the methodology). "Pass every check" ranked by score (uptime 30 d, test swaps 7 d,
-  30-day bars, score); "Almost there" = online, scored, not a test mint, exactly one other check missed, best 8, with the
-  sentence of the missing check (`missingCheckText`). The criteria box is a `<details>`, open on desktop, folded at ≤768 px
-  (owner). Entry: the "Most reliable" title on Stats is a link (a title link, not a new line, so the layout-shift
-  reservation is unchanged). Route meta in `pageMeta.ts` (both copies), sitemap entry in `routes/meta.ts`, `llms.txt` line.
-  Tests: `reliableList.test.ts`, `e2e/reliable-page.spec.ts`.
+- **`/reliable` removed (2026-12-14):** the "Most reliable right now" page (PR #270) was removed the same day on the owner's decision: it duplicated the Mints page sorted by reliability. The Stats "Most reliable" title is plain text again; the route, page meta, sitemap and `llms.txt` entries are gone. MCP `recommend_mints` keeps the same checks (`backend/src/mcp.ts`) and links to the Mints page.
 - **Download CSV** (2026-12-14, owner-approved mockup): "Showing X of N · Download CSV" (`.grid-foot-line`, `CsvDownload` in
   `Dashboard.tsx`, grid and list view). Exports every mint the filters + search show (`sortedFiltered`, also the ones a collapsed phone
   list hides), built in the browser by `src/utils/mintsCsv.ts` (`MINTS_CSV_COLUMNS`; no request, no contact values; text cells starting

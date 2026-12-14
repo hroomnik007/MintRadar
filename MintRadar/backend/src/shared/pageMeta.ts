@@ -74,10 +74,6 @@ export const ROUTE_META_BY_PATH = {
   },
   '/methodology': { title: PAGE_META['/methodology'].title, description: PAGE_META['/methodology'].description },
   '/for-wallets': { title: PAGE_META['/for-wallets'].title, description: PAGE_META['/for-wallets'].description },
-  '/reliable': {
-    title: 'Most reliable Cashu mints right now | MintRadar',
-    description: 'Cashu mints that pass every MintRadar check today, ranked by Reliability Score, and the ones one check short with the check they miss.',
-  },
   '/reports': {
     title: 'Monthly reports on Cashu mints | MintRadar',
     description: 'One page per month: which Cashu mints joined or went quiet, score changes, outages, software upgrades and failed payments.',

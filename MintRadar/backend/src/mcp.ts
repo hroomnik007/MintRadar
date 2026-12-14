@@ -83,7 +83,8 @@ const walletMintsOf = (snap: Snapshot): Array<{ row: KnownMintLike; mint: Wallet
     mint: toWalletMint(row, snap.computedAt, snap.reviewFallback?.get(row.url), snap.walletExtra?.get(row.url)),
   }))
 
-// ── recommend_mints: the /reliable page's checks (src/utils/reliableList.ts) on the server's data ──────────────────
+// ── recommend_mints: the four checks of the Stats Top five plus no blamed test swap, on the server's data ─────────
+// (The /reliable page that first used these checks was removed on 2026-12-14; this tool keeps them.)
 
 export type ReliableCheck = 'fresh' | 'age' | 'uptime' | 'notTest' | 'noBlamed'
 
@@ -156,7 +157,7 @@ export function recommendMints(snap: Snapshot, args: { unit?: string; limit: num
     recommended: pass.slice(0, args.limit).map(mintSummary),
     recommendedTotal: pass.length,
     almost: almost.slice(0, MCP_ALMOST_MAX).map(a => ({ ...mintSummary(a.mint), missingCheck: a.check, why: a.why })),
-    page: `${SITE}/reliable`,
+    page: `${SITE}/`,
   }
 }
 

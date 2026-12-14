@@ -931,9 +931,7 @@ export default function Stats() {
           <div className="stats-panel-head">
             <div>
               <div className="stats-panel-title">
-                {/* The title opens /reliable (2026-12-14): every mint that passes the checks. A link in the title, not a
-                    new line, so the panel keeps the height the layout-shift reservation measures. */}
-                <Link to="/reliable" className="stats-reliable-all">Most reliable</Link>
+                Most reliable
               </div>
               <div className="stats-panel-desc">
                 {reliableTab === 'reliable' ? 'Top five by 7-day uptime.' : 'Top five by Reliability Score.'}
