@@ -106,6 +106,7 @@ describe('title attributes are not used for explanations', () => {
     ['components/stats/StatsPageHead.tsx', /title="Network stats"/, 'PageHead prop (continued line)'],
     ['pages/Tools.tsx', /title="Tools"/, 'PageHead prop (continued line)'],
     ['pages/Wallets.tsx', /title="Wallets"/, 'PageHead prop (continued line)'],
+    ['pages/Reliable.tsx', /title="Most reliable right now"/, 'PageHead prop (continued line)'],
     ['pages/Dashboard.tsx', /title="Cashu mints"/, 'PageHead prop (continued line)'],
     ['pages/Dashboard.tsx', /title=\{(displayName|getHostname\(mint\.url\))\}|title="(Card view|List view)"/, 'repeats visible text / labels an icon-only button'],
     ['pages/dashboard/SubmitMintModal.tsx', /title=\{(lookupResult\.url|p\.url)\}/, 'repeats visible text (moved verbatim from Dashboard.tsx)'],

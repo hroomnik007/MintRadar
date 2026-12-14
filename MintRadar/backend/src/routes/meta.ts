@@ -97,6 +97,7 @@ export const SITEMAP_STATIC_PATHS: Array<{ loc: string; changefreq: string; prio
   { loc: '/about', changefreq: 'monthly', priority: '0.5' },
   { loc: '/methodology', changefreq: 'monthly', priority: '0.6', lastmod: METHODOLOGY_LASTMOD },
   { loc: '/for-wallets', changefreq: 'monthly', priority: '0.6', lastmod: FOR_WALLETS_PAGE_LASTMOD },
+  { loc: '/reliable', changefreq: 'daily', priority: '0.7' },
   { loc: '/reports', changefreq: 'monthly', priority: '0.6' },
 ]
 

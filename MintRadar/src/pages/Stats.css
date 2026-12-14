@@ -1641,3 +1641,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 .stats-keysets-v3-label { color: var(--text); font-weight: 600; }
 .stats-keysets-v3-count { margin-left: auto; }
 .stats-keysets-v3-count b { color: var(--text); }
+
+/* The Most reliable panel title opens /reliable (2026-12-14). */
+.stats-reliable-all { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--action) 60%, transparent); text-underline-offset: 3px; }
+.stats-reliable-all:hover { color: var(--action); }
