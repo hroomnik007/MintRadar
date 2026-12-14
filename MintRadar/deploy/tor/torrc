@@ -1,0 +1,12 @@
+# Client only (see Dockerfile). The SOCKS port listens on the container's interfaces so the backend container can reach
+# it over the compose network; the policy accepts only private addresses (the compose bridge), never the internet.
+SocksPort 0.0.0.0:9050
+SocksPolicy accept 10.0.0.0/8
+SocksPolicy accept 172.16.0.0/12
+SocksPolicy accept 192.168.0.0/16
+SocksPolicy reject *
+ClientOnly 1
+ExitRelay 0
+ExitPolicy reject *:*
+DataDirectory /var/lib/tor
+Log notice stdout

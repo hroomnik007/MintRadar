@@ -610,6 +610,16 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS ln_payee TEXT',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS ln_hint_nodes TEXT[]',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS ln_checked_at TIMESTAMPTZ',
+    // Tor check (torCheck.ts, every 6 h): one row per GET /v1/info over Tor of a mint that lists a Tor address. The address
+    // itself is never stored. Kept TOR_KEEP_DAYS (35); ON DELETE CASCADE removes the rows together with the mint.
+    `CREATE TABLE IF NOT EXISTS mint_tor_checks (
+       id BIGSERIAL PRIMARY KEY,
+       url TEXT NOT NULL REFERENCES mints(url) ON DELETE CASCADE,
+       checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+       ok BOOLEAN NOT NULL,
+       latency_ms INTEGER
+     )`,
+    'CREATE INDEX IF NOT EXISTS idx_mint_tor_checks_url_checked ON mint_tor_checks(url, checked_at DESC)',
     // The per-component points behind last_reliability_score, written in the same UPDATE (scoreBreakdown.ts); NULL until
     // the next probe cycle after the deploy. Nullable, no default: a metadata-only change, no table rewrite.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS score_breakdown JSONB',

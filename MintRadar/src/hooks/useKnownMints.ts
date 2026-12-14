@@ -90,6 +90,8 @@ export interface KnownMint {
   netCountry?: string | null
   /** True when the mint's own /v1/info `urls` lists a .onion address; null until probed. */
   hasOnion?: boolean | null
+  /** Tor check of the last 7 days (backend torCheck.ts, 2026-12-14); null/absent without a check. Website only. */
+  torCheck?: { ok: number; total: number; lastOk: boolean; lastAt: string; lastLatencyMs: number | null } | null
   /** The mint's /v1/info max_array_length (most items in one request, 1 to 1,000,000), stored by the prober; null when not declared. */
   maxArrayLength?: number | null
   lastCheckedAt?: string | null

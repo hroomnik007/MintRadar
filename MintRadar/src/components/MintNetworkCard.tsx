@@ -23,7 +23,18 @@ export function MintNetworkCard({ rows }: { rows: NetworkRows }) {
             <span className="md-info-value">{rows.country.name}</span>
           </div>
         )}
-        {rows.tor && (
+        {rows.torCheck ? (
+          <div className="md-info-row md-tor-row" data-testid="tor-check-row">
+            <span className="md-info-label md-info-label-tip">
+              Over Tor
+              <InfoTooltip text="Every 6 hours MintRadar asks the mint's own Tor address (from its /v1/info) for /v1/info over Tor, from Nuremberg. The address itself is not stored." width={240} iconSize={11} label="About the Tor check" />
+            </span>
+            <span className="md-info-value md-tor-value">
+              <span className={`md-tor-state ${rows.torCheck.ok ? 'is-ok' : 'is-bad'}`}><i aria-hidden="true" />{rows.torCheck.text}</span>
+              <span className="md-tor-sub">{rows.torCheck.sub}</span>
+            </span>
+          </div>
+        ) : rows.tor && (
           <div className="md-info-row"><span className="md-info-label">Tor</span><span className="md-info-value">{rows.tor}</span></div>
         )}
         {rows.tls && (

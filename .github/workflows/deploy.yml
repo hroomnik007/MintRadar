@@ -65,7 +65,7 @@ jobs:
             npm ci --ignore-scripts
             npm run build
             cd /var/www/mintradar-repo/MintRadar
-            docker compose build --pull backend
+            docker compose build --pull backend tor
             docker compose up -d
 
       - name: Deploy frontend via SSH
