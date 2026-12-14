@@ -6,12 +6,13 @@ import { isNutOffered } from '../shared/nutSupport.js'
 import { MINT_ADVERTISED_NUT_KEYS, isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '../shared/reliabilityScore.js'
 import { computeReliabilityMovers, type MintScoreSnapshot } from '../reliabilityMovers.js'
 import { isTestMint } from '../testMints.js'
-import { publicMintName } from '../mintNames.js'
+import { publicMintName, publicMintNameOrHost } from '../mintNames.js'
 import { cachedBodyOf, sendCachedBody } from '../walletApi.js'
 import { createStatsCache, STATS_CACHE_TTL } from '../statsCache.js'
 import { timedSnapshot } from '../snapshotTiming.js'
 import { IS_DEV } from '../serverConfig.js'
 import { peekLatestReport } from '../monthlyReportStore.js'
+import { computeConcentration } from '../concentration.js'
 
 export const router = Router()
 
@@ -39,6 +40,7 @@ export async function computeStats(): Promise<object> {
   const [mintsResult, latencyResult] = await Promise.all([
     pool.query(`
       SELECT m.url, m.name, m.last_reliability_score, m.nuts_limits, m.discovered_at,
+        m.net_asn, m.net_org, m.net_country, m.ln_payee, m.ln_hint_nodes, m.ln_checked_at,
         -- 30-day uptime UNROUNDED as stored with the score (scoreBreakdown.uptimeInputs.uptime30dExactPct, the figure
         -- the recommendation gate compares: the whole-percent uptime30dPct would let 94.5 % pass as 95 %). NULL until a
         -- probe has stored it (the first probe cycle after the deploy), so such a mint is not in the top 5 meanwhile.
@@ -68,7 +70,7 @@ export async function computeStats(): Promise<object> {
         AND latency_ms < 10000
     `),
   ])
-  type MintRow = { url: string; name: string | null; last_reliability_score: number | null; nuts_limits: Record<string, unknown> | null; discovered_at: string | Date | null; keysets_v3_active?: number | null; uptime_30d_pct: string | number | null; online: boolean | null; latency_ms: number | null; checked_at: string | Date | null }
+  type MintRow = { url: string; name: string | null; last_reliability_score: number | null; nuts_limits: Record<string, unknown> | null; discovered_at: string | Date | null; keysets_v3_active?: number | null; uptime_30d_pct: string | number | null; online: boolean | null; latency_ms: number | null; checked_at: string | Date | null; net_asn?: number | null; net_org?: string | null; net_country?: string | null; ln_payee?: string | null; ln_hint_nodes?: string[] | null; ln_checked_at?: string | Date | null }
   const rows = mintsResult.rows as MintRow[]
   const online = rows.filter(r => r.online === true)
   const offline = rows.filter(r => r.online === false)
@@ -122,7 +124,20 @@ export async function computeStats(): Promise<object> {
   // Keysets v3 over the online mints whose keysets were checked: how many have at least one active v3 keyset.
   const keysetsChecked = online.filter(r => typeof r.keysets_v3_active === 'number')
   const keysetsV3 = { mints: keysetsChecked.filter(r => (r.keysets_v3_active as number) > 0).length, checkedMints: keysetsChecked.length }
-  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3 }
+  // "Mints that can fail together" (concentration.ts): hosting network and shared Lightning node of the online mints.
+  const concentration = computeConcentration(rows.map(r => ({
+    url: r.url,
+    name: publicMintNameOrHost(r.name, r.url),
+    online: r.online === true,
+    isTest: isTestMint(r.url),
+    netAsn: r.net_asn ?? null,
+    netOrg: r.net_org ?? null,
+    netCountry: r.net_country ?? null,
+    lnPayee: r.ln_payee ?? null,
+    lnHintNodes: r.ln_hint_nodes ?? null,
+    lnCheckedAt: r.ln_checked_at ?? null,
+  })), Date.now())
+  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3, concentration }
   return data
 }
 

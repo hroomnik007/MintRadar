@@ -2,6 +2,7 @@ import cron from 'node-cron'
 import { getKnownMints, pruneOldHistory, pruneUnvalidatedMints, pruneAbandonedMints, clearStaleLastContacts, revalidateMints, backfillServerLocations, refreshServerLocations } from './prober.js'
 import { runProbeCycle, getLastVantageOutageAt } from './probeCycle.js'
 import { runKeysetsTick } from './keysetsSync.js'
+import { runQuoteTick } from './quoteCheck.js'
 import { discoverMintsFromNostr, discoverMintsFromApi } from './discovery.js'
 import { syncAuditCz } from './auditCz.js'
 import { syncAuditCzDetails } from './auditCzDetail.js'
@@ -107,6 +108,18 @@ export function startCron(): void {
       await runKeysetsTick({ lastVantageOutageAt: getLastVantageOutageAt })
     } catch (err) {
       logCronError('keysets', err)
+    }
+  })
+
+  // Daily quote check (quoteCheck.ts): every hour at minute 17; each tick serves the online mints whose fixed UTC hour it
+  // is, so every mint gets one unpaid deposit quote (and, if offered, one withdrawal quote of that invoice) a day.
+  // Skipped right after a suspected vantage outage and in allowlist mode (a private deployment asks nothing extra).
+  cron.schedule('17 * * * *', async () => {
+    if (isAllowlistMode()) return
+    try {
+      await runQuoteTick({ lastVantageOutageAt: getLastVantageOutageAt })
+    } catch (err) {
+      logCronError('quotes', err)
     }
   })
 

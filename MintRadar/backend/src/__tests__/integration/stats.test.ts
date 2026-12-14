@@ -288,4 +288,24 @@ describe('GET /api/stats', () => {
     expect(sql).toContain("k.keyset_id ~ '^02[0-9a-f]{64}$'")
     expect(sql).toContain("k.last_seen_at >= m.keysets_checked_at - INTERVAL '10 minutes'")
   })
+
+  it('concentration: hosting networks and shared Lightning nodes of the online mints', async () => {
+    const node = '02' + 'ab'.repeat(32)
+    query
+      .mockResolvedValueOnce({
+        rows: [
+          mintRow({ url: 'https://a.example', name: 'A', net_asn: 13335, net_org: 'Cloudflare, Inc.', net_country: 'US', ln_payee: node, ln_hint_nodes: [], ln_checked_at: new Date().toISOString() }),
+          mintRow({ url: 'https://b.example', name: 'B', net_asn: 13335, net_org: 'Cloudflare, Inc.', net_country: 'US', ln_payee: node, ln_hint_nodes: null, ln_checked_at: new Date().toISOString() }),
+          mintRow({ url: 'https://c.example', name: 'C', net_asn: 24940, net_org: 'Hetzner', net_country: 'DE' }),
+          mintRow({ url: 'https://d.example', name: 'D', online: false, net_asn: 24940, ln_payee: node, ln_checked_at: new Date().toISOString() }),
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [{ avg_latency: 100 }] })
+    const res = await request(app).get('/api/stats')
+    expect(res.status).toBe(200)
+    expect(res.body.concentration.hostedMints).toBe(3)
+    expect(res.body.concentration.topHosts[0]).toEqual({ asn: 13335, org: 'Cloudflare, Inc.', country: 'US', mints: 2, percent: 67 })
+    expect(res.body.concentration.sharedNodes).toEqual([{ node, via: 'payee', mints: [{ url: 'https://a.example', name: 'A' }, { url: 'https://b.example', name: 'B' }] }])
+    expect(String(query.mock.calls[0]?.[0])).toContain('m.ln_payee, m.ln_hint_nodes, m.ln_checked_at')
+  })
 })
