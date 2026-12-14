@@ -189,7 +189,6 @@ export const KEYSET_V2_TEXT = 'Keyset id version 01 (NUT-02 v2). The id also com
 export const KEYSET_LEGACY_TEXT = 'An older id format the mint still lists.'
 
 /** Stats, NUT coverage panel: the keysets v3 line (from MintRadar's hourly keysets check). */
-export const STATS_KEYSETS_V3_TEXT = "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check."
 
 /** Compare modal. */
 export const INPUT_FEE_TEXT = "Fee per 1000 coins spent, from the active keyset of the mint's main unit (NUT-02 input_fee_ppk). \"free\" = none, n/a = not reported."

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hostLabel, mempoolNodeUrl, nodeSizeText, shortNodeKey } from '@/utils/concentration'
+import { hostLabel, lnProgressText, mempoolNodeUrl, nodeSizeText, shortNodeKey } from '@/utils/concentration'
 
 describe('hostLabel', () => {
   it('drops company suffixes', () => {
@@ -35,5 +35,14 @@ describe('nodeSizeText', () => {
     expect(nodeSizeText({ inGraph: true, alias: null, capacitySat: 297713563, channels: 28 })).toBe('28 channels · 2.98 BTC')
     expect(nodeSizeText({ inGraph: true, alias: null, capacitySat: 500000, channels: 1 })).toBe('1 channel · 500,000 sat')
     expect(nodeSizeText({ inGraph: true, alias: null, capacitySat: null, channels: null })).toBeNull()
+  })
+})
+
+describe('lnProgressText', () => {
+  it('says how many online mints the daily Lightning check reached while not all are done', () => {
+    expect(lnProgressText(2, 46)).toBe('Checked 2 of 46 online mints so far. Each mint is checked once a day.')
+    expect(lnProgressText(46, 46)).toBeNull()
+    expect(lnProgressText(2, undefined)).toBeNull()
+    expect(lnProgressText(0, 0)).toBeNull()
   })
 })

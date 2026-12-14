@@ -304,7 +304,11 @@ describe('GET /api/stats', () => {
     const res = await request(app).get('/api/stats')
     expect(res.status).toBe(200)
     expect(res.body.concentration.hostedMints).toBe(3)
-    expect(res.body.concentration.topHosts[0]).toEqual({ asn: 13335, org: 'Cloudflare, Inc.', country: 'US', mints: 2, percent: 67 })
+    expect(res.body.concentration.topHosts[0]).toEqual({
+      asn: 13335, org: 'Cloudflare, Inc.', country: 'US', mints: 2, percent: 67,
+      mintList: [{ url: 'https://a.example', name: 'A' }, { url: 'https://b.example', name: 'B' }],
+    })
+    expect(res.body.concentration.liveMints).toBe(3)
     expect(res.body.concentration.sharedNodes).toEqual([{ node, via: 'payee', mints: [{ url: 'https://a.example', name: 'A' }, { url: 'https://b.example', name: 'B' }], info: null }])
     expect(String(query.mock.calls[0]?.[0])).toContain('m.ln_payee, m.ln_hint_nodes, m.ln_checked_at')
     expect(String(query.mock.calls[0]?.[0])).toContain('LEFT JOIN ln_nodes lnn ON lnn.pubkey = COALESCE(m.ln_hint_nodes[1], m.ln_payee)')

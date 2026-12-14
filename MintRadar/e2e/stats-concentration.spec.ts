@@ -83,3 +83,35 @@ for (const width of [390, 320]) {
     expect(box!.x + box!.width).toBeLessThanOrEqual(width)
   })
 }
+
+test('Stats: a hosting row opens its mints; the other providers open below; the Lightning check shows its progress', async ({ page }) => {
+  const m = (n: string) => ({ url: `https://${n.toLowerCase()}.mint.example`, name: `${n} Mint` })
+  const conc = {
+    ...MOCK_CONCENTRATION,
+    topHosts: [
+      { ...MOCK_CONCENTRATION.topHosts[0]!, mintList: [m('Alpha'), m('Bravo')] },
+      { ...MOCK_CONCENTRATION.topHosts[1]!, mintList: [m('Charlie')] },
+    ],
+    otherHosts: { mints: 1, networks: 1, hosts: [{ asn: 64500, org: 'Tiny Hosting', country: 'SK', mints: 1, percent: 25, mintList: [m('Delta')] }] },
+    liveMints: 46, lnCheckedMints: 2, sharedNodes: [], mintsOnSharedNodes: 0, sharedNodeCount: 0,
+  }
+  await openStats(page, { ...MOCK_STATS, concentration: conc })
+  const panel = page.getByTestId('stats-concentration')
+  const cf = panel.getByTestId('stats-conc-host').first()
+  await expect(cf).toHaveAttribute('aria-expanded', 'false')
+  await expect(panel.getByRole('link', { name: 'Alpha Mint' })).toHaveCount(0)
+  await cf.click()
+  await expect(cf).toHaveAttribute('aria-expanded', 'true')
+  await expect(panel.getByRole('link', { name: 'Alpha Mint' })).toBeVisible()
+  await expect(panel.getByRole('link', { name: 'Bravo Mint' })).toHaveAttribute('href', `/mint/${encodeURIComponent('https://bravo.mint.example')}`)
+  const more = panel.getByTestId('stats-conc-more')
+  await expect(more).toHaveText('1 more mint on 1 other provider')
+  await more.click()
+  await expect(panel.getByTestId('stats-conc-host')).toHaveCount(3)
+  await expect(panel.getByTestId('stats-conc-host').nth(2)).toContainText('Tiny Hosting')
+  await expect(more).toHaveText('Show fewer providers')
+  await expect(panel.getByTestId('stats-conc-ln-progress')).toHaveText('Checked 2 of 46 online mints so far. Each mint is checked once a day.')
+  await expect(panel).toContainText('No two of the 2 checked mints share a Lightning node so far.')
+  // Sentence-case sub-headings like the rest of Stats.
+  await expect(panel.locator('.stats-conc-sub').first()).toHaveCSS('text-transform', 'none')
+})

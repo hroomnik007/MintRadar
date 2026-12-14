@@ -165,10 +165,15 @@ describe('computeConcentration', () => {
     ]
     const c = computeConcentration(rows, NOW)
     expect(c.hostedMints).toBe(10)
-    expect(c.topHosts[0]).toEqual({ asn: 13335, org: 'Cloudflare, Inc.', country: 'US', mints: 3, percent: 30 })
+    expect(c.topHosts[0]).toEqual({
+      asn: 13335, org: 'Cloudflare, Inc.', country: 'US', mints: 3, percent: 30,
+      mintList: [1, 2, 3].map(i => ({ url: `https://m${i}.example.com`, name: `Mint ${i}` })),
+    })
+    expect(c.liveMints).toBe(11)
     expect(c.topHosts[1]).toMatchObject({ asn: 24940, mints: 2, percent: 20 })
     expect(c.topHosts).toHaveLength(5)
-    expect(c.otherHosts).toEqual({ mints: 2, networks: 2 })
+    expect(c.otherHosts).toMatchObject({ mints: 2, networks: 2 })
+    expect(c.otherHosts.hosts.map(h => h.mintList[0]?.name).sort()).toEqual(['Mint 10', 'Mint 9'])
   })
   it('groups mints by the route-hint node, else the payee; only fresh nodes; only groups of two or more', () => {
     const rows = [

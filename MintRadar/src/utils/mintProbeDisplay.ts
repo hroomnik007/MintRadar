@@ -89,3 +89,16 @@ export function isMotdAlert(motd: string | null | undefined): boolean {
   if (!s) return false
   return MOTD_ALERT_NEEDLES.some(n => s.includes(n))
 }
+
+const normText = (s: string): string => s.toLowerCase().replace(/\s+/g, ' ').replace(/[.!\s]+$/, '').trim()
+
+/**
+ * The description repeats the MOTD (2026-12-14, owner: a closing notice showed twice under About): equal, or one
+ * contains the other, ignoring case, spacing and a closing full stop. The MOTD is then shown alone.
+ */
+export function descriptionRepeatsMotd(motd: string | null | undefined, description: string | null | undefined): boolean {
+  if (!motd || !description) return false
+  const a = normText(motd), b = normText(description)
+  if (a === '' || b === '') return false
+  return a === b || a.includes(b) || b.includes(a)
+}
