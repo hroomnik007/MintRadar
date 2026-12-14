@@ -19,6 +19,16 @@ export interface ConcentrationRow {
   lnPayee: string | null
   lnHintNodes: readonly string[] | null
   lnCheckedAt: Date | string | null
+  /** The public-graph data of the node this mint is grouped by (lnNodeInfo.ts, ln_nodes); null when not looked up yet. */
+  lnNode?: LnNodeInfo | null
+}
+
+export interface LnNodeInfo {
+  /** false: mempool.space has no announcement for the key (a private node). */
+  inGraph: boolean
+  alias: string | null
+  capacitySat: number | null
+  channels: number | null
 }
 
 export interface HostShare { asn: number; org: string | null; country: string | null; mints: number; percent: number }
@@ -29,6 +39,8 @@ export interface SharedNode {
    *  private, behind it); 'payee': the payee of every invoice. One node is one group whatever its role. */
   via: 'hint' | 'payee'
   mints: Array<{ url: string; name: string }>
+  /** Name, channels and capacity from the public Lightning graph; null until the node was looked up. */
+  info: LnNodeInfo | null
 }
 
 export interface Concentration {
@@ -84,8 +96,9 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
     if (e) {
       e.mints.push(mint)
       if (hint) e.via = 'hint'
+      e.info ??= r.lnNode ?? null
     } else {
-      byNode.set(node, { node, via: hint ? 'hint' : 'payee', mints: [mint] })
+      byNode.set(node, { node, via: hint ? 'hint' : 'payee', mints: [mint], info: r.lnNode ?? null })
     }
   }
   const shared = [...byNode.values()]

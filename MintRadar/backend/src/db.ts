@@ -620,6 +620,17 @@ export async function initDb(): Promise<void> {
        latency_ms INTEGER
      )`,
     'CREATE INDEX IF NOT EXISTS idx_mint_tor_checks_url_checked ON mint_tor_checks(url, checked_at DESC)',
+    // Lightning node names (lnNodeInfo.ts): one row per node key the quote check learned, looked up in mempool.space's public
+    // graph about once a day. in_graph false = no node announcement (a private node). Public data only; rows not looked up
+    // for LN_NODE_KEEP_DAYS (30) are deleted.
+    `CREATE TABLE IF NOT EXISTS ln_nodes (
+       pubkey TEXT PRIMARY KEY,
+       in_graph BOOLEAN NOT NULL,
+       alias TEXT,
+       capacity_sat BIGINT,
+       channels INTEGER,
+       checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+     )`,
     // The per-component points behind last_reliability_score, written in the same UPDATE (scoreBreakdown.ts); NULL until
     // the next probe cycle after the deploy. Nullable, no default: a metadata-only change, no table rewrite.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS score_breakdown JSONB',

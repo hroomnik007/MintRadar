@@ -184,8 +184,8 @@ describe('computeConcentration', () => {
     const c = computeConcentration(rows, NOW)
     expect(c.lnCheckedMints).toBe(6)
     expect(c.sharedNodes).toEqual([
-      { node: K('l'), via: 'hint', mints: [{ url: 'https://m1.example.com', name: 'Mint 1' }, { url: 'https://m2.example.com', name: 'Mint 2' }, { url: 'https://m8.example.com', name: 'Mint 8' }] },
-      { node: K('c'), via: 'payee', mints: [{ url: 'https://m3.example.com', name: 'Mint 3' }, { url: 'https://m4.example.com', name: 'Mint 4' }] },
+      { node: K('l'), via: 'hint', mints: [{ url: 'https://m1.example.com', name: 'Mint 1' }, { url: 'https://m2.example.com', name: 'Mint 2' }, { url: 'https://m8.example.com', name: 'Mint 8' }], info: null },
+      { node: K('c'), via: 'payee', mints: [{ url: 'https://m3.example.com', name: 'Mint 3' }, { url: 'https://m4.example.com', name: 'Mint 4' }], info: null },
     ])
     expect(c.mintsOnSharedNodes).toBe(5)
     expect(c.sharedNodeCount).toBe(2)

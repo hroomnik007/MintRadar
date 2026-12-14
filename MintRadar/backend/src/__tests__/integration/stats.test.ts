@@ -305,7 +305,19 @@ describe('GET /api/stats', () => {
     expect(res.status).toBe(200)
     expect(res.body.concentration.hostedMints).toBe(3)
     expect(res.body.concentration.topHosts[0]).toEqual({ asn: 13335, org: 'Cloudflare, Inc.', country: 'US', mints: 2, percent: 67 })
-    expect(res.body.concentration.sharedNodes).toEqual([{ node, via: 'payee', mints: [{ url: 'https://a.example', name: 'A' }, { url: 'https://b.example', name: 'B' }] }])
+    expect(res.body.concentration.sharedNodes).toEqual([{ node, via: 'payee', mints: [{ url: 'https://a.example', name: 'A' }, { url: 'https://b.example', name: 'B' }], info: null }])
     expect(String(query.mock.calls[0]?.[0])).toContain('m.ln_payee, m.ln_hint_nodes, m.ln_checked_at')
+    expect(String(query.mock.calls[0]?.[0])).toContain('LEFT JOIN ln_nodes lnn ON lnn.pubkey = COALESCE(m.ln_hint_nodes[1], m.ln_payee)')
+  })
+
+  it('concentration: a shared node carries its public-graph name, channels and capacity (capacity_sat comes as a string)', async () => {
+    const node = '03' + 'cd'.repeat(32)
+    const ln = { ln_payee: node, ln_hint_nodes: [], ln_checked_at: new Date().toISOString(), ln_in_graph: true, ln_alias: 'minibits.cash', ln_capacity_sat: '297713563', ln_channels: 28 }
+    query
+      .mockResolvedValueOnce({ rows: [mintRow({ url: 'https://a.example', name: 'A', ...ln }), mintRow({ url: 'https://b.example', name: 'B', ...ln })] })
+      .mockResolvedValueOnce({ rows: [{ avg_latency: 100 }] })
+    const res = await request(app).get('/api/stats')
+    expect(res.status).toBe(200)
+    expect(res.body.concentration.sharedNodes[0].info).toEqual({ inGraph: true, alias: 'minibits.cash', capacitySat: 297713563, channels: 28 })
   })
 })

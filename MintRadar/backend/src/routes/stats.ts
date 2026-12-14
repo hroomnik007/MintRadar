@@ -41,6 +41,8 @@ export async function computeStats(): Promise<object> {
     pool.query(`
       SELECT m.url, m.name, m.last_reliability_score, m.nuts_limits, m.discovered_at,
         m.net_asn, m.net_org, m.net_country, m.ln_payee, m.ln_hint_nodes, m.ln_checked_at,
+        -- The node's public-graph data (lnNodeInfo.ts) for the node the panel groups by: hint first hop, else payee.
+        lnn.in_graph AS ln_in_graph, lnn.alias AS ln_alias, lnn.capacity_sat AS ln_capacity_sat, lnn.channels AS ln_channels,
         -- 30-day uptime UNROUNDED as stored with the score (scoreBreakdown.uptimeInputs.uptime30dExactPct, the figure
         -- the recommendation gate compares: the whole-percent uptime30dPct would let 94.5 % pass as 95 %). NULL until a
         -- probe has stored it (the first probe cycle after the deploy), so such a mint is not in the top 5 meanwhile.
@@ -59,6 +61,7 @@ export async function computeStats(): Promise<object> {
         SELECT online, latency_ms, checked_at FROM mint_history
         WHERE url = m.url ORDER BY checked_at DESC, id DESC LIMIT 1
       ) latest ON true
+      LEFT JOIN ln_nodes lnn ON lnn.pubkey = COALESCE(m.ln_hint_nodes[1], m.ln_payee)
     `),
     pool.query(`
       SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY latency_ms)::int AS avg_latency
@@ -70,7 +73,7 @@ export async function computeStats(): Promise<object> {
         AND latency_ms < 10000
     `),
   ])
-  type MintRow = { url: string; name: string | null; last_reliability_score: number | null; nuts_limits: Record<string, unknown> | null; discovered_at: string | Date | null; keysets_v3_active?: number | null; uptime_30d_pct: string | number | null; online: boolean | null; latency_ms: number | null; checked_at: string | Date | null; net_asn?: number | null; net_org?: string | null; net_country?: string | null; ln_payee?: string | null; ln_hint_nodes?: string[] | null; ln_checked_at?: string | Date | null }
+  type MintRow = { url: string; name: string | null; last_reliability_score: number | null; nuts_limits: Record<string, unknown> | null; discovered_at: string | Date | null; keysets_v3_active?: number | null; uptime_30d_pct: string | number | null; online: boolean | null; latency_ms: number | null; checked_at: string | Date | null; net_asn?: number | null; net_org?: string | null; net_country?: string | null; ln_payee?: string | null; ln_hint_nodes?: string[] | null; ln_checked_at?: string | Date | null; ln_in_graph?: boolean | null; ln_alias?: string | null; ln_capacity_sat?: string | number | null; ln_channels?: number | null }
   const rows = mintsResult.rows as MintRow[]
   const online = rows.filter(r => r.online === true)
   const offline = rows.filter(r => r.online === false)
@@ -136,6 +139,12 @@ export async function computeStats(): Promise<object> {
     lnPayee: r.ln_payee ?? null,
     lnHintNodes: r.ln_hint_nodes ?? null,
     lnCheckedAt: r.ln_checked_at ?? null,
+    lnNode: r.ln_in_graph === undefined || r.ln_in_graph === null ? null : {
+      inGraph: r.ln_in_graph,
+      alias: r.ln_alias ?? null,
+      capacitySat: r.ln_capacity_sat === null || r.ln_capacity_sat === undefined ? null : Number(r.ln_capacity_sat),
+      channels: r.ln_channels ?? null,
+    },
   })), Date.now())
   const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3, concentration }
   return data
