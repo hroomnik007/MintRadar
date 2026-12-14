@@ -49,6 +49,10 @@ describe('quotePlanOf', () => {
     expect(quotePlanOf(nuts({ methods: [{ method: 'bolt11', unit: 'usd' }] }))).toEqual({ mintAmount: null, melt: false })
     expect(quotePlanOf(nuts(bolt({ min_amount: QUOTE_MAX_AMOUNT_SAT + 1 })))).toEqual({ mintAmount: null, melt: false })
     expect(quotePlanOf(nuts(bolt({ min_amount: 5, max_amount: 4 })))).toEqual({ mintAmount: null, melt: false })
+    // behind NUT-21/22 authentication: not asked (a refusal would be our missing token)
+    expect(quotePlanOf({ ...nuts(bolt(), bolt()), '22': { bat_max_mint: 50, protected_endpoints: [] } })).toEqual({ mintAmount: null, melt: false })
+    expect(quotePlanOf({ ...nuts(bolt(), bolt()), '21': { openid_discovery: 'x', protected_endpoints: [] } })).toEqual({ mintAmount: null, melt: false })
+    expect(quotePlanOf({ ...nuts(bolt(), bolt()), '22': { supported: false } })).toEqual({ mintAmount: 1, melt: true })
   })
   it('skips the withdrawal quote outside its limits or when switched off', () => {
     expect(quotePlanOf(nuts(bolt(), bolt({ min_amount: 2 })))).toEqual({ mintAmount: 1, melt: false })

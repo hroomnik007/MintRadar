@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto'
 import { pool } from './db.js'
 import { safeFetch, readJsonLimited } from './ssrf.js'
 import { bolt11Nodes, BOLT11_MAX_LENGTH, type Bolt11Nodes } from './bolt11.js'
-import { isNutOffered } from './shared/nutSupport.js'
+import { isNutOffered, isNutDeclaredSupported } from './shared/nutSupport.js'
 
 export const QUOTE_SLOTS_PER_DAY = 24
 export const QUOTE_FETCH_TIMEOUT_MS = 15_000
@@ -68,6 +68,9 @@ const amountOf = (v: unknown): number | null => (typeof v === 'number' && Number
  */
 export function quotePlanOf(nuts: Obj | null | undefined): QuotePlan {
   if (!nuts) return { mintAmount: null, melt: false }
+  // A mint behind NUT-21/22 authentication may protect its quote endpoints: we hold no token, so its refusal would be
+  // our missing login, not the mint's fault. Such mints are not asked.
+  if (isNutDeclaredSupported(nuts['21']) || isNutDeclaredSupported(nuts['22'])) return { mintAmount: null, melt: false }
   const mint = bolt11SatMethod(nuts['4'])
   if (!mint) return { mintAmount: null, melt: false }
   const amount = Math.max(1, amountOf(mint['min_amount']) ?? 1)
