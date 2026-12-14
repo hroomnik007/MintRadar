@@ -19,6 +19,8 @@ import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 import { ReliabilityMoversPanel } from '@/components/stats/ReliabilityMoversPanel'
+import { ConcentrationPanel } from '@/components/stats/ConcentrationPanel'
+import type { StatsConcentration } from '@/utils/concentration'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { trackedCount, onlineCount as countOnline } from '@/utils/mintCounts'
 import { TRACKED_NUTS, NUT_META } from '@/constants/nuts'
@@ -61,6 +63,8 @@ interface StatsData {
   latestReport?: LatestReport | null
   /** Online mints with an active keysets v3 keyset, of the online mints with a keysets check (absent on an older API). */
   keysetsV3?: { mints: number; checkedMints: number }
+  /** "Mints that can fail together" (2026-12-14); absent from an older API. */
+  concentration?: StatsConcentration
 }
 
 function uptimeColor(pct: number): string {
@@ -503,6 +507,10 @@ export default function Stats() {
   // duplicateDisplayNames for the full rationale (parent-domain suffix guard
   // should only collapse a title when a real sibling-name collision exists).
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMintsData ?? []), [knownMintsData])
+  const iconOf = useMemo(() => {
+    const icons = new Map((knownMintsData ?? []).map(m => [m.url, m.iconUrl]))
+    return (url: string) => icons.get(url)
+  }, [knownMintsData])
 
   // B4/N1 (review 2026-12-01): one decimal rounded down (it was Math.round of whole percentages: 100 % while mints had
   // failed checks), the mints with a failed check in 24 h and the network's 24 hourly bars, all over one population
@@ -1186,6 +1194,9 @@ export default function Stats() {
       </div>
       {/* Keysets v3 (2026-12-07): one row under the board, outside it, so the board's reserved heights (Layout shift rule)
           are unchanged; it is below the first screen at every width. */}
+      {data.concentration && (
+        <ConcentrationPanel data={data.concentration} iconOf={iconOf} />
+      )}
       {data.keysetsV3 && (
         <div className="stats-keysets-v3" data-testid="stats-keysets-v3">
           <span className="stats-keysets-v3-label">Keysets v3</span>

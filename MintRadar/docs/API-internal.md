@@ -111,7 +111,7 @@ All known mints with current online status, latency, reliability score, and meta
 
 ### `GET /api/stats`
 
-Network-wide statistics. `totalMints` counts **all mints known to the server, archived ones included** — it equals the length of the `/api/mints/known` array. `onlineMints` / `offlineMints` count mints whose latest probe succeeded / failed (a mint that was never probed is in neither). `avgReliabilityScore` is the mean over online mints (`null` when none); `reliabilityDistribution` counts online mints with a score below 40 (`low`), 40 to 69 (`moderate`) and 70 or more (`high`); `avgLatency24h` is the **median** latency in ms of successful probes in the last 24 hours (probes of 0 ms or 10 s and more are ignored); `nutAdoption` covers online mints that report NUTs; `top5ByReliabilityScore` leaves out test mints and mints first seen less than 14 days ago. `keysetsV3` (since 2026-12-07): of the online mints whose keysets MintRadar has checked (`checkedMints`), how many have at least one active keyset with a keysets v3 id (`02` + 64 hex, NUT-02) in their latest check (`mints`).
+Network-wide statistics. `totalMints` counts **all mints known to the server, archived ones included** — it equals the length of the `/api/mints/known` array. `onlineMints` / `offlineMints` count mints whose latest probe succeeded / failed (a mint that was never probed is in neither). `avgReliabilityScore` is the mean over online mints (`null` when none); `reliabilityDistribution` counts online mints with a score below 40 (`low`), 40 to 69 (`moderate`) and 70 or more (`high`); `avgLatency24h` is the **median** latency in ms of successful probes in the last 24 hours (probes of 0 ms or 10 s and more are ignored); `nutAdoption` covers online mints that report NUTs; `top5ByReliabilityScore` leaves out test mints and mints first seen less than 14 days ago. `keysetsV3` (since 2026-12-07): of the online mints whose keysets MintRadar has checked (`checkedMints`), how many have at least one active keyset with a keysets v3 id (`02` + 64 hex, NUT-02) in their latest check (`mints`). `concentration` (since 2026-12-14, "Mints that can fail together"; online, non-test mints only): `hostedMints` (with a known hosting network), `topHosts` (up to 5 `{ asn, org, country, mints, percent }`, percent of `hostedMints`), `otherHosts { mints, networks }`, `lnCheckedMints` (with a Lightning node from the last 7 days), `sharedNodes` (up to 10 `{ node, via: 'hint' | 'payee', mints: [{ url, name }] }`, nodes shared by two or more mints; `node` is the first route-hint hop of the mint's daily unpaid deposit invoice, else its payee), `mintsOnSharedNodes`, `sharedNodeCount`.
 
 **Response:**
 ```json
@@ -128,7 +128,8 @@ Network-wide statistics. `totalMints` counts **all mints known to the server, ar
   "top5ByReliabilityScore": [
     { "url": "https://mint.example.com", "name": "Example Mint", "reliabilityScore": 93 }
   ],
-  "keysetsV3": { "mints": 0, "checkedMints": 70 }
+  "keysetsV3": { "mints": 0, "checkedMints": 70 },
+  "concentration": { "hostedMints": 52, "topHosts": [{ "asn": 13335, "org": "Cloudflare, Inc.", "country": "US", "mints": 14, "percent": 27 }], "otherHosts": { "mints": 18, "networks": 14 }, "lnCheckedMints": 41, "sharedNodes": [{ "node": "03a1…", "via": "hint", "mints": [{ "url": "https://mint.example.com", "name": "Example Mint" }] }], "mintsOnSharedNodes": 7, "sharedNodeCount": 2 }
 }
 ```
 
