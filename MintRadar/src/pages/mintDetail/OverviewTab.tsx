@@ -17,7 +17,7 @@ import { MintNetworkCard } from '@/components/MintNetworkCard'
 import { networkRows } from '@/utils/networkInfo'
 import { formatDateTimeUtc } from '@/utils/formatDate'
 import { formatTimeAgo } from '@/utils/mintFormatting'
-import { clockDriftLabel, isMotdAlert } from '@/utils/mintProbeDisplay'
+import { clockDriftLabel, descriptionRepeatsMotd, isMotdAlert } from '@/utils/mintProbeDisplay'
 import { contactsNotSavedYet, CONTACTS_NOT_SAVED_TEXT } from '@/utils/mintDetailFacts'
 import { LAST_SCORE_CAPTION, KEEP_WALLET_SENTENCE, TEMPORARY_SENTENCE, contactSentence, restoreSentence, type UnavailableHeadline } from '@/utils/unavailableMint'
 import { HEALTH_RELAY_URL, healthPublishedLine, type HealthRecord } from '@/utils/healthRecord'
@@ -88,6 +88,9 @@ export function OverviewTab({
   email, twitter, nostr, contactsAreLastSeen, lastContactsAt, contactSource,
   copiedContact, setCopiedContact,
 }: OverviewTabProps) {
+  // The same text as the MOTD (a closing notice in both fields) is shown once, as the MOTD.
+  const descriptionShown = descriptionRepeatsMotd(motd, description) ? undefined : description
+  const descriptionLongShown = descriptionRepeatsMotd(motd, descriptionLong) ? undefined : descriptionLong
   return (
     <>
         {unavailableInfo && (
@@ -140,11 +143,11 @@ export function OverviewTab({
             )}
             {/* The mint's own words without labels (2026-11-19 mockup alignment): the short description as the lede, the
                 long one muted under it. */}
-            {description && (
-              <p className="md-about-lede" title={descriptionDates?.title}>{description}</p>
+            {descriptionShown && (
+              <p className="md-about-lede" title={descriptionDates?.title}>{descriptionShown}</p>
             )}
-            {descriptionLong && (
-              <p className="md-about-more">{descriptionLong}</p>
+            {descriptionLongShown && (
+              <p className="md-about-more">{descriptionLongShown}</p>
             )}
           </div>
         )}

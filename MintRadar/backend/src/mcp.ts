@@ -209,7 +209,7 @@ export function networkOverview(s: Record<string, unknown>): object {
     keysetsV3: s['keysetsV3'],
     concentration: conc === null ? null : {
       hostedMints: conc['hostedMints'], topHosts: conc['topHosts'], otherHosts: conc['otherHosts'],
-      lnCheckedMints: conc['lnCheckedMints'], mintsOnSharedNodes: conc['mintsOnSharedNodes'],
+      liveMints: conc['liveMints'], lnCheckedMints: conc['lnCheckedMints'], mintsOnSharedNodes: conc['mintsOnSharedNodes'],
       sharedNodeCount: conc['sharedNodeCount'], sharedNodes: conc['sharedNodes'],
     },
     page: `${SITE}/stats`,

@@ -49,23 +49,10 @@ test('Mint Detail: every keyset carries its id version chip (v1, v2, v3) with it
   await expect(page.getByRole('tooltip').filter({ hasText: 'Keyset id version 01 (NUT-02 v2). The id also commits to the unit, the input fee and the expiry.' })).toBeVisible()
 })
 
-test('Stats: the keysets v3 line shows the count of checked online mints', async ({ page }) => {
+test('Stats: no keysets v3 line, even when the API sends keysetsV3 (row removed 2026-12-14)', async ({ page }) => {
   await mockRelays(page)
   await installApiMocks(page)
   await page.route('**/api/stats', r => r.fulfill({ json: { ...MOCK_STATS, keysetsV3: { mints: 1, checkedMints: 3 } } }))
-  await resize(page, 1440, 900)
-  await page.goto('/stats')
-  const line = page.getByTestId('stats-keysets-v3')
-  await expect(line).toBeVisible()
-  await expect(line).toContainText('Keysets v3')
-  await expect(line).toContainText('1 of 3 checked')
-})
-
-test('Stats: an API without keysetsV3 shows no keysets v3 line', async ({ page }) => {
-  await mockRelays(page)
-  await installApiMocks(page)
-  const older = Object.fromEntries(Object.entries(MOCK_STATS).filter(([k]) => k !== 'keysetsV3'))
-  await page.route('**/api/stats', r => r.fulfill({ json: older }))
   await resize(page, 1440, 900)
   await page.goto('/stats')
   await expect(page.locator('.stats-nut-panel')).toBeVisible()

@@ -393,6 +393,10 @@ Styles in the "phase 4b" block of `MintDetail.css`.
 - **Left:** ONE panel; About, Mint info, Network and Get in touch are sections divided by a rule (`.md-panel` inside
   `.md-body-overview .md-left` lose their own frame). Values in the text face; the mono face only for code
   (`.md-info-code`: version, IP; the public key keeps its own).
+- **About shows an operator notice once** (2026-12-14, owner's feedback: coinos showed its closing notice twice): when the
+  description or long description repeats the MOTD (`descriptionRepeatsMotd` in `src/utils/mintProbeDisplay.ts`: equal,
+  or one contains the other, case/whitespace/trailing punctuation ignored), only the MOTD alert is shown and that
+  description is left out. Tests: `src/__tests__/mintProbeDisplayMotd.test.ts`.
 - **Unavailable mint** (`!isOnline`, `unavailableHeadline()` in `src/utils/unavailableMint.ts`): a `.md-unavailable` block
   at the top: "Unavailable since {date} ({N} days)" (from `offlineSince`, else `lastOnlineAt`) or, under 24 h, "Not
   responding since {date}" (never "archived"); "Last check {relative}"; "Last error: {text}" (`sanitizeLastError`: no

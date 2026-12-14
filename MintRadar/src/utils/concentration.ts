@@ -4,10 +4,18 @@
 /** A node's data from the public Lightning graph (backend lnNodeInfo.ts, mempool.space). */
 export interface LnNodeInfo { inGraph: boolean; alias: string | null; capacitySat: number | null; channels: number | null }
 
+/** A hosting network and, since 2026-12-14 (owner: the rows must show which mints), the mints on it. */
+export interface HostShare {
+  asn: number; org: string | null; country: string | null; mints: number; percent: number
+  mintList?: Array<{ url: string; name: string }>
+}
+
 export interface StatsConcentration {
   hostedMints: number
-  topHosts: Array<{ asn: number; org: string | null; country: string | null; mints: number; percent: number }>
-  otherHosts: { mints: number; networks: number }
+  topHosts: HostShare[]
+  otherHosts: { mints: number; networks: number; hosts?: HostShare[] }
+  /** Online, non-test mints (since 2026-12-14): "checked N of M online mints so far". */
+  liveMints?: number
   lnCheckedMints: number
   sharedNodes: Array<{ node: string; via: 'hint' | 'payee'; mints: Array<{ url: string; name: string }>; info?: LnNodeInfo | null }>
   mintsOnSharedNodes: number
@@ -44,4 +52,10 @@ export function nodeSizeText(info: LnNodeInfo): string | null {
       : `${info.capacitySat.toLocaleString('en-US')} sat`)
   }
   return parts.length > 0 ? parts.join(' · ') : null
+}
+
+/** Progress of the daily Lightning check: "Checked 2 of 46 online mints so far" while not all are checked, else null. */
+export function lnProgressText(checked: number, live: number | undefined): string | null {
+  if (live === undefined || live <= 0 || checked >= live) return null
+  return `Checked ${checked} of ${live} online mints so far. Each mint is checked once a day.`
 }

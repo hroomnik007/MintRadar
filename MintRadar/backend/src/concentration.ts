@@ -31,7 +31,11 @@ export interface LnNodeInfo {
   channels: number | null
 }
 
-export interface HostShare { asn: number; org: string | null; country: string | null; mints: number; percent: number }
+export interface HostShare {
+  asn: number; org: string | null; country: string | null; mints: number; percent: number
+  /** The mints on this network, by name (the panel lists them when the row is opened). */
+  mintList: Array<{ url: string; name: string }>
+}
 export interface SharedNode {
   /** The public node key the mints are reached through (33-byte compressed, hex). */
   node: string
@@ -47,8 +51,10 @@ export interface Concentration {
   /** Online, non-test mints with a known hosting network (the percentages' denominator). */
   hostedMints: number
   topHosts: HostShare[]
-  /** Mints and distinct networks below the top list. */
-  otherHosts: { mints: number; networks: number }
+  /** Mints and distinct networks below the top list, and those networks themselves (most mints first). */
+  otherHosts: { mints: number; networks: number; hosts: HostShare[] }
+  /** Online, non-test mints: what lnCheckedMints counts towards ("checked 2 of 46 so far"). */
+  liveMints: number
   /** Online, non-test mints with a Lightning node from the last 7 days. */
   lnCheckedMints: number
   /** Nodes shared by at least two such mints, most mints first. */
@@ -63,21 +69,25 @@ const pct = (n: number, of: number): number => (of > 0 ? Math.round((n / of) * 1
 export function computeConcentration(rows: readonly ConcentrationRow[], now: number): Concentration {
   const live = rows.filter(r => r.online && !r.isTest)
 
-  const byAsn = new Map<number, { org: string | null; country: string | null; mints: number }>()
+  const byAsn = new Map<number, { org: string | null; country: string | null; mints: number; list: Array<{ url: string; name: string }> }>()
   for (const r of live) {
     if (r.netAsn === null) continue
     const e = byAsn.get(r.netAsn)
     if (e) {
       e.mints++
+      e.list.push({ url: r.url, name: r.name })
       e.org ??= r.netOrg
       e.country ??= r.netCountry
     } else {
-      byAsn.set(r.netAsn, { org: r.netOrg, country: r.netCountry, mints: 1 })
+      byAsn.set(r.netAsn, { org: r.netOrg, country: r.netCountry, mints: 1, list: [{ url: r.url, name: r.name }] })
     }
   }
   const hostedMints = [...byAsn.values()].reduce((a, e) => a + e.mints, 0)
   const hosts = [...byAsn.entries()]
-    .map(([asn, e]) => ({ asn, org: e.org, country: e.country, mints: e.mints, percent: pct(e.mints, hostedMints) }))
+    .map(([asn, e]) => ({
+      asn, org: e.org, country: e.country, mints: e.mints, percent: pct(e.mints, hostedMints),
+      mintList: [...e.list].sort((a, b) => a.name.localeCompare(b.name)),
+    }))
     .sort((a, b) => b.mints - a.mints || a.asn - b.asn)
   const topHosts = hosts.slice(0, CONCENTRATION_TOP_HOSTS)
   const rest = hosts.slice(CONCENTRATION_TOP_HOSTS)
@@ -109,7 +119,8 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
   return {
     hostedMints,
     topHosts,
-    otherHosts: { mints: rest.reduce((a, h) => a + h.mints, 0), networks: rest.length },
+    otherHosts: { mints: rest.reduce((a, h) => a + h.mints, 0), networks: rest.length, hosts: rest },
+    liveMints: live.length,
     lnCheckedMints,
     sharedNodes: shared.slice(0, CONCENTRATION_MAX_NODES),
     mintsOnSharedNodes: shared.reduce((a, n) => a + n.mints.length, 0),
