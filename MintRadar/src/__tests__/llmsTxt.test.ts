@@ -73,6 +73,11 @@ describe('public/llms.txt', () => {
         expect(read(OPENAPI_SOURCE), u).toContain('  /wallets/mints:')
         continue
       }
+      if (u === `${SITE}/api/mcp`) {
+        // the MCP server (backend/src/mcp.ts); mcpFacts.test.ts compares its address and tools
+        expect(read('backend/src/mcp.ts'), u).toContain("export const MCP_PATH = '/api/mcp'")
+        continue
+      }
       if (url.hostname === 'github.com') {
         expect(u.startsWith(`${REPO_BLOB_URL}/`), u).toBe(true)
         const file = u.slice(REPO_BLOB_URL.length + 1)

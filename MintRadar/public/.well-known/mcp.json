@@ -1,0 +1,13 @@
+{
+  "name": "mintradar",
+  "title": "MintRadar",
+  "version": "1.0.0",
+  "description": "Independent monitoring of Cashu ecash mints: Reliability Score, uptime, audit, NUTs and network concentration. An operational health signal, not a statement about solvency or custody.",
+  "websiteUrl": "https://mintradar.org",
+  "documentationUrl": "https://mintradar.org/for-wallets#mcp",
+  "protocolVersion": "2025-11-25",
+  "transport": { "type": "streamable-http", "url": "https://mintradar.org/api/mcp" },
+  "authentication": { "required": false },
+  "capabilities": { "tools": { "listChanged": false } },
+  "tools": ["recommend_mints", "search_mints", "get_mint", "compare_mints", "network_overview", "explain_score"]
+}

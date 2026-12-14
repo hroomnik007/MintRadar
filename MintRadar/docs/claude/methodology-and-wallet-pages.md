@@ -44,6 +44,10 @@ Quick start for the Wallet API v1 (contract: `docs/API.md` "API for wallets (v1)
 
 **`method=` skips a switched-off side (2026-10-27, refinement, `ara/api-method-disabled`):** `methodRequirementMet` ignores `methods.mint` when `mintDisabled === true` and `methods.melt` when `meltDisabled === true` (the Dashboard `offeredMethods` rule). `methods`, `limits`, `nuts` and the `nuts=` filter are unchanged. Documented as a dated refinement (not an addition) in the OpenAPI `info.description` and `method` parameter, the `mintDisabled`/`meltDisabled` descriptions, `docs/API.md` (`method` row and a "Refinements in v1" bullet) and on /for-wallets (Stability `li[data-testid=refinement-method-disabled]`, date `WALLET_API_FACTS.walletMethodDisabledOn`). Tests: `wallet-api-w2b.test.ts` ("a side switched off …"), `forWalletsPage.test.tsx`.
 
+### AI agents (MCP) section (2026-12-14)
+
+Section id `mcp` ("AI agents (MCP)", in `SECTIONS` before "Docs and contact"): the server address, the six tools and the limits, all from `MCP_FACTS` (`constants/forWalletsPage.ts`), which `src/__tests__/mcpFacts.test.ts` compares with `backend/src/mcp.ts`, `public/llms.txt` and `public/.well-known/mcp.json`. Static like the rest of the page (no request). `FOR_WALLETS_PAGE_LASTMOD` = 2026-12-14. Server details: `backend-api-and-data.md` ("MCP server").
+
 ## Footer and sitemap
 
 - Footer (`AppShell.tsx`): `© 2026 MintRadar.org · API · About · Methodology` since 2026-11-27 (owner): "API" is a router link to `/for-wallets` (it was `docs/API.md` on GitHub, and a separate "For wallets" link led to the same page); the existing `flex-wrap` row wraps and centres at 320/390 px, the 44px touch area is the existing `::before` on coarse pointers (`e2e/footer-doc-links.spec.ts` checks that a tap on a link hits that link).
