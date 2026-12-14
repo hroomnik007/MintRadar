@@ -11,6 +11,8 @@ export const Tools = lazy(() => import('@/pages/Tools'))
 export const About = lazy(() => import('@/pages/About'))
 // Methodology is a long static text page (the Reliability Score reference): not in the initial payload.
 export const Methodology = lazy(() => import('@/pages/Methodology'))
+// /reliable (2026-12-14): a list page reached from Stats, not in the initial payload.
+export const Reliable = lazy(() => import('@/pages/Reliable'))
 // For wallets is a long static text page (the API quick start): not in the initial payload.
 export const ForWallets = lazy(() => import('@/pages/ForWallets'))
 // Watchlist (relay sync, Nostr follow recommendations) and the Nostr-announced mint page (MintNaddr) are the pages that

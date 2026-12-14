@@ -1,0 +1,59 @@
+/* "Most reliable right now" (/reliable, 2026-12-14, owner-approved mockup). Tokens only; the boxes as on Stats. */
+.rl-page { min-height: 100vh; padding-bottom: 48px; }
+.rl-wrap { max-width: var(--dash-chrome-max); margin-inline: auto; width: 100%; padding: 8px var(--page-pad) 0; box-sizing: border-box; }
+.rl-updated { margin: 0 0 18px; font-size: var(--fs-label); color: var(--text2); }
+.rl-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; box-sizing: border-box; min-width: 0; }
+.rl-h2 { display: block; margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.rl-sub { display: block; margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text2); }
+.rl-empty { margin: 16px 0 0; font-size: var(--fs-sm); color: var(--text2); }
+
+/* Criteria: a <details>, open on desktop, folded on a phone. */
+.rl-criteria { margin-bottom: 16px; }
+.rl-criteria-sum { list-style: none; cursor: pointer; display: block; position: relative; padding-right: 28px; }
+.rl-criteria-sum::-webkit-details-marker { display: none; }
+.rl-criteria-sum::after {
+  content: ''; position: absolute; right: 4px; top: 6px; width: 8px; height: 8px;
+  border-right: 2px solid var(--text2); border-bottom: 2px solid var(--text2); transform: rotate(45deg); transition: transform .15s;
+}
+.rl-criteria[open] .rl-criteria-sum::after { transform: rotate(-135deg); top: 10px; }
+.rl-criteria-sum:focus-visible { outline: 2px solid var(--action); outline-offset: 4px; border-radius: 4px; }
+.rl-checks { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.rl-check { display: flex; gap: 8px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg3); font-size: var(--fs-sm); color: var(--text); line-height: 1.4; }
+.rl-check-ic { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+.rl-check-note { display: block; font-size: var(--fs-label); color: var(--text2); margin-top: 2px; }
+
+.rl-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.rl-side { display: grid; gap: 16px; min-width: 0; }
+.rl-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.rl-list > li + li { border-top: 1px solid var(--border); }
+.rl-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: inherit; text-decoration: none; min-width: 0; }
+.rl-row:hover .rl-name-t { color: var(--action); }
+.rl-row:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
+.rl-rank { width: 18px; flex-shrink: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text2); }
+.rl-name { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.rl-name-t { font-size: var(--fs-sm); font-weight: 560; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-host { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-fig { display: grid; justify-items: end; flex-shrink: 0; }
+.rl-fig b { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.rl-fig small { font-size: var(--fs-label); color: var(--text2); }
+.rl-bars.uptime-bars { flex: none; width: 120px; height: 22px; gap: 1px; }
+.rl-bars.uptime-bars i { animation: none; border-radius: 1px; }
+.rl-score { font-family: var(--font-display, var(--font-mono)); font-size: 28px; font-weight: 700; min-width: 2.2ch; text-align: right; flex-shrink: 0; }
+.rl-score-muted { color: var(--text2); }
+.rl-miss { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-label); line-height: 1.4; color: color-mix(in srgb, var(--amber) 80%, var(--text)); }
+.rl-miss svg { flex-shrink: 0; margin-top: 2px; }
+.rl-advice p { margin: 12px 0 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--text2); }
+.rl-advice strong { color: var(--text); }
+.rl-advice a { color: var(--action); }
+
+@media (max-width: 1024px) {
+  .rl-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .rl-panel { padding: 16px; }
+  .rl-row { gap: 10px; flex-wrap: wrap; }
+  .rl-bars { display: none; }
+  .rl-fig-swaps { display: none; }
+  .rl-name { flex-basis: 0; }
+  .rl-score { font-size: 24px; }
+}
