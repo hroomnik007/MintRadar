@@ -34,6 +34,7 @@ export function scorePointsText(mint: KnownMint, part: BreakdownPart, now: numbe
   const stored = mint.reliabilityScore != null ? (mint.scoreBreakdown ?? null) : null
   if (!stored) return COMPARE_NO_VALUE
   const text = `${stored[part].points} / ${row.max}`
+  if (part === 'audit' && stored.auditQuotes) return `${text} · own check`
   if (part === 'audit' && auditDataState(mint.auditCzBlamed ?? null, mint.auditCzTotal ?? null, mint.auditCzFetchedAt ?? null, now, auditLongOf(mint)) !== 'scored') return `${text} · neutral`
   return text
 }

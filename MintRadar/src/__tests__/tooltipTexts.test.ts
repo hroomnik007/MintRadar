@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import * as T from '@/utils/tooltipTexts'
-import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, AUDIT_FAILING_CAP } from '@/utils/auditScore'
+import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, AUDIT_FAILING_CAP, QUOTE_FALLBACK_MAX } from '@/utils/auditScore'
 import { NEW_MINT_MAX_DAYS, NEW_MINT_RELIABILITY_CAP, TRACKED_NUT_COUNT, computeReliabilityScore, contactComponent, uptimeComponent, uptimeParts, UPTIME_24H_MAX, UPTIME_30D_MAX, LONGEST_OUTAGE_MAX, OUTAGE_COUNT_MAX, type UptimeInput } from '@/utils/reliabilityScore'
 import { formatDuration, type StoredScoreBreakdown } from '@/utils/mintDetailFacts'
 import { UNKNOWN_SOFTWARE_POINTS, classifyMintVersion, pointsForMinorsBehind } from '@/utils/versionRule'
@@ -62,7 +62,7 @@ describe('numbers in the built texts equal their sources', () => {
   })
   it('audit row: 7 and 28 days, 10 swaps, neutral 12.5 of 25', () => {
     expect(T.AUDIT_WINDOW_DAYS).toBe(AUDIT_MAX_AGE_HOURS / 24)
-    expect(numbers(T.auditRowText())).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_LONG_WINDOW_DAYS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, T.AUDIT_POINTS])
+    expect(numbers(T.auditRowText())).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_LONG_WINDOW_DAYS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, T.AUDIT_POINTS, QUOTE_FALLBACK_MAX])
     expect(T.AUDIT_POINTS).toBe(25)
   })
   it('NUT row names no number, and the app tracks TRACKED_NUT_COUNT NUTs', () => {

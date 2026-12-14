@@ -581,7 +581,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 8
   },
@@ -601,7 +601,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 8
   },
@@ -639,7 +639,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 6
   },
@@ -653,7 +653,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 6
   },
@@ -716,7 +716,7 @@
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Reliability Score capped at 75 for the first 30 days.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 8
   },
@@ -735,7 +735,7 @@
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Reliability Score capped at 75 for the first 30 days.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 8
   },
@@ -753,7 +753,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25.",
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.",
       "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
     ],
     "triggers": 7
@@ -772,7 +772,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25.",
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.",
       "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
     ],
     "triggers": 7
@@ -792,7 +792,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 7
   },
@@ -811,7 +811,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 7
   },
@@ -875,7 +875,7 @@
       "Not for real funds — for testing and development only",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 7
   },
@@ -893,7 +893,7 @@
       "Not for real funds — for testing and development only",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 7
   },

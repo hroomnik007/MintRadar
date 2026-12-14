@@ -7,8 +7,8 @@
 //   - the Lightning node behind the mint: the invoice's payee key and the first hop of its route hints (bolt11.ts),
 //     stored in mints.ln_payee / ln_hint_nodes / ln_checked_at for the Stats concentration panel ("Mints that can fail
 //     together", routes/stats.ts). A failed or undecodable quote never overwrites the stored node;
-//   - one row per quote in mint_quote_checks (answered or not), kept 35 days. Data collection only in this version:
-//     nothing here feeds the Reliability Score.
+//   - one row per quote in mint_quote_checks (answered or not), kept 35 days. Since methodology 13 the last 7 days of
+//     them are the audit part's fallback when cashu.info has nothing usable (shared/auditScore.ts quoteFallbackPoints).
 //
 // Schedule: a cron tick every hour (cron.ts); every mint has ONE fixed hour of the UTC day (a hash of its URL), so the
 // load is spread over the day; inside a tick the mints go one at a time after a random start offset with a pause between

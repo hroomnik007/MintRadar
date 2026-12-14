@@ -12,7 +12,7 @@
 // workspace set up between backend/ and the frontend), so src/utils/reliabilityScore.ts
 // is a manually-synced copy — if you change the logic here, mirror it there too.
 // The same arrangement exists for shared/auditScore.ts.
-import { auditComponent, auditFailingCapApplies, AUDIT_FAILING_CAP, type AuditLongWindow } from './auditScore.js'
+import { auditPartPoints, auditFailingCapApplies, AUDIT_FAILING_CAP, type AuditLongWindow, type QuoteChecks } from './auditScore.js'
 import { classifyMintVersion, type LatestVersions } from './versionRule.js'
 
 /**
@@ -252,6 +252,8 @@ export interface AuditInput {
   fetchedAt: string | Date | null
   /** The long window (up to 28 days); absent or null = only the 7-day window is known. */
   long?: AuditLongWindow | null
+  /** Methodology 13: our own quote checks of the last 7 days, the fallback when cashu.info has nothing usable. */
+  quotes?: QuoteChecks | null
 }
 
 export function computeReliabilityScore(
@@ -268,7 +270,7 @@ export function computeReliabilityScore(
   const nScore = nutComponent(nutCount)
   const vScore = versionComponent(version, latestVersions)
   const cScore = contactComponent(contactCount)
-  const aScore = auditComponent(audit.blamed, audit.total, audit.fetchedAt, now, audit.long)
+  const aScore = auditPartPoints(audit.blamed, audit.total, audit.fetchedAt, now, audit.long, audit.quotes)
   const total = Math.min(100, Math.round(uScore + nScore + vScore + cScore + aScore))
   return applyNewMintCap(applyAuditFailingCap(total, audit, now), discoveredAt, now)
 }

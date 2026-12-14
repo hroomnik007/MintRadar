@@ -198,6 +198,12 @@
   border-color: color-mix(in srgb, var(--red) 30%, transparent);
 }
 .md-rb-capnote .md-rb-excused-ic { color: var(--red); font-weight: 700; }
+/* Methodology 13: the audit part comes from our own quote check (amber, the colour of a part held back). */
+.md-rb-quotenote {
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  border-color: color-mix(in srgb, var(--amber) 30%, transparent);
+}
+.md-rb-quotenote .md-rb-excused-ic { color: var(--amber); }
 
 .md-methods-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .md-methods-table th, .md-methods-table td { text-align: left; padding: 8px 10px 8px 0; border-top: 1px solid var(--border); vertical-align: top; }

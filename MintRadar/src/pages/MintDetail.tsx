@@ -15,7 +15,7 @@ import {
   uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT,
   versionRowText, contactRowText, scoreFormulaText,
   operatorExcludedText,
-  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V1_TEXT, KEYSET_V2_TEXT, KEYSET_V3_TEXT, KEYSET_LEGACY_TEXT, newMintCapNote, auditFailingCapText,
+  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V1_TEXT, KEYSET_V2_TEXT, KEYSET_V3_TEXT, KEYSET_LEGACY_TEXT, newMintCapNote, auditFailingCapText, auditQuoteFallbackText,
   UPTIME_ROW_LABEL, AUDIT_ROW_LABEL, NUT_ROW_LABEL, VERSION_ROW_LABEL, CONTACT_ROW_LABEL,
   UPTIME_POINTS, AUDIT_POINTS, NUT_POINTS, VERSION_POINTS, CONTACT_POINTS,
   auditTooFewDetail, auditTooOldDetail, OUTAGES_WINDOW_DAYS, AUDIT_WINDOW_DAYS,
@@ -911,7 +911,9 @@ function MintDetailContent({ url }: { url: string }) {
   const auditWindow = decidingAuditWindow(auditCzBlamed, auditCzTotal, auditLong)
   const auditAgeH = auditAgeHours(auditCzFetchedAt, now)
   // A scored row has no line under it; only the neutral states explain themselves.
-  const auditDetailText = auditState === 'scored'
+  // Methodology 13: the stored score took the audit part from our own quote check (cashu.info had nothing usable).
+  const auditQuotes = storedBreakdown?.auditQuotes ?? null
+  const auditDetailText = auditState === 'scored' || auditQuotes
     ? undefined
     : auditState === 'too-few'
       ? auditTooFewDetail()
@@ -920,14 +922,16 @@ function MintDetailContent({ url }: { url: string }) {
         : 'No cashu.info audit data: neutral'
   // Swaps without an attributed failure / all swaps, the same figure as Compare's "No mint fault (7d)" row (it used to show the
   // attributed failures, "0 / 13", next to 25/25, which read as 0 successes).
-  const breakdownAuditDisplay = auditState === 'scored' && auditWindow
+  const breakdownAuditDisplay = auditQuotes
+    ? `own check · ${auditQuotes.ok} / ${auditQuotes.total}`
+    : auditState === 'scored' && auditWindow
     // The long window is named in words ("6 / 20 in 14 days", was "6 / 20 · 14d"; D-D, review 2026-11-27).
     ? `${auditSuccessText(auditWindow.blamed, auditWindow.total) ?? 'neutral'}${auditWindow.days > AUDIT_WINDOW_DAYS ? ` in ${auditWindow.days} days` : ''}`
     : 'neutral'
-  const auditAgeDays = auditAgeH !== null && auditAgeH > 24 && (auditState === 'scored' || auditState === 'too-few') ? Math.floor(auditAgeH / 24) : null
+  const auditAgeDays = !auditQuotes && auditAgeH !== null && auditAgeH > 24 && (auditState === 'scored' || auditState === 'too-few') ? Math.floor(auditAgeH / 24) : null
   const auditStaleNote = auditAgeDays !== null ? `data ${auditAgeDays} ${auditAgeDays === 1 ? 'day' : 'days'} old` : undefined
   // Breakdown row colour: same error-rate colouring over the cashu.info window, muted while neutral.
-  const auditRowColor = auditReliabilityColor(auditState === 'scored' && auditWindow ? auditWindow.total : null, auditWindow?.blamed ?? null, AUDIT_MIN_SAMPLES)
+  const auditRowColor = auditQuotes ? breakdownPointsColor(storedBreakdown!.audit.points, AUDIT_POINTS) : auditReliabilityColor(auditState === 'scored' && auditWindow ? auditWindow.total : null, auditWindow?.blamed ?? null, AUDIT_MIN_SAMPLES)
   // Audit tab: the cashu.info view (the audit source of the score); null while the mint has no stored detail.
   const czView = czData
   const czSyncNote = czView ? auditCzSyncNote(czView, now) : null
@@ -975,8 +979,12 @@ function MintDetailContent({ url }: { url: string }) {
   const auditCapNote = auditFailingCapApplies(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now)
     ? auditFailingCapText(Math.min(auditCzBlamed as number, auditCzTotal as number), auditCzTotal as number)
     : null
+  // Methodology 13: the amber line under the Audit row while the part comes from the quote check.
+  const auditQuoteNote = auditQuotes
+    ? auditQuoteFallbackText(auditQuotes.ok, auditQuotes.total, auditState === 'too-old' && auditAgeH !== null ? Math.floor(auditAgeH / 24) : null)
+    : null
   // "Limited data": the audit part is neutral, or the new-mint cap applies (the score's own constants).
-  const limitedReasons = limitedDataReasons({ auditBlamed: auditCzBlamed, auditTotal: auditCzTotal, auditFetchedAt: auditCzFetchedAt, auditLong, discoveredAt, now })
+  const limitedReasons = limitedDataReasons({ auditBlamed: auditCzBlamed, auditTotal: auditCzTotal, auditFetchedAt: auditCzFetchedAt, auditLong, auditFromQuotes: auditQuotes !== null, discoveredAt, now })
   const limitedDataLabel = limitedReasons.length > 0 ? (
     <InfoTooltip className="md-limited-data" width={240} text={limitedDataText(limitedReasons)}>
       <span className="md-limited-data-chip">Limited data</span>
@@ -1508,6 +1516,12 @@ function MintDetailContent({ url }: { url: string }) {
                         <strong>{auditCapNote.strong}</strong>{auditCapNote.rest}
                         {' '}<button type="button" className="md-strip-link" onClick={() => selectTab('audit')}>{auditCapNote.link}</button>
                       </span>
+                    </div>
+                  )}
+                  {i === 1 && auditQuoteNote && (
+                    <div className="md-rb-excused md-rb-quotenote" data-testid="md-rb-quotenote">
+                      <span className="md-rb-excused-ic" aria-hidden="true">◷</span>
+                      <span><strong>{auditQuoteNote.strong}</strong>{auditQuoteNote.rest}</span>
                     </div>
                   )}
                   {i === 0 && excused && (

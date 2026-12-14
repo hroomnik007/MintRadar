@@ -7,7 +7,7 @@
 // src/__tests__/sharedModules.test.ts fails when they drift. SOURCE OF TRUTH is the backend file: change it
 // there first and mirror the change here.
 
-export const METHODOLOGY_VERSION = 12
+export const METHODOLOGY_VERSION = 13
 
 export interface MethodologyChange {
   version: number
@@ -29,4 +29,5 @@ export const METHODOLOGY_CHANGES: readonly MethodologyChange[] = [
   { version: 10, date: '2026-12-07', summary: 'NUT part, keysets v3: on a mint whose active keysets all use keysets v3 (NUT-02 id version 02), a NUT-10 condition leaf the mint lists counts for the NUT it replaces: leaf 0001 (threshold) for NUT-11, leaf 0003 (hashlock) for NUT-14. No effect on a mint with any older keyset.' },
   { version: 11, date: '2026-12-11', summary: 'Announced maintenance: a mint may announce a window of at most 6 hours with a Nostr event (kind 38190) signed with its own NUT-06 key, seen by MintRadar at least 1 hour before it starts, at most 4 windows within 30 days. A failed check inside the window or up to 15 minutes after it is not recorded, so it does not lower uptime or the score and sends no offline alert. Every window is public.' },
   { version: 12, date: '2026-12-14', summary: 'Audit part can reach 0: 30 % or more of swaps failing on the mint\'s side scores 0 points (15 % to below 30 % still scores 5). When more than half of at least 10 swaps in the last 7 days failed on the mint\'s side, the whole score is capped at 49, below the 50 from which a score is shown in amber instead of red.' },
+  { version: 13, date: '2026-12-14', summary: 'Own quote check as the audit fallback: when cashu.info has no usable data for a mint (none, or older than 7 days), the audit part comes from MintRadar\'s own daily check instead of the neutral 12.5. Once a day the mint is asked for a Lightning deposit quote and, if it offers withdrawals, a withdrawal quote for that invoice (nothing is paid). With at least 5 quotes in 7 days: all answered 18, under 10 % unanswered 12, under 30 % 6, else 0. At most 18 of 25: answering a quote is not the same as paying out.' },
 ]

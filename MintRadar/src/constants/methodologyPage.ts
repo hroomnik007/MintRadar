@@ -63,6 +63,19 @@ export const METHODOLOGY_PAGE = {
      *  caps the whole score at `failingCapPoints`. */
     failingShare: 0.5,
     failingCapPoints: 49,
+    /** Methodology 13: our own daily quote check stands in when cashu.info has no usable data (none, or too old).
+     *  `minChecks` quotes in `windowDays` days; `below` = exclusive upper bound of the unanswered share. */
+    quoteFallback: {
+      maxPoints: 18,
+      minChecks: 5,
+      windowDays: 7,
+      bands: [
+        { label: 'all answered', below: null as number | null, zero: true, points: 18 },
+        { label: 'below 10 % unanswered', below: 0.1, zero: false, points: 12 },
+        { label: '10 % to below 30 %', below: 0.3, zero: false, points: 6 },
+        { label: '30 % and above', below: null as number | null, zero: false, points: 0 },
+      ],
+    },
   },
 
   nuts: {
