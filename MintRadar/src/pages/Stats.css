@@ -1620,9 +1620,6 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
   .stats-mrow .stats-top5-bars.uptime-bars { width: 48px; }
 }
 
-/* The Most reliable panel title opens /reliable (2026-12-14). */
-.stats-reliable-all { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--action) 60%, transparent); text-underline-offset: 3px; }
-.stats-reliable-all:hover { color: var(--action); }
 
 /* Mints that can fail together (2026-12-14): under the board, same width as it. */
 .stats-conc {
