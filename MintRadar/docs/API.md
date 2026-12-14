@@ -274,6 +274,12 @@ Every unknown path below `/api/v1/` is a JSON `404` in this envelope (`/api/v1/f
 
 ---
 
+## MCP server (AI agents)
+
+Since 2026-12-14, `POST https://mintradar.org/api/mcp` (alias `/api/v1/mcp`) is a Model Context Protocol server (`backend/src/mcp.ts`): Streamable HTTP in its stateless form (one JSON-RPC message per POST, one JSON answer, no session, no SSE stream; `GET` and `DELETE` answer `405`), protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`, read only, no login. Methods: `initialize`, `ping`, `tools/list`, `tools/call`; a notification gets `202` with no body. Tools: `recommend_mints` (the `/reliable` checks), `search_mints`, `get_mint`, `compare_mints` (2 to 4), `network_overview` (the `/api/stats` snapshot), `explain_score`. Every tool answers from the known-mints and stats snapshots (no database query per call) and returns no field the wallet API does not already publish; at most 20 mints per answer. Errors: JSON-RPC `-32700` (parse, `400`), `-32600` (invalid request or a batch), `-32601`, `-32602`, `-32000` with `405`, `400` (unknown `MCP-Protocol-Version`), `415` (not `application/json` or over 16 KiB, `413`), `429` / `503` (limits, with `Retry-After`). `MCP_ENABLED=off` answers `404`. Server card: `https://mintradar.org/.well-known/mcp.json`. Not covered by the wallet API's 90-day rule yet: tool names and fields may change while the protocol settles.
+
+---
+
 ## Rate Limits
 
 | Endpoint type | Limit |
@@ -281,6 +287,7 @@ Every unknown path below `/api/v1/` is a JSON `404` in this envelope (`/api/v1/f
 | `/api/v1/wallets/*` and `/api/v1/mints/recommend` | **300 requests per minute per IP address**, one counter shared by `/api/v1/wallets/*` and `/api/v1/mints/recommend` (the unversioned `/api/...` paths count the same); separate from the 60/min counter |
 | The website's own read endpoints: `/api/mints/{known,history,version-history,outages,changes,nostr-reviews,swaps,audit-cz}`, `/api/stats/{reliability-trend,reliability-movers}`, `/api/reports`, `/api/reports/{YYYY-MM}` (`/api/mints/known` was exempt until 2026-10-20; the separate bucket exists since 2026-10-21; the reports since 2026-11-29) | **150 requests / minute / IP**, one counter for all of them, separate from the 60/min counter |
 | Every other read endpoint **except** the wallet routes and `/health`, `/api/stats` and `/api/mint/icon` (these three are exempt), `/api/mint/probe` included | **60 requests / minute / IP** |
+| `/api/mcp` (POST, the MCP server) | **60 calls / minute / IP** and **1,200 / minute in all** (its own counters, not the 60/min one); over the per-IP limit `429`, over the total `503`, both with `Retry-After` and a JSON-RPC error |
 | `/api/mint/submit` (POST) | **20 requests / hour / IP** |
 | `/api/mints/discover` (POST) | **3 requests / hour / IP** by default (`"source": "auto"`), **10 requests / hour / IP** with `"source": "bulk"` (two independent counters) |
 | `/api/notifications/list` (POST, NIP-98) | **30 requests / hour / authenticated pubkey**, its own counter (separate from the website's subscribe/unsubscribe budgets) |

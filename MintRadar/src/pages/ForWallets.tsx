@@ -7,7 +7,7 @@ import { CodeBlock } from '@/components/CodeBlock'
 import { WalletRequestBuilder } from '@/components/WalletRequestBuilder'
 import { CONTACT_NIP05, CONTACT_NPUB, REPO_URL } from '@/constants/contact'
 import {
-  WALLET_API_BASE, WALLET_API_FACTS as F, WALLET_EXAMPLES, DOCS_API_URL, DOCS_OPENAPI_URL,
+  WALLET_API_BASE, WALLET_API_FACTS as F, WALLET_EXAMPLES, DOCS_API_URL, DOCS_OPENAPI_URL, MCP_FACTS,
 } from '@/constants/forWalletsPage'
 import {
   ATTESTATION_NIP05, ATTESTATION_PUBKEY_HEX, ATTESTATION_RELAYS_PUBLIC, HEALTH_ASSERTION_TAGS,
@@ -41,6 +41,7 @@ const SECTIONS = [
   { id: 'stability', label: 'Stability' },
   { id: 'ux', label: 'Suggested UX' },
   { id: HEALTH_SECTION_ID, label: 'Signed assertions on Nostr' },
+  { id: 'mcp', label: 'AI agents (MCP)' },
   { id: 'links', label: 'Docs and contact' },
 ] as const
 
@@ -459,6 +460,22 @@ export default function ForWallets() {
             Examples for each rule are in the <a href={HEALTH_SPEC_TAGS_URL} target="_blank" rel="noopener noreferrer">tag table of the spec</a>.
           </p>
           </details>
+        </section>
+
+        <section aria-labelledby="mcp">
+          <h2 id="mcp" tabIndex={-1} className="about-h2">AI agents (MCP)</h2>
+          <p data-testid="mcp-intro">
+            An AI assistant can read the same data through a Model Context Protocol server at{' '}
+            <code>{MCP_FACTS.url}</code>. Add that URL as a remote MCP server (connector); it uses the Streamable HTTP
+            transport, needs no login and is read only. Every answer comes from the same snapshot as this API.
+          </p>
+          <ul data-testid="mcp-tools">
+            {MCP_FACTS.tools.map(t => <li key={t.name}><code>{t.name}</code>: {t.text}</li>)}
+          </ul>
+          <p data-testid="mcp-limits">
+            Limits: {MCP_FACTS.perMinute} calls per minute per IP address and {MCP_FACTS.globalPerMinute.toLocaleString('en-US')} in
+            all, at most {MCP_FACTS.maxList} mints in one answer. A server that needs more should use the API above.
+          </p>
         </section>
 
         <section aria-labelledby="links">

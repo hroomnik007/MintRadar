@@ -8,5 +8,6 @@ MintRadar publishes an operational health signal. It is not a statement about so
 - [OpenAPI description](https://mintradar.org/docs/openapi/wallets-v1.yaml): the OpenAPI 3.1 file of the Wallet API
 - [Methodology](https://mintradar.org/methodology): how the Reliability Score is calculated
 - [Most reliable right now](https://mintradar.org/reliable): the mints that pass every check today, and the ones one check short
+- MCP server for AI agents: https://mintradar.org/api/mcp (Streamable HTTP, read only, no login; tools recommend_mints, search_mints, get_mint, compare_mints, network_overview, explain_score), described on [For wallets](https://mintradar.org/for-wallets#mcp)
 - [Sitemap](https://mintradar.org/sitemap.xml)
 - Signed health records: Nostr kind 30385 events on the relay wss://nostr.mintradar.org, described in [docs/nostr-health-assertions.md](https://github.com/hroomnik007/MintRadar/blob/main/MintRadar/docs/nostr-health-assertions.md)
