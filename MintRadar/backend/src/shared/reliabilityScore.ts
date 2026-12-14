@@ -12,7 +12,7 @@
 // workspace set up between backend/ and the frontend), so src/utils/reliabilityScore.ts
 // is a manually-synced copy — if you change the logic here, mirror it there too.
 // The same arrangement exists for shared/auditScore.ts.
-import { auditComponent, type AuditLongWindow } from './auditScore.js'
+import { auditComponent, auditFailingCapApplies, AUDIT_FAILING_CAP, type AuditLongWindow } from './auditScore.js'
 import { classifyMintVersion, type LatestVersions } from './versionRule.js'
 
 /**
@@ -270,5 +270,10 @@ export function computeReliabilityScore(
   const cScore = contactComponent(contactCount)
   const aScore = auditComponent(audit.blamed, audit.total, audit.fetchedAt, now, audit.long)
   const total = Math.min(100, Math.round(uScore + nScore + vScore + cScore + aScore))
-  return applyNewMintCap(total, discoveredAt, now)
+  return applyNewMintCap(applyAuditFailingCap(total, audit, now), discoveredAt, now)
+}
+
+/** Methodology 12: the score capped at AUDIT_FAILING_CAP when most 7-day swaps failed on the mint's side (auditScore.ts). */
+export function applyAuditFailingCap(score: number, audit: AuditInput, now: number = Date.now()): number {
+  return auditFailingCapApplies(audit.blamed, audit.total, audit.fetchedAt, now) ? Math.min(score, AUDIT_FAILING_CAP) : score
 }

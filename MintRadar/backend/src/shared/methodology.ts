@@ -6,7 +6,7 @@
 // so the frontend copy src/utils/methodology.ts is byte-identical (code, comments aside);
 // src/__tests__/sharedModules.test.ts fails when they drift.
 
-export const METHODOLOGY_VERSION = 11
+export const METHODOLOGY_VERSION = 12
 
 export interface MethodologyChange {
   version: number
@@ -27,4 +27,5 @@ export const METHODOLOGY_CHANGES: readonly MethodologyChange[] = [
   { version: 9, date: '2026-11-15', summary: 'Contact part: only contact entries whose value is in a recognised format count (an e-mail address; a Nostr npub, nprofile, 64-character hex key or NIP-05 identifier; a Twitter handle that is not empty). An empty or malformed value no longer earns points.' },
   { version: 10, date: '2026-12-07', summary: 'NUT part, keysets v3: on a mint whose active keysets all use keysets v3 (NUT-02 id version 02), a NUT-10 condition leaf the mint lists counts for the NUT it replaces: leaf 0001 (threshold) for NUT-11, leaf 0003 (hashlock) for NUT-14. No effect on a mint with any older keyset.' },
   { version: 11, date: '2026-12-11', summary: 'Announced maintenance: a mint may announce a window of at most 6 hours with a Nostr event (kind 38190) signed with its own NUT-06 key, seen by MintRadar at least 1 hour before it starts, at most 4 windows within 30 days. A failed check inside the window or up to 15 minutes after it is not recorded, so it does not lower uptime or the score and sends no offline alert. Every window is public.' },
+  { version: 12, date: '2026-12-14', summary: 'Audit part can reach 0: 30 % or more of swaps failing on the mint\'s side scores 0 points (15 % to below 30 % still scores 5). When more than half of at least 10 swaps in the last 7 days failed on the mint\'s side, the whole score is capped at 49, below the 50 from which a score is shown in amber instead of red.' },
 ]

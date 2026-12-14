@@ -17,7 +17,8 @@ import {
   uptimeComponent, nutComponent, versionComponent, contactComponent, applyNewMintCap, isEligibleForRecommendation,
   NEW_MINT_MAX_DAYS, NEW_MINT_RELIABILITY_CAP, MIN_RECOMMENDATION_AGE_DAYS, MAX_RECOMMENDATION_PROBE_AGE_HOURS, hasFreshProbe, TRACKED_NUT_COUNT,
 } from '@/utils/reliabilityScore'
-import { auditComponent, AUDIT_MIN_SAMPLES, AUDIT_MAX_AGE_HOURS, AUDIT_NEUTRAL, AUDIT_LONG_WINDOW_DAYS } from '@/utils/auditScore'
+import { auditComponent, AUDIT_MIN_SAMPLES, AUDIT_MAX_AGE_HOURS, AUDIT_NEUTRAL, AUDIT_LONG_WINDOW_DAYS, AUDIT_FAILING_SHARE, AUDIT_FAILING_CAP, auditFailingCapApplies } from '@/utils/auditScore'
+import * as beAudit from '../../backend/src/shared/auditScore'
 import {
   classifyVersion, canonicalSoftwareName, pointsForMinorsBehind, MIN_MINTS_FOR_FALLBACK_LATEST,
   UNKNOWN_SOFTWARE_POINTS, UNPARSABLE_VERSION_POINTS,
@@ -229,6 +230,18 @@ describe('cap and gate', () => {
     const first = (days: number) => new Date(NOW - days * DAY).toISOString()
     expect(applyNewMintCap(100, first(M.newMint.capDays - 1), NOW)).toBe(M.newMint.capPoints)
     expect(applyNewMintCap(100, first(M.newMint.capDays), NOW)).toBe(100)
+  })
+
+  it('methodology 12: the payout-failure cap and its share equal the code constants, in both packages', () => {
+    expect(M.audit.failingCapPoints).toBe(AUDIT_FAILING_CAP)
+    expect(M.audit.failingCapPoints).toBe(beAudit.AUDIT_FAILING_CAP)
+    expect(M.audit.failingShare).toBe(AUDIT_FAILING_SHARE)
+    expect(M.audit.failingShare).toBe(beAudit.AUDIT_FAILING_SHARE)
+    const at = new Date(NOW - HOUR)
+    const n = M.audit.minSwaps
+    expect(auditFailingCapApplies(Math.floor(n * M.audit.failingShare) + 1, n, at, NOW)).toBe(true)
+    expect(auditFailingCapApplies(n * M.audit.failingShare, n, at, NOW)).toBe(false)
+    expect(auditFailingCapApplies(n - 1, n - 1, at, NOW)).toBe(false)
   })
 
   it('the recommendation gate equals the code constant, in both packages', () => {

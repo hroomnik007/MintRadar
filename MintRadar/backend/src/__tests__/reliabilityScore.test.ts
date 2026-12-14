@@ -4,6 +4,7 @@ import {
   TRACKED_NUT_COUNT, TRACKED_NUT_KEYS, isEligibleForRecommendation, MIN_RECOMMENDATION_AGE_DAYS, versionComponent,
   uptimeComponent, uptimeParts, longestOutagePoints, outageCountPoints, hasSteadyUptime, exactPct,
   UPTIME_24H_MAX, UPTIME_30D_MAX, UPTIME_30D_FLOOR_PCT, LONGEST_OUTAGE_MAX, OUTAGE_COUNT_MAX, MIN_RECOMMENDATION_UPTIME_30D_PCT,
+  applyAuditFailingCap,
   type AuditInput, type UptimeInput,
 } from '../shared/reliabilityScore.js'
 
@@ -91,6 +92,32 @@ describe('computeServerReliabilityScore', () => {
     expect(computeServerReliabilityScore(100, 14, 'Nutshell/0.20', 3, CLEAN, LATEST, old)).toBe(100)
   })
 
+  describe('payout-failure cap at 49 (methodology 12)', () => {
+    const NOW = Date.parse('2026-10-08T12:00:00Z')
+    const fresh = new Date(NOW - 3_600_000).toISOString()
+    const old = new Date(NOW - 40 * 86_400_000).toISOString()
+    const full = (audit: AuditInput, discoveredAt: string | null = old) =>
+      computeServerReliabilityScore(100, 14, 'Nutshell/0.20', 3, audit, LATEST, discoveredAt, NOW)
+    it('more than half of the 7-day swaps blamed: 40+15+15+5+0 = 75 is capped at 49', () => {
+      expect(full({ blamed: 7, total: 12, fetchedAt: fresh })).toBe(49)
+      expect(applyAuditFailingCap(75, { blamed: 7, total: 12, fetchedAt: fresh }, NOW)).toBe(49)
+    })
+    it('exactly half is not capped (0 audit points: 75)', () => {
+      expect(full({ blamed: 5, total: 10, fetchedAt: fresh })).toBe(75)
+    })
+    it('fewer than 10 swaps or stale data: no cap', () => {
+      expect(full({ blamed: 9, total: 9, fetchedAt: fresh })).toBe(88)
+      expect(full({ blamed: 10, total: 10, fetchedAt: new Date(NOW - 169 * 3_600_000).toISOString() })).toBe(88)
+    })
+    it('only the 7-day window triggers the cap, never the long window', () => {
+      expect(full({ blamed: 0, total: 5, fetchedAt: fresh, long: { blamed: 30, total: 40, days: 28 } })).toBe(75)
+    })
+    it('a score already below 49 is unchanged; the new-mint cap is applied after it', () => {
+      expect(applyAuditFailingCap(30, { blamed: 7, total: 12, fetchedAt: fresh }, NOW)).toBe(30)
+      expect(full({ blamed: 7, total: 12, fetchedAt: fresh }, new Date(NOW - 5 * 86_400_000).toISOString())).toBe(49)
+    })
+  })
+
   describe('uptime component (40%)', () => {
     it('contributes 0 at 0% uptime', () => {
       expect(computeServerReliabilityScore(0, null, null, 0, NO_AUDIT)).toBe(13)
@@ -158,11 +185,16 @@ describe('computeServerReliabilityScore', () => {
     it('10 for attributed rate < 15%', () => {
       expect(base(10, 100)).toBe(10)
     })
-    it('5 for attributed rate >= 15%', () => {
-      expect(base(3, 10)).toBe(5) // 30%
+    it('5 for attributed rate >= 15% and < 30%', () => {
+      expect(base(15, 100)).toBe(5)
+      expect(base(29, 100)).toBe(5)
+    })
+    it('0 for attributed rate >= 30% (methodology 12)', () => {
+      expect(base(3, 10)).toBe(0) // 30%
+      expect(base(30, 100)).toBe(0)
     })
     it('clamps blamed above total to total', () => {
-      expect(base(500, 20)).toBe(5)
+      expect(base(500, 20)).toBe(0)
     })
     it('neutral when the stored detail is older than 168 hours, scored at 167', () => {
       expect(base(0, 100, new Date(NOW - 167 * 3_600_000).toISOString())).toBe(25)

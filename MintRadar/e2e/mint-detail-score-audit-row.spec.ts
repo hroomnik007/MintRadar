@@ -6,7 +6,8 @@ import { installApiMocks, mockRelays, MOCK_MINTS, MOCK_KNOWN_MINTS } from './fix
 // breakdown is the sum of the displayed parts. The texts of some cases are also pinned in
 // mint-detail-audit-freshness.spec.ts; this spec adds the points and the sum.
 // Rules under test (shared/auditScore.ts): fewer than 10 swaps = neutral 12.5; detail older than 168 h = neutral;
-// no detail = neutral; otherwise error rate blamed/total: 0 -> 25, <1% -> 20, <5% -> 15, <15% -> 10, else 5.
+// no detail = neutral; otherwise error rate blamed/total: 0 -> 25, <1% -> 20, <5% -> 15, <15% -> 10, <30% -> 5, else 0
+// (methodology 12). More than half of at least 10 swaps blamed caps the whole score at 49 and shows a red note.
 
 const ALPHA = MOCK_MINTS[0]!.url
 const H = 3_600_000
@@ -67,7 +68,8 @@ const CASES: Case[] = [
   { name: 'under 1% attributed (1 of 200): 20 points', audit: { total: 200, blamed: 1, fetchedAt: ago(H) }, detail: SCORED, points: 20, display: '199 / 200' },
   { name: 'under 5% attributed (2 of 100): 15 points', audit: { total: 100, blamed: 2, fetchedAt: ago(H) }, detail: SCORED, points: 15, display: '98 / 100' },
   { name: 'under 15% attributed (10 of 100): 10 points', audit: { total: 100, blamed: 10, fetchedAt: ago(H) }, detail: SCORED, points: 10, display: '90 / 100' },
-  { name: '15% or more attributed (20 of 100): 5 points', audit: { total: 100, blamed: 20, fetchedAt: ago(H) }, detail: SCORED, points: 5, display: '80 / 100' },
+  { name: '30% or more attributed (30 of 100): 0 points (methodology 12)', audit: { total: 100, blamed: 30, fetchedAt: ago(H) }, detail: SCORED, points: 0, display: '70 / 100' },
+  { name: '15% to below 30% attributed (20 of 100): 5 points', audit: { total: 100, blamed: 20, fetchedAt: ago(H) }, detail: SCORED, points: 5, display: '80 / 100' },
   { name: 'exactly 10 swaps is still scored', audit: { total: 10, blamed: 0, fetchedAt: ago(H) }, detail: SCORED, points: 25, display: '10 / 10' },
   { name: 'fewer than 10 swaps (9): neutral 12.5 and the "not enough" text', audit: { total: 9, blamed: 0, fetchedAt: ago(H) }, detail: TOO_FEW, points: 12.5, display: 'neutral' },
   { name: 'no detail stored: neutral 12.5', audit: { total: null, blamed: null, fetchedAt: null }, detail: 'No cashu.info audit data: neutral', points: 12.5, display: 'neutral' },
@@ -87,6 +89,7 @@ test.describe('Reliability breakdown: audit row', () => {
       await expect(row.locator('.rb-row-score')).toHaveText(`${c.points}/25`)
       if (c.note) await expect(row.locator('.rb-row-note')).toHaveText(c.note)
       else await expect(row.locator('.rb-row-note')).toHaveCount(0)
+      await expect(panel.getByTestId('md-rb-capnote')).toHaveCount(0)
 
       // The score beside the breakdown is the (rounded, capped) sum of the five displayed parts, once the page has
       // settled (the live probe may still update a part right after the first render).
@@ -101,4 +104,28 @@ test.describe('Reliability breakdown: audit row', () => {
       expect(total).toBe(Math.min(100, Math.round(sum)))
     })
   }
+})
+
+test.describe('Reliability breakdown: payout-failure cap (methodology 12)', () => {
+  test('7 of 12 swaps blamed: red note under the Audit row, score capped at 49, link opens the Audit tab', async ({ page }) => {
+    const panel = await openBreakdown(page, { total: 12, blamed: 7, fetchedAt: ago(H) })
+    await expect(auditRow(panel).locator('.rb-row-score')).toHaveText('0/25')
+    const note = panel.getByTestId('md-rb-capnote')
+    await expect(note).toContainText("7 of 12 test swaps failed on the mint's side in the last 7 days.")
+    await expect(note).toContainText('the score is capped at 49')
+    // The score beside the breakdown is the capped sum, once the page has settled.
+    const capped = async () => {
+      const { parts, total } = await readParts(panel)
+      return total - Math.min(49, Math.round(parts.reduce((a, p) => a + p.points, 0)))
+    }
+    await expect.poll(capped, { message: 'the score equals the sum of the parts capped at 49' }).toBe(0)
+    await note.getByRole('button', { name: 'See them on Audit' }).click()
+    await expect(page).toHaveURL(/#audit$/)
+  })
+
+  test('exactly half blamed (6 of 12): 0 points but no cap and no note', async ({ page }) => {
+    const panel = await openBreakdown(page, { total: 12, blamed: 6, fetchedAt: ago(H) })
+    await expect(auditRow(panel).locator('.rb-row-score')).toHaveText('0/25')
+    await expect(panel.getByTestId('md-rb-capnote')).toHaveCount(0)
+  })
 })

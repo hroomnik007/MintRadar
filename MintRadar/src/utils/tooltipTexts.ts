@@ -11,7 +11,7 @@
 // possible and 220 at most, no ALL CAPS, no verdict words (safe, secure, trusted, guaranteed, recommended), nothing that
 // implies solvency, the terms "Reliability Score", "Community Rating", "audit data from cashu.info", "attributed to this
 // mint", "probe", "mint".
-import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, auditComponent } from './auditScore'
+import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, AUDIT_FAILING_CAP, auditComponent } from './auditScore'
 import {
   NEW_MINT_MAX_DAYS, NEW_MINT_RELIABILITY_CAP, TRACKED_NUT_COUNT, contactComponent, nutComponent, uptimeComponent,
   UPTIME_24H_MAX, UPTIME_30D_MAX, LONGEST_OUTAGE_MAX, OUTAGE_COUNT_MAX,
@@ -238,6 +238,18 @@ export function newMintBadgeText(): string {
 }
 export function newMintCapNote(): string {
   return `Capped at ${NEW_MINT_RELIABILITY_CAP} for the first ${NEW_MINT_MAX_DAYS} days (new mint).`
+}
+
+/**
+ * Mint Detail "How the N is made": the red line under the Audit row when most of the 7-day swaps failed on the mint's
+ * side (methodology 12, owner-approved mockup 2026-12-14). `blamed` is already clamped to `total`.
+ */
+export function auditFailingCapText(blamed: number, total: number): { strong: string; rest: string; link: string } {
+  return {
+    strong: `${blamed} of ${total} test swaps failed on the mint's side`,
+    rest: ` in the last ${AUDIT_WINDOW_DAYS} days. When most payouts fail, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
+    link: 'See them on Audit',
+  }
 }
 
 /** Mint Detail > Reviews: the visible line that explains the "Operator" badge (it replaced the badge's tooltip). */
