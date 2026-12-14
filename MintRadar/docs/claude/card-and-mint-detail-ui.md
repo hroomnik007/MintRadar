@@ -60,7 +60,7 @@ several of these exist because the same logic had drifted across components.
   whose `method` is `bolt11` or `bolt12` (case-insensitive); `onchain`/`venmo`/`paypal`/etc. ignored. Both sides → `'LN'`,
   mint-only → `'LN in'`, melt-only → `'LN out'`, methods `null`/`[]` on both sides → `null` (never inferred from
   `nutCount`/`nutsLimits`). Reads `mintMethods`/`meltMethods` of `KnownMint`. Shared by `MintCard.tsx` (shown as
-  "Lightning" / "Lightning in" / "Lightning out" text in the foot, `.card-ln`), `Tools.tsx` and `wizardPick.ts`. About 30
+  "LN" / "LN in" / "LN out" text in the foot, `.card-ln`; "Lightning…" until 2026-12-14, owner: users know LN), `Tools.tsx` and `wizardPick.ts`. About 30
   mints have `null` methods (mostly offline / older Nutshell) and show nothing.
 - **`isNewMint(discoveredAt)` / `NEW_MINT_MAX_DAYS` (30)**: the card/header **"New"** badge. `mintAgeBadge()`
   (Established / Veteran / OG) is no longer on the card or in any filter; it is still used by `Stats.tsx` and
@@ -145,7 +145,10 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   · latency: 24 h median from Nuremberg") and in the Watchlist summary line.
 - **Latency value = 24-hour median (2026-12-10, analysis P4):** `headlineLatencyMs(m)` (`mintFormatting.ts`) = `latencyMedian24hMs` from `/api/mints/known` (median of our successful probes of the last 24 h, the wallet API's `latency24h.p50Ms`), else the latest probe `latencyMs`. Used by the card, the Dashboard list view, the Mint Detail latency tile, Compare's server row ("From Nuremberg, median of 24 h") and the Latency sort (`mintSort.ts`), so a single slow probe no longer moves a mint (8 of 47 mints were off their own median by more than 1.5x). Browser measurements (wizard, Compare's browser row, "Show my latency", the add-mint probe) are unchanged. No "last check" line on the card (the History tab has every probe).
 - **Foot:** status dot + word (`.card-state-word`; the dot has no `title`; Degraded/offline red and bold, no Degraded
-  badge), badges (`.card-pills`), units and Lightning as text ("sat, usd, Lightning"), Compare (an icon button, `.card-compare-btn`) on the
+  badge), badges (`.card-pills`), units and Lightning as text ("sat, usd, LN"), then the **failed-payouts pill** (2026-12-14, owner-approved mockup;
+  `.card-payout-pill` in an `InfoTooltip`, "2 failed payouts"): `cardFailedPayouts(m)` (`mintFormatting.ts`) = cashu.info swaps of the
+  last 7 days blamed on the mint (`auditCzBlamed`/`auditCzTotal`, clamped), only from data at most 168 h old, any swap count; the units
+  keep full width beside it (`flex-shrink: 0`). Text: `failedPayoutsPillText`, tooltip `failedPayoutsTooltip` (`tooltipTexts.ts`). Compare (an icon button, `.card-compare-btn`) on the
   right (`e2e/watchlist-card-action-row.spec.ts`). The foot is 43px high with or without Compare (offline cards have none).
 - **Badges** sit in the foot, so a badge never makes one card taller than the next: (`.card-hdr-badge` each) **Archived** first (`.card-hdr-archived`,
   `--text2` on `--bg3`; instead of New), **New** (`.card-hdr-new`, `isNewMint()`), **Test mint** (`.card-hdr-test-mint`, `isTestMint()`; the Stats "Most Reliable"
