@@ -977,6 +977,7 @@ export default function Dashboard() {
               className="search-input"
               type="text"
               placeholder="Search mints by name or URL"
+              aria-label="Search mints by name or URL"
               value={search}
               onChange={e => commitFilters({ search: e.target.value }, { replace: true })}
               onFocus={() => setSearchFocused(true)}

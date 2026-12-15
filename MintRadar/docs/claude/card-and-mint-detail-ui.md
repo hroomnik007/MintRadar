@@ -298,7 +298,7 @@ right), then 2 x 2.
   "Show my latency" after 5 minutes (`CLIENT_LATENCY_RESULT_MS`; a new measurement restarts it, cleared on unmount). An
   archived mint has no "Show my latency". Tests: `e2e/mint-detail-tweaks-1115.spec.ts` (uses `bypassCSP`),
   `e2e/mint-detail-hero-offline.spec.ts`.
-- **Uptime 24h:** `uptimeTileText()` (`src/utils/mintDetailFacts.ts`): the known-mints 24 h uptime with "loading checks…"
+- **Uptime 24 h** (label with a space, as on the cards; UX review 2026-12-14): `uptimeTileText()` (`src/utils/mintDetailFacts.ts`): the known-mints 24 h uptime with "loading checks…"
   while `/api/mints/history?period=24h` is pending, "checks not loaded" (list value kept) when it failed, "no checks yet"
   for an answer without checks, else "N / M checks" (or "1 check"); never "0 / 0 checks". Sub-line
   `data-testid="md-uptime-24h-checks"`; test `src/__tests__/mintDetailFacts.test.ts`.

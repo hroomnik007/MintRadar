@@ -78,7 +78,7 @@ export function MintSummaryStrip({
       </div>
       <div className="md-sc md-sc-uptime">
         <div className="md-sc-value" style={{color: uptimeColor(uptimeTile.pct)}}>{uptimeTile.value}</div>
-        <div className="md-sc-label">Uptime 24h</div>
+        <div className="md-sc-label">Uptime 24 h</div>
         <div className="md-sc-sub" data-testid="md-uptime-24h-checks">{uptimeTile.sub}</div>
       </div>
       <div className="md-sc md-sc-rating">
