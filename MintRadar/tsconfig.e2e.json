@@ -22,7 +22,6 @@
 
     "types": ["node"],
 
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
       "@core/*": ["./src/core/*"],
