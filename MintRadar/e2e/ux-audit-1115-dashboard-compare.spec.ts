@@ -110,7 +110,7 @@ test('Compare of two online mints: BEST latency goes to the faster mint from the
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       const m = /^https:\/\/([a-z]+)\.mint\.example\/v1\/info$/.exec(url)
       if (!m) return real(input, init)
-      const delay = m[1] === 'alpha' ? 300 : 30
+      const delay = m[1] === 'alpha' ? 900 : 30 // far apart: BEST needs 50 ms AND 20 % (BEST_MARGIN, 2026-12-15)
       return new Promise<Response>(resolve => setTimeout(() => resolve(new Response('{}', { status: 200 })), delay))
     }
   })
