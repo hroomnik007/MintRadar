@@ -15,6 +15,22 @@ jobs:
     # Same runner pin as deploy.yml (see the note there).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Real Postgres for the *.pg.test.ts files (skipped without MR_PG_TEST_URL). Same image and digest as the
+    # postgres service of MintRadar/docker-compose.yml (guarded by readmeFacts.test.ts): change both together.
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:1bcc18d81671b02906296aad470ec9778a6b71016ce953092024b680bad007b0
+        env:
+          POSTGRES_USER: mrtest
+          POSTGRES_PASSWORD: mrtest
+          POSTGRES_DB: mrtest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mrtest"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -26,5 +42,11 @@ jobs:
             MintRadar/package-lock.json
       - name: Run backend tests
         run: cd MintRadar/backend && npm ci && npm test
+      # Only the PG files, one at a time: parallel initDb() races on CREATE TABLE (docs/claude/backend-api-and-data.md).
+      # MR_PG_TEST_URL is set on this step only, so the parallel run above keeps skipping them.
+      - name: Run backend tests against Postgres
+        env:
+          MR_PG_TEST_URL: postgres://mrtest:mrtest@localhost:5432/mrtest
+        run: cd MintRadar/backend && ./node_modules/.bin/vitest run --no-file-parallelism .pg.test.ts
       - name: Run frontend tests
         run: cd MintRadar && npm ci && npm test

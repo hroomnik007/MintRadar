@@ -98,6 +98,11 @@ describe('README numbers equal the code', () => {
     expect(read('docker-compose.yml')).toContain(`image: postgres:${/PostgreSQL (\d+)/.exec(readme)![1]}-`)
   })
 
+  it('CI runs the *.pg.test.ts files on the same Postgres image (tag and digest) as docker-compose.yml', () => {
+    const image = /image: (postgres:\S+)/.exec(read('docker-compose.yml'))![1]!
+    expect(read('../.github/workflows/tests.yml')).toContain(`image: ${image}`)
+  })
+
   it('backend port and dev origin', () => {
     expect(readme).toContain('port 3002')
     expect(read('docker-compose.yml')).toContain('"127.0.0.1:3002:3002"')
