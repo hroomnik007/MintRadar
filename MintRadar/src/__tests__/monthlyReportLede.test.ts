@@ -15,7 +15,7 @@ const base = {
 
 describe('reportLede', () => {
   it('November 2026: uptime up, mints at 99.9% down, so "but only"', () => {
-    expect(text(reportLede(base))).toBe('46 mints answered in November, 4 fewer than in October. Average uptime rose to 97.1%, but only 21 mints held 99.9% or better, down from 29. The longest outage, RoutstrMint, began on 13 November and was still running at the month\'s end.')
+    expect(text(reportLede(base))).toBe('46 mints answered in November, 4 fewer than in October. Average uptime rose to 97.1%, but only 21 mints held 99.9% or better, down from 29. RoutstrMint had the longest outage: it stopped answering on 13 November and was still down at the month\'s end.')
   })
   it('the figures are the bold parts', () => {
     expect(reportLede(base).filter(p => typeof p !== 'string')).toEqual([{ strong: '46 mints' }, { strong: '97.1%' }, { strong: '21' }])
@@ -32,7 +32,7 @@ describe('reportLede', () => {
   })
   it('an outage that ended names its length; the display name comes from the page', () => {
     const t = text(reportLede({ ...base, outages: [{ ...outage, ongoing: false, longestMs: 3 * 86_400_000 + 10 * 3_600_000 }] }, () => 'Routstr (r.example)'))
-    expect(t).toContain('The longest outage: Routstr (r.example), 3 d 10 h from 13 November.')
+    expect(t).toContain('Routstr (r.example) had the longest outage: 3 d 10 h from 13 November.')
   })
 })
 

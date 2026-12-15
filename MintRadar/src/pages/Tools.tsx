@@ -25,6 +25,7 @@ import { sortUnits } from '@/utils/sortUnits'
 import { formatDateTimeUtc } from '@/utils/formatDate'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 import './Tools.css'
 
 function getHostname(url: string): string {
@@ -209,6 +210,7 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
   // Pasted tokens often carry line breaks or stray spaces; a Cashu token never contains
   // whitespace, so all of it is stripped before parsing and before building the wallet links.
   const cleanToken = useMemo(() => stripTokenWhitespace(input), [input])
+  const tokenInputRef = useRef<HTMLTextAreaElement | null>(null)
 
   const actions = tokenActionState(spentResult?.status === 'ok' ? spentResult.data : null)
   const mintOffline = mintInfo != null && mintInfo.online === false
@@ -386,6 +388,7 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
       </div>
 
       <textarea
+        ref={tokenInputRef}
         className="token-input"
         placeholder="cashuB… or cashuA… token"
         value={input}
@@ -398,8 +401,10 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
         <button
           type="button"
           className="tool-btn-primary inspect-token-btn"
-          onClick={() => void handleInspectAndVerify()}
-          disabled={!cleanToken || phase !== 'idle'}
+          // Review 2026-12-15 U1: never greyed out while the box is empty (it read as a broken button); a click then only
+          // puts the cursor in the box, and "Paste a token first." beside it says why. Busy while it inspects.
+          onClick={() => { if (!cleanToken) { tokenInputRef.current?.focus(); return } void handleInspectAndVerify() }}
+          disabled={phase !== 'idle'}
         >
           {phase === 'inspecting' ? <><Search size={14} aria-hidden="true" /> Inspecting…</>
             : phase === 'verifying' ? <><ShieldCheck size={14} aria-hidden="true" /> Verifying with mint…</>
@@ -733,7 +738,13 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
       if (m.online !== true) continue
       for (const u of m.units ?? []) if (wizardOffersUnit(u)) set.add(u)
     }
-    return sortUnits([...set])
+    // Owner 2026-12-15 (review U3): the wizard shows SAT, MSAT, USD, EUR (msat beside sat, its own denomination); the
+    // cards and the filter keep sortUnits' order.
+    const sorted = sortUnits([...set])
+    const msat = sorted.filter(u => u.toLowerCase() === 'msat')
+    const rest = sorted.filter(u => u.toLowerCase() !== 'msat')
+    const satAt = rest.findIndex(u => u.toLowerCase() === 'sat')
+    return satAt === -1 ? [...msat, ...rest] : [...rest.slice(0, satAt + 1), ...msat, ...rest.slice(satAt + 1)]
   }, [knownMints])
 
   const selectedUnit = unit ?? availableUnits[0] ?? null
@@ -992,7 +1003,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
             )}
             {recs.map((rec, idx) => {
               const reliabilityNum = rec.mint.reliabilityScore ?? null
-              const reliabilityCol = reliabilityNum == null ? 'var(--t3)' : reliabilityNum >= 70 ? 'var(--green-bright)' : reliabilityNum >= 40 ? 'var(--amber)' : 'var(--red)'
+              const reliabilityCol = reliabilityNum == null ? 'var(--t3)' : reliabilityNum >= SCORE_BAND_HIGH ? 'var(--green-bright)' : reliabilityNum >= SCORE_BAND_MODERATE ? 'var(--amber)' : 'var(--red)'
               const lnLabel = cardLightningLabel(rec.mint)
               const unitLabel = recsUnit ?? ''
               const mintRange = formatLimits(rec.mintLimits, unitLabel)
@@ -1006,7 +1017,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
                 // itself is no longer one big link, so the button is not a control inside a link.
                 <div key={rec.url} className="wizard-rec-row">
                   <span
-                    className={`wizard-rec-reliability wizard-rec-readout tier-${reliabilityNum == null ? 'none' : reliabilityNum >= 70 ? 'high' : reliabilityNum >= 40 ? 'mod' : 'low'}`}
+                    className={`wizard-rec-reliability wizard-rec-readout tier-${reliabilityNum == null ? 'none' : reliabilityNum >= SCORE_BAND_HIGH ? 'high' : reliabilityNum >= SCORE_BAND_MODERATE ? 'mod' : 'low'}`}
                     style={{ color: reliabilityCol }}
                     aria-label={cardReliabilityLabel(reliabilityNum)}
                   >{reliabilityNum ?? '–'}</span>
@@ -1102,7 +1113,6 @@ export default function Tools() {
     <div className="tools-page">
       <PageHead
         title="Tools"
-        srTitle="Cashu Mint Tools: Token Inspector & Best Mint Finder"
         description="Check a token before you redeem it, or find the mint that fits what you need."
       />
       <div className="tools-grid">

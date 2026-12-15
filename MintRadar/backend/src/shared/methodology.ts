@@ -8,6 +8,12 @@
 
 export const METHODOLOGY_VERSION = 13
 
+/** Band words of a mint's Reliability Score (display only: the score and the formula are unchanged): High from
+ *  SCORE_BAND_HIGH, Moderate from SCORE_BAND_MODERATE, Low below. High moved 70 -> 80 on 2026-12-15 (review F2: a 70
+ *  read "High" beside 86 % uptime in 30 days). Not the Network health words on Stats, which keep their own 70 / 40. */
+export const SCORE_BAND_HIGH = 80
+export const SCORE_BAND_MODERATE = 40
+
 export interface MethodologyChange {
   version: number
   /** Date the formula went live, YYYY-MM-DD. */

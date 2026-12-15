@@ -10,7 +10,7 @@ import { StatsMintRow } from '@/components/stats/StatsMintRow'
 import { statsScoreColor } from '@/utils/statsScoreColor'
 import { groupVersionsByLine, LINE_WORDS } from '@/utils/versionLines'
 import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@/utils/statsReturn'
-import { averageUptime24h, formatUptimePct, hoursBelowText, mintsWithFailedCheck, mintUptime24h, networkHourly24 } from '@/utils/networkUptime24h'
+import { averageUptime24h, formatUptimePct, mintsWithFailedCheck, mintUptime24h, networkHourFailures, networkHourly24, networkHourReadoutText, networkHoursSummary, networkHoursText, networkHourTone } from '@/utils/networkUptime24h'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { methodologyChangesInWindow, moversMethodologyNote } from '@/utils/methodologyMarkers'
 import { IcClose } from '@/components/IcClose'
@@ -46,6 +46,7 @@ import {
   nhiOnlineRowText, nhiReliabilityRowText, nhiAdvancedRowText, avgUptimeLeftOutText, NHI_REFRESH_TEXT,
 } from '@/utils/networkHealthIndex'
 import { pluralize } from '@/utils/plural'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 import './Stats.css'
 
 const STATS_ERROR = 'Could not load the statistics. Please try again.'
@@ -518,6 +519,15 @@ export default function Stats() {
   const avgUptime24h = useMemo(() => averageUptime24h(knownMintsData ?? []), [knownMintsData])
   const failedCheckMints = useMemo(() => mintsWithFailedCheck(knownMintsData ?? []), [knownMintsData])
   const networkHours = useMemo(() => networkHourly24(knownMintsData ?? []), [knownMintsData])
+  const networkFailures = useMemo(() => networkHourFailures(knownMintsData ?? []), [knownMintsData])
+  // Review 2026-12-15 F1: the colour of an hour = how many mints failed in it; the readout names them.
+  const networkHourBars = useMemo(() => {
+    const base = uptimeHourReadouts(networkHours, knownFetchedAt)
+    return {
+      tones: networkHours.map((_, i) => networkHourTone(networkFailures[i]?.length ?? null)),
+      readouts: base.map((r, i) => ({ date: r.date, text: networkHourReadoutText(networkHours[i] ?? null, networkFailures[i]?.map(m => displayName(m, duplicateDisplayNames)) ?? null) })),
+    }
+  }, [networkHours, networkFailures, knownFetchedAt, duplicateDisplayNames])
   const [failedModal, setFailedModal] = useState(false)
 
   // Back to top 5 (was briefly top 4, matching row-1 siblings before those
@@ -889,11 +899,11 @@ export default function Stats() {
             <div className="stats-net24-head">
               <span>Network, last 24 hours</span>
               {/* Always present (a blank while the mint list loads), so the line does not wrap only once the data lands. */}
-              <span>{networkHours.length > 0 ? hoursBelowText(networkHours) : '\u00a0'}</span>
+              <span>{networkHours.length > 0 ? networkHoursText(networkFailures) : '\u00a0'}</span>
             </div>
             <div className="stats-net24-bars">
               {networkHours.length > 0 && (
-                <UptimeBars days={networkHours} unit="hour" summaryHead="Network uptime per hour, last 24 hours" readouts={uptimeHourReadouts(networkHours, knownFetchedAt)} />
+                <UptimeBars days={networkHours} unit="hour" tones={networkHourBars.tones} summary={networkHoursSummary(networkFailures)} readouts={networkHourBars.readouts} />
               )}
             </div>
             <div className="uptime-scale" aria-hidden="true"><span>24 h ago</span><span>Now</span></div>
@@ -972,7 +982,7 @@ export default function Stats() {
                 <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)'}}>No data yet</div>
               ) : top5ByReliability.map((mint, idx) => {
                 const score = mint.reliabilityScore ?? 0
-                const color = score >= 70 ? 'var(--accent)' : score >= 40 ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))'
+                const color = score >= SCORE_BAND_HIGH ? 'var(--accent)' : score >= SCORE_BAND_MODERATE ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))'
                 return (
                   <Link key={mint.url} to={`/mint/${encodeURIComponent(mint.url)}`} state={FROM_STATS} onClick={rememberStatsScroll} className="stats-top5-row">
                     <span className="stats-top5-rank">{idx+1}</span>

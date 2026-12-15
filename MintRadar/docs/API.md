@@ -170,8 +170,8 @@ The wallet responses never contain IP addresses, AS numbers, hosting organisatio
 ### Requests
 
 ```bash
-# Mints that list sat, score 70 or better (offline, test, archived and unscored mints are left out by default)
-curl -s "https://mintradar.org/api/v1/wallets/mints?unit=sat&minScore=70&limit=20"
+# Mints that list sat with a High score, 80 or better (offline, test, archived and unscored mints are left out by default)
+curl -s "https://mintradar.org/api/v1/wallets/mints?unit=sat&minScore=80&limit=20"
 
 # One mint
 curl -s "https://mintradar.org/api/v1/wallets/mints/https%3A%2F%2Fmint.example.com"
@@ -182,7 +182,7 @@ curl -si -H 'If-None-Match: "<etag from the last answer>"' "https://mintradar.or
 
 ```ts
 // Browser or Node 18+; any origin may call these routes
-const res = await fetch('https://mintradar.org/api/v1/wallets/mints?unit=sat&minScore=70')
+const res = await fetch('https://mintradar.org/api/v1/wallets/mints?unit=sat&minScore=80')
 if (!res.ok) throw new Error((await res.json()).error.message)
 const { methodology, mints } = await res.json()
 ```

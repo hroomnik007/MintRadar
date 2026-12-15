@@ -252,7 +252,7 @@ a.token-action-btn:focus {
 
 /* Muted helper lines (privacy, spent check, wallet links) and the empty-input hint. */
 .token-note, .pr-note { font-size: 12px; line-height: 1.45; color: var(--text3); font-family: var(--font-body); }
-.token-hint, .pr-hint { font-size: 12px; color: var(--text3); text-align: center; font-family: var(--font-body); }
+.token-hint, .pr-act-hint, .pr-hint { font-size: 12px; color: var(--text3); text-align: center; font-family: var(--font-body); }
 
 /* Actions: Redeem to Lightning, View Mint Detail and Open in cashu.me share one row. */
 
@@ -587,7 +587,7 @@ a.token-action-btn:focus {
    its own row with a lock, "Step N of 2" with a copper bar, the amounts in words. */
 .tool-act { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tool-act .tool-btn-primary { width: auto; padding: 9px 18px; font-size: var(--fs-sm); font-weight: 600; min-height: 38px; }
-.tool-act .token-hint { text-align: left; font-size: var(--fs-sm); color: var(--text2); }
+.tool-act .token-hint, .tool-act .pr-act-hint { text-align: left; font-size: var(--fs-sm); color: var(--text2); }
 .pr-hint { text-align: left !important; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
 .wizard-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 6px; }
 .wizard-step-text { font-size: var(--fs-sm); color: var(--text2); }

@@ -7,6 +7,7 @@ import { auditAgeHours, AUDIT_MAX_AGE_HOURS } from '@/utils/auditScore'
 import { cleanMintName } from '@/utils/cleanMintName'
 import { duplicateNamesOf, mintHostname, resolveStrippedMintName, stripCleanedNameQuotes } from '@/utils/mintSlug'
 import type { MintStatus } from '@/utils/mintStatus'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 
 export { mintHostname, resolveMintDetailUrl, type MintDetailResolution } from '@/utils/mintSlug'
 
@@ -192,10 +193,20 @@ export function isNewMint(
 // true birth). The "by MintRadar" wording (added 2026-09-20) disambiguates
 // this from the adjacent "Announced on Nostr" date, which is a different
 // timestamp (the mint's own NIP-87 announcement, when one exists).
+//
+// MintRadar started tracking in June 2026 and indexed every mint it could find then (47 of 61 on 2026-12-15), so for
+// those mints the month says when MintRadar started, not that the mint is new: they get "Tracked since MintRadar
+// started (June 2026)" instead (review 2026-12-15, F3). A discovered_at before the start month (test fixtures) counts
+// as the start month.
+export const TRACKING_START_YEAR = 2026
+export const TRACKING_START_MONTH = 6 // 1-12, UTC
 export function firstSeenLabel(discoveredAt: string | null | undefined): string | null {
   if (!discoveredAt) return null
   const d = new Date(discoveredAt)
   if (!Number.isFinite(d.getTime())) return null
+  if (d.getUTCFullYear() * 12 + d.getUTCMonth() + 1 <= TRACKING_START_YEAR * 12 + TRACKING_START_MONTH) {
+    return 'Tracked since MintRadar started (June 2026)'
+  }
   const month = d.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })
   return `First seen by MintRadar in ${month} ${d.getUTCFullYear()}`
 }
@@ -349,8 +360,8 @@ export interface ReliabilityScoreInfo {
 export const LOW_RELIABILITY_TEXT = 'color-mix(in srgb, var(--red) 75%, var(--text))'
 
 export function reliabilityScoreInfo(score: number): ReliabilityScoreInfo {
-  if (score >= 70) return { label: 'High Reliability',     color: 'var(--accent)', bg: 'var(--green-soft)',  border: 'var(--green-soft-strong)'  }
-  if (score >= 40) return { label: 'Moderate Reliability', color: 'var(--amber)', bg: 'var(--amber-soft)',   border: 'var(--amber-soft-strong)'   }
+  if (score >= SCORE_BAND_HIGH) return { label: 'High Reliability',     color: 'var(--accent)', bg: 'var(--green-soft)',  border: 'var(--green-soft-strong)'  }
+  if (score >= SCORE_BAND_MODERATE) return { label: 'Moderate Reliability', color: 'var(--amber)', bg: 'var(--amber-soft)',   border: 'var(--amber-soft-strong)'   }
   // Low: --red mixed toward --text. Plain --red on --red-soft over a raised surface was 3.96:1 (axe on an
   // archived mint's detail page); the 75 % mix is ~5.3:1 there, the same text tone as the Stats "down" movers.
   return                  { label: 'Low Reliability',      color: LOW_RELIABILITY_TEXT, bg: 'var(--red-soft)',   border: 'var(--red-soft-strong)'   }
@@ -372,8 +383,8 @@ export const SCORE_PENDING_INFO = {
 
 // reliabilityColor: used in Dashboard list view (same thresholds as reliabilityScoreInfo)
 export function reliabilityColor(score: number): string {
-  if (score >= 70) return 'var(--accent)'
-  if (score >= 40) return 'var(--amber)'
+  if (score >= SCORE_BAND_HIGH) return 'var(--accent)'
+  if (score >= SCORE_BAND_MODERATE) return 'var(--amber)'
   return 'var(--red)'
 }
 

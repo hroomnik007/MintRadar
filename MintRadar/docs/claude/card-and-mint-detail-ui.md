@@ -68,7 +68,9 @@ several of these exist because the same logic had drifted across components.
 - **`firstSeenLabel(discoveredAt)`** → `"First seen by MintRadar <Month YYYY>"` (UTC, full month: "First seen by MintRadar
   in June 2026"), or `null`. Mint Detail header only. "by MintRadar" tells it apart from the NIP-87 announcement date:
   this is `discovered_at` (when MintRadar first indexed the mint), the other is the mint's own announcement, and the two
-  can differ substantially.
+  can differ substantially. Since 2026-12-15 (review F3) a mint whose `discovered_at` falls in the tracking start month
+  (`TRACKING_START_YEAR` / `TRACKING_START_MONTH`, June 2026) or earlier reads "Tracked since MintRadar started (June
+  2026)": those 47 of 61 mints were indexed when MintRadar started, so the month said nothing about the mint.
 - **NIP-87 announcement row** ("Nostr announcement" row of the Overview's "Mint info", `.md-info-nip87`, built in
   `MintDetail.tsx` as `nip87Line` and passed to `OverviewTab`; `data-testid="md-nip87"`; the link is underlined, axe
   `link-in-text-block`). Facts from `nip87AnnouncementOf()` (`src/utils/nip87Announcement.ts`, byte-identical to

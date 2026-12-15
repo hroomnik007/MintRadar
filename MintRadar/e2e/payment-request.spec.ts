@@ -45,6 +45,11 @@ const PREFIX_ERROR = 'Not a payment request: expected creqA, creqB or a bitcoin:
 const card = (page: Page) => page.getByTestId('payment-request-inspector')
 const input = (page: Page) => card(page).getByRole('textbox', { name: 'Payment request' })
 const result = (page: Page) => card(page).getByTestId('pr-result')
+// Review 2026-12-15 F4: the request is read on "Inspect request", like the token (it was read on every change).
+const inspect = async (page: Page, text: string) => {
+  await input(page).fill(text)
+  await card(page).getByRole('button', { name: 'Inspect request' }).click()
+}
 const errorBox = (page: Page) => card(page).getByTestId('pr-error')
 
 async function open(page: Page, size: [number, number] = [1440, 900]) {
@@ -57,7 +62,7 @@ async function open(page: Page, size: [number, number] = [1440, 900]) {
 
 test('a valid request: plain facts, a known mint with its name, status and Reliability Score, an unknown one without judgement', async ({ page }) => {
   await open(page)
-  await input(page).fill(encode({ amount: 21, description: 'Coffee', lock: true }))
+  await inspect(page, encode({ amount: 21, description: 'Coffee', lock: true }))
   await expect(result(page)).toBeVisible()
   await expect(result(page)).toContainText('req-42')
   await expect(page.getByTestId('pr-amount')).toContainText('21')
@@ -81,7 +86,7 @@ test('a valid request: plain facts, a known mint with its name, status and Relia
 
 test('a request without mints is valid: "No mints specified" instead of an error', async ({ page }) => {
   await open(page)
-  await input(page).fill(new PaymentRequest(undefined, 'x', 1, 'sat', undefined).toEncodedCreqA())
+  await inspect(page, new PaymentRequest(undefined, 'x', 1, 'sat', undefined).toEncodedCreqA())
   await expect(errorBox(page)).toHaveCount(0)
   await expect(result(page)).toBeVisible()
   await expect(result(page).getByTestId('pr-no-mints')).toHaveText('No mints specified')
@@ -91,7 +96,7 @@ test('a request without mints is valid: "No mints specified" instead of an error
 
 test('a request with nothing in it at all shows "Not specified" everywhere and is still valid', async ({ page }) => {
   await open(page)
-  await input(page).fill(new PaymentRequest().toEncodedCreqA())
+  await inspect(page, new PaymentRequest().toEncodedCreqA())
   await expect(errorBox(page)).toHaveCount(0)
   await expect(result(page)).toBeVisible()
   await expect(result(page).getByTestId('pr-no-mints')).toHaveText('No mints specified')
@@ -105,7 +110,7 @@ test('a request with nothing in it at all shows "Not specified" everywhere and i
 
 test('amount absent reads "Not specified"; nothing else is invented', async ({ page }) => {
   await open(page)
-  await input(page).fill(encode())
+  await inspect(page, encode())
   await expect(page.getByTestId('pr-amount')).toHaveText('Any amount')
   await expect(page.getByTestId('pr-lock').locator('.pr-value')).toHaveText('No')
   await expect(result(page)).not.toContainText(/safe|trusted|recommended|scam|dead/i)
@@ -113,7 +118,7 @@ test('amount absent reads "Not specified"; nothing else is invented', async ({ p
 
 test('a mint is matched after URL normalisation (upper-case host, trailing slash)', async ({ page }) => {
   await open(page)
-  await input(page).fill(encode({ mints: ['HTTPS://ALPHA.MINT.EXAMPLE/'] }))
+  await inspect(page, encode({ mints: ['HTTPS://ALPHA.MINT.EXAMPLE/'] }))
   const mint = result(page).getByTestId('pr-mint')
   await expect(mint).toContainText('Alpha Mint')
   await expect(mint).not.toContainText('Not tracked')
@@ -121,7 +126,7 @@ test('a mint is matched after URL normalisation (upper-case host, trailing slash
 
 test('nostr and post transports: targets are plain text with a copy button, never links', async ({ page }) => {
   await open(page)
-  await input(page).fill(encode({ transports: [
+  await inspect(page, encode({ transports: [
     { type: PaymentRequestTransportType.NOSTR, target: NPROFILE },
     { type: PaymentRequestTransportType.POST, target: POST_URL },
   ] }))
@@ -141,7 +146,7 @@ test('nostr and post transports: targets are plain text with a copy button, neve
 test('copy button copies exactly the target', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await open(page)
-  await input(page).fill(encode({ transports: [{ type: PaymentRequestTransportType.POST, target: POST_URL }] }))
+  await inspect(page, encode({ transports: [{ type: PaymentRequestTransportType.POST, target: POST_URL }] }))
   await result(page).getByRole('button', { name: 'Copy: post transport target' }).click()
   await expect(result(page).getByRole('button', { name: 'Copy: post transport target' })).toHaveText('Copied')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(POST_URL)
@@ -160,7 +165,7 @@ test.describe('malformed input gives one calm message and never reaches the erro
       page.on('pageerror', e => problems.push(`pageerror: ${e.message}`))
       page.on('console', m => { if (m.type() === 'error') problems.push(`console: ${m.text()}`) })
       await open(page)
-      await input(page).fill(text)
+      await inspect(page, text)
       await expect(errorBox(page)).toBeVisible()
       await expect(result(page)).toHaveCount(0)
       if (name === 'wrong prefix' || name === 'creq without version') await expect(errorBox(page)).toHaveText(PREFIX_ERROR)
@@ -175,7 +180,7 @@ test.describe('malformed input gives one calm message and never reaches the erro
     const problems: string[] = []
     page.on('pageerror', e => problems.push(`pageerror: ${e.message}`))
     await open(page)
-    await input(page).fill(NUT26_EXAMPLE.slice(0, -1) + 'P')
+    await inspect(page, NUT26_EXAMPLE.slice(0, -1) + 'P')
     await expect(errorBox(page)).toHaveText('This does not look like a valid payment request.')
     await expect(result(page)).toHaveCount(0)
     expect(problems).toEqual([])
@@ -183,28 +188,28 @@ test.describe('malformed input gives one calm message and never reaches the erro
 
   test('a creqB over 1,023 characters: a calm length message', async ({ page }) => {
     await open(page)
-    await input(page).fill('creqb1' + 'q'.repeat(1100))
+    await inspect(page, 'creqb1' + 'q'.repeat(1100))
     await expect(errorBox(page)).toContainText('longer than 1,023 characters')
     await expect(result(page)).toHaveCount(0)
   })
 
   test('over 4096 characters: a calm length message', async ({ page }) => {
     await open(page)
-    await input(page).fill('creqA' + 'A'.repeat(5000))
+    await inspect(page, 'creqA' + 'A'.repeat(5000))
     await expect(errorBox(page)).toContainText('longer than 4,096 characters')
     await expect(result(page)).toHaveCount(0)
   })
 
-  test('the message goes away when the input is cleared or corrected', async ({ page }) => {
+  test('the message goes away when the input is cleared or corrected and inspected again', async ({ page }) => {
     await open(page)
-    await input(page).fill('nonsense')
+    await inspect(page, 'nonsense')
     await expect(errorBox(page)).toBeVisible()
-    await input(page).fill(encode())
+    await inspect(page, encode())
     await expect(errorBox(page)).toHaveCount(0)
     await expect(result(page)).toBeVisible()
     await input(page).fill('')
     await expect(result(page)).toHaveCount(0)
-    await expect(card(page)).toContainText('Paste a payment request first')
+    await expect(card(page).getByText('Paste a payment request first.')).toBeVisible()
   })
 })
 
@@ -212,7 +217,7 @@ test('NUT-26 creqB: the example of the spec shows its mint and description, with
   await open(page)
   await expect(input(page)).toHaveAttribute('placeholder', 'creqA…, creqB… or bitcoin:?creq=…')
   await expect(card(page)).toContainText('Paste a Cashu payment request (NUT-18 creqA, NUT-26 creqB or a bitcoin: link that contains one) to read what it asks for and which mints it accepts.')
-  await input(page).fill(NUT26_EXAMPLE)
+  await inspect(page, NUT26_EXAMPLE)
   await expect(errorBox(page)).toHaveCount(0)
   await expect(result(page)).toContainText('demo123')
   await expect(result(page)).toContainText('Coffee payment')
@@ -227,17 +232,17 @@ test('NUT-26 creqB: the example of the spec shows its mint and description, with
   await expect(page.getByTestId('pr-amount')).toHaveText(/1,000 sat/)
   await expect(result(page).getByTestId('pr-open-amount')).toHaveCount(0)
   // lower case is accepted too
-  await input(page).fill(NUT26_EXAMPLE.toLowerCase())
+  await inspect(page, NUT26_EXAMPLE.toLowerCase())
   await expect(result(page)).toContainText('Coffee payment')
 })
 
 test('notes: open amount when no amount is set; nothing about reuse for a request that is not single use', async ({ page }) => {
   await open(page)
-  await input(page).fill(encode())
+  await inspect(page, encode())
   await expect(result(page).getByTestId('pr-open-amount')).toHaveText('Open amount: the sender chooses how much to send.')
   await expect(result(page).getByTestId('pr-single-use')).not.toContainText('only once')
   await expect(result(page)).not.toContainText(/reusable/i)
-  await input(page).fill(encode({ amount: 21 }))
+  await inspect(page, encode({ amount: 21 }))
   await expect(result(page).getByTestId('pr-amount')).toContainText('21')
   await expect(result(page).getByTestId('pr-open-amount')).toHaveCount(0)
 })
@@ -245,7 +250,7 @@ test('notes: open amount when no amount is set; nothing about reuse for a reques
 for (const [name, text] of [['creqA', A_MP_SM], ['creqB', B_MP_SM]] as const) {
   test(`${name} with mp and sm: the preferred-list note and the "Other mints" rows with their fee in the request's unit`, async ({ page }) => {
     await open(page)
-    await input(page).fill(text)
+    await inspect(page, text)
     await expect(errorBox(page)).toHaveCount(0)
     await expect(result(page)).toContainText('ext-1')
     await expect(result(page).getByTestId('pr-mint')).toHaveCount(1)
@@ -261,15 +266,15 @@ for (const [name, text] of [['creqA', A_MP_SM], ['creqB', B_MP_SM]] as const) {
 test('a strict mint list with sm adds one sentence; a preferred list or no list does not', async ({ page }) => {
   await open(page)
   const strict = result(page).getByTestId('pr-methods-strict')
-  await input(page).fill(A_SM_STRICT) // m set, mp absent: strict
+  await inspect(page, A_SM_STRICT) // m set, mp absent: strict
   await expect(result(page).getByTestId('pr-method')).toHaveCount(2)
   await expect(result(page).getByTestId('pr-mint-list-type')).toHaveText(MINT_STRICT)
   await expect(result(page).getByTestId('pr-methods-note')).toHaveText(OTHER_MINTS_NOTE)
   await expect(strict).toHaveText(STRICT_LIST_NOTE)
-  await input(page).fill(A_MP_SM) // mp true: preferred
+  await inspect(page, A_MP_SM) // mp true: preferred
   await expect(result(page).getByTestId('pr-method')).toHaveCount(2)
   await expect(strict).toHaveCount(0)
-  await input(page).fill(A_SM_NO_MINTS) // no list at all
+  await inspect(page, A_SM_NO_MINTS) // no list at all
   await expect(result(page).getByTestId('pr-method')).toHaveText(['onchain · fee 50 sat'])
   await expect(result(page).getByTestId('pr-methods-note')).toHaveText(OTHER_MINTS_NOTE)
   await expect(strict).toHaveCount(0)
@@ -279,14 +284,14 @@ test('a mint list always says its type: mp absent or false = strict, without sm 
   await open(page)
   // These all list mints and have no mp (or mp false): "Mint list: strict", and no "Other mints" section without sm.
   for (const text of [encode(), encode({ amount: 21 }), NUT26_EXAMPLE, A_MP_FALSE]) {
-    await input(page).fill(text)
+    await inspect(page, text)
     await expect(result(page)).toBeVisible()
     await expect(result(page).getByTestId('pr-mint-list-type')).toHaveText(MINT_STRICT)
     await expect(result(page).getByTestId('pr-methods')).toHaveCount(0)
     await expect(result(page).getByText('Other mints', { exact: true })).toHaveCount(0)
   }
   // No mint list: mp is ignored (NUT-18), so no sentence about the list.
-  await input(page).fill(A_MP_NO_MINTS)
+  await inspect(page, A_MP_NO_MINTS)
   await expect(result(page)).toBeVisible()
   await expect(result(page).getByTestId('pr-mint-list-type')).toHaveCount(0)
 })
@@ -297,7 +302,7 @@ test('transport tags are plain text after the type (nostr · NIPs: 17); a relay 
     [{ type: PaymentRequestTransportType.NOSTR, target: NPROFILE, tags: [['n', '17'], ['r', 'wss://relay.example.com']] }],
     'tags-1', undefined, undefined, [KNOWN],
   ).toEncodedCreqA()
-  await input(page).fill(encoded)
+  await inspect(page, encoded)
   const row = result(page).getByTestId('pr-transport')
   await expect(row.getByTestId('pr-transport-type')).toHaveText('nostr · NIPs: 17')
   await expect(row.getByTestId('pr-transport-tag')).toHaveText('Relays: wss://relay.example.com')
@@ -316,11 +321,11 @@ test('decoding sends nothing: no request carries the pasted string, no /api call
   await flush(page)
   const seen: { url: string; body: string | null }[] = []
   page.on('request', r => seen.push({ url: r.url(), body: r.postData() }))
-  await input(page).fill(text)
+  await inspect(page, text)
   await expect(result(page)).toBeVisible()
-  await input(page).fill('creqA-not-a-request')
+  await inspect(page, 'creqA-not-a-request')
   await expect(errorBox(page)).toBeVisible()
-  await input(page).fill(text)
+  await inspect(page, text)
   await expect(result(page)).toBeVisible()
   await flush(page)
   // A same-origin font file can load with the result (the mono face it uses may not be on the page yet): a static asset
@@ -344,7 +349,7 @@ test.describe('bitcoin: links with a creq parameter (BIP-321)', () => {
   for (const [w, h] of [[1440, 900], [390, 844]] as const) {
     test(`${w}px: the spec example URI shows its mint and description`, async ({ page }) => {
       await open(page, [w, h])
-      await input(page).fill(URI)
+      await inspect(page, URI)
       await expect(errorBox(page)).toHaveCount(0)
       await expect(result(page)).toContainText('demo123')
       await expect(result(page)).toContainText('Coffee payment')
@@ -356,7 +361,7 @@ test.describe('bitcoin: links with a creq parameter (BIP-321)', () => {
 
   test('a unified URI shows the note with what else the link offers; the note holds no link', async ({ page }) => {
     await open(page)
-    await input(page).fill(UNIFIED)
+    await inspect(page, UNIFIED)
     await expect(result(page)).toContainText('Coffee payment')
     await expect(note(page)).toHaveText('From a bitcoin: link. The link also offers: Lightning invoice, BOLT12 offer, on-chain address. Only the Cashu payment request (creq) is decoded here.')
     await expect(note(page).locator('a')).toHaveCount(0)
@@ -369,10 +374,10 @@ test.describe('bitcoin: links with a creq parameter (BIP-321)', () => {
 
   test('a bitcoin: link without creq shows its message; one over the cap shows the length message', async ({ page }) => {
     await open(page)
-    await input(page).fill(`bitcoin:bc1qx?lightning=${LN}`)
+    await inspect(page, `bitcoin:bc1qx?lightning=${LN}`)
     await expect(errorBox(page)).toHaveText('This bitcoin: link has no creq parameter, so there is no Cashu payment request in it.')
     await expect(result(page)).toHaveCount(0)
-    await input(page).fill(`bitcoin:?lightning=${'a'.repeat(8200)}`)
+    await inspect(page, `bitcoin:?lightning=${'a'.repeat(8200)}`)
     await expect(errorBox(page)).toHaveText('This bitcoin: link is longer than 8,192 characters, more than this tool reads.')
   })
 
@@ -386,7 +391,7 @@ test.describe('bitcoin: links with a creq parameter (BIP-321)', () => {
     const seen: { url: string; body: string | null }[] = []
     page.on('request', r => seen.push({ url: r.url(), body: r.postData() }))
     for (const text of [URI, UNIFIED, `bitcoin:?lightning=${LN}`]) {
-      await input(page).fill(text)
+      await inspect(page, text)
       await expect(page.getByTestId('pr-result').or(errorBox(page))).toBeVisible()
     }
     await flush(page)
@@ -455,7 +460,7 @@ test.describe('layout', () => {
   for (const w of [320, 390, 768, 1440] as const) {
     test(`${w}px: long description, mint URL, transport target and lock data stay inside the page`, async ({ page }) => {
       await open(page, [w, 900])
-      await input(page).fill(encode({
+      await inspect(page, encode({
         amount: 1234567, description: LONG_DESC, mints: [LONG_URL, KNOWN],
         transports: [{ type: PaymentRequestTransportType.POST, target: LONG_TARGET }, { type: PaymentRequestTransportType.NOSTR, target: NPROFILE.repeat(4) }],
         lock: true, id: 'i'.repeat(120),
@@ -477,12 +482,16 @@ test.describe('layout', () => {
   }
 })
 
-test('keyboard: textarea, then the Mint Detail link, then the copy buttons; Enter on the link opens the mint', async ({ page }) => {
+test('keyboard: textarea, the Inspect request button, then the Mint Detail link, then the copy buttons; Enter on the link opens the mint', async ({ page }) => {
   await open(page)
   await input(page).focus()
   await input(page).fill(encode({ transports: [{ type: PaymentRequestTransportType.POST, target: POST_URL }, { type: PaymentRequestTransportType.NOSTR, target: NPROFILE }] }))
+  await page.keyboard.press('Tab')
+  const btn = card(page).getByRole('button', { name: 'Inspect request' })
+  await expect(btn).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect(result(page)).toBeVisible()
-  await expect(input(page)).toBeFocused()
+  await expect(btn).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(result(page).getByRole('link', { name: 'View Mint Detail' })).toBeFocused()
   await page.keyboard.press('Tab')
@@ -507,7 +516,7 @@ test.describe('the known-mints list is not there (yet): nothing is claimed about
     await page.goto('/tools')
     await expect(card(page)).toBeVisible()
     await expect.poll(() => reached).toBe(true)
-    await input(page).fill(encode())
+    await inspect(page, encode())
     const mints = result(page).getByTestId('pr-mint')
     await expect(mints).toHaveCount(2)
     await expect(result(page).getByTestId('pr-mint-list-state')).toHaveText(["Looking it up in MintRadar's list…", "Looking it up in MintRadar's list…"])
@@ -524,7 +533,7 @@ test.describe('the known-mints list is not there (yet): nothing is claimed about
     await page.route('**/api/mints/known', route => route.fulfill({ status: 500, json: { error: 'boom' } }))
     await page.goto('/tools')
     await expect(card(page)).toBeVisible()
-    await input(page).fill(encode())
+    await inspect(page, encode())
     await expect(result(page).getByTestId('pr-mint-list-state').first()).toHaveText("MintRadar's list could not be loaded, so this mint is not looked up.")
     await expect(result(page)).not.toContainText(/Not tracked|Online|Offline/)
     await expect(result(page).getByTestId('pr-mint-status')).toHaveCount(0)
@@ -537,14 +546,14 @@ const NO_TRANSPORTS_TEXT = 'Give it to the requester directly. The request names
 
 test('no transports: the Transports section explains in-band return; a request with a transport does not show it', async ({ page }) => {
   await open(page)
-  await input(page).fill(NO_TRANSPORT_REQUEST)
+  await inspect(page, NO_TRANSPORT_REQUEST)
   await expect(result(page)).toBeVisible()
   await expect(result(page).getByTestId('pr-no-transports')).toHaveText(NO_TRANSPORTS_TEXT)
   // The other rows keep their own words (Single use "Not specified", the lock "No"): the sentence is only for transports.
   await expect(page.getByTestId('pr-lock').locator('.pr-value')).toHaveText('No')
   await expect(result(page).locator('.pr-value', { hasText: 'Not specified' }).first()).toBeVisible()
 
-  await input(page).fill(encode({ transports: [{ type: PaymentRequestTransportType.POST, target: POST_URL }] }))
+  await inspect(page, encode({ transports: [{ type: PaymentRequestTransportType.POST, target: POST_URL }] }))
   await expect(result(page).getByTestId('pr-transport')).toHaveCount(1)
   await expect(result(page).getByTestId('pr-no-transports')).toHaveCount(0)
   await expect(result(page)).not.toContainText('None listed')
@@ -561,7 +570,7 @@ test('the status dot of an online mint in the inspector has the same computed co
 
   await page.goto('/tools')
   await expect(card(page)).toBeVisible()
-  await input(page).fill(encode())
+  await inspect(page, encode())
   const dot = result(page).getByTestId('pr-mint').first().getByTestId('pr-mint-dot')
   await expect(dot).toBeVisible()
   expect(await dot.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(cardColor)
@@ -571,7 +580,7 @@ test('the status dot of an online mint in the inspector has the same computed co
 // Review 2026-11-28, second pass (owner-approved mockup ~/Claude/refs/mintradar-inspectors-mockup-1128, R1-R5).
 test('summary on top: the amount large, the description, one sentence about who may pay how; the rows do not repeat them', async ({ page }) => {
   await open(page)
-  await input(page).fill(new PaymentRequest([], 'r9', 21, 'sat', [MOCK_MINTS[0]!.url], 'MintRadar test', true).toEncodedCreqA())
+  await inspect(page, new PaymentRequest([], 'r9', 21, 'sat', [MOCK_MINTS[0]!.url], 'MintRadar test', true).toEncodedCreqA())
   await expect(page.getByTestId('pr-amount')).toHaveText('21 sat')
   await expect(page.getByTestId('pr-description')).toHaveText('· MintRadar test')
   await expect(page.getByTestId('pr-summary-line')).toHaveText('Only ecash from Alpha Mint. Can be paid once.')
@@ -583,7 +592,7 @@ test('every accepted mint has a picture: the proxied icon of a tracked mint, ini
   const requests: string[] = []
   page.on('request', r => requests.push(r.url()))
   await open(page)
-  await input(page).fill(encode({ mints: [MOCK_MINTS[0]!.url, 'https://stranger.example'] }))
+  await inspect(page, encode({ mints: [MOCK_MINTS[0]!.url, 'https://stranger.example'] }))
   const mints = result(page).getByTestId('pr-mint')
   await expect(mints).toHaveCount(2)
   await expect(mints.nth(0).locator('.pr-mint-icon')).toBeVisible()

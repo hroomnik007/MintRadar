@@ -27,6 +27,8 @@
   color: var(--text2);
   margin: 4px 0 0;
   max-width: 62ch;
+  /* Review 2026-12-15 U2: no lone last word ("sats." on its own line at 1440 px). Ignored where unsupported. */
+  text-wrap: pretty;
 }
 @media (max-width: 640px) {
   .page-head { padding-top: 18px; }

@@ -32,6 +32,7 @@ import { SCORE_PART_ROWS, COMPARE_CONTACT_LABEL, COMPARE_NIP87_LABEL, scorePoint
 import { bestFlags, BEST_MARGIN } from '@/utils/compareBest'
 import { COMPARE_UPTIME_LABEL, COMPARE_UPTIME_30D_LABEL, COMPARE_LATENCY_LABEL, COMPARE_LATENCY_TITLE, COMPARE_AUDIT_LABEL, COMPARE_BROWSER_LATENCY_LABEL, COMPARE_BROWSER_LATENCY_TITLE, COMPARE_NUT_COUNT_LABEL } from '@/utils/compareLabels'
 import { measureMintLatency } from '@/utils/browserLatency'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 
 // Compare, redesign of 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-compare-mockup-1127, inspired by
 // cashu.info/compare; second pass the same day, mockup ~/Claude/refs/mintradar-compare-mockup-1128 C1-C8: one card per
@@ -43,8 +44,8 @@ import { measureMintLatency } from '@/utils/browserLatency'
 // and also brings in one row per NUT the mints disagree on. Score points and History are folded.
 
 function scoreColor(score: number): string {
-  if (score >= 70) return 'var(--accent)'
-  if (score >= 40) return 'var(--amber)'
+  if (score >= SCORE_BAND_HIGH) return 'var(--accent)'
+  if (score >= SCORE_BAND_MODERATE) return 'var(--amber)'
   return LOW_RELIABILITY_TEXT
 }
 

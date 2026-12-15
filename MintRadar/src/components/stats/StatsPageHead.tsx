@@ -8,7 +8,6 @@ export function StatsPageHead() {
   return (
     <PageHead
       title="Network stats"
-      srTitle="Cashu mints: uptime, Reliability Score & NUT adoption"
       description={`How the Cashu mint network is doing right now, measured from ${PROBE_LOCATION}.`}
     />
   )

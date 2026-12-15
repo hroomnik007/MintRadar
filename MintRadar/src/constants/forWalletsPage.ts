@@ -46,19 +46,19 @@ export interface WalletExample {
   code: string
 }
 
-const listUrl = `${WALLET_API_BASE}/wallets/mints?unit=sat&minScore=70`
+const listUrl = `${WALLET_API_BASE}/wallets/mints?unit=sat&minScore=80`
 const oneUrl = `${WALLET_API_BASE}/wallets/mints/${encodeURIComponent(EXAMPLE_MINT_URL)}`
 
 export const WALLET_EXAMPLES: readonly WalletExample[] = [
   {
     id: 'list-curl',
-    title: 'List sat mints with a score of 70 or more (curl)',
+    title: 'List sat mints with a score of 80 or more (curl)',
     language: 'bash',
     code: `curl -s "${listUrl}"`,
   },
   {
     id: 'list-fetch',
-    title: 'List sat mints with a score of 70 or more (fetch)',
+    title: 'List sat mints with a score of 80 or more (fetch)',
     language: 'js',
     code: `const res = await fetch('${listUrl}')
 if (!res.ok) throw new Error((await res.json()).error.message)

@@ -916,7 +916,6 @@ export default function Dashboard() {
     <div className="dashboard">
       <PageHead
         title="Cashu mints"
-        srTitle="Reliability Score & Uptime Monitor"
         description={<>How reliably each Cashu mint runs, so you can decide where to keep your sats.<span className="page-head-desc-line">New to Cashu? <Link to="/learn/cashu-basics">Start with the basics</Link>.</span></>}
         titleRef={headingRef}
         titleTestId="dashboard-heading"

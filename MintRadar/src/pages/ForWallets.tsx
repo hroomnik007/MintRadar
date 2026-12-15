@@ -118,7 +118,7 @@ export default function ForWallets() {
             The base URL is <code>{WALLET_API_BASE}</code>. The same routes are served without the <code>v1</code>{' '}
             segment (<code>/api/wallets/…</code>).
           </p>
-          <h3 className="doc-h3">1. List the sat mints with a score of 70 or more</h3>
+          <h3 className="doc-h3">1. List the sat mints with a score of 80 or more</h3>
           <Example level="h4" id="list-curl" label="curl" />
           <Example level="h4" id="list-fetch" label="JavaScript" />
           <p>

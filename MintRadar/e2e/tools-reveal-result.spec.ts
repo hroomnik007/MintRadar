@@ -26,21 +26,19 @@ test('390px: Inspect token brings the result card to the top of the screen', asy
   expect(await topOf(page, '[data-testid="token-verdict"]')).toBeGreaterThanOrEqual(await navH(page))
 })
 
-test('390px: pasting a payment request brings its summary to the top; typing does not move the page', async ({ page }) => {
+test('390px: "Inspect request" brings the payment request summary to the top; typing does not move the page', async ({ page }) => {
   await open(page, 390, 700)
   const box = page.getByRole('textbox', { name: 'Payment request' })
   const request = new PaymentRequest([], 'r1', 21, 'sat', [MOCK_MINTS[0]!.url], 'Coffee', true).toEncodedCreqA()
-  // typed: no move
+  // typed: nothing is read yet, no move (review 2026-12-15 F4: read on the button, as the token)
   await box.scrollIntoViewIfNeeded()
   const before = await page.evaluate(() => scrollY)
   await box.fill(request)
-  await expect(page.getByTestId('pr-summary')).toBeAttached()
   await page.waitForTimeout(150)
+  await expect(page.getByTestId('pr-summary')).toHaveCount(0)
   expect(await page.evaluate(() => scrollY)).toBe(before)
-  // pasted: moves to the summary
-  await box.fill('')
-  await box.dispatchEvent('paste')
-  await box.fill(request)
+  // clicked: moves to the summary
+  await page.getByRole('button', { name: 'Inspect request' }).click()
   await expect.poll(async () => topOf(page, '[data-testid="pr-summary"]')).toBeLessThan(700 * 0.55)
   expect(await topOf(page, '[data-testid="pr-summary"]')).toBeGreaterThanOrEqual(await navH(page))
 })

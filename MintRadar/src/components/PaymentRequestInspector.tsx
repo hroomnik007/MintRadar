@@ -137,8 +137,18 @@ function AcceptedMint({ url, known, list }: { url: string; known: KnownMint | nu
  */
 export function PaymentRequestInspector({ knownMints, list }: { knownMints: KnownMint[]; list: 'ready' | 'loading' | 'error' }) {
   const [input, setInput] = useState('')
-  const parsed = useMemo(() => parsePaymentRequest(input), [input])
-  // A paste moves the page to its answer (owner, 2026-11-28): the summary, or the error. Typing does not.
+  // Review 2026-12-15 F4: read on "Inspect request", like the token inspector's button (it used to read on every change).
+  // An edit clears the answer until the next click.
+  const [submitted, setSubmitted] = useState<string | null>(null)
+  const parsed = useMemo(() => parsePaymentRequest(submitted ?? ''), [submitted])
+  const inputRef = useRef<HTMLTextAreaElement | null>(null)
+  const isEmpty = input.trim() === ''
+  const inspect = () => {
+    if (isEmpty) { inputRef.current?.focus(); return }
+    // The click moves the page to its answer (owner, 2026-11-28, was on paste): the summary, or the error.
+    revealPending.current = true
+    setSubmitted(input)
+  }
   const cardRef = useRef<HTMLDivElement | null>(null)
   const revealPending = useRef(false)
   useEffect(() => {
@@ -161,13 +171,18 @@ export function PaymentRequestInspector({ knownMints, list }: { knownMints: Know
         aria-label="Payment request"
         placeholder="creqA…, creqB… or bitcoin:?creq=…"
         value={input}
-        onChange={e => setInput(e.target.value)}
-        onPaste={() => { revealPending.current = true }}
+        ref={inputRef}
+        onChange={e => { setInput(e.target.value); setSubmitted(null) }}
         rows={3}
         spellCheck={false}
         autoComplete="off"
       />
-      {parsed.ok === false && parsed.reason === 'empty' && <div className="pr-hint">Paste a payment request first.</div>}
+      <div className="tool-act">
+        <button type="button" className="tool-btn-primary inspect-request-btn" onClick={inspect}>Inspect request</button>
+        {/* Kept in the layout while hidden: on a phone it wraps under the button, and removing it on the first keystroke
+            moved the page by a line. */}
+        <span className="pr-act-hint" style={isEmpty ? undefined : { visibility: 'hidden' }} aria-hidden={isEmpty ? undefined : true}>Paste a payment request first.</span>
+      </div>
       {parsed.ok && parsed.link && <div className="pr-note" data-testid="pr-link-note">{bitcoinLinkNote(parsed.link)}</div>}
 
       {parsed.ok === false && parsed.reason !== 'empty' && (

@@ -28,6 +28,7 @@ import { useLegacyNotifyNotice, LEGACY_NOTIFY_NOTICE_TEXT } from '@/hooks/useLeg
 import { parseCompareParam, buildCompareParam, resolveComparedMints } from '@/utils/compareUrlParam'
 import './Watchlist.css'
 import { pluralize } from '@/utils/plural'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 
 // Same lazy-loading rationale as Dashboard.tsx — Recharts only loads once a
 // user actually opens Compare.
@@ -159,7 +160,7 @@ function FollowRecommendations({ pubkey, watchlistUrls, knownMintsData }: {
             const hostname = (() => { try { return new URL(url).hostname } catch { return url } })()
             const name = mint?.name ?? hostname
             const score = mint?.reliabilityScore ?? null
-            const scoreTone = score == null ? null : score >= 70 ? 'green' : score >= 40 ? 'amber' : 'red'
+            const scoreTone = score == null ? null : score >= SCORE_BAND_HIGH ? 'green' : score >= SCORE_BAND_MODERATE ? 'amber' : 'red'
             const scoreColor = scoreTone === 'green' ? 'var(--accent)' : scoreTone === 'amber' ? 'var(--amber)' : scoreTone === 'red' ? 'var(--red)' : 'var(--text3)'
             const followerNames = recommenders.slice(0, 3).map(pk => getDisplayName(pk)).join(', ')
             return (
@@ -331,7 +332,7 @@ export default function Watchlist() {
 
   return (
     <div className="watchlist-page">
-      <PageHead title="Watchlist" srTitle="your Cashu mints" description="The mints you follow, synced over Nostr." />
+      <PageHead title="Watchlist" description="The mints you follow, synced over Nostr." />
       <div className="wl-body">
         <div className="wl-main-col">
           {syncStatus === 'error' && (

@@ -9,7 +9,7 @@
 
 ## Mint list heading and menu name
 
-- The mint list (`/`, component still `Dashboard`) has a VISIBLE h1 through `PageHead`: title "Cashu mints" (+ visually hidden " — Reliability Score & Uptime Monitor"), description "See how reliably each Cashu mint runs before you keep sats on it. New to Cashu? Start with the basics." (link to `/learn/cashu-basics`, underlined). It replaced the `sr-only` h1; `data-testid="dashboard-heading"` and the focus target of "Show less" are the same element (`PageHead` props `titleRef` / `titleTestId`; a heading focused from script shows no ring). The action strip and the slogan below it are unchanged (the slogan is an owner decision).
+- The mint list (`/`, component still `Dashboard`) has a VISIBLE h1 through `PageHead`: title "Cashu mints" (the visually hidden " — Reliability Score & Uptime Monitor" and the `srTitle` prop of every page were removed on 2026-12-15, review T2), description "See how reliably each Cashu mint runs before you keep sats on it. New to Cashu? Start with the basics." (link to `/learn/cashu-basics`, underlined). It replaced the `sr-only` h1; `data-testid="dashboard-heading"` and the focus target of "Show less" are the same element (`PageHead` props `titleRef` / `titleTestId`; a heading focused from script shows no ring). The action strip and the slogan below it are unchanged (the slogan is an owner decision).
 - The main menu item, the 404 page link and the Watchlist empty state say **"Mints"** / "Go to Mints" (was "Dashboard"). Only the visible text changed: the route `/`, the `/dashboard` redirect, file, class and test-id names keep "dashboard". In e2e use `getByRole('link', { name: 'Mints', exact: true })` (other links contain "mints").
 
 ## Mints page head and list view
@@ -600,6 +600,14 @@ Owner approved every point of `~/Claude/refs/mintradar-stats-review-1201`. Super
   readouts, 99.5 / 95 thresholds) with "N hours below 99.5%" (always rendered, a blank while the list loads; two lines up
   to 400 px so the height never depends on the text). One population for all three: not degraded and with a 24 h figure,
   test mints included (the old tile's). No API change.
+  **Since 2026-12-15 (review F1)** the bar colour is NOT the average against 99.5 % any more (one mint down of 47 pulled
+  the mean to ~97.9 % and turned 13 hours amber beside "Healthy"): `networkHourFailures()` lists the mints with a failed
+  check per hour (hourly uptime below 100 %, aligned like `networkHourly24()`), `networkHourTone()` colours by their count
+  (0–1 ok, 2–4 warn, 5+ down: `NETWORK_HOUR_OK_MAX_FAILING`, `NETWORK_HOUR_DOWN_MIN_FAILING`) through the new
+  `UptimeBars` props `tones` + `summary`; the bar height still follows the average. The readout names up to three
+  mints ("Failed checks: MintLND, Nuts and 2 more", `networkHourReadoutText()`), and the line above reads "1 mint failed
+  in 13 h" / "All mints answered" (`networkHoursText()`, was "N hours below 99.5%"; kept as short as the old text so it
+  still shares one line with the title in the 768 px column, `e2e/long-text-overflow.spec.ts`).
 - **N2 (score chart):** `trendMarkers()` groups changes released within `MARKER_GROUP_DAYS` (7) of the first of a group
   into ONE line, labelled "v2–3" (or "v4, v6" when not consecutive), and leaves out `SCORE_UNCHANGED_VERSIONS` (v6: only
   the recommendation gate changed). The label is a link to `/methodology#change-log` (aria-label "Methodology v2 to 3:

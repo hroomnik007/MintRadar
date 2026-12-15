@@ -232,15 +232,15 @@ describe('invalid inputs are rejected by the builder and by the real backend par
 })
 
 describe('snippets', () => {
-  it('unit=sat and minScore=70 give the list-curl and list-fetch examples of the page, character for character', () => {
-    const { url, errors } = buildWalletRequest({ unit: 'sat', minScore: '70' })
+  it('unit=sat and minScore=80 give the list-curl and list-fetch examples of the page, character for character', () => {
+    const { url, errors } = buildWalletRequest({ unit: 'sat', minScore: '80' })
     expect(errors).toEqual([])
     expect(walletCurlSnippet(url)).toBe(WALLET_EXAMPLES.find(e => e.id === 'list-curl')!.code)
     expect(walletFetchSnippet(url)).toBe(WALLET_EXAMPLES.find(e => e.id === 'list-fetch')!.code)
   })
 
   it('walletCurlSnippet: pretty false (or omitted) is the list-curl example, pretty true adds exactly " | jq ."', () => {
-    const { url } = buildWalletRequest({ unit: 'sat', minScore: '70' })
+    const { url } = buildWalletRequest({ unit: 'sat', minScore: '80' })
     const listCurl = WALLET_EXAMPLES.find(e => e.id === 'list-curl')!.code
     expect(walletCurlSnippet(url, false)).toBe(listCurl)
     expect(walletCurlSnippet(url)).toBe(listCurl)

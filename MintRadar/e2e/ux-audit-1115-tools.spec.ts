@@ -70,19 +70,21 @@ test.describe('Token inspector: how sure the spent line sounds', () => {
   })
 })
 
-test('disabled primary buttons are faded copper (owner, 2026-11-19 mockup), never green, and keep their height when enabled', async ({ page }) => {
+test('Inspect token is a normal copper button with an empty box; a click only puts the cursor in the box (review 2026-12-15 U1)', async ({ page }) => {
   await openTools(page)
   const btn = page.getByRole('button', { name: 'Inspect token' })
-  await expect(btn).toBeDisabled()
-  const off = await btn.evaluate(el => { const cs = getComputedStyle(el); return { op: cs.opacity, bg: cs.backgroundColor, h: el.getBoundingClientRect().height } })
-  expect(off.op).toBe('0.45')
-  const color = (v: string) => page.evaluate(x => { const d = document.createElement('div'); d.style.color = x; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c }, v)
-  expect(off.bg).not.toBe(await color('var(--accent)'))
-  expect(off.bg).toBe(await color('var(--action)'))
-  await page.locator('.token-input').fill('cashuBxyz')
   await expect(btn).toBeEnabled()
-  const onH = await btn.evaluate(el => el.getBoundingClientRect().height)
-  expect(onH).toBe(off.h)
+  const empty = await btn.evaluate(el => { const cs = getComputedStyle(el); return { op: cs.opacity, bg: cs.backgroundColor, h: el.getBoundingClientRect().height } })
+  expect(empty.op).toBe('1')
+  const color = (v: string) => page.evaluate(x => { const d = document.createElement('div'); d.style.color = x; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c }, v)
+  expect(empty.bg).toBe(await color('var(--action)'))
+  await expect(page.getByText('Paste a token first.')).toBeVisible()
+  await btn.click()
+  await expect(page.locator('.token-input')).toBeFocused()
+  await expect(page.locator('.token-details')).toHaveCount(0)
+  await page.locator('.token-input').fill('cashuBxyz')
+  await expect(page.getByText('Paste a token first.')).toHaveCount(0)
+  expect(await btn.evaluate(el => el.getBoundingClientRect().height)).toBe(empty.h)
 })
 
 // ── Wizard ──

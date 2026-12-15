@@ -13,6 +13,7 @@ import { timedSnapshot } from '../snapshotTiming.js'
 import { IS_DEV } from '../serverConfig.js'
 import { peekLatestReport } from '../monthlyReportStore.js'
 import { computeConcentration } from '../concentration.js'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '../shared/methodology.js'
 
 export const router = Router()
 
@@ -82,9 +83,9 @@ export async function computeStats(): Promise<object> {
     ? Math.round(onlineReliabilityScores.reduce((a, b) => a + b) / onlineReliabilityScores.length)
     : null
   const avgLatency24h = latencyResult.rows[0]?.avg_latency as number | null ?? null
-  const low = onlineReliabilityScores.filter(s => s < 40).length
-  const moderate = onlineReliabilityScores.filter(s => s >= 40 && s < 70).length
-  const high = onlineReliabilityScores.filter(s => s >= 70).length
+  const low = onlineReliabilityScores.filter(s => s < SCORE_BAND_MODERATE).length
+  const moderate = onlineReliabilityScores.filter(s => s >= SCORE_BAND_MODERATE && s < SCORE_BAND_HIGH).length
+  const high = onlineReliabilityScores.filter(s => s >= SCORE_BAND_HIGH).length
   // MINT_ADVERTISED_NUT_KEYS, not TRACKED_NUT_KEYS — Stats.tsx's NUT
   // Coverage panel only ever iterates the frontend's TRACKED_NUTS (14) so
   // extra entries here are simply ignored there, but the Network Health

@@ -339,9 +339,15 @@ describe('isNewMint', () => {
 
 // ── firstSeenLabel ────────────────────────────────────────────
 describe('firstSeenLabel', () => {
-  it('formats as "First seen by MintRadar in <Month YYYY>"', () => {
-    expect(firstSeenLabel('2026-06-18T09:00:00.000Z')).toBe('First seen by MintRadar in June 2026')
-    expect(firstSeenLabel('2025-01-02T00:00:00.000Z')).toBe('First seen by MintRadar in January 2025')
+  it('formats as "First seen by MintRadar in <Month YYYY>" after the tracking start month', () => {
+    expect(firstSeenLabel('2026-07-01T00:00:00.000Z')).toBe('First seen by MintRadar in July 2026')
+    expect(firstSeenLabel('2027-01-02T00:00:00.000Z')).toBe('First seen by MintRadar in January 2027')
+  })
+
+  it('says "Tracked since MintRadar started" for the start month and earlier (review 2026-12-15, F3)', () => {
+    expect(firstSeenLabel('2026-06-18T09:00:00.000Z')).toBe('Tracked since MintRadar started (June 2026)')
+    expect(firstSeenLabel('2026-06-30T23:59:59.000Z')).toBe('Tracked since MintRadar started (June 2026)')
+    expect(firstSeenLabel('2025-01-02T00:00:00.000Z')).toBe('Tracked since MintRadar started (June 2026)')
   })
 
   it('returns null for a missing / unparsable value', () => {
@@ -465,18 +471,19 @@ describe('reliabilityScoreColor', () => {
 })
 
 // ── reliabilityScoreInfo (MintDetail badge) ─────────────────────────
-// Thresholds: ≥ 70 → High Reliability, ≥ 40 → Moderate Reliability, < 40 → Low Reliability
+// Thresholds: ≥ 80 (SCORE_BAND_HIGH, was 70 until 2026-12-15) → High Reliability, ≥ 40 → Moderate Reliability, < 40 → Low Reliability
 describe('reliabilityScoreInfo', () => {
-  it('returns High Reliability for score 70', () => {
-    expect(reliabilityScoreInfo(70).label).toBe('High Reliability')
+  it('returns High Reliability for score 80', () => {
+    expect(reliabilityScoreInfo(80).label).toBe('High Reliability')
   })
 
   it('returns High Reliability for score 100', () => {
     expect(reliabilityScoreInfo(100).label).toBe('High Reliability')
   })
 
-  it('returns Moderate Reliability for score 69 (just below High Reliability)', () => {
-    expect(reliabilityScoreInfo(69).label).toBe('Moderate Reliability')
+  it('returns Moderate Reliability for score 79 (just below High Reliability) and 70 (High until 2026-12-15, review F2)', () => {
+    expect(reliabilityScoreInfo(79).label).toBe('Moderate Reliability')
+    expect(reliabilityScoreInfo(70).label).toBe('Moderate Reliability')
   })
 
   it('returns Moderate Reliability for score 40', () => {
@@ -507,15 +514,16 @@ describe('reliabilityScoreInfo', () => {
 })
 
 // ── reliabilityColor (Dashboard list view) ──────────────────────────
-// Same thresholds as reliabilityScoreInfo (≥ 70 / ≥ 40 / else)
+// Same thresholds as reliabilityScoreInfo (≥ 80 / ≥ 40 / else)
 describe('reliabilityColor', () => {
-  it('returns green for score ≥ 70', () => {
-    expect(reliabilityColor(70)).toBe('var(--accent)')
+  it('returns green for score ≥ 80', () => {
+    expect(reliabilityColor(80)).toBe('var(--accent)')
     expect(reliabilityColor(100)).toBe('var(--accent)')
   })
 
-  it('returns orange for 40 ≤ score < 70', () => {
-    expect(reliabilityColor(69)).toBe('var(--amber)')
+  it('returns orange for 40 ≤ score < 80', () => {
+    expect(reliabilityColor(79)).toBe('var(--amber)')
+    expect(reliabilityColor(70)).toBe('var(--amber)')
     expect(reliabilityColor(40)).toBe('var(--amber)')
   })
 

@@ -105,6 +105,7 @@ for (const phone of PHONES) {
       await expect(page.locator('.token-verify-result').first()).toBeVisible()
       await expect(page.locator('.token-test-mint-badge')).toBeVisible()
       await page.getByRole('textbox', { name: 'Payment request' }).fill(new PaymentRequest([{ type: PaymentRequestTransportType.POST, target: 'https://pay.example.com/cb' }], 'r1', 5, 'sat', [MOCK_MINTS[0]!.url, 'https://stranger.example'], 'd', true).toEncodedCreqA())
+      await page.getByRole('button', { name: 'Inspect request' }).click()
       await expect(page.getByTestId('pr-result')).toBeVisible()
       await layoutReady(page)
       const { examined, small } = await page.evaluate(scanText, MIN_TEXT_PX)

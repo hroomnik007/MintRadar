@@ -14,7 +14,7 @@ import './UptimeBars.css'
 /** How long a readout opened by a tap stays (ms). */
 export const TOUCH_READOUT_MS = 4000
 
-export function UptimeBars({ days, variant = 'card', className = '', readouts, unit = 'day', selectable, onSelect, selectHint, summaryHead, toneOf = dayTone }: {
+export function UptimeBars({ days, variant = 'card', className = '', readouts, unit = 'day', selectable, onSelect, selectHint, summaryHead, toneOf = dayTone, tones, summary }: {
   days: ReadonlyArray<number | null> | null | undefined
   variant?: 'card' | 'wide'
   className?: string
@@ -30,6 +30,11 @@ export function UptimeBars({ days, variant = 'card', className = '', readouts, u
   summaryHead?: string
   /** Colour class of one bar. Default dayTone; the hourly bars of one mint pass mintHourTone (utils/uptimeBars.ts). */
   toneOf?: (pct: number | null) => 'ok' | 'warn' | 'down' | 'none'
+  /** Colour class per bar, when it does not follow from the bar's own percentage (Stats network hours: how many mints
+   *  failed, review 2026-12-15 F1). Wins over toneOf. */
+  tones?: ReadonlyArray<'ok' | 'warn' | 'down' | 'none'>
+  /** The sentence for assistive tech, when `tones` say something the percentages alone do not. */
+  summary?: string
 }) {
   const [hover, setHover] = useState<number | null>(null)
   const [touchOpen, setTouchOpen] = useState(false)
@@ -81,7 +86,7 @@ export function UptimeBars({ days, variant = 'card', className = '', readouts, u
     <div
       className={`uptime-bars uptime-bars-${variant}${readouts ? ' has-readouts' : ''}${canSelect(hover) ? ' is-selectable' : ''} ${className}`.trim()}
       role="img"
-      aria-label={uptimeBarsSummary(days, unit, summaryHead)}
+      aria-label={summary ?? uptimeBarsSummary(days, unit, summaryHead)}
       style={{ ['--n' as string]: n }}
       data-unit={unit}
       data-testid="uptime-bars"
@@ -111,7 +116,7 @@ export function UptimeBars({ days, variant = 'card', className = '', readouts, u
       onPointerLeave={readouts ? e => { if (e.pointerType === 'mouse') setHover(null) } : undefined}
     >
       {days.map((d, i) => {
-        const tone = toneOf(d)
+        const tone = tones?.[i] ?? toneOf(d)
         // A bad day is drawn as tall as its uptime (at least a stub), so a 40 % day reads lower than a 90 % one.
         const h = tone === 'ok' || tone === 'none' ? 100 : Math.max(22, d ?? 0)
         return (

@@ -132,8 +132,9 @@ export function reportLede(r: LedeInput, nameOf: (o: { url: string; name: string
   const o = r.outages[0]
   if (o) {
     out.push(o.ongoing
-      ? ` The longest outage, ${nameOf(o)}, began on ${dayMonthLong(o.startedAt)} and was still running at the month's end.`
-      : ` The longest outage: ${nameOf(o)}, ${formatOutage(o.longestMs)} from ${dayMonthLong(o.startedAt)}.`)
+      // Review 2026-12-15 T1: the mint had the outage (it read "The longest outage, RoutstrMint, began…").
+      ? ` ${nameOf(o)} had the longest outage: it stopped answering on ${dayMonthLong(o.startedAt)} and was still down at the month's end.`
+      : ` ${nameOf(o)} had the longest outage: ${formatOutage(o.longestMs)} from ${dayMonthLong(o.startedAt)}.`)
   }
   return out
 }

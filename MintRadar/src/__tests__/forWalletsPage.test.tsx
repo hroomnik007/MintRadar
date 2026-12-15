@@ -293,7 +293,7 @@ describe('examples use only documented parameters, paths, headers, fields and ho
   it('the two quick-start requests are the ones the page promises', () => {
     const code = (id: string) => WALLET_EXAMPLES.find(e => e.id === id)!.code
     for (const id of ['list-curl', 'list-fetch']) {
-      expect(code(id)).toContain('unit=sat&minScore=70')
+      expect(code(id)).toContain('unit=sat&minScore=80')
     }
     for (const id of ['one-curl']) {
       expect(code(id)).toContain(`/wallets/mints/${encodeURIComponent(EXAMPLE_MINT_URL)}`)
