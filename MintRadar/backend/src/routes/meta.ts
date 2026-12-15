@@ -50,7 +50,9 @@ router.get('/health', async (_req: Request, res: Response) => {
       ownProbe: { usedForScore: true, lastProbeAt },
       cashuInfo: { usedForScore: true, lastSyncAt: auditCz.lastSyncAt, status: cashuInfoStatus },
       reviews: { usedForScore: false, lastSyncAt: lastReviewsSyncAt },
-      audit8333: { usedForScore: false, lastSyncAt: lastAuditSyncAt, status: audit8333.auditUpstream },
+      // legacy: true (additive, 2026-12-14 audit): audit.8333.space has had no successful sync since 2026-09-27, so a "down"
+      // here is that upstream, not an outage of ours; it is no score input and still synced every 6 h.
+      audit8333: { usedForScore: false, legacy: true, lastSyncAt: lastAuditSyncAt, status: audit8333.auditUpstream },
     },
   })
 })

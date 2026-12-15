@@ -357,7 +357,7 @@ components:
         mint: { $ref: '#/components/schemas/Mint' }
         canonicalUrl:
           type: [string, 'null']
-          description: Null when the URL you asked for is the stored one. Otherwise the stored URL (the request differed from it only in the letter case of the path and exactly one mint matched). Added 2026-10-20.
+          description: Null when the URL you asked for is the stored one. Otherwise the stored URL (the request differed from it only in the letter case of the path and exactly one mint matched). Added 2026-10-20. The identity of a mint is always `mint.url`: compare that, never the string you sent. `canonicalUrl` is also null when the request differed only in the scheme (`http://`) or the case of the host, because those are normalised before the lookup.
     Methodology:
       type: integer
       minimum: 1
@@ -422,7 +422,7 @@ components:
           type: [integer, 'null']
           minimum: 0
           maximum: 100
-          description: The stored Reliability Score (operational health; not solvency). Null until the first probe.
+          description: The stored Reliability Score (operational health; not solvency). Points out of 100, not a percentage (show it as 97/100, not 97%). Null until the first probe.
         scoreStale:
           type: boolean
           description: >-

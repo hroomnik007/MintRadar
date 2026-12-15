@@ -25,14 +25,14 @@ export const WALLET_ENVELOPE_FIELDS: readonly WalletField[] = [
   { name: 'truncated', type: 'boolean', nullable: false, meaning: 'List only: true when total is greater than count, that is limit cut the list.' },
   { name: 'mints', type: 'object[]', nullable: false, meaning: 'List only: the mint objects below.' },
   { name: 'mint', type: 'object', nullable: false, meaning: 'Single mint only: the mint object below, with every field including the ones the list only returns for include.' },
-  { name: 'canonicalUrl', type: 'string', nullable: true, meaning: 'Single mint only: null when the URL you asked for is the stored one; otherwise the stored URL (the request differed from it only in the letter case of the path and exactly one mint matched).' },
+  { name: 'canonicalUrl', type: 'string', nullable: true, meaning: 'Single mint only: null when the URL you asked for is the stored one; otherwise the stored URL (the request differed from it only in the letter case of the path and exactly one mint matched). The identity of a mint is always mint.url: compare that, never the string you sent. canonicalUrl is also null when the request differed only in the scheme (http://) or the case of the host, because those are normalised before the lookup.' },
 ]
 
 export const WALLET_MINT_FIELDS: readonly WalletField[] = [
   { name: 'url', type: 'string', nullable: false, meaning: 'Normalised mint URL: https, lower-case host, no trailing slash after a bare host; a path is kept as it is.' },
   { name: 'name', type: 'string', nullable: true, meaning: 'Cleaned display name. null means show the hostname. External text: render it as plain text.' },
   { name: 'status', type: '"online" | "offline" | "degraded" | "archived"', nullable: false, meaning: 'online: the latest probe succeeded. offline: it failed, or the mint was never probed. degraded: the latest probe failed and either at least 4 probes in the last 24 hours all failed or that failed probe is more than 24 hours old. archived: the latest probe failed and the last successful probe was more than 30 days ago.' },
-  { name: 'score', type: 'integer 0 to 100', nullable: true, meaning: 'Reliability Score, an operational health signal. null until the first probe: "no data yet", not a bad score.' },
+  { name: 'score', type: 'integer 0 to 100', nullable: true, meaning: 'Reliability Score, an operational health signal. Points out of 100, not a percentage: show it as 97/100, not 97%. null until the first probe: "no data yet", not a bad score.' },
   { name: 'scoreStale', type: 'boolean', nullable: false, meaning: 'true when status is not "online" (offline, degraded or archived): the score is then the last measured one and says nothing about the present. Derived from status only; the score value is not changed.' },
   { name: 'scoreCappedNew', type: 'boolean', nullable: false, meaning: 'true while the mint is younger than 30 days; its score is capped at 75.' },
   { name: 'uptime24hPct', type: 'integer', nullable: true, meaning: 'Share of successful probes in the last 24 hours, in percent.' },
