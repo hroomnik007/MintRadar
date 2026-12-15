@@ -6,6 +6,7 @@ import {
 import { nutsAtEnd, sumPaymentWindow, catalogRowsAt } from '../monthlyReportStore.js'
 import { buildReportArticle, decidePublish, escapeMarkdown, formatDuration } from '../monthlyReportArticle.js'
 import { MULTIPLE_CHANGES_TEXT } from '../mintChanges.js'
+import { reportArticleHtml } from '../spaBody.js'
 
 const DAY = 86_400_000
 const d = (iso: string): Date => new Date(iso)
@@ -374,6 +375,29 @@ describe('the Nostr article', () => {
     expect(formatDuration(2 * DAY + 6 * 3_600_000)).toBe('2 d 6 h')
     expect(formatDuration(5 * 3_600_000)).toBe('5 h')
     expect(formatDuration(20 * 60_000)).toBe('20 min')
+  })
+})
+
+describe('the report as <noscript> HTML (review 2026-12-15, P1)', () => {
+  const r = (over: Partial<MonthlyReport>): MonthlyReport => ({
+    ...buildMonthlyReport(base('2026-11', { mints: [mint('https://a.example', 'Alpha')], days: days('https://a.example', '2026-11', () => ({ up: 288, score: 90 })) })),
+    ...over,
+  })
+
+  it('has the title, the summary, h2 headings and lists, in the article order', () => {
+    const html = reportArticleHtml(r({}))
+    expect(html.startsWith('<main><h1>State of Cashu mints: November 2026</h1>')).toBe(true)
+    expect(html).toMatch(/<h2>November in numbers<\/h2><ul><li>1 mints answered at least once/)
+    expect(html.endsWith('</main>')).toBe(true)
+    expect(html).not.toContain('## ')
+  })
+
+  it('a mint name can never become markup or a link: escaped as text, Markdown escapes undone', () => {
+    const joined = [{ url: 'u', name: '<script>alert(1)</script> *b* [x](https://evil.example)', firstSeen: '2026-11-22T00:00:00Z', version: null, endScore: 70, daysOnline: 8 }]
+    const html = reportArticleHtml(r({ joined }))
+    expect(html).not.toContain('<script>')
+    expect(html).toContain('<li>Joined: &lt;script&gt;alert(1)&lt;/script&gt; *b* [x]([link] (22 Nov).</li>')
+    expect(html).not.toMatch(/evil\.example|<a /)
   })
 })
 

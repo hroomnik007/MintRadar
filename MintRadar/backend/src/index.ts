@@ -14,8 +14,9 @@ import { seedKnownMints, startCron } from './cron.js'
 import { publishServiceProfile } from './nostrService.js'
 import { startAttestations } from './healthPublisher.js'
 import { readinessGate, isReady, openGateAfter } from './readiness.js'
-import { loadSpaTemplate, renderSpaHtml, resolveSpaHead, type SpaKnownMint } from './spaHtml.js'
-import { getReportsCached } from './monthlyReportStore.js'
+import { loadSpaTemplate, renderSpaHtml, resolveSpaHead, SPA_INDEX_HTML_DEFAULT, type SpaKnownMint } from './spaHtml.js'
+import { insertNoscript, noscriptBodyFor } from './spaBody.js'
+import { getReportsCached, getStoredReport } from './monthlyReportStore.js'
 import { isPublicCorsPath, PUBLIC_CORS_EXPOSE_HEADERS, sendWalletError } from './walletApi.js'
 import { isAllowlistMode } from './allowlist.js'
 import { IS_DEV, ALLOWED_ORIGINS } from './serverConfig.js'
@@ -178,15 +179,22 @@ app.use((req: Request, res: Response, next: NextFunction): void => {
     ? Promise.race([getReportsCached().then(c => new Set(c.list.map(r => r.month))).catch(() => new Set<string>()), timeout.then(() => new Set<string>())])
     : Promise.resolve(new Set<string>())
   Promise.all([loadSpaTemplate(), Promise.race([loadKnownMints(), timeout]), reportMonths])
-    .then(([template, snap, months]) => {
+    .then(async ([template, snap, months]) => {
       if (template === null || snap === null || !Array.isArray(snap.data)) { unavailable(); return }
       const head = resolveSpaHead(req.path, snap.data as SpaKnownMint[], months)
+      // Review 2026-12-15 P1: readable content for readers without JavaScript, in <noscript> (spaBody.ts). Never fails.
+      const noscript = head.status === 200 && head.canonical !== null
+        ? await noscriptBodyFor(new URL(head.canonical).pathname, {
+          indexHtmlPath: process.env['SPA_INDEX_HTML'] ?? SPA_INDEX_HTML_DEFAULT,
+          getReport: month => getStoredReport(month).then(r => r?.report ?? null),
+        })
+        : null
       res.status(head.status)
       res.set('Content-Type', 'text/html; charset=utf-8')
       // index.html is never cached (the hashed assets are); same for its server-rendered form.
       res.set('Cache-Control', 'no-cache')
       if (BOT_VARIED_PATH.test(req.path)) res.vary('User-Agent')
-      res.send(renderSpaHtml(template, head))
+      res.send(insertNoscript(renderSpaHtml(template, head), noscript))
     })
     .catch((err: unknown) => {
       if (IS_DEV) console.error('[spa-html]', err)

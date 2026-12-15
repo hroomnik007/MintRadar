@@ -73,6 +73,13 @@
 - Returning PWA visitors get `index.html` from Workbox `navigateFallback`; this matters for crawlers and first visits.
 - Tests: `spaHtml.test.ts`, `integration/spa-html.test.ts`, `integration/sitemap.test.ts`, `llmsTxt.test.ts`. Server check after an nginx change: `curl -s -o /dev/null -w '%{http_code}\n' https://mintradar.org/this-does-not-exist` → 404; a mint URL shows its own `<title>`/`og:url`/canonical.
 
+### Page content in `<noscript>` for readers without JavaScript (`backend/src/spaBody.ts`, since 2026-12-15, review P1)
+
+- The SPA body is an empty `<div id="root">`, so crawlers that do not run scripts (most AI crawlers) read nothing. The SPA handler now adds `<noscript>…</noscript>` right after the root div for 200 answers whose canonical path is one of `PRERENDER_FILES` or `/reports/YYYY-MM`. A browser with JavaScript never renders it: nothing changes for people, no CLS, no hydration.
+- **Static pages** (`/methodology`, `/for-wallets`, `/about`, `/learn`, the five `/learn/<id>`): `npm run build` = `tsc -b && vite build && node scripts/prerender-static.mjs`. The script loads `src/prerender/entry.tsx` through Vite's SSR loader and renders each page with React 19 `prerender` (`react-dom/static`, waits for the lazy Learn bodies) in a `MemoryRouter`, writing `dist/prerender/<file>.html` (page markup only). It fails the build when a page is under 500 characters or still shows "Loading…". Written after the build, so the service worker does not precache them; `robots.txt` disallows `/prerender/`. A new static page: add it to `STATIC_PAGES` (script), the routes in `entry.tsx` and `PRERENDER_FILES` (backend); `spaBody.test.ts` pins the list.
+- **Monthly reports:** the frozen report's Nostr article text (`buildReportArticle`), turned into `<h1>`/`<h2>`/`<ul>`/`<p>` by `reportArticleHtml()` (Markdown escapes undone, then every text HTML-escaped; mint names are already defanged), cached 10 min per month. A failed read or a missing file gives no `<noscript>`; the page is served as before.
+- Tests: `spaBody.test.ts`, "the report as <noscript> HTML" in `monthlyReport.test.ts`.
+
 ### Bot HTML for social previews (`backend/src/og.ts`)
 
 - Social crawlers don't run JS. `map $http_user_agent $is_social_bot` matches Twitterbot, Discordbot, TelegramBot, facebookexternalhit, Slackbot, WhatsApp. **Googlebot and bingbot are NOT in the map and render the SPA; keep it that way.** Bot rewrites run before `try_files`.
