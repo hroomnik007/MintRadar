@@ -11,8 +11,9 @@ import { listMintChanges, ROUTE_CHANGES_MAX } from '../mintChanges.js'
 import { getAuditCzForMint, clampAuditCzLimit, parseAuditCzDays } from '../auditCz.js'
 import { normalizeUrl } from '../discovery.js'
 import { fetchBadgeState, renderBadgeSvg } from '../badge.js'
+import { ogImageFor } from '../ogImage.js'
 import { rateLimitKey } from '../mintAdmission.js'
-import { fetchOgMintData, renderMintOgHtml, renderPageOgHtml } from '../og.js'
+import { fetchOgMintData, renderMintOgHtml, renderPageOgHtml, OG_IMAGE_URL } from '../og.js'
 import { getMintIcon, iconEtag, isResizableIcon, ICON_RESIZE_LOCATION } from '../mintIcon.js'
 import { publicMintNameOrHost } from '../mintNames.js'
 import { recommendEnvelope, memoizedBody, buildCachedBody, sendCachedBody, ifNoneMatchMatches } from '../walletApi.js'
@@ -697,6 +698,27 @@ router.get('/api/badge', (req: Request, res: Response): void => {
       if (IS_DEV) console.error('[/api/badge]', err)
       res.setHeader('Cache-Control', 'no-store')
       res.send(renderBadgeSvg({ kind: 'untracked' }))
+    })
+})
+
+// GET /api/og/mint.png?url=<mint url> — the link preview image of one mint (review 2026-12-15 N6, ogImage.ts). A tracked
+// mint: 1200 x 630 PNG, cached an hour here and by the client. Anything else: a redirect to the site-wide image, so a
+// crawler always gets a picture. nginx sends CORP cross-origin for it (Nostr clients show og:image in an <img>).
+router.get('/api/og/mint.png', (req: Request, res: Response): void => {
+  const rawUrl = req.query['url']
+  const fallback = (): void => { res.setHeader('Cache-Control', 'public, max-age=600'); res.redirect(302, OG_IMAGE_URL) }
+  if (typeof rawUrl !== 'string' || rawUrl.length === 0 || rawUrl.length > MAX_URL_LENGTH) { fallback(); return }
+  ogImageFor(normalizeUrl(rawUrl))
+    .then(png => {
+      if (!png) { fallback(); return }
+      res.setHeader('Content-Type', 'image/png')
+      res.setHeader('Cache-Control', 'public, max-age=3600')
+      res.send(png)
+    })
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/og/mint.png]', err)
+      res.setHeader('Cache-Control', 'no-store')
+      res.redirect(302, OG_IMAGE_URL)
     })
 })
 

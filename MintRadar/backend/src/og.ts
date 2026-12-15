@@ -71,7 +71,7 @@ function hostnameOf(url: string): string {
 }
 
 const SITE_URL = 'https://mintradar.org'
-const OG_IMAGE_URL = `${SITE_URL}/og-image-mintradar.png`
+export const OG_IMAGE_URL = `${SITE_URL}/og-image-mintradar.png`
 
 // Renders the standalone OG HTML fragment for one mint. `mint` is null when
 // the URL isn't a known mint — crawlers still get a valid, generic MintRadar
@@ -90,16 +90,19 @@ export function renderMintOgHtml(mint: OgMintData | null, mintUrl: string): stri
     ?? (isHiddenMintName(mintUrl) ? hostnameOf(mintUrl) : mintUrl)
   const title = `${displayName} — MintRadar`
   const description = mintOgDescription(mint)
+  // A tracked mint gets its own preview image (review 2026-12-15 N6, ogImage.ts); the generic one stays for the rest.
+  const image = `${SITE_URL}/api/og/mint.png?url=${encodeURIComponent(mintUrl)}`
 
-  return renderHtml(title, description, pageUrl)
+  return renderHtml(title, description, pageUrl, undefined, image)
 }
 
 // `page` is set only for the static documentation pages (renderPageOgHtml): it adds the canonical link and a
 // visible link to the real page. Without it the output is exactly what the mint fragment always was.
-function renderHtml(title: string, description: string, pageUrl: string, page?: { linkText: string }): string {
+function renderHtml(title: string, description: string, pageUrl: string, page?: { linkText: string }, imageUrl: string = OG_IMAGE_URL): string {
   const safeTitle = escapeHtml(title)
   const safeDescription = escapeHtml(description)
   const safePageUrl = escapeHtml(pageUrl)
+  const safeImage = escapeHtml(imageUrl)
   const canonicalLink = page ? `\n    <link rel="canonical" href="${safePageUrl}" />` : ''
   const body = page ? `\n    <p><a href="${safePageUrl}">${escapeHtml(page.linkText)}</a></p>\n  ` : ''
 
@@ -114,13 +117,13 @@ function renderHtml(title: string, description: string, pageUrl: string, page?: 
     <meta property="og:url" content="${safePageUrl}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MintRadar" />
-    <meta property="og:image" content="${OG_IMAGE_URL}" />
+    <meta property="og:image" content="${safeImage}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${safeTitle}" />
     <meta name="twitter:description" content="${safeDescription}" />
-    <meta name="twitter:image" content="${OG_IMAGE_URL}" />
+    <meta name="twitter:image" content="${safeImage}" />
   </head>
   <body>${body}</body>
 </html>

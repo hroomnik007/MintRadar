@@ -45,7 +45,9 @@ describe('renderMintOgHtml', () => {
     expect(html).toContain('content="Reliability Score: 87/100 · Online"')
     expect(html).toContain(`property="og:url" content="https://mintradar.org/mint/${encodeURIComponent(mintUrl)}"`)
     expect(html).toContain('name="twitter:card" content="summary_large_image"')
-    expect(html).toContain('property="og:image" content="https://mintradar.org/og-image-mintradar.png"')
+    // Since 2026-12-15 (review N6) a tracked mint has its own preview image; the generic one is for unknown addresses.
+    expect(html).toContain(`property="og:image" content="https://mintradar.org/api/og/mint.png?url=${encodeURIComponent(mintUrl)}"`)
+    expect(html).toContain(`name="twitter:image" content="https://mintradar.org/api/og/mint.png?url=${encodeURIComponent(mintUrl)}"`)
   })
 
   it('adds 24h uptime, NUT count and the rating to the description when known, and leaves each out when not', () => {

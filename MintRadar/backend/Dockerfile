@@ -5,6 +5,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev --omit=optional --ignore-scripts
 COPY dist/ ./dist/
+# Fonts of the per-mint link preview image (ogImage.ts, 2026-12-15): static TTFs of the site's MintRadar Sans (OFL).
+COPY assets/ ./assets/
 EXPOSE 3002
 # Production mode in the image itself (audit run-5 hardening, 2026-12-10), not only through backend/.env: IS_DEV
 # (serverConfig.ts) decides CORS origins, error logging and the NIP-98 origin.
