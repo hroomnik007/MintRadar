@@ -1,0 +1,12 @@
+/* /for-operators (review 2026-12-15 N2). Text styles come from About.css; only the badge builder is new. */
+.ops-picker { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 16px; max-width: 520px; }
+.ops-picker label { font-size: 13px; color: var(--text2); }
+.ops-picker select {
+  min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font: inherit; font-size: 14px; max-width: 100%;
+}
+.ops-picker select:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.ops-badge { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; min-width: 0; }
+.ops-preview { display: flex; align-items: center; gap: 12px; }
+.ops-preview-label { font-size: 13px; color: var(--text2); }
+.ops-preview img { display: block; height: 20px; width: auto; }

@@ -64,6 +64,10 @@ export const ROUTE_META_BY_PATH = {
     title: 'Cashu Wallets - MintRadar',
     description: 'Wallets that work with Cashu mints, plus how to run your own mint. A plain list, no ranking or reviews.',
   },
+  '/for-operators': {
+    title: 'For mint operators | MintRadar',
+    description: 'A Reliability Score badge for your Cashu mint\'s website, how a mint gets listed and where the score is explained.',
+  },
   '/about': {
     title: 'About and privacy | MintRadar',
     description: 'What MintRadar is, how it measures Cashu mints, what data it keeps about you and the rules of using it.',

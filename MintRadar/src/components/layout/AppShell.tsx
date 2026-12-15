@@ -756,6 +756,7 @@ export function AppShell() {
             <Link to="/for-wallets">API</Link>
             <Link to="/about">About</Link>
             <Link to="/methodology">Methodology</Link>
+            <Link to="/for-operators">For operators</Link>
           </div>
           <div className="app-footer-note">
             <span>Reliability is a health signal, not solvency.</span>

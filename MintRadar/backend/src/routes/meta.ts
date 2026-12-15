@@ -100,6 +100,7 @@ export const SITEMAP_STATIC_PATHS: Array<{ loc: string; changefreq: string; prio
   { loc: '/methodology', changefreq: 'monthly', priority: '0.6', lastmod: METHODOLOGY_LASTMOD },
   { loc: '/for-wallets', changefreq: 'monthly', priority: '0.6', lastmod: FOR_WALLETS_PAGE_LASTMOD },
   { loc: '/reports', changefreq: 'monthly', priority: '0.6' },
+  { loc: '/for-operators', changefreq: 'monthly', priority: '0.5' },
 ]
 
 // Dynamically includes every tracked mint's /mint/:url page (excluding test mints) —

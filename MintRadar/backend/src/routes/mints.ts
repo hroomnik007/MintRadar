@@ -10,6 +10,7 @@ import { splitVersionString, canonicalSoftwareName } from '../shared/reliability
 import { listMintChanges, ROUTE_CHANGES_MAX } from '../mintChanges.js'
 import { getAuditCzForMint, clampAuditCzLimit, parseAuditCzDays } from '../auditCz.js'
 import { normalizeUrl } from '../discovery.js'
+import { fetchBadgeState, renderBadgeSvg } from '../badge.js'
 import { rateLimitKey } from '../mintAdmission.js'
 import { fetchOgMintData, renderMintOgHtml, renderPageOgHtml } from '../og.js'
 import { getMintIcon, iconEtag, isResizableIcon, ICON_RESIZE_LOCATION } from '../mintIcon.js'
@@ -671,6 +672,31 @@ router.get('/api/og/mint', (req: Request, res: Response): void => {
     .catch((err: unknown) => {
       if (IS_DEV) console.error('[/api/og/mint]', err)
       res.send(renderMintOgHtml(null, normalized))
+    })
+})
+
+// GET /api/badge?url=<mint url> — the Reliability Score badge for operators' websites (review 2026-12-15 N2, badge.ts).
+// Always a 200 SVG (an <img> on someone's site should never show a broken image): an invalid or unknown address reads
+// "Not tracked", a failed DB read "Not tracked" too but with no-store. The SVG gets a CSP of its own (no scripts, no
+// requests) because an SVG opened directly is a document.
+router.get('/api/badge', (req: Request, res: Response): void => {
+  const rawUrl = req.query['url']
+  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8')
+  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
+  if (typeof rawUrl !== 'string' || rawUrl.length === 0 || rawUrl.length > MAX_URL_LENGTH) {
+    res.setHeader('Cache-Control', 'public, max-age=600')
+    res.send(renderBadgeSvg({ kind: 'untracked' }))
+    return
+  }
+  fetchBadgeState(normalizeUrl(rawUrl))
+    .then(state => {
+      res.setHeader('Cache-Control', 'public, max-age=600')
+      res.send(renderBadgeSvg(state))
+    })
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/badge]', err)
+      res.setHeader('Cache-Control', 'no-store')
+      res.send(renderBadgeSvg({ kind: 'untracked' }))
     })
 })
 
