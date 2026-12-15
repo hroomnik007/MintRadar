@@ -405,6 +405,11 @@ function MintDetailContent({ url }: { url: string }) {
   const [liveReviewsFor, setLiveReviewsFor] = useState('')
   if ((activeTab === 'reviews' || showReviewModal) && liveReviewsFor !== url) setLiveReviewsFor(url)
   const { reviews, loading: reviewsLoading, profiles: nostrProfiles } = useMintReviews(url, nostrReviewsPubkeys, liveReviewsFor === url)
+  // The list shows the stored reviews as soon as they are here (UX review 2026-12-14): it IS the stored set (live events
+  // only replace a stored one with a newer version, or add the signed-in user's own), so waiting for the relays left
+  // "Loading reviews…" on a phone for seconds with the list already loaded. Only while the stored list is still on
+  // its way (or failed and the live read is running) does it say loading; the live read then updates it in place.
+  const reviewsListLoading = nostrReviewsData === undefined && (!storedReviewsFailed || reviewsLoading)
   // Shared shape for mergeStoredAndLiveReviews' two input arrays — `source` has
   // to be the same literal-union type on both sides, not narrowed to a single
   // literal on each ('nostr' / 'mintradar'), or TS unifies the generic to
@@ -1455,7 +1460,7 @@ function MintDetailContent({ url }: { url: string }) {
               isLoggedIn={isLoggedIn}
               setShowReviewModal={setShowReviewModal}
               operatorListedCount={operatorListedCount}
-              reviewsLoading={reviewsLoading}
+              reviewsLoading={reviewsListLoading}
               mergedReviews={mergedReviews}
               storedReviewsFailed={storedReviewsFailed}
               activeReviewFilter={activeReviewFilter}
