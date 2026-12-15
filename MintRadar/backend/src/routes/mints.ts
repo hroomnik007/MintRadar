@@ -701,10 +701,10 @@ router.get('/api/badge', (req: Request, res: Response): void => {
     })
 })
 
-// GET /api/og/mint.png?url=<mint url> — the link preview image of one mint (review 2026-12-15 N6, ogImage.ts). A tracked
+// GET /api/og/mint-image?url=<mint url> — the link preview image of one mint (review 2026-12-15 N6, ogImage.ts). A tracked
 // mint: 1200 x 630 PNG, cached an hour here and by the client. Anything else: a redirect to the site-wide image, so a
 // crawler always gets a picture. nginx sends CORP cross-origin for it (Nostr clients show og:image in an <img>).
-router.get('/api/og/mint.png', (req: Request, res: Response): void => {
+router.get('/api/og/mint-image', (req: Request, res: Response): void => {
   const rawUrl = req.query['url']
   const fallback = (): void => { res.setHeader('Cache-Control', 'public, max-age=600'); res.redirect(302, OG_IMAGE_URL) }
   if (typeof rawUrl !== 'string' || rawUrl.length === 0 || rawUrl.length > MAX_URL_LENGTH) { fallback(); return }
@@ -716,7 +716,7 @@ router.get('/api/og/mint.png', (req: Request, res: Response): void => {
       res.send(png)
     })
     .catch((err: unknown) => {
-      if (IS_DEV) console.error('[/api/og/mint.png]', err)
+      if (IS_DEV) console.error('[/api/og/mint-image]', err)
       res.setHeader('Cache-Control', 'no-store')
       res.redirect(302, OG_IMAGE_URL)
     })

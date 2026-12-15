@@ -91,7 +91,7 @@ export function renderMintOgHtml(mint: OgMintData | null, mintUrl: string): stri
   const title = `${displayName} — MintRadar`
   const description = mintOgDescription(mint)
   // A tracked mint gets its own preview image (review 2026-12-15 N6, ogImage.ts); the generic one stays for the rest.
-  const image = `${SITE_URL}/api/og/mint.png?url=${encodeURIComponent(mintUrl)}`
+  const image = `${SITE_URL}/api/og/mint-image?url=${encodeURIComponent(mintUrl)}`
 
   return renderHtml(title, description, pageUrl, undefined, image)
 }

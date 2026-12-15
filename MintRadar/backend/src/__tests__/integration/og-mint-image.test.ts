@@ -3,7 +3,7 @@ import request from 'supertest'
 import type { Express } from 'express'
 import { renderOgSvg, drawableName, dayColor } from '../../ogImage.js'
 
-// GET /api/og/mint.png — per-mint link preview image (review 2026-12-15 N6).
+// GET /api/og/mint-image — per-mint link preview image (review 2026-12-15 N6).
 vi.mock('../../db.js', () => ({ pool: { query: vi.fn() }, initDb: vi.fn() }))
 
 let app: Express
@@ -39,13 +39,13 @@ describe('renderOgSvg', () => {
   })
 })
 
-describe('GET /api/og/mint.png', () => {
+describe('GET /api/og/mint-image', () => {
   const mintRow = { rows: [{ name: 'Alpha', last_reliability_score: 92, latest_online: true }] }
   const today = new Date().toISOString().slice(0, 10)
 
   it('a tracked mint: a 1200 x 630 PNG, cached an hour, rendered once per hour', async () => {
     query.mockResolvedValueOnce(mintRow).mockResolvedValueOnce({ rows: [{ day: today, total: 288, ok: 287 }] })
-    const res = await request(app).get('/api/og/mint.png').query({ url: 'https://alpha.example/' })
+    const res = await request(app).get('/api/og/mint-image').query({ url: 'https://alpha.example/' })
     expect(res.status).toBe(200)
     expect(res.headers['content-type']).toBe('image/png')
     expect(res.headers['cache-control']).toBe('public, max-age=3600')
@@ -53,18 +53,18 @@ describe('GET /api/og/mint.png', () => {
     expect(png.subarray(1, 4).toString()).toBe('PNG')
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630])
     expect(query.mock.calls[0][1]).toEqual(['https://alpha.example'])
-    await request(app).get('/api/og/mint.png').query({ url: 'https://alpha.example' })
+    await request(app).get('/api/og/mint-image').query({ url: 'https://alpha.example' })
     expect(query).toHaveBeenCalledTimes(2)
   })
   it('anything else is a redirect to the site-wide image', async () => {
     query.mockResolvedValueOnce({ rows: [] })
-    const unknown = await request(app).get('/api/og/mint.png').query({ url: 'https://nope.example' })
+    const unknown = await request(app).get('/api/og/mint-image').query({ url: 'https://nope.example' })
     expect(unknown.status).toBe(302)
     expect(unknown.headers['location']).toBe('https://mintradar.org/og-image-mintradar.png')
-    const missing = await request(app).get('/api/og/mint.png')
+    const missing = await request(app).get('/api/og/mint-image')
     expect(missing.status).toBe(302)
     query.mockRejectedValueOnce(new Error('db'))
-    const failed = await request(app).get('/api/og/mint.png').query({ url: 'https://broken.example' })
+    const failed = await request(app).get('/api/og/mint-image').query({ url: 'https://broken.example' })
     expect(failed.status).toBe(302)
     expect(failed.headers['cache-control']).toBe('no-store')
   })

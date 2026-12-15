@@ -1,4 +1,4 @@
-// Per-mint link preview image (owner 2026-12-15, review N6 = backlog #4): GET /api/og/mint.png?url=<mint url>.
+// Per-mint link preview image (owner 2026-12-15, review N6 = backlog #4): GET /api/og/mint-image?url=<mint url>.
 //
 // A 1200 x 630 PNG drawn as SVG and rasterised with @resvg/resvg-wasm (WebAssembly, no native binary: the backend image
 // installs with --omit=optional, which would drop resvg-js's platform packages). Fonts: static TTF instances of the
