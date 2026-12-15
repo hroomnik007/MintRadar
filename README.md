@@ -158,7 +158,7 @@ Read-only JSON under `https://mintradar.org/api/`, including a stable API for wa
 
 **Backend**
 - Node.js 26 + Express 5 + TypeScript
-- PostgreSQL 17 (via `pg`)
+- PostgreSQL 19 (via `pg`)
 - nostr-tools for relay communication
 
 **Deployment**

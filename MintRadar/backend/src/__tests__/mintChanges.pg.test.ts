@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 
 // Real Postgres, only when MR_PG_TEST_URL is set (CI has no database), e.g. a throwaway container:
-//   podman run -d --name mr-pg-test -e POSTGRES_PASSWORD=... -p 127.0.0.1:55432:5432 postgres:17-alpine
+//   podman run -d --name mr-pg-test -e POSTGRES_PASSWORD=... -p 127.0.0.1:55432:5432 postgres:19-alpine
 //   MR_PG_TEST_URL=postgres://postgres:...@127.0.0.1:55432/postgres npx vitest run mintChanges.pg
 const url = process.env['MR_PG_TEST_URL']
 

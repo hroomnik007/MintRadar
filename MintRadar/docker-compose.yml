@@ -39,7 +39,10 @@ services:
   postgres:
     # Pinned to the digest the live database runs on (2026-12-13 review, L6), so a deploy never pulls a different
     # Postgres build by itself; Dependabot (docker-compose ecosystem) proposes the next digest as a PR.
-    image: postgres:17-alpine@sha256:1bcc18d81671b02906296aad470ec9778a6b71016ce953092024b680bad007b0
+    # PostgreSQL 19 since 2026-12-15 (dump/restore from 17 into the new volume mintradar_pgdata19; the old volume
+    # mintradar_pgdata still holds the PG17 data for a rollback). A MAJOR bump is never a plain image change: the data
+    # directory must be dumped and restored (docs/claude/deploy-and-infra.md, "Postgres major upgrade").
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     restart: unless-stopped
     environment:
       POSTGRES_DB: mintradar
@@ -49,7 +52,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     # No `ports:` — Postgres stays on the compose network only.
     volumes:
-      - mintradar_pgdata:/var/lib/postgresql/data
+      # Since the 18 image the data lives in /var/lib/postgresql/<major>/docker (PGDATA), so the volume is mounted one
+      # level up; a mount at .../data would not be used by the 18+ image.
+      - mintradar_pgdata19:/var/lib/postgresql
     networks:
       - mintradar_net
     # No setuid/file-capability escalation. No cap_drop: the entrypoint needs its
@@ -87,4 +92,4 @@ networks:
     driver: bridge
 
 volumes:
-  mintradar_pgdata:
+  mintradar_pgdata19:
