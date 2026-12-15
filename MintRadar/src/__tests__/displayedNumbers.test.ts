@@ -1,6 +1,6 @@
 // Numbers shown outside tooltips come from the constants the code computes with (tooltipTexts.ts, networkHealthIndex.ts,
 // mintFormatting.ts). Each text equals what it said when the number was typed into it, and follows its constant.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import * as T from '@/utils/tooltipTexts'
@@ -86,8 +86,10 @@ describe('each text follows its constant', () => {
 })
 
 describe('the components use the generated texts, not typed numbers', () => {
-  // MintDetail plus its extracted tab components (src/pages/mintDetail/), so moving a tab out keeps this guard's coverage.
-  const md = ['../pages/MintDetail.tsx', '../pages/mintDetail/HistoryTab.tsx', '../pages/mintDetail/NutsTab.tsx', '../pages/mintDetail/AuditTab.tsx', '../pages/mintDetail/ReviewsTab.tsx'].map(read).join('\n')
+  // MintDetail plus EVERY file of src/pages/mintDetail/ (tabs, panels, hooks), so moving code out keeps this guard's coverage
+  // (the queries and the score panel moved there on 2026-12-15).
+  const mdDir = resolve(__dirname, '../pages/mintDetail')
+  const md = ['../pages/MintDetail.tsx', ...readdirSync(mdDir).filter(f => /\.tsx?$/.test(f)).map(f => `../pages/mintDetail/${f}`)].map(read).join('\n')
   it('Mint Detail', () => {
     for (const lit of ["'Uptime (40%)'", "'Audit reliability (25%)'", "'NUT Support (15%)'", "'Version (15%)'", "'Contact (5%)'", 'last 7 days', 'last 30 days', 'Outages (30d)', '&days=30']) {
       expect(md, lit).not.toContain(lit)

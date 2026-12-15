@@ -113,6 +113,7 @@ describe('title attributes are not used for explanations', () => {
     ['pages/mintDetail/MintDetailHeader.tsx', /title=\{(isWatching|`Add|trackedIsOnion)|\{ title: resolvedNameFull/, 'labels of the icon-only watch-star buttons, the full name behind a shortened one and the Tor chip inside the copy-URL button (moved verbatim from MintDetail.tsx)'],
     ['pages/mintDetail/AuditTab.tsx', /title="Last swaps, newest first"|title=\{s\.neutral|\{ title: AUDIT_CZ_NEUTRAL_TITLE/, 'the swap bar marks are chart-like hover values (moved verbatim from MintDetail.tsx)'],
     ['pages/mintDetail/OverviewTab.tsx', /title="(Copy full public key|Copy URL|Copy|Mint clock vs this browser)"|title=\{formatDateTimeUtc\(knownMint\.lastCheckedAt\)/, 'labels of the icon-only copy buttons, the clock-drift hint and the absolute time behind "Last check … ago" in the unavailable block (moved verbatim from MintDetail.tsx)'],
+    ['pages/mintDetail/KeysetsPanel.tsx', /title="Copy full keyset ID"/, 'label of the icon-only copy button of a keyset id (moved verbatim from MintDetail.tsx, 2026-12-15)'],
     ['pages/mintDetail/ReviewsTab.tsx', /title="(Copy reviewer npub|Open this review on Nostr|Copy link to this review)"/, 'labels of the icon-only review action buttons (moved verbatim from MintDetail.tsx)'],
   ]
 

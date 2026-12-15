@@ -179,10 +179,20 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   hover-intent delay** it `queryClient.prefetchQuery`s the exact queryKeys Mint Detail uses: `['mint','probe',url]` (via
   `mintProbeQueryOptions` from `useMintProbe.ts`), `['mint','chart-history',url,'7d']`,
   `['mint','history-api',url,'24h']`, `['mint','version-history',url]`, `['mint','nostr-reviews',url]`. Navigation reuses
-  the primed cache with zero refetch. Keys MUST stay in sync with MintDetail.tsx or the prefetch silently primes a dead
+  the primed cache with zero refetch. Keys MUST stay in sync with `mintDetail/useMintDetailQueries.ts` and `mintDetail/useReviewsState.ts` (in `MintDetail.tsx` until 2026-12-15) or the prefetch silently primes a dead
   slot.
 
 ## Mint Detail page shell
+
+**Where the code is (split 2026-12-15, no behaviour change; it was one 1 780-line file):** `MintDetail.tsx` keeps the
+route (`MintDetail`), the page state, the derived values and the layout (~1 000 lines). Moved to `src/pages/mintDetail/`:
+`useMintDetailQueries.ts` (chart history, 24 h history, version history, outages), `useReviewsState.ts` (stored + live
+reviews, merge, filters, pager, `#review-<id>` link, NIP-05 of the page on screen), `useTabDeepLink.ts` (plain-tab links
+and the tab scroll; helpers and `MINT_TABS` in `mintTabs.ts`), `useClientLatency.ts` ("Show my latency"),
+`useHistLineData.ts` (chart points and the fallback `computeReliabilityScore`), `KeysetsPanel.tsx` (+ `keysetsData.ts`
+for the last known keysets), `ScoreBreakdownPanel.tsx`, `ReliabilityBreakdownRow.tsx`, `ReliabilityBreakdownModal.tsx`,
+`UnitsMethodsPanel.tsx`, `WatchLoginModal.tsx`, `MintNotTracked.tsx` (not tracked / invalid URL). Every dialog's Escape
+goes through `src/hooks/useEscapeKey.ts`. Source-text guards read the whole folder (`displayedNumbers.test.ts`).
 
 ### Mint Detail route param canonicalization
 
