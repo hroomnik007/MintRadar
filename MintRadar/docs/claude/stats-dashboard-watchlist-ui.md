@@ -266,7 +266,9 @@ Current layout (owner-approved mockup v4 `~/Claude/refs/mintradar-compare-mockup
   ("not offered", "no limits declared") have the numbers' weight in `--text2`. Limits use short exact amounts
   (`compactAmount`: 10k, 5M, 1.5k; 12,345 stays) with a small "in" / "out" prefix (`MethodLine.side`).
 - **BEST** (`bestFlags()` in `utils/compareBest.ts`, on the numbers as the cells print them): accent colour and a small
-  "BEST" tag (`.cmp-best`, `data-testid="cmp-best"`) only for the ONE mint strictly better than every other; none when the
+  "BEST" tag (`.cmp-best`, `data-testid="cmp-best"`) only for the ONE mint strictly better than every other, and on score, uptime and
+  browser latency only with a real lead over the runner-up (`BEST_MARGIN`, owner 2026-12-15: score >= 3 points, uptime
+  24 h / 30 days >= 1 percentage point, latency >= 50 ms AND >= 20 % of the runner-up; fee and NUT count: no margin); none when the
   top value is shared, when any value of the row is missing or pending, or with fewer than two mints. Rows: score, uptime
   24 h, uptime 30 days (via `uptime30dShown` + `formatUptime30d`), browser latency, input fee (lower `min` ppk; 0 reads
   "free", `compareFeeText()` in `mintProbeDisplay.ts`), NUT count. **Never on the community rating** (owner) nor on the
