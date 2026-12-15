@@ -2,7 +2,7 @@ import { DISCOVERY_RELAYS } from '@/core/nostr/relays'
 import { njumpEventUrl } from '@/utils/nostrLinks'
 import { nip87AnnouncementOf } from '@/utils/nip87Announcement'
 import { NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
-import { useParams, useLocation, Navigate } from 'react-router-dom'
+import { useParams, useLocation, Navigate, Link } from 'react-router-dom'
 import { useEffect, useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { UptimeBars } from '@/components/mint/UptimeBars'
@@ -19,6 +19,7 @@ import {
   auditTooFewDetail, auditTooOldDetail, AUDIT_WINDOW_DAYS,
 } from '@/utils/tooltipTexts'
 import { useKnownMints } from '@/hooks/useKnownMints'
+import { relatedMints, relatedMintPrefix } from '@/utils/relatedMints'
 import { LoadError, LoadingNote, MINT_LIST_ERROR } from '@/components/LoadError'
 import { usePendingAutoWatch } from '@/hooks/usePendingAutoWatch'
 import { useWatchlistStore } from '@/stores/watchlist.store'
@@ -535,6 +536,17 @@ function MintDetailContent({ url }: { url: string }) {
       {nip87Key && <span className="md-announce-key" data-testid="md-nip87-key">{nip87Key}</span>}
     </span>
   ) : null
+  // N5 (owner 2026-12-15): other mints that report the same mint key or share the NIP-87 announcer, as plain facts.
+  const related = knownMint ? relatedMints(knownMint, knownMintsData ?? [], now) : []
+  const relatedLine = related.length > 0 ? (
+    <span className="md-info-related" data-testid="md-related-mints">
+      {related.map(r => (
+        <span key={r.mint.url} className="md-info-related-item">
+          {relatedMintPrefix(r)} <Link to={`/mint/${encodeURIComponent(r.mint.url)}`}>{mintDisplayName(r.mint, duplicateDisplayNames)}</Link> ({mintHostname(r.mint.url)})
+        </span>
+      ))}
+    </span>
+  ) : null
   const isNew = isNewMint(discoveredAt)
   // No "Outdated" pill on an archived mint: the version is the last one it reported and it is no longer
   // probed, so comparing it with the current release adds nothing. The version text itself stays.
@@ -760,6 +772,7 @@ function MintDetailContent({ url }: { url: string }) {
               descriptionDates={descriptionDates}
               nameDates={nameDates}
               nip87Line={nip87Line}
+              relatedLine={relatedLine}
               pubkeyDates={pubkeyDates}
               nut4Disabled={nut4Disabled}
               nut5Disabled={nut5Disabled}

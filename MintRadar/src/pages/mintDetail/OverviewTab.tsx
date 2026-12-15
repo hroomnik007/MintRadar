@@ -57,6 +57,8 @@ export interface OverviewTabProps {
   nameDates: { title: string } | null
   /** The NIP-87 announcement facts (built in MintDetail from stored discovery data); null when the mint has none. */
   nip87Line: ReactNode
+  /** N5: "Reports the same mint key as …" lines; null when no other recent mint shares a key. */
+  relatedLine: ReactNode
   pubkeyDates: InfoDates
   nut4Disabled: boolean
   nut5Disabled: boolean
@@ -83,7 +85,7 @@ export interface OverviewTabProps {
 export function OverviewTab({
   url, now, knownMint, data, probeLoading, probeError, refetchProbe,
   unavailableInfo, lastErrorText, scoreText, supportsBackupRestore, unavailableContacts, contactListedAtLastCheck,
-  motd, description, descriptionLong, infoLastSeenAt, motdDatesLine, descriptionDates, nameDates, nip87Line, pubkeyDates,
+  motd, description, descriptionLong, infoLastSeenAt, motdDatesLine, descriptionDates, nameDates, nip87Line, relatedLine, pubkeyDates,
   nut4Disabled, nut5Disabled, name, headingName, version, mintTime, pubkey, healthRecord, tosUrl, urls,
   email, twitter, nostr, contactsAreLastSeen, lastContactsAt, contactSource,
   copiedContact, setCopiedContact,
@@ -205,6 +207,12 @@ export function OverviewTab({
             <span className="md-info-label">Found through</span>
             <span className="md-info-value">{nip87Line ?? 'NIP-87'}</span>
           </div>
+          {relatedLine && (
+            <div className="md-info-row md-info-row-related">
+              <span className="md-info-label">Shared keys</span>
+              <span className="md-info-value">{relatedLine}</span>
+            </div>
+          )}
           {mintTime && (
             <div className="md-info-row">
               <span className="md-info-label">Server time</span>
