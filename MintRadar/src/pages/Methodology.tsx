@@ -95,8 +95,8 @@ export default function Methodology() {
           <h2 id="components" tabIndex={-1} className="about-h2">The five components</h2>
           <p>
             The score is the sum of five components. Each component is rounded to whole points on its own (the neutral
-            audit value of {M.audit.neutral} is the one exception), the sum is rounded once and limited to 100, and the
-            cap for new mints is applied last.
+            audit value of {M.audit.neutral} is the one exception), the sum is rounded once and limited to 100, then the
+            cap for mints that fail most payouts and, last, the cap for new mints are applied.
           </p>
           <div className="doc-table-wrap" tabIndex={0} role="region" aria-label="Components and maximum points">
             <table className="doc-table">
@@ -198,9 +198,30 @@ export default function Methodology() {
             </table>
           </div>
           <p>
+            <strong>Own quote check (since methodology 13).</strong> When there is no cashu.info data for the mint, or the
+            stored data is older than {M.audit.maxAgeHours} hours, the part comes from MintRadar&apos;s own check instead.
+            Once a day the mint is asked for a Lightning deposit quote (NUT-04) for its smallest amount and, if it offers
+            withdrawals, a withdrawal quote (NUT-05) for that same invoice. Nothing is paid and no sats move. With at
+            least {M.audit.quoteFallback.minChecks} quotes in the last {M.audit.quoteFallback.windowDays} days, the share
+            the mint did not answer gives the points below. It can earn at most {M.audit.quoteFallback.maxPoints} of{' '}
+            {w.audit}: answering a quote shows the mint takes payment requests, not that payments go through.
+          </p>
+          <div className="doc-table-wrap" tabIndex={0} role="region" aria-label="Quote check bands">
+            <table className="doc-table">
+              <thead>
+                <tr><th scope="col">Quotes not answered</th><th scope="col">Points</th></tr>
+              </thead>
+              <tbody>
+                {M.audit.quoteFallback.bands.map(b => (
+                  <tr key={b.label}><th scope="row">{b.label}</th><td>{b.points}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
             The score is <strong>neutral, {M.audit.neutral} of {w.audit}</strong>, instead of a penalty when the mint has
-            fewer than {M.audit.minSwaps} swaps in both windows, when there is no cashu.info data for it, or when the
-            stored data is older than {M.audit.maxAgeHours} hours ({M.audit.windowDays} days).
+            fewer than {M.audit.minSwaps} swaps in both windows, or when there is no usable cashu.info data and fewer
+            than {M.audit.quoteFallback.minChecks} quote checks.
           </p>
           <p>
             The Audit tab on a mint page can also show a 7-day or 30-day swap view and weekly snapshots of the same source; those figures are for reading and are not an input to this score.
@@ -280,6 +301,13 @@ export default function Methodology() {
               API marks this with <code>scoreCappedNew</code>.
             </li>
             <li>
+              <strong>Mints that fail most payouts are capped at {M.audit.failingCapPoints}.</strong> When more than{' '}
+              {M.audit.failingShare * 100} % of at least {M.audit.minSwaps} cashu.info swaps in the last{' '}
+              {M.audit.windowDays} days failed on the mint&apos;s side, the score is the lower of the computed sum and{' '}
+              {M.audit.failingCapPoints} (shown in red), whatever the other components give. Good uptime and many NUTs do not make
+              a mint that cannot pay out a moderate choice.
+            </li>
+            <li>
               <strong>Recommendations need {M.recommendation.minAgeDays} days.</strong> A mint is eligible to appear in a
               recommendation (the top lists and the wallet API&apos;s <code>eligibleForRecommendation</code>) only when it
               was first seen at least {M.recommendation.minAgeDays} days ago, is online, has a score, was probed within the last{' '}
@@ -319,7 +347,12 @@ export default function Methodology() {
                 <tr>
                   <th scope="row">cashu.info per-mint detail (swaps of the last {M.audit.windowDays} days)</th>
                   <td data-label="How often">Every {M.cadence.detailMinutes} minutes</td>
-                  <td>No data, fewer than {M.audit.minSwaps} swaps, or data older than {M.audit.maxAgeHours} hours: neutral {M.audit.neutral}. A failed fetch changes nothing that is stored.</td>
+                  <td>Fewer than {M.audit.minSwaps} swaps: neutral {M.audit.neutral}. No data or data older than {M.audit.maxAgeHours} hours: the own quote check, else neutral. A failed fetch changes nothing that is stored.</td>
+                </tr>
+                <tr>
+                  <th scope="row">MintRadar quote check (an unpaid deposit quote and, if offered, a withdrawal quote)</th>
+                  <td data-label="How often">Once a day per mint</td>
+                  <td>Used only when cashu.info has no usable data. Fewer than {M.audit.quoteFallback.minChecks} quotes in {M.audit.quoteFallback.windowDays} days: neutral {M.audit.neutral}. A mint behind NUT-21/22 authentication is not asked.</td>
                 </tr>
                 <tr>
                   <th scope="row">GitHub releases of Nutshell and cdk</th>

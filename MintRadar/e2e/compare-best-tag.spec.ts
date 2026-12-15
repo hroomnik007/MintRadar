@@ -15,7 +15,9 @@ const UPTIME_30D: Record<string, number> = { [ALPHA]: 99.5, [BRAVO]: 99.5, [DELT
 const KNOWN = MOCK_KNOWN_MINTS.map(m => ({ ...m, uptimePct30d: UPTIME_30D[m.url] ?? null, uptimePct30dExact: UPTIME_30D[m.url] ?? null }))
 const ROWS = ['reliability', 'uptime', 'uptime-30d', 'browser-latency'] as const
 // Browser latency delays (ms): Alpha fastest, then Delta, then Bravo; DELTA_DOWN: Delta does not answer.
-const BROWSER_MS: Record<string, number | null> = { alpha: 30, bravo: 400, delta: 160 }
+// Far apart: since 2026-12-15 BEST needs a lead of 50 ms AND 20 % (BEST_MARGIN), and a loaded machine adds the same
+// overhead to every measurement, so close delays could fall under the margin.
+const BROWSER_MS: Record<string, number | null> = { alpha: 30, bravo: 1200, delta: 700 }
 const DELTA_DOWN: Record<string, number | null> = { ...BROWSER_MS, delta: null }
 // Delta online but without a stored score, a latency or a 30-day figure (not available: no tag in those rows).
 const KNOWN_MISSING = KNOWN.map(m => (m.url === DELTA ? { ...m, reliabilityScore: null, latencyMs: null, uptimePct30d: null, uptimePct30dExact: null } : m))

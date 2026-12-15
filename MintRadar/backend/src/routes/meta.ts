@@ -50,7 +50,9 @@ router.get('/health', async (_req: Request, res: Response) => {
       ownProbe: { usedForScore: true, lastProbeAt },
       cashuInfo: { usedForScore: true, lastSyncAt: auditCz.lastSyncAt, status: cashuInfoStatus },
       reviews: { usedForScore: false, lastSyncAt: lastReviewsSyncAt },
-      audit8333: { usedForScore: false, lastSyncAt: lastAuditSyncAt, status: audit8333.auditUpstream },
+      // legacy: true (additive, 2026-12-14 audit): audit.8333.space has had no successful sync since 2026-09-27, so a "down"
+      // here is that upstream, not an outage of ours; it is no score input and still synced every 6 h.
+      audit8333: { usedForScore: false, legacy: true, lastSyncAt: lastAuditSyncAt, status: audit8333.auditUpstream },
     },
   })
 })
@@ -85,7 +87,7 @@ router.get('/api', (_req: Request, res: Response): void => {
 // METHODOLOGY_CHANGES entry (it changes with the formula); /for-wallets = FOR_WALLETS_PAGE_LASTMOD, bumped by hand
 // when the page content changes.
 export const METHODOLOGY_LASTMOD = METHODOLOGY_CHANGES.reduce((latest, c) => (c.date > latest ? c.date : latest), '')
-export const FOR_WALLETS_PAGE_LASTMOD = '2026-11-06'
+export const FOR_WALLETS_PAGE_LASTMOD = '2026-12-14'
 export const SITEMAP_STATIC_PATHS: Array<{ loc: string; changefreq: string; priority: string; lastmod?: string }> = [
   { loc: '/', changefreq: 'hourly', priority: '1.0' },
   { loc: '/stats', changefreq: 'daily', priority: '0.8' },

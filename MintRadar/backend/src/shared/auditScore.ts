@@ -52,7 +52,31 @@ function band(blamed: number, total: number): number {
   if (errorRate < 0.01) return 20
   if (errorRate < 0.05) return 15
   if (errorRate < 0.15) return 10
-  return 5
+  // Methodology 12: from 30 % of swaps failing on the mint's side the part gives nothing.
+  if (errorRate < AUDIT_ZERO_FROM_RATE) return 5
+  return 0
+}
+
+/** Methodology 12: an error rate at or above this scores 0 audit points (below it, 15 % and up scores 5). */
+export const AUDIT_ZERO_FROM_RATE = 0.3
+/** Methodology 12: when MORE than this share of the 7-day swaps failed on the mint's side, the whole score is capped. */
+export const AUDIT_FAILING_SHARE = 0.5
+/** Methodology 12: the ceiling for a mint where most payouts fail (red, below the 50 from which a score is shown in amber). */
+export const AUDIT_FAILING_CAP = 49
+
+/**
+ * Methodology 12: true when the 7-day window (not the long one) is scored, has at least AUDIT_MIN_SAMPLES swaps and
+ * more than AUDIT_FAILING_SHARE of them failed on the mint's side. A mint that cannot pay out most of the time is not
+ * "Moderate" because its uptime and NUTs are fine, so the whole score is then capped at AUDIT_FAILING_CAP.
+ */
+export function auditFailingCapApplies(
+  blamed: number | null | undefined,
+  total: number | null | undefined,
+  fetchedAt: string | Date | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (auditDataState(blamed, total, fetchedAt, now) !== 'scored') return false
+  return Math.min(blamed as number, total as number) / (total as number) > AUDIT_FAILING_SHARE
 }
 
 function toMs(fetchedAt: string | Date | null | undefined): number | null {
@@ -104,4 +128,61 @@ export function auditComponent(
   const longBand = l ? band(l.blamed, l.total) : null
   if (shortBand === null) return longBand as number
   return longBand === null ? shortBand : Math.min(shortBand, longBand)
+}
+
+/**
+ * Methodology 13: our own quote check (backend quoteCheck.ts, once a day per mint: an unpaid Lightning deposit quote and,
+ * if offered, a withdrawal quote for it; no sats move) stands in for the audit part when cashu.info has nothing usable
+ * ('no-data' or 'too-old'). It shows the mint answers payment requests, not that payments go through, so it can earn at
+ * most QUOTE_FALLBACK_MAX of the 25 points. Fewer than QUOTE_MIN_CHECKS quotes in 7 days: no fallback (neutral as before).
+ */
+export const QUOTE_FALLBACK_MAX = 18
+export const QUOTE_MIN_CHECKS = 5
+/** Days of quote checks the fallback counts. */
+export const QUOTE_WINDOW_DAYS = 7
+
+/** Quotes asked in the last QUOTE_WINDOW_DAYS and how many the mint answered. */
+export interface QuoteChecks {
+  ok: number | null | undefined
+  total: number | null | undefined
+}
+
+/** 0-18 from the share of unanswered quotes (0 → 18, under 10 % → 12, under 30 % → 6, else 0); null when not enough checks. */
+export function quoteFallbackPoints(quotes: QuoteChecks | null | undefined): number | null {
+  if (!quotes) return null
+  const { ok, total } = quotes
+  if (typeof ok !== 'number' || typeof total !== 'number' || !Number.isFinite(ok) || !Number.isFinite(total) || ok < 0) return null
+  if (total < QUOTE_MIN_CHECKS) return null
+  const failed = (total - Math.min(ok, total)) / total
+  if (failed === 0) return QUOTE_FALLBACK_MAX
+  if (failed < 0.1) return 12
+  if (failed < 0.3) return 6
+  return 0
+}
+
+/** True when the audit part comes from the quote check: cashu.info has no usable data and the check has enough quotes. */
+export function quoteFallbackApplies(
+  blamed: number | null | undefined,
+  total: number | null | undefined,
+  fetchedAt: string | Date | null | undefined,
+  now: number,
+  long: AuditLongWindow | null | undefined,
+  quotes: QuoteChecks | null | undefined,
+): boolean {
+  const state = auditDataState(blamed, total, fetchedAt, now, long)
+  return (state === 'no-data' || state === 'too-old') && quoteFallbackPoints(quotes) !== null
+}
+
+/** The audit part with the methodology 13 fallback: the quote check's points when it applies, else auditComponent. */
+export function auditPartPoints(
+  blamed: number | null | undefined,
+  total: number | null | undefined,
+  fetchedAt: string | Date | null | undefined,
+  now: number,
+  long: AuditLongWindow | null | undefined,
+  quotes: QuoteChecks | null | undefined,
+): number {
+  return quoteFallbackApplies(blamed, total, fetchedAt, now, long, quotes)
+    ? quoteFallbackPoints(quotes) as number
+    : auditComponent(blamed, total, fetchedAt, now, long)
 }

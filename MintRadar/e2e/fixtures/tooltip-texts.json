@@ -56,7 +56,7 @@
       "testnut.cashu.space",
       "twin.mint.example"
     ],
-    "triggers": 10
+    "triggers": 8
   },
   "compare-modal@390": {
     "texts": [
@@ -101,7 +101,7 @@
       "testnut.cashu.space",
       "twin.mint.example"
     ],
-    "triggers": 10
+    "triggers": 8
   },
   "for-wallets@1440": {
     "texts": [
@@ -546,7 +546,6 @@
   "mint-alpha-nuts@1440": {
     "texts": [
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
-      "<DATE>",
       "<LOCAL> · <DATE>",
       "Add Alpha Mint to watchlist",
       "Limits are declared by the mint. Lightning fee reserves depend on the invoice and are known only when a quote is requested, so MintRadar does not show them.",
@@ -558,7 +557,6 @@
   "mint-alpha-nuts@390": {
     "texts": [
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
-      "<DATE>",
       "<LOCAL> · <DATE>",
       "Add Alpha Mint to watchlist",
       "Limits are declared by the mint. Lightning fee reserves depend on the invoice and are known only when a quote is requested, so MintRadar does not show them.",
@@ -578,13 +576,14 @@
       "Copy full public key",
       "Country where the IP block is registered, not where the server stands. For the server's city see Geographic Distribution on the Stats page.",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "Mint also advertises a .onion URL",
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 7
+    "triggers": 8
   },
   "mint-alpha-overview@390": {
     "texts": [
@@ -597,13 +596,14 @@
       "Copy full public key",
       "Country where the IP block is registered, not where the server stands. For the server's city see Geographic Distribution on the Stats page.",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "Mint also advertises a .onion URL",
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 7
+    "triggers": 8
   },
   "mint-alpha-reviews@1440": {
     "texts": [
@@ -639,7 +639,7 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 6
   },
@@ -653,14 +653,13 @@
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
     "triggers": 6
   },
   "mint-fee-nuts@1440": {
     "texts": [
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
-      "<DATE>",
       "<LOCAL> · <DATE>",
       "Add Alpha Mint to watchlist",
       "Limits are declared by the mint. Lightning fee reserves depend on the invoice and are known only when a quote is requested, so MintRadar does not show them.",
@@ -673,7 +672,6 @@
   "mint-fee-nuts@390": {
     "texts": [
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
-      "<DATE>",
       "<LOCAL> · <DATE>",
       "Add Alpha Mint to watchlist",
       "Limits are declared by the mint. Lightning fee reserves depend on the invoice and are known only when a quote is requested, so MintRadar does not show them.",
@@ -685,7 +683,6 @@
   },
   "mint-new-nuts@1440": {
     "texts": [
-      "<DATE>",
       "<LOCAL> · <DATE>",
       "Add Newbie Mint to watchlist",
       "Limits are declared by the mint. Lightning fee reserves depend on the invoice and are known only when a quote is requested, so MintRadar does not show them.",
@@ -696,7 +693,6 @@
   },
   "mint-new-nuts@390": {
     "texts": [
-      "<DATE>",
       "<LOCAL> · <DATE>",
       "Add Newbie Mint to watchlist",
       "Limits are declared by the mint. Lightning fee reserves depend on the invoice and are known only when a quote is requested, so MintRadar does not show them.",
@@ -715,13 +711,14 @@
       "Copy full keyset ID",
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Reliability Score capped at 75 for the first 30 days.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 7
+    "triggers": 8
   },
   "mint-new-overview@390": {
     "texts": [
@@ -733,13 +730,14 @@
       "Copy full keyset ID",
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Reliability Score capped at 75 for the first 30 days.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 7
+    "triggers": 8
   },
   "mint-offline-overview@1440": {
     "texts": [
@@ -751,13 +749,14 @@
       "Copy full keyset ID",
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25.",
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.",
       "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "mint-offline-overview@390": {
     "texts": [
@@ -769,13 +768,14 @@
       "Copy full keyset ID",
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25.",
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.",
       "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "mint-operator-overview@1440": {
     "texts": [
@@ -788,12 +788,13 @@
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "mint-operator-overview@390": {
     "texts": [
@@ -806,12 +807,13 @@
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "mint-operator-reviews@1440": {
     "texts": [
@@ -868,13 +870,14 @@
       "Copy full keyset ID",
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "Not for real funds — for testing and development only",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "mint-test-overview@390": {
     "texts": [
@@ -885,13 +888,14 @@
       "Copy full keyset ID",
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
+      "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "Not for real funds — for testing and development only",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last 7 days and up to 28 days. Under 10 swaps or no recent data: neutral 12.5 of 25."
+      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "stats-software-modal@1440": {
     "texts": [
@@ -900,7 +904,6 @@
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check.",
       "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
       "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
     ],
@@ -913,7 +916,6 @@
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check.",
       "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
       "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
     ],
@@ -926,7 +928,6 @@
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check.",
       "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
       "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
     ],
@@ -939,7 +940,6 @@
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check.",
       "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
       "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
     ],

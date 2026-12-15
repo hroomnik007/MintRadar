@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { feesView, feeUnitLabel, formatFeeRate, limitRows, limitTable, limitsSource, reservedFeeLines, FEES_NOT_CHECKED, FEES_NO_ACTIVE_KEYSET, NO_INPUT_FEE, LIMIT_NOT_DECLARED, LIMITS_NOTE } from '@/utils/feesLimits'
+import { feesView, feeUnitLabel, formatFeeRate, limitRows, limitTable, methodLimitTable, methodLegend, reservedFeeLines, SWITCHED_OFF, FEES_NOT_CHECKED, FEES_NO_ACTIVE_KEYSET, NO_INPUT_FEE, LIMIT_NOT_DECLARED, LIMITS_NOTE } from '@/utils/feesLimits'
 import { feeExamplesOf, inputFeeFor } from '@/utils/feeExamples'
 import { FEE_PER_COIN_TEXT, KEYSET_FEE_TEXT } from '@/utils/tooltipTexts'
 import { feeExamplesOf as beFeeExamplesOf } from '../../backend/src/shared/feeExamples'
@@ -143,15 +143,7 @@ describe('limitRows', () => {
   })
 })
 
-describe('source and note', () => {
-  it('relative time with the absolute UTC time as title', () => {
-    const now = Date.parse('2026-10-21T10:00:00Z')
-    const s = limitsSource('2026-10-21T09:55:00Z', now)
-    expect(s.text).toBe('declared by the mint in /v1/info')
-    expect(s.time).toEqual({ label: '5 min ago', title: '21 Oct 2026, 09:55 UTC' })
-    expect(limitsSource(null, now).time).toBeNull()
-    expect(limitsSource('garbage', now).time).toBeNull()
-  })
+describe('note', () => {
   it('the tooltip text says the mint declares the limits and names the quote-time fee reserves, within the tooltip length limit', () => {
     expect(LIMITS_NOTE).toBe('Limits are declared by the mint. Lightning fee reserves depend on the invoice and are known only when a quote is requested, so MintRadar does not show them.')
     expect(LIMITS_NOTE.length).toBeLessThanOrEqual(220)
@@ -181,5 +173,43 @@ describe('limitTable (Mint Detail, 2026-11-19 redesign)', () => {
   })
   it('drops names that are not plain method and unit names', () => {
     expect(limitTable([{ method: '<img src=x>', unit: 'sat' }, { method: 'bolt11', unit: 'sat;drop' }], null)).toEqual([])
+  })
+})
+
+describe('methodLimitTable (Mint Detail table B, 2026-12-13)', () => {
+  it('one row per method, deposit and withdrawal side by side, method names as the mint states them, known methods first', () => {
+    const rows = methodLimitTable(
+      [{ method: 'onchain', unit: 'sat', min_amount: 10000, max_amount: 5000000 }, { method: 'bolt11', unit: 'sat', min_amount: 1, max_amount: 1000000 }],
+      [{ method: 'bolt11', unit: 'sat', min_amount: 1, max_amount: 1000000 }, { method: 'onchain', unit: 'sat', min_amount: 10000, max_amount: 1000000 }],
+    )
+    expect(rows.map(r => [r.method, r.units, r.deposit, r.withdrawal])).toEqual([
+      ['bolt11', ['sat'], '1 – 1,000,000', '1 – 1,000,000'],
+      ['onchain', ['sat'], '10,000 – 5,000,000', '10,000 – 1,000,000'],
+    ])
+  })
+  it('units of one method with the same limits on both sides share a row; a unit with other limits gets its own', () => {
+    const lim = (unit: string, max = 500000) => ({ method: 'bolt11', unit, min_amount: 1, max_amount: max })
+    const rows = methodLimitTable([lim('usd'), lim('msat'), lim('sat'), lim('eur', 9)], [lim('usd'), lim('msat'), lim('sat'), lim('eur', 9)])
+    // known units first (sortUnits: sat, usd, eur, then by name), eur with other limits on its own row
+    expect(rows.map(r => [r.units, r.deposit])).toEqual([[['sat', 'usd', 'msat'], '1 – 500,000'], [['eur'], '1 – 9']])
+  })
+  it('a side the mint switched off says so; a side without the method is a dash; undeclared limits say so', () => {
+    expect(methodLimitTable([{ method: 'bolt11', unit: 'sat' }], [{ method: 'bolt11', unit: 'sat', max_amount: 9 }], { melt: true }))
+      .toEqual([{ key: 'bolt11|sat', method: 'bolt11', units: ['sat'], deposit: 'no limits declared', withdrawal: SWITCHED_OFF }])
+    expect(methodLimitTable([{ method: 'bolt12', unit: 'sat', min_amount: 1 }], null)[0]).toMatchObject({ deposit: 'from 1', withdrawal: '—' })
+  })
+  it('drops names that are not plain method and unit names', () => {
+    expect(methodLimitTable([{ method: '<img src=x>', unit: 'sat' }, { method: 'bolt11', unit: 'sat;drop' }], null)).toEqual([])
+  })
+})
+
+describe('methodLegend', () => {
+  it('explains the known methods present, once each, in table order; other methods are left out', () => {
+    expect(methodLegend(['onchain', 'bolt11', 'transfer', 'bolt11'])).toEqual([
+      { method: 'bolt11', meaning: 'Lightning invoice' },
+      { method: 'onchain', meaning: 'Bitcoin transaction' },
+    ])
+    expect(methodLegend(['bolt12'])).toEqual([{ method: 'bolt12', meaning: 'Lightning offer' }])
+    expect(methodLegend(['issuance'])).toEqual([])
   })
 })

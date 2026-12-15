@@ -9,6 +9,8 @@ export interface LimitedDataInput {
   auditTotal: number | null | undefined
   auditFetchedAt: string | null | undefined
   auditLong?: AuditLongWindow | null
+  /** Methodology 13: the stored score took the audit part from our own quote check (no audit-data reason then). */
+  auditFromQuotes?: boolean
   discoveredAt: string | null | undefined
   now: number
 }
@@ -17,7 +19,8 @@ export interface LimitedDataInput {
 export function limitedDataReasons(i: LimitedDataInput): string[] {
   const reasons: string[] = []
   const state = auditDataState(i.auditBlamed, i.auditTotal, i.auditFetchedAt, i.now, i.auditLong)
-  if (state === 'too-few') reasons.push(`audit based on fewer than ${AUDIT_MIN_SAMPLES} swaps`)
+  if (i.auditFromQuotes === true) { /* scored from the quote check: not thin */ }
+  else if (state === 'too-few') reasons.push(`audit based on fewer than ${AUDIT_MIN_SAMPLES} swaps`)
   else if (state === 'too-old') reasons.push(`audit data older than ${AUDIT_WINDOW_DAYS} days`)
   else if (state === 'no-data') reasons.push('no recent audit data')
   if (i.discoveredAt) {

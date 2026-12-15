@@ -88,7 +88,7 @@ test('Uptime 24h tile: the list value and "loading checks…" while the 24 h his
     await route.fallback()
   })
   await page.goto(ALPHA_PATH)
-  const tile = page.locator('.md-sc', { has: page.locator('.md-sc-label', { hasText: 'Uptime 24h' }) })
+  const tile = page.locator('.md-sc', { has: page.locator('.md-sc-label', { hasText: 'Uptime 24 h' }) })
   await expect(tile.getByTestId('md-uptime-24h-checks')).toHaveText('loading checks…')
   const alpha = MOCK_KNOWN_MINTS[0]!
   await expect(tile.locator('.md-sc-value')).toHaveText(`${alpha.uptimePct24h}%`)

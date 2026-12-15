@@ -193,7 +193,7 @@ for (const width of WIDTHS) {
 // + lines, within 1 px) at every width, for 1 to 5 changes. These tests pin the date on purpose: with the real date the
 // note disappears from the 7d window a week after a change. METHODOLOGY_CHANGES: v2 on 2026-10-08, v3 on 2026-10-09, v4 on
 // 2026-10-21, v5 on 2026-10-27, v6 on 2026-10-28, v7 on 2026-11-10, v8 on 2026-11-13, v9 on 2026-11-15, v10 on 2026-12-07 (the date of the keysets v3 PR; re-check these dates if it goes live
-// on another day), v11 on 2026-12-11 (announced maintenance). A window always holds the NEWEST changes, so each date below gives the
+// on another day), v11 on 2026-12-11 (announced maintenance), v12 and v13 on 2026-12-14 (audit 0 points and the 49 cap; the own quote check). A window always holds the NEWEST changes, so each date below gives the
 // text that the live page can show for that count (the dates are day-granular, both ends included).
 const NOTE_CASES = [
   // `note7` = the note of the default 7d view (what the waiting block and the first paint show), `note` = the note of `period`.
@@ -209,12 +209,14 @@ const NOTE_CASES = [
   { name: '30d window holds five changes, 7d none (v5 to v9)', date: '2026-11-23T12:00:00Z', period: '30d', note7: false, note: false },
   { name: '30d window holds four changes, 7d none (v6, v7, v8, v9)', date: '2026-11-27T12:00:00Z', period: '30d', note7: false, note: false },
   { name: '30d window holds three changes, 7d none (v7, v8, v9)', date: '2026-11-28T12:00:00Z', period: '30d', note7: false, note: false },
-  // Since v11 (2026-12-11) no day has v9 and v10 alone in 30d with an empty 7d window (12-11 is in 7d until 12-18): v10 and v11.
-  { name: '30d window holds two changes, 7d none (v10, v11)', date: '2026-12-20T12:00:00Z', period: '30d', note7: false, note: false },
+  // Since v12 and v13 (2026-12-14) the first day with an empty 7d window after v11 is 12-22 (12-14 is in 7d until 12-21).
+  { name: '30d window holds four changes, 7d none (v10 to v13)', date: '2026-12-22T12:00:00Z', period: '30d', note7: false, note: false },
   { name: '7d window holds no change', date: '2026-11-05T12:00:00Z', period: '7d', note7: false, note: false },
-  // Methodology 10 went live on 2026-12-07 (30 days end 2027-01-06), 11 on 2026-12-11 (30 days end 2027-01-10).
-  { name: '30d window holds one change, 7d none (v11)', date: '2027-01-08T12:00:00Z', period: '30d', note7: false, note: false },
-  { name: '30d window holds no change', date: '2027-01-12T12:00:00Z', period: '30d', note7: false, note: false },
+  // Methodology 10 went live on 2026-12-07 (30 days end 2027-01-06), 11 on 2026-12-11 (30 days end 2027-01-10), 12 on 2026-12-14
+  // (30 days end 2027-01-13).
+  { name: '30d window holds three changes, 7d none (v11, v12, v13)', date: '2027-01-08T12:00:00Z', period: '30d', note7: false, note: false },
+  { name: '30d window holds two changes, 7d none (v12, v13)', date: '2027-01-12T12:00:00Z', period: '30d', note7: false, note: false },
+  { name: '30d window holds no change', date: '2027-01-16T12:00:00Z', period: '30d', note7: false, note: false },
 ] as const
 
 for (const width of [1440, 1024, 768, 390, 320]) {

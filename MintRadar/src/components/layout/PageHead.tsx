@@ -2,11 +2,10 @@ import type { ReactNode, Ref } from 'react'
 import './PageHead.css'
 
 // One page header for every page: h1 and one plain line (same chrome width and gutters as the navbar and the card grids
-// below it). The dimmed radar motif on the right was removed in the 2026-11-18 redesign (phase 2): it was decoration only.
-export function PageHead({ title, srTitle, description, className = '', titleClassName = '', descriptionClassName = '', titleRef, titleTestId }: {
+// below it). No hidden keyword text in the h1 any more (review 2026-12-15 T2: it was read out by screen readers and is a
+// hidden-text pattern for search engines; the keywords live in <title> and the meta description). The dimmed radar motif on the right was removed in the 2026-11-18 redesign (phase 2): it was decoration only.
+export function PageHead({ title, description, className = '', titleClassName = '', descriptionClassName = '', titleRef, titleTestId }: {
   title: string
-  /** Extra text for assistive tech and search engines, appended to the visible title. */
-  srTitle?: string
   description: ReactNode
   className?: string
   titleClassName?: string
@@ -20,7 +19,6 @@ export function PageHead({ title, srTitle, description, className = '', titleCla
       <div className="page-head-text">
         <h1 className={`page-head-title ${titleClassName}`.trim()} {...(titleRef ? { ref: titleRef, tabIndex: -1 } : {})} {...(titleTestId ? { 'data-testid': titleTestId } : {})}>
           {title}
-          {srTitle && <span className="sr-only"> — {srTitle}</span>}
         </h1>
         <p className={`page-head-desc ${descriptionClassName}`.trim()}>{description}</p>
       </div>

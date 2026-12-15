@@ -382,6 +382,10 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS net_org TEXT',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS net_country TEXT',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS has_onion BOOLEAN',
+    // /v1/info top-level `max_array_length`: the most items (coins, outputs, ids) the mint takes in one request (wallets split
+    // bigger requests; cashu-ts assumes 500 when absent). Successful probes only, not COALESCE'd: a mint can drop it. Shown on
+    // the Mint Detail NUTs tab ("Coins per request", 2026-12-13).
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS max_array_length INTEGER',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS units JSONB',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS mint_methods JSONB',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS melt_methods JSONB',
@@ -590,6 +594,43 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mint_keysets ADD COLUMN IF NOT EXISTS id_valid_v3 BOOLEAN',
     // Nullable, no default: a metadata-only change, no table rewrite.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS keysets_checked_at TIMESTAMPTZ',
+    // Daily quote check (quoteCheck.ts): one row per deposit (NUT-04) or withdrawal (NUT-05) quote asked, answered or not.
+    // Nothing is ever paid. Kept QUOTE_KEEP_DAYS (35); ON DELETE CASCADE removes the rows together with the mint.
+    `CREATE TABLE IF NOT EXISTS mint_quote_checks (
+       id BIGSERIAL PRIMARY KEY,
+       url TEXT NOT NULL REFERENCES mints(url) ON DELETE CASCADE,
+       checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+       kind TEXT NOT NULL CHECK (kind IN ('mint', 'melt')),
+       ok BOOLEAN NOT NULL,
+       reason TEXT
+     )`,
+    'CREATE INDEX IF NOT EXISTS idx_mint_quote_checks_url_checked ON mint_quote_checks(url, checked_at DESC)',
+    // The Lightning node behind the mint, from the newest decodable deposit invoice (bolt11.ts): payee key and the first
+    // hop of each route hint. Only a successful decode writes them. Nullable, no default: metadata-only changes.
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS ln_payee TEXT',
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS ln_hint_nodes TEXT[]',
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS ln_checked_at TIMESTAMPTZ',
+    // Tor check (torCheck.ts, every 6 h): one row per GET /v1/info over Tor of a mint that lists a Tor address. The address
+    // itself is never stored. Kept TOR_KEEP_DAYS (35); ON DELETE CASCADE removes the rows together with the mint.
+    `CREATE TABLE IF NOT EXISTS mint_tor_checks (
+       id BIGSERIAL PRIMARY KEY,
+       url TEXT NOT NULL REFERENCES mints(url) ON DELETE CASCADE,
+       checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+       ok BOOLEAN NOT NULL,
+       latency_ms INTEGER
+     )`,
+    'CREATE INDEX IF NOT EXISTS idx_mint_tor_checks_url_checked ON mint_tor_checks(url, checked_at DESC)',
+    // Lightning node names (lnNodeInfo.ts): one row per node key the quote check learned, looked up in mempool.space's public
+    // graph about once a day. in_graph false = no node announcement (a private node). Public data only; rows not looked up
+    // for LN_NODE_KEEP_DAYS (30) are deleted.
+    `CREATE TABLE IF NOT EXISTS ln_nodes (
+       pubkey TEXT PRIMARY KEY,
+       in_graph BOOLEAN NOT NULL,
+       alias TEXT,
+       capacity_sat BIGINT,
+       channels INTEGER,
+       checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+     )`,
     // The per-component points behind last_reliability_score, written in the same UPDATE (scoreBreakdown.ts); NULL until
     // the next probe cycle after the deploy. Nullable, no default: a metadata-only change, no table rewrite.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS score_breakdown JSONB',

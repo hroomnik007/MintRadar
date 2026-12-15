@@ -580,7 +580,7 @@ async function deliverDm(
     await giveBack()
     return 'failed'
   } catch (err) {
-    console.error(`[notify] ${errorLabel} pubkey=${row.pubkey.slice(0, 8)}…:`, err)
+    console.error('[notify] %s pubkey=%s…:', errorLabel, row.pubkey.slice(0, 8), err)
     await giveBack()
     return 'failed'
   }
@@ -819,7 +819,7 @@ export async function notifySubscribers(
       `claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`
     )
   } catch (err) {
-    console.error(`[notify] notifySubscribers error for mint=${mintUrl}:`, err)
+    console.error('[notify] notifySubscribers error for mint=%s:', mintUrl, err)
   }
 }
 
@@ -907,7 +907,7 @@ export async function notifyAlert(mintUrl: string, kind: AlertKind, facts: DmFac
     }
     console.log(`[notify] ${kind}-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
-    console.error(`[notify] notifyAlert(${kind}) error for mint=${mintUrl}:`, err)
+    console.error('[notify] notifyAlert(%s) error for mint=%s:', kind, mintUrl, err)
   }
 }
 
@@ -925,7 +925,7 @@ export async function recordAlertClear(mintUrl: string, kind: AlertKind): Promis
       [mintUrl, CLEAR_PROBES_TO_REARM]
     )
   } catch (err) {
-    console.error(`[notify] recordAlertClear(${kind}) error for mint=${mintUrl}:`, err)
+    console.error('[notify] recordAlertClear(%s) error for mint=%s:', kind, mintUrl, err)
   }
 }
 
@@ -1016,7 +1016,7 @@ export async function notifyMintChanges(mintUrl: string, notices: readonly Chang
     }
     console.log(`[notify] change-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
-    console.error(`[notify] notifyMintChanges error for mint=${mintUrl}:`, err)
+    console.error('[notify] notifyMintChanges error for mint=%s:', mintUrl, err)
   }
 }
 

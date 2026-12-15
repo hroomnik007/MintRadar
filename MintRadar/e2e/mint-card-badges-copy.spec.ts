@@ -57,7 +57,7 @@ test.describe('MintCard — copy & reduced badge set', () => {
     await expect(alpha).not.toContainText('up 24h')
   })
 
-  test('Lightning text: "Lightning" when bolt11 is on mint + melt, "Lightning in" for mint-only, none when methods absent', async ({ page }) => {
+  test('Lightning text: "LN" when bolt11 is on mint + melt, "LN in" for mint-only, none when methods absent', async ({ page }) => {
     // Fixture buildMethods() gives bolt11 on both sides for any mint with units;
     // Charlie has units: null → no methods → no chip.
     const rows = MOCK_KNOWN_MINTS.map(m => {
@@ -68,9 +68,9 @@ test.describe('MintCard — copy & reduced badge set', () => {
     await page.goto('/?status=all')
     await expect(page.locator('.mint-card')).toHaveCount(4)
 
-    await expect(card(page, 'Alpha Mint').locator('.card-ln')).toHaveText('Lightning')
-    // mint has bolt11, melt is onchain-only → "Lightning in"
-    await expect(card(page, 'Bravo Mint').locator('.card-ln')).toHaveText('Lightning in')
+    await expect(card(page, 'Alpha Mint').locator('.card-ln')).toHaveText('LN')
+    // mint has bolt11, melt is onchain-only → "LN in" (short form since 2026-12-14, owner)
+    await expect(card(page, 'Bravo Mint').locator('.card-ln')).toHaveText('LN in')
     // no method data at all → no chip
     await expect(card(page, 'Charlie Mint').locator('.card-ln')).toHaveCount(0)
     // the chip has no hover text

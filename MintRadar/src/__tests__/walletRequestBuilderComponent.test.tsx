@@ -38,7 +38,7 @@ describe('WalletRequestBuilder', () => {
     expect(curl()).toBe(`curl -s "${BARE}" | jq .`)
     expect(fetchCode()).toBe(fetchBefore)
     fireEvent.click(screen.getByRole('radio', { name: 'SAT' }))
-    fireEvent.change(screen.getByLabelText(/Minimum score/), { target: { value: '70' } })
+    fireEvent.change(screen.getByLabelText(/Minimum score/), { target: { value: '80' } })
     expect(curl()).toBe(`${example('list-curl')} | jq .`)
     expect(fetchCode()).toBe(example('list-fetch'))
     expect(more().textContent).not.toMatch(/set\)/)
@@ -60,13 +60,13 @@ describe('WalletRequestBuilder', () => {
     expect(fetchCode()).toContain(`fetch('${BARE}')`)
   })
 
-  it('Unit SAT plus minScore 70 equals the list-curl and list-fetch examples', () => {
+  it('Unit SAT plus minScore 80 equals the list-curl and list-fetch examples', () => {
     renderBuilder()
     fireEvent.click(screen.getByRole('radio', { name: 'SAT' }))
-    fireEvent.change(screen.getByLabelText(/Minimum score/), { target: { value: '70' } })
+    fireEvent.change(screen.getByLabelText(/Minimum score/), { target: { value: '80' } })
     expect(curl()).toBe(example('list-curl'))
     expect(fetchCode()).toBe(example('list-fetch'))
-    expect(screen.getByLabelText(/Minimum score/).getAttribute('aria-valuetext')).toBe('70')
+    expect(screen.getByLabelText(/Minimum score/).getAttribute('aria-valuetext')).toBe('80')
   })
 
   it('shows "any" at minScore 0', () => {

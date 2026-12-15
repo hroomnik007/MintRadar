@@ -16,6 +16,10 @@ const AUDITS = [
   { blamed: 3, total: 100, fetchedAt: fresh },
   { blamed: 10, total: 100, fetchedAt: fresh },
   { blamed: 40, total: 100, fetchedAt: fresh },
+  { blamed: 7, total: 12, fetchedAt: fresh }, // methodology 12: most payouts fail -> capped at 49
+  { blamed: null, total: null, fetchedAt: null, quotes: { ok: 14, total: 14 } }, // methodology 13: quote check -> 18
+  { blamed: 0, total: 100, fetchedAt: new Date(NOW - 200 * 3_600_000), quotes: { ok: 10, total: 14 } }, // stale -> quote check 6
+  { blamed: 0, total: 100, fetchedAt: fresh, quotes: { ok: 0, total: 14 } }, // fresh cashu.info wins -> 25
 ]
 const VERSIONS = [null, 'Nutshell/0.21.0', 'Nutshell/0.19.0', 'cdk/0.14.0', 'Unknown/1.0.0']
 const DISCOVERED = [null, new Date(NOW - 5 * 86_400_000).toISOString(), new Date(NOW - 29.9 * 86_400_000).toISOString(), new Date(NOW - 400 * 86_400_000).toISOString()]
@@ -33,8 +37,9 @@ describe('computeScoreBreakdown', () => {
                 const b = computeScoreBreakdown(uptime, nutCount, version, contacts, audit, LATEST, discovered, NOW)
                 expect(b.sum).toBe(score)
                 const parts = b.uptime.points + b.audit.points + b.nuts.points + b.version.points + b.contact.points
-                expect(Math.min(100, Math.round(parts)) + b.newMintCap.points).toBe(score)
+                expect(Math.min(100, Math.round(parts)) + b.auditCap!.points + b.newMintCap.points).toBe(score)
                 expect(b.newMintCap.points).toBeLessThanOrEqual(0)
+                expect(b.auditCap!.points).toBeLessThanOrEqual(0)
                 checked++
               }
     expect(checked).toBeGreaterThan(10_000)
@@ -45,8 +50,18 @@ describe('computeScoreBreakdown', () => {
     const b = computeScoreBreakdown(100, 14, 'Nutshell/0.21.0', 3, { blamed: 0, total: 100, fetchedAt: fresh }, LATEST, null, NOW)
     expect(b).toEqual({
       uptime: { points: 40, max: 40 }, audit: { points: 25, max: 25 }, nuts: { points: 15, max: 15 },
-      version: { points: 15, max: 15 }, contact: { points: 5, max: 5 }, newMintCap: { points: 0, cap: 75 }, sum: 100,
+      version: { points: 15, max: 15 }, contact: { points: 5, max: 5 }, auditCap: { points: 0, cap: 49 }, newMintCap: { points: 0, cap: 75 }, sum: 100,
     })
+  })
+
+  it('methodology 12: most 7-day payouts failing on the mint caps the score at 49, before the new-mint cap', () => {
+    const b = computeScoreBreakdown(100, 14, 'Nutshell/0.21.0', 3, { blamed: 7, total: 12, fetchedAt: fresh }, LATEST, null, NOW)
+    expect(b.audit.points).toBe(0)
+    expect(b.auditCap).toEqual({ points: -26, cap: 49 })
+    expect(b.sum).toBe(49)
+    const young = computeScoreBreakdown(100, 14, 'Nutshell/0.21.0', 3, { blamed: 7, total: 12, fetchedAt: fresh }, LATEST, DISCOVERED[1], NOW)
+    expect(young.auditCap).toEqual({ points: -26, cap: 49 })
+    expect(young.newMintCap).toEqual({ points: 0, cap: 75 })
   })
 
   it('a mint younger than 30 days: the cap correction is the difference to the uncapped score', () => {
@@ -62,14 +77,41 @@ describe('computeScoreBreakdown', () => {
   })
 })
 
+describe('methodology 13: own quote check as the audit fallback', () => {
+  it('scores the quote check and records it when cashu.info has nothing usable', () => {
+    const b = computeScoreBreakdown(100, 14, 'Nutshell/0.21.0', 3, { blamed: null, total: null, fetchedAt: null, quotes: { ok: 13, total: 14 } }, LATEST, null, NOW)
+    expect(b.audit.points).toBe(12)
+    expect(b.auditQuotes).toEqual({ ok: 13, total: 14 })
+    expect(readStoredBreakdown(JSON.parse(JSON.stringify(b)))).toEqual(b)
+  })
+  it('no record when cashu.info scores or the check has too few quotes', () => {
+    expect(computeScoreBreakdown(100, 14, null, 3, { blamed: 0, total: 100, fetchedAt: fresh, quotes: { ok: 0, total: 14 } }, LATEST, null, NOW).auditQuotes).toBeUndefined()
+    const few = computeScoreBreakdown(100, 14, null, 3, { blamed: null, total: null, fetchedAt: null, quotes: { ok: 4, total: 4 } }, LATEST, null, NOW)
+    expect(few.audit.points).toBe(12.5)
+    expect(few.auditQuotes).toBeUndefined()
+  })
+  it('a malformed stored record is dropped, the breakdown stays', () => {
+    const b = computeScoreBreakdown(100, 14, null, 3, AUDITS[3]!, LATEST, null, NOW)
+    for (const q of [{ ok: 5, total: 4 }, { ok: -1, total: 4 }, { ok: 'x', total: 4 }, null]) {
+      expect(readStoredBreakdown({ ...b, auditQuotes: q })).toEqual(b)
+    }
+  })
+})
+
 describe('readStoredBreakdown', () => {
   const good = computeScoreBreakdown(80, 10, 'Nutshell/0.21.0', 2, AUDITS[3]!, LATEST, null, NOW)
   it('round-trips a stored value through JSON', () => {
     expect(readStoredBreakdown(JSON.parse(JSON.stringify(good)))).toEqual(good)
   })
+  it('a breakdown stored before methodology 12 (no auditCap) stays readable', () => {
+    const older: Partial<typeof good> = { ...good }
+    delete older.auditCap
+    expect(readStoredBreakdown(JSON.parse(JSON.stringify(older)))).toEqual(older)
+  })
   it('null for anything that is not a breakdown', () => {
     for (const bad of [null, undefined, 'x', 5, [], {}, { ...good, sum: 'a' }, { ...good, sum: 100.5 }, { ...good, uptime: { points: 41, max: 40 } },
-      { ...good, nuts: { points: -1, max: 15 } }, { ...good, newMintCap: { points: 1, cap: 75 } }, { ...good, contact: null }]) {
+      { ...good, nuts: { points: -1, max: 15 } }, { ...good, newMintCap: { points: 1, cap: 75 } }, { ...good, contact: null },
+      { ...good, auditCap: { points: 2, cap: 49 } }, { ...good, auditCap: null }, { ...good, auditCap: { points: 'x' } }]) {
       expect(readStoredBreakdown(bad), JSON.stringify(bad)).toBeNull()
     }
   })
@@ -111,7 +153,7 @@ describe('uptime parts in the breakdown', () => {
   it('round-trips through JSON; parts that do not add up or have no inputs are dropped, the rest stays readable', () => {
     const good = computeScoreBreakdown(INPUTS[1]!, 10, 'Nutshell/0.21.0', 2, AUDITS[3]!, LATEST, null, NOW)
     expect(readStoredBreakdown(JSON.parse(JSON.stringify(good)))).toEqual(good)
-    const plain = { uptime: good.uptime, audit: good.audit, nuts: good.nuts, version: good.version, contact: good.contact, newMintCap: good.newMintCap, sum: good.sum }
+    const plain = { uptime: good.uptime, audit: good.audit, nuts: good.nuts, version: good.version, contact: good.contact, auditCap: good.auditCap, newMintCap: good.newMintCap, sum: good.sum }
     const wrongSum = { ...good, uptimeParts: { ...good.uptimeParts!, last24h: { points: 1, max: 20 } } }
     const noInputs = { ...good, uptimeInputs: undefined }
     const badInputs = { ...good, uptimeInputs: { ...good.uptimeInputs!, uptime30dPct: 140 } }

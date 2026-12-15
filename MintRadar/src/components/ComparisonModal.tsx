@@ -29,9 +29,10 @@ import { visibleCompareRows, type CompareRowKeys } from '@/utils/compareDiff'
 import { compareMethodRows } from '@/utils/compareMethodRows'
 import { sortUnits } from '@/utils/sortUnits'
 import { SCORE_PART_ROWS, COMPARE_CONTACT_LABEL, COMPARE_NIP87_LABEL, scorePointsText, contactMethodsText, nip87RowText } from '@/utils/compareScoreRows'
-import { bestFlags } from '@/utils/compareBest'
+import { bestFlags, BEST_MARGIN } from '@/utils/compareBest'
 import { COMPARE_UPTIME_LABEL, COMPARE_UPTIME_30D_LABEL, COMPARE_LATENCY_LABEL, COMPARE_LATENCY_TITLE, COMPARE_AUDIT_LABEL, COMPARE_BROWSER_LATENCY_LABEL, COMPARE_BROWSER_LATENCY_TITLE, COMPARE_NUT_COUNT_LABEL } from '@/utils/compareLabels'
 import { measureMintLatency } from '@/utils/browserLatency'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 
 // Compare, redesign of 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-compare-mockup-1127, inspired by
 // cashu.info/compare; second pass the same day, mockup ~/Claude/refs/mintradar-compare-mockup-1128 C1-C8: one card per
@@ -43,8 +44,8 @@ import { measureMintLatency } from '@/utils/browserLatency'
 // and also brings in one row per NUT the mints disagree on. Score points and History are folded.
 
 function scoreColor(score: number): string {
-  if (score >= 70) return 'var(--accent)'
-  if (score >= 40) return 'var(--amber)'
+  if (score >= SCORE_BAND_HIGH) return 'var(--accent)'
+  if (score >= SCORE_BAND_MODERATE) return 'var(--amber)'
   return LOW_RELIABILITY_TEXT
 }
 
@@ -278,14 +279,14 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
   // (utils/compareBest.ts). Not on the community rating (owner, 2026-11-28).
   const feeNumbers = mints.map((_, i) => { const f = feeOf(i); return f && f !== 'pending' ? f.fee.min : null })
   const best = {
-    reliability: bestFlags(mints.map((m, i) => (allData[i]!.isOnline && typeof m.reliabilityScore === 'number' ? m.reliabilityScore : null)), 'higher'),
+    reliability: bestFlags(mints.map((m, i) => (allData[i]!.isOnline && typeof m.reliabilityScore === 'number' ? m.reliabilityScore : null)), 'higher', BEST_MARGIN.reliability),
     uptime: bestFlags(mints.map((_, i) => {
       const q = uptime24hQueries[i]
       return !q || q.isLoading ? null : (q.data?.uptimePct ?? null)
-    }), 'higher'),
+    }), 'higher', BEST_MARGIN.uptime),
     // The unrounded share cut down to one decimal, as on the cards and Mint Detail.
-    uptime30d: bestFlags(mints.map(m => uptime30dShown(m.uptimePct30dExact, m.uptimePct30d)), 'higher'),
-    latency: bestFlags(mints.map((_, i) => { const v = browserLatency(i); return typeof v === 'number' ? v : null }), 'lower'),
+    uptime30d: bestFlags(mints.map(m => uptime30dShown(m.uptimePct30dExact, m.uptimePct30d)), 'higher', BEST_MARGIN.uptime),
+    latency: bestFlags(mints.map((_, i) => { const v = browserLatency(i); return typeof v === 'number' ? v : null }), 'lower', BEST_MARGIN.latency),
     fee: bestFlags(feeNumbers, 'lower'),
     nuts: bestFlags(allData.map(d => d.trackedCount), 'higher'),
   }

@@ -266,7 +266,8 @@ setInterval(() => {
 
 // Every request after express.json(): the per-IP limiters (exempt paths, wallet, read, general).
 export function rateLimitMiddleware(req: Request, res: Response, next: NextFunction): void {
-  if (RATE_LIMIT_EXEMPT.has(req.path)) {
+  // The MCP endpoint (mcp.ts) counts its own calls (per address and in all) and answers a limit as JSON-RPC.
+  if (RATE_LIMIT_EXEMPT.has(req.path) || req.path === '/api/mcp') {
     next()
     return
   }

@@ -17,7 +17,8 @@ import {
   uptimeComponent, nutComponent, versionComponent, contactComponent, applyNewMintCap, isEligibleForRecommendation,
   NEW_MINT_MAX_DAYS, NEW_MINT_RELIABILITY_CAP, MIN_RECOMMENDATION_AGE_DAYS, MAX_RECOMMENDATION_PROBE_AGE_HOURS, hasFreshProbe, TRACKED_NUT_COUNT,
 } from '@/utils/reliabilityScore'
-import { auditComponent, AUDIT_MIN_SAMPLES, AUDIT_MAX_AGE_HOURS, AUDIT_NEUTRAL, AUDIT_LONG_WINDOW_DAYS } from '@/utils/auditScore'
+import { auditComponent, AUDIT_MIN_SAMPLES, AUDIT_MAX_AGE_HOURS, AUDIT_NEUTRAL, AUDIT_LONG_WINDOW_DAYS, AUDIT_FAILING_SHARE, AUDIT_FAILING_CAP, auditFailingCapApplies, auditPartPoints, quoteFallbackPoints, QUOTE_FALLBACK_MAX, QUOTE_MIN_CHECKS, QUOTE_WINDOW_DAYS } from '@/utils/auditScore'
+import * as beAudit from '../../backend/src/shared/auditScore'
 import {
   classifyVersion, canonicalSoftwareName, pointsForMinorsBehind, MIN_MINTS_FOR_FALLBACK_LATEST,
   UNKNOWN_SOFTWARE_POINTS, UNPARSABLE_VERSION_POINTS,
@@ -153,6 +154,35 @@ describe('audit', () => {
   })
 })
 
+describe('audit: own quote check (methodology 13)', () => {
+  const Q = M.audit.quoteFallback
+  it('constants and bands equal the code', () => {
+    expect(Q.maxPoints).toBe(QUOTE_FALLBACK_MAX)
+    expect(Q.minChecks).toBe(QUOTE_MIN_CHECKS)
+    expect(Q.windowDays).toBe(QUOTE_WINDOW_DAYS)
+    expect(read('../../backend/src/prober.ts')).toContain(`q.checked_at > NOW() - INTERVAL '${Q.windowDays} days'`)
+    const n = 1000
+    expect(quoteFallbackPoints({ ok: n, total: n })).toBe(Q.bands[0]!.points)
+    expect(Q.bands[0]!.points).toBe(Q.maxPoints)
+    for (let i = 1; i < Q.bands.length - 1; i++) {
+      const bound = Q.bands[i]!.below as number
+      expect(quoteFallbackPoints({ ok: n - (bound * n - 1), total: n })).toBe(Q.bands[i]!.points)
+      expect(quoteFallbackPoints({ ok: n - bound * n, total: n })).toBe(Q.bands[i + 1]!.points)
+    }
+    expect(quoteFallbackPoints({ ok: 0, total: n })).toBe(Q.bands[Q.bands.length - 1]!.points)
+    expect(quoteFallbackPoints({ ok: Q.minChecks - 1, total: Q.minChecks - 1 })).toBeNull()
+  })
+  it('stands in only when cashu.info has no usable data', () => {
+    const quotes = { ok: 14, total: 14 }
+    expect(auditPartPoints(null, null, null, NOW, null, quotes)).toBe(Q.maxPoints)
+    expect(auditPartPoints(0, 100, new Date(NOW - M.audit.maxAgeHours * HOUR - 1), NOW, null, quotes)).toBe(Q.maxPoints)
+    // fresh cashu.info data wins, also too few swaps (neutral, not the quote check)
+    expect(auditPartPoints(0, 100, new Date(NOW), NOW, null, quotes)).toBe(M.audit.bands[0]!.points)
+    expect(auditPartPoints(0, M.audit.minSwaps - 1, new Date(NOW), NOW, null, quotes)).toBe(M.audit.neutral)
+    expect(auditPartPoints(null, null, null, NOW, null, { ok: 4, total: 4 })).toBe(M.audit.neutral)
+  })
+})
+
 describe('NUT support', () => {
   it('the quoted list is the tracked list of both packages', () => {
     expect([...M.nuts.tracked]).toEqual(be.TRACKED_NUT_KEYS)
@@ -229,6 +259,18 @@ describe('cap and gate', () => {
     const first = (days: number) => new Date(NOW - days * DAY).toISOString()
     expect(applyNewMintCap(100, first(M.newMint.capDays - 1), NOW)).toBe(M.newMint.capPoints)
     expect(applyNewMintCap(100, first(M.newMint.capDays), NOW)).toBe(100)
+  })
+
+  it('methodology 12: the payout-failure cap and its share equal the code constants, in both packages', () => {
+    expect(M.audit.failingCapPoints).toBe(AUDIT_FAILING_CAP)
+    expect(M.audit.failingCapPoints).toBe(beAudit.AUDIT_FAILING_CAP)
+    expect(M.audit.failingShare).toBe(AUDIT_FAILING_SHARE)
+    expect(M.audit.failingShare).toBe(beAudit.AUDIT_FAILING_SHARE)
+    const at = new Date(NOW - HOUR)
+    const n = M.audit.minSwaps
+    expect(auditFailingCapApplies(Math.floor(n * M.audit.failingShare) + 1, n, at, NOW)).toBe(true)
+    expect(auditFailingCapApplies(n * M.audit.failingShare, n, at, NOW)).toBe(false)
+    expect(auditFailingCapApplies(n - 1, n - 1, at, NOW)).toBe(false)
   })
 
   it('the recommendation gate equals the code constant, in both packages', () => {

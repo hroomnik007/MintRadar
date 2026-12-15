@@ -192,6 +192,18 @@
 }
 .md-rb-excused strong { color: var(--text); font-weight: 600; }
 .md-rb-excused-ic { color: var(--amber); }
+/* Most payouts fail on the mint's side, score capped at 49 (methodology 12; owner-approved mockup 2026-12-14). */
+.md-rb-capnote {
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+  border-color: color-mix(in srgb, var(--red) 30%, transparent);
+}
+.md-rb-capnote .md-rb-excused-ic { color: var(--red); font-weight: 700; }
+/* Methodology 13: the audit part comes from our own quote check (amber, the colour of a part held back). */
+.md-rb-quotenote {
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  border-color: color-mix(in srgb, var(--amber) 30%, transparent);
+}
+.md-rb-quotenote .md-rb-excused-ic { color: var(--amber); }
 
 .md-methods-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .md-methods-table th, .md-methods-table td { text-align: left; padding: 8px 10px 8px 0; border-top: 1px solid var(--border); vertical-align: top; }
@@ -309,6 +321,7 @@
 .md-works dd { margin: 0; }
 .md-works-yes { color: var(--accent); }
 .md-works-no { color: var(--text2); }
+.md-works-warn { color: var(--med); }
 .mint-detail .md-nuts-works .md-panel-hint { margin-top: 10px; font-size: var(--fs-xs); color: var(--text2); }
 @media (max-width: 860px) {
   .md-nuts { grid-template-columns: minmax(0, 1fr); }
@@ -322,6 +335,13 @@
 .md-limits-table thead th { border-top: 0; padding-top: 4px; font-size: var(--fs-xs); font-weight: 500; color: var(--text2); }
 .md-limits-table th[scope="row"] { font-weight: 400; white-space: nowrap; }
 .md-limits-table .n { text-align: right; padding-right: 0; padding-left: 12px; }
+/* Method names as the mint states them (bolt11, bolt12, onchain; 2026-12-13), in the mono face, in the limits table and in
+   Units and methods; the legend under the table says what the known ones are. */
+.md-method-name { font-family: var(--font-mono); font-size: inherit; color: var(--text); background: none; padding: 0; }
+.md-limits-table .md-limits-unit { color: var(--text2); font-family: var(--font-mono); }
+.md-method-legend { margin: 8px 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--text3); }
+.md-method-legend .md-method-name { color: var(--text2); }
+.md-methods-table .md-method-line { display: block; }
 /* Phones: the method and the ranges wrap inside their cells instead of widening the table. */
 @media (max-width: 480px) {
   .md-limits-table th[scope="row"] { white-space: normal; }

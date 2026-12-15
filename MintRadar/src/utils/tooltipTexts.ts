@@ -11,7 +11,7 @@
 // possible and 220 at most, no ALL CAPS, no verdict words (safe, secure, trusted, guaranteed, recommended), nothing that
 // implies solvency, the terms "Reliability Score", "Community Rating", "audit data from cashu.info", "attributed to this
 // mint", "probe", "mint".
-import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, auditComponent } from './auditScore'
+import { AUDIT_LONG_WINDOW_DAYS, AUDIT_MAX_AGE_HOURS, AUDIT_MIN_SAMPLES, AUDIT_NEUTRAL, AUDIT_FAILING_CAP, QUOTE_FALLBACK_MAX, QUOTE_WINDOW_DAYS, auditComponent } from './auditScore'
 import {
   NEW_MINT_MAX_DAYS, NEW_MINT_RELIABILITY_CAP, TRACKED_NUT_COUNT, contactComponent, nutComponent, uptimeComponent,
   UPTIME_24H_MAX, UPTIME_30D_MAX, LONGEST_OUTAGE_MAX, OUTAGE_COUNT_MAX,
@@ -138,7 +138,7 @@ export function uptimeRowTooltip(stored: StoredScoreBreakdown | null | undefined
   ].join(' ')
 }
 export function auditRowText(): string {
-  return `Swaps without a failure that cashu.info attributes to this mint, out of all its swaps. The worse of two windows counts: the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days. Under ${AUDIT_MIN_SAMPLES} swaps or no recent data: neutral ${AUDIT_NEUTRAL} of ${AUDIT_POINTS}.`
+  return `Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days counts. Under ${AUDIT_MIN_SAMPLES} swaps: neutral ${AUDIT_NEUTRAL} of ${AUDIT_POINTS}. No recent data: our quote check, at most ${QUOTE_FALLBACK_MAX}.`
 }
 export const NUT_ROW_TEXT = 'Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.'
 export function versionRowText(): string {
@@ -179,8 +179,16 @@ export const KEYSET_FEE_TEXT = 'Input fee in parts per thousand of the smallest 
 /** Mint Detail, Keysets panel: the "v3" mark of a keyset whose id starts with 02 (NUT-02 keysets v3). */
 export const KEYSET_V3_TEXT = 'Keysets v3: a newer NUT-02 keyset format (id version 02, BLS12-381 keys). A wallet needs keysets v3 support to receive or spend coins from this keyset.'
 
+/** Mint Detail, Keysets panel: the version chip of a keyset with a v1 id (00 + 14 hex, NUT-02). */
+export const KEYSET_V1_TEXT = 'Keyset id version 00 (NUT-02), the original format.'
+
+/** Mint Detail, Keysets panel: the version chip of a keyset with a v2 id (01 + 64 hex, NUT-02 v2). */
+export const KEYSET_V2_TEXT = 'Keyset id version 01 (NUT-02 v2). The id also commits to the unit, the input fee and the expiry.'
+
+/** Mint Detail, Keysets panel: the version chip of a keyset with an old base64-style id. */
+export const KEYSET_LEGACY_TEXT = 'An older id format the mint still lists.'
+
 /** Stats, NUT coverage panel: the keysets v3 line (from MintRadar's hourly keysets check). */
-export const STATS_KEYSETS_V3_TEXT = "Online mints with at least one active keysets v3 keyset (NUT-02 id version 02, BLS12-381 keys), out of the online mints whose keysets MintRadar has checked. From MintRadar's hourly keysets check."
 
 /** Compare modal. */
 export const INPUT_FEE_TEXT = "Fee per 1000 coins spent, from the active keyset of the mint's main unit (NUT-02 input_fee_ppk). \"free\" = none, n/a = not reported."
@@ -229,6 +237,40 @@ export function newMintBadgeText(): string {
 }
 export function newMintCapNote(): string {
   return `Capped at ${NEW_MINT_RELIABILITY_CAP} for the first ${NEW_MINT_MAX_DAYS} days (new mint).`
+}
+
+/**
+ * Mint Detail "How the N is made": the red line under the Audit row when most of the 7-day swaps failed on the mint's
+ * side (methodology 12, owner-approved mockup 2026-12-14). `blamed` is already clamped to `total`.
+ */
+export function auditFailingCapText(blamed: number, total: number): { strong: string; rest: string; link: string } {
+  return {
+    strong: `${blamed} of ${total} test swaps failed on the mint's side`,
+    rest: ` in the last ${AUDIT_WINDOW_DAYS} days. When most payouts fail, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
+    link: 'See them on Audit',
+  }
+}
+
+/**
+ * Mint Detail, under the Audit row (methodology 13): the audit part comes from our own quote check because cashu.info has
+ * nothing usable. `ageDays`: how old the stored cashu.info detail is (null = cashu.info has no data for the mint).
+ */
+export function auditQuoteFallbackText(ok: number, total: number, ageDays: number | null): { strong: string; rest: string } {
+  const quotes = `the mint answered ${ok} of ${total} deposit and withdrawal quotes in the last ${QUOTE_WINDOW_DAYS} days (nothing was paid). A quote check can earn at most ${QUOTE_FALLBACK_MAX} of 25.`
+  return ageDays === null
+    ? { strong: 'cashu.info has no data for this mint.', rest: ` This part comes from our own quote check: ${quotes}` }
+    : { strong: `cashu.info data is ${ageDays} days old.`, rest: ` Until it is fresh again, this part comes from our own quote check: ${quotes}` }
+}
+
+/**
+ * Mints card: the red pill after the units when cashu.info blamed swaps on the mint in the last 7 days (2026-12-14).
+ * Two parts: the card drops `tail` from view when the foot has no room for it (the tooltip says it in full).
+ */
+export function failedPayoutsPillText(blamed: number): { lead: string; tail: string } {
+  return { lead: `${blamed} failed`, tail: blamed === 1 ? 'payout' : 'payouts' }
+}
+export function failedPayoutsTooltip(blamed: number, total: number): string {
+  return `${blamed} of ${total} cashu.info test swaps in the last ${AUDIT_WINDOW_DAYS} days failed on the mint's side. Details on the mint's Audit tab.`
 }
 
 /** Mint Detail > Reviews: the visible line that explains the "Operator" badge (it replaced the badge's tooltip). */
@@ -309,7 +351,7 @@ export function notifyStopNotice(name: string, days: number = NOTIFICATION_RETEN
 export function notifyLimitText(max: number = MAX_NOTIFICATION_SUBSCRIPTIONS): string {
   return `Notification limit reached (${max} mints).`
 }
-/** Dashboard: the note that counts the mints hidden as degraded. */
+/** Dashboard: the note that counts the mints the default view hides; archived ones are "gone quiet" (owner, 2026-12-14). */
 export function hiddenMintsText(count: number, hours: number): string {
-  return `${pluralize(count, 'mint')} hidden (offline ${hours}h+)`
+  return `${pluralize(count, 'mint')} hidden (offline ${hours}h or gone quiet)`
 }

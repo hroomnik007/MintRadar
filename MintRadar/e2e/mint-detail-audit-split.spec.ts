@@ -112,8 +112,10 @@ test.describe('header sync note', () => {
     await expect(page.getByRole('tooltip')).toHaveText(/^Last synced from cashu\.info: .+ UTC, more than 90 minutes ago\.$/)
   })
 
-  test('mobile 390: the note wraps onto its own line without a leading dot and without widening the card', async ({ page }) => {
-    await resize(page, 390, 844)
+  // At 390 px the note fits after the ⓘ with about 2 px to spare, so whether it wraps there depends on how the browser
+  // build renders the font (it wrapped in CI, not in the cloud sandbox's Chromium). 360 px leaves no room on any build.
+  test('mobile 360: the note wraps onto its own line without a leading dot and without widening the card', async ({ page }) => {
+    await resize(page, 360, 800)
     await gotoAuditTab(page, czOnly(auditCzResponse({ detail: czDetail({}, 120) })))
     const note = page.getByTestId('audit-cz-sync-mobile')
     await expect(note).toHaveText('· not updated recently')

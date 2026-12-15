@@ -128,3 +128,26 @@ test.describe('390px viewport', () => {
     expect(m.right).toBeLessThanOrEqual(390 + 1)
   })
 })
+
+test('Over Tor: the newest Tor check with the 7-day count replaces the plain Tor row', async ({ page }) => {
+  const lastAt = new Date(Date.now() - 2 * 3600_000 - 60_000).toISOString()
+  await open(page, withNetwork({ hasOnion: true, torCheck: { ok: 29, total: 30, lastOk: true, lastAt, lastLatencyMs: 2400 } }))
+  const row = card(page).getByTestId('tor-check-row')
+  await expect(row.locator('.md-info-label')).toHaveText('Over Tor')
+  await expect(row.locator('.md-tor-state')).toHaveText('Reachable · 2.4 s')
+  await expect(row.locator('.md-tor-state')).toHaveClass(/is-ok/)
+  await expect(row.locator('.md-tor-sub')).toHaveText('29 of 30 checks in 7 days · last 2 h ago')
+  await expect(card(page).locator('.md-info-label', { hasText: /^Tor$/ })).toHaveCount(0)
+})
+
+test('Over Tor: a failed newest check is red; without a check the plain Tor row stays', async ({ page }) => {
+  await open(page, withNetwork({ hasOnion: true, torCheck: { ok: 3, total: 4, lastOk: false, lastAt: new Date().toISOString(), lastLatencyMs: null } }))
+  await expect(card(page).getByTestId('tor-check-row').locator('.md-tor-state')).toHaveText('Not reachable')
+  await expect(card(page).getByTestId('tor-check-row').locator('.md-tor-state')).toHaveClass(/is-bad/)
+})
+
+test('Over Tor: an onion mint without a check shows "Onion address available"', async ({ page }) => {
+  await open(page, withNetwork({ hasOnion: true }))
+  await expect(card(page).getByTestId('tor-check-row')).toHaveCount(0)
+  await expect(value(page, 'Tor')).toHaveText('Onion address available')
+})

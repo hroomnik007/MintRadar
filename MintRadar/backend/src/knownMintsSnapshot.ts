@@ -14,6 +14,7 @@ import { healthRecordPublishedAtIso } from './healthAssertions.js'
 import { getDailyUptime } from './dailyUptime.js'
 import { getHourlyUptime } from './hourlyUptime.js'
 import { keysetsOf, changesOf, type Snapshot, type WalletExtra, type AuditDirectionsRow, latency24hOf } from './walletApi.js'
+import { torCheckOf, TOR_WINDOW_DAYS } from './torCheck.js'
 import { readStoredBreakdown } from './scoreBreakdown.js'
 import { readStoredContactChecks } from './contactChecks.js'
 import { createSwrCache, makeRefreshErrorLogger } from './knownMintsCache.js'
@@ -64,7 +65,7 @@ export function computeKnownMints(): Promise<Snapshot> {
         m.audit_synced_at, m.audit_recent_total, m.audit_recent_errors, m.audit_avg_time_ms,
         m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
         m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days,
-        m.discovered_at, m.nostr_announced_at, m.nostr_announce_id, m.nostr_announce_pubkey, m.nostr_announce_d, (SELECT a.value FROM app_state a WHERE a.key = 'discovery_last_success_at') AS nostr_checked_at, (SELECT s.last_created_at FROM attestation_state s WHERE s.mint_url = m.url) AS health_published_at, m.last_reliability_score, m.last_error, m.server_location, m.ip_address, m.net_asn, m.net_org, m.net_country, m.has_onion,
+        m.discovered_at, m.nostr_announced_at, m.nostr_announce_id, m.nostr_announce_pubkey, m.nostr_announce_d, (SELECT a.value FROM app_state a WHERE a.key = 'discovery_last_success_at') AS nostr_checked_at, (SELECT s.last_created_at FROM attestation_state s WHERE s.mint_url = m.url) AS health_published_at, m.last_reliability_score, m.last_error, m.server_location, m.ip_address, m.net_asn, m.net_org, m.net_country, m.has_onion, m.max_array_length,
         m.review_count, m.review_avg_rating, m.review_operator_count, m.review_rated_count, m.review_count_7d_ago, m.review_count_7d_ago_at,
         m.contact_nostr, m.contact_checks,
         -- Only while the rollup is missing (review_rated_count IS NULL: before the first recount after a deploy or
@@ -126,7 +127,12 @@ export function computeKnownMints(): Promise<Snapshot> {
         -- The current or next announced maintenance window (maintenance.ts, methodology 11), with its grace period.
         (SELECT json_build_object('startsAt', mm.starts_at, 'endsAt', mm.ends_at) FROM mint_maintenance mm
           WHERE mm.mint_url = m.url AND mm.ends_at + make_interval(mins => ${MAINTENANCE_GRACE_MINUTES}) > NOW()
-          ORDER BY mm.starts_at LIMIT 1) AS maintenance_next
+          ORDER BY mm.starts_at LIMIT 1) AS maintenance_next,
+        -- Tor check (torCheck.ts): the last 7 days and the newest check.
+        (SELECT json_build_object('ok', COUNT(*) FILTER (WHERE t.ok), 'total', COUNT(*)) FROM mint_tor_checks t
+          WHERE t.url = m.url AND t.checked_at > NOW() - INTERVAL '${TOR_WINDOW_DAYS} days') AS tor_7d,
+        (SELECT json_build_object('ok', t.ok, 'latencyMs', t.latency_ms, 'at', t.checked_at) FROM mint_tor_checks t
+          WHERE t.url = m.url AND t.checked_at > NOW() - INTERVAL '${TOR_WINDOW_DAYS} days' ORDER BY t.checked_at DESC LIMIT 1) AS tor_last
       FROM mints m
       LEFT JOIN mint_history h ON h.url = m.url AND h.checked_at > NOW() - INTERVAL '24 hours'
       LEFT JOIN (
@@ -151,7 +157,7 @@ export function computeKnownMints(): Promise<Snapshot> {
         m.audit_synced_at, m.audit_recent_total, m.audit_recent_errors, m.audit_avg_time_ms,
         m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
         m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days,
-        m.discovered_at, m.last_reliability_score, m.last_error, m.server_location, m.ip_address, m.net_asn, m.net_org, m.net_country, m.has_onion,
+        m.discovered_at, m.last_reliability_score, m.last_error, m.server_location, m.ip_address, m.net_asn, m.net_org, m.net_country, m.has_onion, m.max_array_length,
         m.review_count, m.review_avg_rating, m.review_count_7d_ago, m.review_count_7d_ago_at,
         h7.total_7d, h7.online_count_7d, h7.total_30d, h7.online_count_30d,
         latest.online, latest.latency_ms, latest.checked_at
@@ -192,6 +198,8 @@ export function computeKnownMints(): Promise<Snapshot> {
           tlsExpiresAt: r.tls_expires_at ? new Date(r.tls_expires_at as Date | string).toISOString() : null,
           // The current or next announced maintenance window (maintenance.ts, 2026-12-11); website only.
           maintenance: maintenanceOf(r.maintenance_next),
+          // Tor check of the last 7 days (torCheck.ts, 2026-12-14); null without a check. Website only.
+          torCheck: torCheckOf(r.tor_7d, r.tor_last),
           lastOnlineAt: (r.last_online_at as Date | string | null)
             ? new Date(r.last_online_at as Date | string).toISOString()
             : null,
@@ -287,6 +295,8 @@ export function computeKnownMints(): Promise<Snapshot> {
           netOrg: (r.net_org as string | null) ?? null,
           netCountry: (r.net_country as string | null) ?? null,
           hasOnion: (r.has_onion as boolean | null) ?? null,
+          // /v1/info max_array_length (prober.ts maxArrayLengthOf); null when the mint does not declare it.
+          maxArrayLength: (r.max_array_length as number | null) ?? null,
           lastCheckedAt: (r.latest_checked_at as string | null) ?? null,
           // Additive, only for a mint that is not online (Mint Detail's "unavailable" block): the start of the
           // current offline streak and the keysets of the last successful keysets check. Online mints get null/[].

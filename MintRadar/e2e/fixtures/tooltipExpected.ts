@@ -41,7 +41,8 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   // 2026-11-19 redesign (phase 4b): the side column (the five score rows with their ⓘ, Keysets) is on Overview only, at
   // every width (phones: under the main panel). So Overview has the same count everywhere (phones +5), the other tabs
   // the phone count everywhere (wide -5), and the Keysets fee chip left the NUTs tab (mint-fee-nuts -1).
-  'mint-alpha-overview': same([7, 7]),
+  // +1 (2026-12-13): every keyset has its id version chip with a tooltip (the mock's keyset is a v1 id).
+  'mint-alpha-overview': same([8, 8]),
   'mint-alpha-history': same([1, 1]),
   // -1 (phase 4d): the backup ⓘ is a visible sentence under "What works with this mint".
   'mint-alpha-nuts': same([2, 2]),

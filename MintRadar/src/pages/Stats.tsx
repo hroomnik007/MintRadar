@@ -1,7 +1,7 @@
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
-import { outdatedSoftwareText, TRACKING_HISTORY_TEXT, STATS_KEYSETS_V3_TEXT } from '@/utils/tooltipTexts'
+import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
 import { useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -10,7 +10,7 @@ import { StatsMintRow } from '@/components/stats/StatsMintRow'
 import { statsScoreColor } from '@/utils/statsScoreColor'
 import { groupVersionsByLine, LINE_WORDS } from '@/utils/versionLines'
 import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@/utils/statsReturn'
-import { averageUptime24h, formatUptimePct, hoursBelowText, mintsWithFailedCheck, mintUptime24h, networkHourly24 } from '@/utils/networkUptime24h'
+import { averageUptime24h, formatUptimePct, mintsWithFailedCheck, mintUptime24h, networkHourFailures, networkHourly24, networkHourReadoutText, networkHoursSummary, networkHoursText, networkHourTone } from '@/utils/networkUptime24h'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { methodologyChangesInWindow, moversMethodologyNote } from '@/utils/methodologyMarkers'
 import { IcClose } from '@/components/IcClose'
@@ -19,6 +19,8 @@ import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 import { ReliabilityMoversPanel } from '@/components/stats/ReliabilityMoversPanel'
+import { ConcentrationPanel } from '@/components/stats/ConcentrationPanel'
+import type { StatsConcentration } from '@/utils/concentration'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { trackedCount, onlineCount as countOnline } from '@/utils/mintCounts'
 import { TRACKED_NUTS, NUT_META } from '@/constants/nuts'
@@ -44,6 +46,7 @@ import {
   nhiOnlineRowText, nhiReliabilityRowText, nhiAdvancedRowText, avgUptimeLeftOutText, NHI_REFRESH_TEXT,
 } from '@/utils/networkHealthIndex'
 import { pluralize } from '@/utils/plural'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 import './Stats.css'
 
 const STATS_ERROR = 'Could not load the statistics. Please try again.'
@@ -61,6 +64,8 @@ interface StatsData {
   latestReport?: LatestReport | null
   /** Online mints with an active keysets v3 keyset, of the online mints with a keysets check (absent on an older API). */
   keysetsV3?: { mints: number; checkedMints: number }
+  /** "Mints that can fail together" (2026-12-14); absent from an older API. */
+  concentration?: StatsConcentration
 }
 
 function uptimeColor(pct: number): string {
@@ -503,6 +508,10 @@ export default function Stats() {
   // duplicateDisplayNames for the full rationale (parent-domain suffix guard
   // should only collapse a title when a real sibling-name collision exists).
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMintsData ?? []), [knownMintsData])
+  const iconOf = useMemo(() => {
+    const icons = new Map((knownMintsData ?? []).map(m => [m.url, m.iconUrl]))
+    return (url: string) => icons.get(url)
+  }, [knownMintsData])
 
   // B4/N1 (review 2026-12-01): one decimal rounded down (it was Math.round of whole percentages: 100 % while mints had
   // failed checks), the mints with a failed check in 24 h and the network's 24 hourly bars, all over one population
@@ -510,6 +519,15 @@ export default function Stats() {
   const avgUptime24h = useMemo(() => averageUptime24h(knownMintsData ?? []), [knownMintsData])
   const failedCheckMints = useMemo(() => mintsWithFailedCheck(knownMintsData ?? []), [knownMintsData])
   const networkHours = useMemo(() => networkHourly24(knownMintsData ?? []), [knownMintsData])
+  const networkFailures = useMemo(() => networkHourFailures(knownMintsData ?? []), [knownMintsData])
+  // Review 2026-12-15 F1: the colour of an hour = how many mints failed in it; the readout names them.
+  const networkHourBars = useMemo(() => {
+    const base = uptimeHourReadouts(networkHours, knownFetchedAt)
+    return {
+      tones: networkHours.map((_, i) => networkHourTone(networkFailures[i]?.length ?? null)),
+      readouts: base.map((r, i) => ({ date: r.date, text: networkHourReadoutText(networkHours[i] ?? null, networkFailures[i]?.map(m => displayName(m, duplicateDisplayNames)) ?? null) })),
+    }
+  }, [networkHours, networkFailures, knownFetchedAt, duplicateDisplayNames])
   const [failedModal, setFailedModal] = useState(false)
 
   // Back to top 5 (was briefly top 4, matching row-1 siblings before those
@@ -881,11 +899,11 @@ export default function Stats() {
             <div className="stats-net24-head">
               <span>Network, last 24 hours</span>
               {/* Always present (a blank while the mint list loads), so the line does not wrap only once the data lands. */}
-              <span>{networkHours.length > 0 ? hoursBelowText(networkHours) : '\u00a0'}</span>
+              <span>{networkHours.length > 0 ? networkHoursText(networkFailures) : '\u00a0'}</span>
             </div>
             <div className="stats-net24-bars">
               {networkHours.length > 0 && (
-                <UptimeBars days={networkHours} unit="hour" summaryHead="Network uptime per hour, last 24 hours" readouts={uptimeHourReadouts(networkHours, knownFetchedAt)} />
+                <UptimeBars days={networkHours} unit="hour" tones={networkHourBars.tones} summary={networkHoursSummary(networkFailures)} readouts={networkHourBars.readouts} />
               )}
             </div>
             <div className="uptime-scale" aria-hidden="true"><span>24 h ago</span><span>Now</span></div>
@@ -964,7 +982,7 @@ export default function Stats() {
                 <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)'}}>No data yet</div>
               ) : top5ByReliability.map((mint, idx) => {
                 const score = mint.reliabilityScore ?? 0
-                const color = score >= 70 ? 'var(--accent)' : score >= 40 ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))'
+                const color = score >= SCORE_BAND_HIGH ? 'var(--accent)' : score >= SCORE_BAND_MODERATE ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))'
                 return (
                   <Link key={mint.url} to={`/mint/${encodeURIComponent(mint.url)}`} state={FROM_STATS} onClick={rememberStatsScroll} className="stats-top5-row">
                     <span className="stats-top5-rank">{idx+1}</span>
@@ -1182,14 +1200,10 @@ export default function Stats() {
           )}
         </div>
       </div>
-      {/* Keysets v3 (2026-12-07): one row under the board, outside it, so the board's reserved heights (Layout shift rule)
-          are unchanged; it is below the first screen at every width. */}
-      {data.keysetsV3 && (
-        <div className="stats-keysets-v3" data-testid="stats-keysets-v3">
-          <span className="stats-keysets-v3-label">Keysets v3</span>
-          <InfoTooltip about="Keysets v3" text={STATS_KEYSETS_V3_TEXT} width={260} iconSize={13} />
-          <span className="stats-keysets-v3-count"><b>{data.keysetsV3.mints}</b> of {data.keysetsV3.checkedMints} checked online mints</span>
-        </div>
+      {/* Under the board, outside it, so the board's reserved heights (Layout shift rule) are unchanged. The Keysets v3 row
+          that stood here (2026-12-07) was removed on 2026-12-14 (owner: not useful); /api/stats keysetsV3 stays for MCP. */}
+      {data.concentration && (
+        <ConcentrationPanel data={data.concentration} iconOf={iconOf} />
       )}
       {cityModal !== null && (
         <CityMintsModal

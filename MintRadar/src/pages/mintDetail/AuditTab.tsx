@@ -19,7 +19,7 @@ function AuditSourceInfoIcon({ text }: { text: string }) {
 }
 
 // The cashu.info sync note in the Audit stats header ("· synced 17 min ago" / "· not updated recently"). The time
-// looks like the "fetched 5 min ago" under Fees & limits (muted 12 px, dotted underline) and its tooltip gives the
+// is muted 12 px with a dotted underline (the look of the former "fetched … ago" line of Fees & limits) and its tooltip gives the
 // exact sync time. When the note does not fit after the source ⓘ it wraps onto the next line and its leading "·" is
 // hidden: the dot keeps its place in the layout (so the note never jumps back up once the dot is gone) and the note
 // is shifted left by the dot's width with a transform, which does not change the layout, so the text starts at the

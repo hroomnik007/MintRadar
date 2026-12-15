@@ -9,7 +9,7 @@
 
 ## Mint list heading and menu name
 
-- The mint list (`/`, component still `Dashboard`) has a VISIBLE h1 through `PageHead`: title "Cashu mints" (+ visually hidden " — Reliability Score & Uptime Monitor"), description "See how reliably each Cashu mint runs before you keep sats on it. New to Cashu? Start with the basics." (link to `/learn/cashu-basics`, underlined). It replaced the `sr-only` h1; `data-testid="dashboard-heading"` and the focus target of "Show less" are the same element (`PageHead` props `titleRef` / `titleTestId`; a heading focused from script shows no ring). The action strip and the slogan below it are unchanged (the slogan is an owner decision).
+- The mint list (`/`, component still `Dashboard`) has a VISIBLE h1 through `PageHead`: title "Cashu mints" (the visually hidden " — Reliability Score & Uptime Monitor" and the `srTitle` prop of every page were removed on 2026-12-15, review T2), description "See how reliably each Cashu mint runs before you keep sats on it. New to Cashu? Start with the basics." (link to `/learn/cashu-basics`, underlined). It replaced the `sr-only` h1; `data-testid="dashboard-heading"` and the focus target of "Show less" are the same element (`PageHead` props `titleRef` / `titleTestId`; a heading focused from script shows no ring). The action strip and the slogan below it are unchanged (the slogan is an owner decision).
 - The main menu item, the 404 page link and the Watchlist empty state say **"Mints"** / "Go to Mints" (was "Dashboard"). Only the visible text changed: the route `/`, the `/dashboard` redirect, file, class and test-id names keep "dashboard". In e2e use `getByRole('link', { name: 'Mints', exact: true })` (other links contain "mints").
 
 ## Mints page head and list view
@@ -97,9 +97,15 @@ Dashboard and Stats. **"Tracked" = every mint in the DB, archived included** (= 
 - Dashboard header: `<online> online mints` · `<tracked> tracked mints` (both counts show an em dash while `/api/mints/known` is pending, never 0); grid footer
   "Showing X of <tracked>" (the Filters panel shows the same numbers on its "Show X of <tracked>" button, for the draft); Stats "Mints Tracked" / "Online Now" use the same helper.
 - Counts in visible text go through `pluralize(count, noun)` (`src/utils/plural.ts`): "1 mint hidden", "2 mints hidden"; never write `{n} mints` by hand where `n` can be 1.
-- Banner "N mints hidden (offline 24h+)": N = mints the default view hides, computed from the Status radio
+- **`/reliable` removed (2026-12-14):** the "Most reliable right now" page (PR #270) was removed the same day on the owner's decision: it duplicated the Mints page sorted by reliability. The Stats "Most reliable" title is plain text again; the route, page meta, sitemap and `llms.txt` entries are gone. MCP `recommend_mints` keeps the same checks (`backend/src/mcp.ts`) and links to the Mints page.
+- **Download CSV** (2026-12-14, owner-approved mockup): "Showing X of N · Download CSV" (`.grid-foot-line`, `CsvDownload` in
+  `Dashboard.tsx`, grid and list view). Exports every mint the filters + search show (`sortedFiltered`, also the ones a collapsed phone
+  list hides), built in the browser by `src/utils/mintsCsv.ts` (`MINTS_CSV_COLUMNS`; no request, no contact values; text cells starting
+  with = + - @ get a leading apostrophe against CSV injection). File `mintradar-mints-YYYY-MM-DD.csv`. Tests: `mintsCsv.test.ts`,
+  `e2e/dashboard-csv.spec.ts`.
+- Banner "N mints hidden (offline 24h or gone quiet)" (wording since 2026-12-14, owner: "gone quiet" = archived, in place of a separate "Gone quiet" section): N = mints the default view hides, computed from the Status radio
   only (online → every non-online mint: degraded + archived + <24h offline; all → nothing (2026-10-01: All = every tracked mint, "Show 76 of 76", no banner);
-  offline → banner hidden). The wording "(offline 24h+)" is deliberately kept although the set also holds
+  offline → banner hidden). The wording "(offline 24h …)" is deliberately kept although the set also holds
   <24h-offline mints; the degraded rule is untouched. Reliability slider / Hide test mints / search never change N.
 - **Show now reveals ALL hidden mints** (was: degraded only), so the footer reads "Showing <tracked> of <tracked>".
   Archived cards then appear in the grid with no "Archived" label. Status=Offline also includes archived mints.
@@ -110,7 +116,7 @@ Dashboard and Stats. **"Tracked" = every mint in the DB, archived included** (= 
 Current wording, from `src/utils/mintCounts.ts` (see "Mint counts"): the header says `<online> online mints` ·
 `<tracked> tracked mints`, and the status box "**N of M** mints online". "Tracked" is every mint in the DB, archived
 included; "online" is the latest probe. The grid hides mints that are not online by default (Status "Online") behind
-the "N mints hidden (offline 24h+) — Show" note; that decluttering is intentional, and the footer shows "Showing X of N"
+the "N mints hidden (offline 24h or gone quiet) — Show" note; that decluttering is intentional, and the footer shows "Showing X of N"
 (`.grid-showing-note`).
 
 **Single source of truth for the total:** `knownTotal = knownMintsData?.length ?? 0` is the one number behind the
@@ -260,7 +266,9 @@ Current layout (owner-approved mockup v4 `~/Claude/refs/mintradar-compare-mockup
   ("not offered", "no limits declared") have the numbers' weight in `--text2`. Limits use short exact amounts
   (`compactAmount`: 10k, 5M, 1.5k; 12,345 stays) with a small "in" / "out" prefix (`MethodLine.side`).
 - **BEST** (`bestFlags()` in `utils/compareBest.ts`, on the numbers as the cells print them): accent colour and a small
-  "BEST" tag (`.cmp-best`, `data-testid="cmp-best"`) only for the ONE mint strictly better than every other; none when the
+  "BEST" tag (`.cmp-best`, `data-testid="cmp-best"`) only for the ONE mint strictly better than every other, and on score, uptime and
+  browser latency only with a real lead over the runner-up (`BEST_MARGIN`, owner 2026-12-15: score >= 3 points, uptime
+  24 h / 30 days >= 1 percentage point, latency >= 50 ms AND >= 20 % of the runner-up; fee and NUT count: no margin); none when the
   top value is shared, when any value of the row is missing or pending, or with fewer than two mints. Rows: score, uptime
   24 h, uptime 30 days (via `uptime30dShown` + `formatUptime30d`), browser latency, input fee (lower `min` ppk; 0 reads
   "free", `compareFeeText()` in `mintProbeDisplay.ts`), NUT count. **Never on the community rating** (owner) nor on the
@@ -329,6 +337,12 @@ Current layout (owner-approved mockup v4 `~/Claude/refs/mintradar-compare-mockup
 Dashboard route), opened from a card's Compare button and Mint Detail's header Compare, ahead of `ComparisonModal`.
 Callers pass a pre-filtered `candidates` pool (online mints only, so archived mints never enter) and get the URLs via
 `onConfirm`; Escape closes.
+**Quick picks** (2026-12-14, owner-approved mockup; `src/utils/comparePicks.ts`): a chip group above the search ("Top score"
+default, "Lowest latency", "Most reviewed", "Same units", "My watchlist"; `aria-pressed`, one at a time). A chip re-orders or
+narrows the list and never selects anything. Lowest latency = our 24-hour median (`headlineLatencyMs`); the mockup's
+"Fastest from you" was renamed because the picker does not measure from the browser. Same units = the candidate offers
+every unit of the base mint (`baseUnits` prop, passed by Dashboard, Watchlist and Mint Detail); the chip and "My
+watchlist" are hidden when they would show nothing. Tests: `comparePicks.test.ts`, `e2e/compare-quick-picks.spec.ts`.
 - Title "Compare with <base mint>", "Pick up to 3 mints.", chips of the mints in the comparison (`.md-picker-chips`: the
   base mint with "this mint", each picked one with a × "Remove <name>"), the search, the list and the footer. A full pick
   does not dim the list: other rows stay readable with a dashed box (`aria-disabled`) and the footer says "Up to 3. Remove
@@ -586,6 +600,14 @@ Owner approved every point of `~/Claude/refs/mintradar-stats-review-1201`. Super
   readouts, 99.5 / 95 thresholds) with "N hours below 99.5%" (always rendered, a blank while the list loads; two lines up
   to 400 px so the height never depends on the text). One population for all three: not degraded and with a 24 h figure,
   test mints included (the old tile's). No API change.
+  **Since 2026-12-15 (review F1)** the bar colour is NOT the average against 99.5 % any more (one mint down of 47 pulled
+  the mean to ~97.9 % and turned 13 hours amber beside "Healthy"): `networkHourFailures()` lists the mints with a failed
+  check per hour (hourly uptime below 100 %, aligned like `networkHourly24()`), `networkHourTone()` colours by their count
+  (0–1 ok, 2–4 warn, 5+ down: `NETWORK_HOUR_OK_MAX_FAILING`, `NETWORK_HOUR_DOWN_MIN_FAILING`) through the new
+  `UptimeBars` props `tones` + `summary`; the bar height still follows the average. The readout names up to three
+  mints ("Failed checks: MintLND, Nuts and 2 more", `networkHourReadoutText()`), and the line above reads "1 mint failed
+  in 13 h" / "All mints answered" (`networkHoursText()`, was "N hours below 99.5%"; kept as short as the old text so it
+  still shares one line with the title in the 768 px column, `e2e/long-text-overflow.spec.ts`).
 - **N2 (score chart):** `trendMarkers()` groups changes released within `MARKER_GROUP_DAYS` (7) of the first of a group
   into ONE line, labelled "v2–3" (or "v4, v6" when not consecutive), and leaves out `SCORE_UNCHANGED_VERSIONS` (v6: only
   the recommendation gate changed). The label is a link to `/methodology#change-log` (aria-label "Methodology v2 to 3:
@@ -617,12 +639,17 @@ Owner approved every point of `~/Claude/refs/mintradar-stats-review-1201`. Super
 
 Between the page head and the board: `MonthlyReportEntry` (card on desktop, one split row up to 640 px with Read and All reports, a link 14 days after the month closed), data from `/api/stats` `latestReport`, so it arrives with the panels. The score chart draws a dotted line and an "Oct report" label (class `stats-trend-month`) on the first day of each month with a report; the list comes from `/api/reports` (no retries; every e2e mock set answers it with an empty list). The panel description is unchanged on purpose: a longer sentence wrapped on phones and changed the measured board heights. The Stats layout-shift fixture has no `latestReport`, so its reservations are unchanged. Details: `docs/claude/monthly-reports.md`.
 
-## Keysets v3 row
+## Mints that can fail together (2026-12-14)
 
-- One row under the board (after `.stats-board-grid`, before the modals): "Keysets v3 ⓘ · **N** of M checked online mints" (`STATS_KEYSETS_V3_TEXT`), `.stats-keysets-v3`, `data-testid="stats-keysets-v3"`, same width and centring as the board's panels. Source: `/api/stats` `keysetsV3 { mints, checkedMints }` (`routes/stats.ts`: per mint, the count of active `mint_keysets` rows whose id matches `^02[0-9a-f]{64}$` in the latest keysets check, the same `last_seen_at >= keysets_checked_at - 10 min` window as the wallet API; NULL when never checked). Population: online mints with a keysets check.
-- **Why outside the board:** a line inside the NUT coverage panel made row 2 taller and broke every reserved height of the Layout shift rule (`stats-layout-shift` "loaded board" / "loaded stack" at all widths). Under the board it changes no reservation and is below the first screen at every width (the board is at least 1445 px tall).
-- Hidden when the API has no `keysetsV3` (older backend). The shared e2e `MOCK_STATS` carries it, so `stats-layout-shift` and the other layout specs run with the row.
-- Tests: `backend/src/__tests__/integration/stats.test.ts` (keysetsV3), `e2e/keysets-v3-ui.spec.ts`; the new ⓘ text is in `e2e/fixtures/tooltip-texts.json` (stats states only regenerated with `TT_WRITE_TEXTS=1`).
+- Item 5b of the competitor comparison (owner-approved mockup `m5-concentration-*.png`). A panel under the board, same width (`.stats-conc`, `data-testid="stats-concentration"`, `src/components/stats/ConcentrationPanel.tsx`). Outside the board so its reserved heights (Layout shift rule) are unchanged.
+- Three figures (share of the biggest hosting network, amber from 25 %; mints on a shared Lightning node; shared nodes), then two columns (one below 769 px): "Hosting of the mint API" (top 5 networks: name without company suffix `hostLabel`, `AS<n> · country`, meter relative to the first, count and percent; "N more mints on M other providers") and "Shared Lightning nodes" (short key `shortNodeKey` "03a1…9f2c", "N mints", "Reached through a liquidity provider" when the node is a route-hint hop, chips linking to Mint Detail with the mint icon). Empty states: "No Lightning node known yet: each mint is checked once a day." / "No two of the N checked mints share a Lightning node."
+- Owner's feedback 2026-12-14: (1) every hosting row is a button (`data-testid="stats-conc-host"`, `aria-expanded`, chevron) that opens the chips of its mints (`topHosts[].mintList`, same `MintChip` as the shared nodes); an older API without `mintList` keeps the plain row. (2) "N more mints on M other providers" is a button (`stats-conc-more`) that adds the remaining networks (`otherHosts.hosts`) as rows, "Show fewer providers" closes them. (3) While the daily Lightning check has not reached every online mint, the column says "Checked N of M online mints so far. Each mint is checked once a day." (`lnProgressText`, `liveMints`; the empty text gets "so far"). Why the column was empty after the deploy: each mint has one UTC-hour slot a day, so the first day fills gradually. (4) Sub-headings `.stats-conc-sub` in sentence case (no uppercase / letter-spacing), like the panel titles.
+- Source: `/api/stats` `concentration` (`backend/src/concentration.ts`, online non-test mints; hosting from `mints.net_asn/net_org/net_country`; node from `mints.ln_payee/ln_hint_nodes/ln_checked_at`, written by the daily quote check `quoteCheck.ts`, used for 7 days). Node name, active channels and capacity since 2026-12-14 (owner's ask) from `sharedNodes[].info` (backend `lnNodeInfo.ts`, mempool.space's public graph, looked up about once a day): the alias heads the node with the short key beside it, a meta line "28 channels · 2.98 BTC" (sats below 0.01 BTC, `nodeSizeText`) and a `mempool.space` link to the node page (`mempoolNodeUrl`, a well-formed key only, `target=_blank rel=noopener noreferrer`, a plain link the visitor follows: no browser request is made by the panel). A node mempool does not know says "Not in the public Lightning graph (private node)". Without `info` (not looked up yet, older API) only the key shows, as before.
+- Hidden when the API has no `concentration`. The shared `MOCK_STATS` does NOT carry it (the layout specs run without the panel); `e2e/stats-concentration.spec.ts` adds it. Tests: `backend/src/__tests__/quoteCheck.test.ts` (computeConcentration), `integration/stats.test.ts`, `src/__tests__/concentration.test.ts`.
+
+## Keysets v3 row (removed 2026-12-14)
+
+- The row "Keysets v3 · N of M checked online mints" under the board was removed on the owner's ask (not useful to visitors). `/api/stats` still sends `keysetsV3` (the MCP `network_overview` tool uses it). `e2e/keysets-v3-ui.spec.ts` pins that the row stays gone.
 
 ## Layout shift rule
 

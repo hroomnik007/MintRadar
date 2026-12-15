@@ -357,7 +357,7 @@ components:
         mint: { $ref: '#/components/schemas/Mint' }
         canonicalUrl:
           type: [string, 'null']
-          description: Null when the URL you asked for is the stored one. Otherwise the stored URL (the request differed from it only in the letter case of the path and exactly one mint matched). Added 2026-10-20.
+          description: Null when the URL you asked for is the stored one. Otherwise the stored URL (the request differed from it only in the letter case of the path and exactly one mint matched). Added 2026-10-20. The identity of a mint is always `mint.url`: compare that, never the string you sent. `canonicalUrl` is also null when the request differed only in the scheme (`http://`) or the case of the host, because those are normalised before the lookup.
     Methodology:
       type: integer
       minimum: 1
@@ -422,7 +422,7 @@ components:
           type: [integer, 'null']
           minimum: 0
           maximum: 100
-          description: The stored Reliability Score (operational health; not solvency). Null until the first probe.
+          description: The stored Reliability Score (operational health; not solvency). Points out of 100, not a percentage (show it as 97/100, not 97%). Null until the first probe.
         scoreStale:
           type: boolean
           description: >-
@@ -793,7 +793,8 @@ components:
       type: object
       description: >-
         What the score used at its last computation, written in the same step as the score. Neutral audit data counts
-        12.5 points, so the five parts can end in .5: `sum` is the parts added, rounded once, plus `newMintCap.points`.
+        12.5 points, so the five parts can end in .5: `sum` is the parts added, rounded once, plus `auditCap.points`
+        (when present) and `newMintCap.points`.
         Null until the first probe after this field was introduced.
       required: [uptime, audit, nuts, version, contact, newMintCap, sum]
       properties:
@@ -824,6 +825,26 @@ components:
         nuts: { $ref: '#/components/schemas/ScorePart' }
         version: { $ref: '#/components/schemas/ScorePart' }
         contact: { $ref: '#/components/schemas/ScorePart' }
+        auditCap:
+          type: object
+          description: >-
+            Since methodology 12 (absent in a breakdown stored before it). The correction (0 or negative) the cap of 49
+            made when more than half of at least 10 cashu.info swaps in the last 7 days failed on the mint's side, and
+            the cap. Applied before `newMintCap`.
+          required: [points, cap]
+          properties:
+            points: { type: integer, maximum: 0 }
+            cap: { type: integer }
+        auditQuotes:
+          type: object
+          description: >-
+            Since methodology 13; present only when the audit points came from MintRadar's own quote check because
+            cashu.info had no usable data. The deposit and withdrawal quotes asked in the last 7 days and how many the
+            mint answered (nothing is ever paid).
+          required: [ok, total]
+          properties:
+            ok: { type: integer, minimum: 0 }
+            total: { type: integer, minimum: 0 }
         newMintCap:
           type: object
           description: The correction (0 or negative) the cap for mints younger than 30 days made, and the cap.

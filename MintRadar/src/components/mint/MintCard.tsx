@@ -1,4 +1,5 @@
-import { reviewSurgeText, sameOperatorText, TEST_MINT_TEXT } from '@/utils/tooltipTexts'
+import { reviewSurgeText, sameOperatorText, TEST_MINT_TEXT, failedPayoutsPillText, failedPayoutsTooltip } from '@/utils/tooltipTexts'
+import { cardFailedPayouts } from '@/utils/mintFormatting'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { IcClose } from '@/components/IcClose'
 import { Link } from 'react-router-dom'
@@ -19,6 +20,7 @@ import { displayName as mintDisplayName, shouldShowHostLine, isNewMint, cardLate
 import { mintStatus } from '@/utils/mintStatus'
 import { isTestMint } from '@/constants/testMints'
 import { sortUnits } from '@/utils/sortUnits'
+import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 
 // MintCard is on the home page, so what pulls in Dexie and the relay code (the Watchlist alerts, unwatch with its
 // subscription cancel) is loaded on use, not with the card (src/core/nostr/lazy.ts). The Watchlist page imports the
@@ -128,12 +130,15 @@ export function MintCard({
 
   // Reliability readout (2026-11-19 redesign, phase 3): the condensed number in its band colour and one word under it.
   const score = mint.reliabilityScore
-  const scoreColor = score == null ? 'var(--text3)' : offlineTone(score >= 70 ? 'var(--green-bright)' : score >= 40 ? 'var(--amber)' : 'var(--red)', 'var(--text3)')
+  const scoreColor = score == null ? 'var(--text3)' : offlineTone(score >= SCORE_BAND_HIGH ? 'var(--green-bright)' : score >= SCORE_BAND_MODERATE ? 'var(--amber)' : 'var(--red)', 'var(--text3)')
   // The state (Offline / Degraded) is said once, in the card foot; the score keeps its band word (greyed when offline).
   // No score on an offline mint is said as such, not "yet", which read as a new mint on long-tracked ones (2026-12-13 review, U3).
-  const scoreWord = score == null ? (isOnline ? 'No score yet' : 'No score while offline') : score >= 70 ? 'High' : score >= 40 ? 'Moderate' : 'Low'
+  const scoreWord = score == null ? (isOnline ? 'No score yet' : 'No score while offline') : score >= SCORE_BAND_HIGH ? 'High' : score >= SCORE_BAND_MODERATE ? 'Moderate' : 'Low'
   const units = mint.units && mint.units.length > 0 ? sortUnits(mint.units).join(', ') : null
-  const lightningText = lightningLabel ? lightningLabel.replace(/^LN/, 'Lightning') : null
+  // "LN" as such since 2026-12-14 (owner: wallet users know it, and the failed-payouts pill needs the room).
+  const lightningText = lightningLabel
+  const failedPayouts = cardFailedPayouts(mint)
+  const payoutText = failedPayouts ? failedPayoutsPillText(failedPayouts.blamed) : null
   const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
   const lowUptime24h = isUptime30dLow(uptime24h)
   const stateBadge = isArchived && !isOnline ? (
@@ -266,6 +271,11 @@ export function MintCard({
             {units && lightningText ? ', ' : ''}
             {lightningText && <span className="card-ln">{lightningText}</span>}
           </span>
+        )}
+        {failedPayouts && (
+          <InfoTooltip width={240} text={failedPayoutsTooltip(failedPayouts.blamed, failedPayouts.total)}>
+            <span className="card-payout-pill"><span>{payoutText!.lead}</span>{' '}<span>{payoutText!.tail}</span></span>
+          </InfoTooltip>
         )}
         {onCompare && isOnline && (
           <button

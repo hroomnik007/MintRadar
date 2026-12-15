@@ -154,7 +154,7 @@ test.describe('Tools', () => {
     const token = makeCashuToken(MOCK_MINTS[0]!.url, [21])
     await page.locator('.token-input').fill(token)
 
-    const button = page.getByRole('button', { name: /Inspect|Verifying/ })
+    const button = page.locator('.inspect-token-btn')
     await button.click()
 
     // Phase 1: local parse — held on screen just long enough to be readable.
@@ -405,9 +405,9 @@ test.describe('Tools', () => {
     await expect(page.getByRole('tooltip')).toHaveText('“Check if spent” asks the mint whether these coins were redeemed; the mint will see that you checked. Open in cashu.me puts the token in the link; the wallet may keep it in its history.')
   })
 
-  test('Empty input: Inspect is disabled with a "Paste a token first" hint', async ({ page }) => {
+  test('Empty input: Inspect stays enabled with a "Paste a token first" hint (review 2026-12-15 U1)', async ({ page }) => {
     const btn = page.getByRole('button', { name: 'Inspect token' })
-    await expect(btn).toBeDisabled()
+    await expect(btn).toBeEnabled()
     await expect(page.locator('.token-hint')).toHaveText('Paste a token first.')
 
     await page.locator('.token-input').fill(makeCashuToken(MOCK_MINTS[0]!.url, [21]))
@@ -1071,13 +1071,13 @@ test.describe('Token Inspector mint icon (proxied for tracked mints, initials ot
 })
 
 test.describe('Best Mint wizard currency control', () => {
-  test('lists units in the canonical card/filter order: SAT, USD, EUR, then MSAT', async ({ page }) => {
+  test('lists units as SAT, MSAT, USD, EUR (owner 2026-12-15, review U3; the cards keep SAT, USD, EUR, then MSAT)', async ({ page }) => {
     // API order is deliberately scrambled; the wizard must not echo it.
     const mints = MOCK_KNOWN_MINTS.map((m, i) => ({ ...m, online: true, units: i === 0 ? ['msat', 'eur', 'usd', 'sat'] : ['eur', 'sat'] }))
     await page.route('**/api/mints/known', r => r.fulfill({ json: mints }))
     await page.reload()
     const opts = page.getByRole('radiogroup', { name: 'Currency unit' }).getByRole('radio')
-    await expect(opts).toHaveText(['SAT', 'USD', 'EUR', 'MSAT'])
+    await expect(opts).toHaveText(['SAT', 'MSAT', 'USD', 'EUR'])
     await expect(opts.first()).toHaveAttribute('aria-checked', 'true') // default selection stays SAT
   })
 

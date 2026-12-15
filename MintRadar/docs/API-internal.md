@@ -20,7 +20,7 @@ Health check. Available at `/health` and `/api/v1/health` (identical payload). T
   "sources": { "ownProbe": { "usedForScore": true, "lastProbeAt": "2026-06-25T09:58:12.000Z" },
     "cashuInfo": { "usedForScore": true, "lastSyncAt": "2026-06-25T09:53:00.000Z", "status": "ok" },
     "reviews": { "usedForScore": false, "lastSyncAt": "2026-06-25T07:12:44.000Z" },
-    "audit8333": { "usedForScore": false, "lastSyncAt": "2026-06-25T06:00:03.000Z", "status": "ok" } } }
+    "audit8333": { "usedForScore": false, "legacy": true, "lastSyncAt": "2026-06-25T06:00:03.000Z", "status": "ok" } } }
 ```
 
 `ready` is a boolean: `false` while the backend is starting (database routes under `/api/` and `/sitemap.xml` answer `503` with `{"error":"starting"}` and `Retry-After: 2` then), `true` afterwards. `/health` itself always answers `200`; while `ready` is `false` it makes no database call, so `lastAuditSyncAt` and `lastReviewsSyncAt` are `null` (and `lastProbeAt` is `null` too until the first probe cycle).
@@ -44,7 +44,7 @@ Health check. Available at `/health` and `/api/v1/health` (identical payload). T
 | `sources.ownProbe` | `lastProbeAt` (the same value as top-level `lastProbeAt`) | **yes** — MintRadar's own 5-minute probes: uptime, NUTs, software version and contact |
 | `sources.cashuInfo` | `lastSyncAt` (the last cashu.info sync cycle, as `auditCz.lastSyncAt`), `status` | **yes** — the audit part (25 points) comes from cashu.info's 7-day swap data. `status`: `ok` (both feeds stored in the last cycle), `partial` (one), `down` (none), `unknown` (no cycle yet since the last restart) |
 | `sources.reviews` | `lastSyncAt` (as top-level `lastReviewsSyncAt`) | no — Community Rating is shown next to the score and never part of it |
-| `sources.audit8333` | `lastSyncAt` (as top-level `lastAuditSyncAt`), `status` (the last audit.8333.space sync attempt, 6h cron: `ok`, `down`, `unknown`; no longer the top-level `auditUpstream`) | **no — legacy, display only.** audit.8333.space data is shown on a mint's Audit tab; since methodology 2 (2026-10-08) it is not an input of the score |
+| `sources.audit8333` | `lastSyncAt` (as top-level `lastAuditSyncAt`), `status` (the last audit.8333.space sync attempt, 6h cron: `ok`, `down`, `unknown`; no longer the top-level `auditUpstream`) | **no — legacy, display only** (`legacy: true` since 2026-12-14: a `down` here is audit.8333.space (no successful sync since 2026-09-27), not an outage of MintRadar). audit.8333.space data is shown on a mint's Audit tab; since methodology 2 (2026-10-08) it is not an input of the score |
 
 Only timestamps, counts and these short status words are exposed — no error messages, upstream URL or status codes.
 
@@ -111,7 +111,7 @@ All known mints with current online status, latency, reliability score, and meta
 
 ### `GET /api/stats`
 
-Network-wide statistics. `totalMints` counts **all mints known to the server, archived ones included** — it equals the length of the `/api/mints/known` array. `onlineMints` / `offlineMints` count mints whose latest probe succeeded / failed (a mint that was never probed is in neither). `avgReliabilityScore` is the mean over online mints (`null` when none); `reliabilityDistribution` counts online mints with a score below 40 (`low`), 40 to 69 (`moderate`) and 70 or more (`high`); `avgLatency24h` is the **median** latency in ms of successful probes in the last 24 hours (probes of 0 ms or 10 s and more are ignored); `nutAdoption` covers online mints that report NUTs; `top5ByReliabilityScore` leaves out test mints and mints first seen less than 14 days ago. `keysetsV3` (since 2026-12-07): of the online mints whose keysets MintRadar has checked (`checkedMints`), how many have at least one active keyset with a keysets v3 id (`02` + 64 hex, NUT-02) in their latest check (`mints`).
+Network-wide statistics. `totalMints` counts **all mints known to the server, archived ones included** — it equals the length of the `/api/mints/known` array. `onlineMints` / `offlineMints` count mints whose latest probe succeeded / failed (a mint that was never probed is in neither). `avgReliabilityScore` is the mean over online mints (`null` when none); `reliabilityDistribution` counts online mints with a score below 40 (`low`), 40 to 69 (`moderate`) and 70 or more (`high`); `avgLatency24h` is the **median** latency in ms of successful probes in the last 24 hours (probes of 0 ms or 10 s and more are ignored); `nutAdoption` covers online mints that report NUTs; `top5ByReliabilityScore` leaves out test mints and mints first seen less than 14 days ago. `keysetsV3` (since 2026-12-07): of the online mints whose keysets MintRadar has checked (`checkedMints`), how many have at least one active keyset with a keysets v3 id (`02` + 64 hex, NUT-02) in their latest check (`mints`). `concentration` (since 2026-12-14, "Mints that can fail together"; online, non-test mints only): `hostedMints` (with a known hosting network), `topHosts` (up to 5 `{ asn, org, country, mints, percent, mintList: [{ url, name }] }`, percent of `hostedMints`), `otherHosts { mints, networks, hosts }` (`hosts`: the remaining networks, same shape), `liveMints` (online non-test mints, since 2026-12-14), `lnCheckedMints` (with a Lightning node from the last 7 days), `sharedNodes` (up to 10 `{ node, via: 'hint' | 'payee', mints: [{ url, name }] }`, nodes shared by two or more mints; `node` is the first route-hint hop of the mint's daily unpaid deposit invoice, else its payee), `mintsOnSharedNodes`, `sharedNodeCount`.
 
 **Response:**
 ```json
@@ -128,7 +128,8 @@ Network-wide statistics. `totalMints` counts **all mints known to the server, ar
   "top5ByReliabilityScore": [
     { "url": "https://mint.example.com", "name": "Example Mint", "reliabilityScore": 93 }
   ],
-  "keysetsV3": { "mints": 0, "checkedMints": 70 }
+  "keysetsV3": { "mints": 0, "checkedMints": 70 },
+  "concentration": { "hostedMints": 52, "topHosts": [{ "asn": 13335, "org": "Cloudflare, Inc.", "country": "US", "mints": 14, "percent": 27 }], "otherHosts": { "mints": 18, "networks": 14 }, "lnCheckedMints": 41, "sharedNodes": [{ "node": "03a1…", "via": "hint", "mints": [{ "url": "https://mint.example.com", "name": "Example Mint" }] }], "mintsOnSharedNodes": 7, "sharedNodeCount": 2 }
 }
 ```
 

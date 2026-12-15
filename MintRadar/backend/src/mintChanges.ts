@@ -363,7 +363,7 @@ async function persistPending(url: string, patch: PendingPatch, deps: ChangeDeps
   try {
     await deps.savePending(url, patch)
   } catch (err) {
-    console.error(`[changes] saving the pending state failed for ${url}:`, err)
+    console.error('[changes] saving the pending state failed for %s:', url, err)
   }
 }
 
@@ -614,7 +614,7 @@ export async function recordInfoObservation(url: string, raw: unknown, deps: Cha
   try {
     await dispatch(url, await observeInfo(url, raw, deps), notifyMintChanges, isNotificationServiceEnabled())
   } catch (err) {
-    console.error(`[changes] info observation failed for ${url}:`, err)
+    console.error('[changes] info observation failed for %s:', url, err)
   }
 }
 

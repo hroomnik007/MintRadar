@@ -80,7 +80,7 @@ export async function lookupGeo(mintUrl: string): Promise<GeoInfo | null> {
     console.log(`[geo] ${hostname} → ${location}`)
     return { location, asn, org, country: netCountry }
   } catch (err) {
-    console.error(`[geo] lookup error for ${mintUrl}:`, err)
+    console.error('[geo] lookup error for %s:', mintUrl, err)
     return null
   }
 }
@@ -169,6 +169,12 @@ function isMintMethodArray(val: unknown): val is MintMethodEntry[] {
       typeof (m as Record<string, unknown>)['method'] === 'string' &&
       typeof (m as Record<string, unknown>)['unit'] === 'string'
   )
+}
+
+// /v1/info top-level `max_array_length` (the most items the mint takes in one request): a whole number from 1 to 1,000,000,
+// anything else (absent, a string, a fraction, out of range) is not stored. Shown as "Coins per request" on the NUTs tab.
+export function maxArrayLengthOf(v: unknown): number | null {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= 1_000_000 ? v : null
 }
 
 // Derives units/mint_methods/melt_methods from a mint's `nuts` object (the
@@ -598,6 +604,7 @@ export async function probeMintToDb(
           }
 
           const { units, mintMethods, meltMethods } = parseMintMethods(nuts)
+          const maxArrayLength = maxArrayLengthOf(raw['max_array_length'])
 
           await pool.query(
             `UPDATE mints SET
@@ -621,7 +628,9 @@ export async function probeMintToDb(
               has_onion        = $15,
               -- last published NUT-06 contacts (method + info, max 10). Overwritten every successful probe.
               last_contacts    = $16::jsonb,
-              last_contacts_at = NOW()
+              last_contacts_at = NOW(),
+              -- successful probes only, not COALESCE'd: the mint's own current answer (it can drop the field)
+              max_array_length = $17
             WHERE url = $8`,
             [
               name, iconUrl, version, nutCount, tosUrl, descriptionLong, JSON.stringify(nuts), url,
@@ -633,6 +642,7 @@ export async function probeMintToDb(
               JSON.stringify(contactNostr),
               hasOnion,
               JSON.stringify(extractLastContacts(raw['contact'])),
+              maxArrayLength,
             ]
           )
 
@@ -830,7 +840,7 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
       // Fire-and-forget: notifySubscribers has its own internal try/catch and
       // never throws, so this can't block or serialize with the next probe.
       void notifySubscribers(url, direction, new Date(), { since: outageSince, cause: lastError }).catch(err => {
-        console.error(`[notify] unhandled notifySubscribers error for ${url}:`, err)
+        console.error('[notify] unhandled notifySubscribers error for %s:', url, err)
       })
     }
   }
@@ -847,6 +857,9 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
         m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
         m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days,
         m.discovered_at,
+        -- Methodology 13: our own quote checks of the last 7 days (quoteCheck.ts), the audit fallback.
+        (SELECT COUNT(*)::int FROM mint_quote_checks q WHERE q.url = $1 AND q.checked_at > NOW() - INTERVAL '7 days') AS quote_total,
+        (SELECT COUNT(*)::int FROM mint_quote_checks q WHERE q.url = $1 AND q.ok AND q.checked_at > NOW() - INTERVAL '7 days') AS quote_ok,
         COUNT(h.online) AS total,
         COALESCE(SUM(CASE WHEN h.online THEN 1 ELSE 0 END), 0) AS online_count
        FROM mints m
@@ -880,6 +893,7 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
           total: row.audit_cz_long_total as number | null,
           days: row.audit_cz_long_days as number | null,
         },
+        quotes: { ok: row.quote_ok as number | null, total: row.quote_total as number | null },
       }
       // One `now` for the score and its breakdown, written in the same UPDATE (scoreBreakdown.ts).
       const scoreNow = Date.now()

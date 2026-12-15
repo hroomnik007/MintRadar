@@ -55,6 +55,10 @@ export interface StoredScoreBreakdown {
   nuts: StoredPart
   version: StoredPart
   contact: StoredPart
+  /** Methodology 12: the correction (0 or negative) of the 49-point cap for a mint failing most payouts; absent before. */
+  auditCap?: { points: number; cap: number }
+  /** Methodology 13: present when the audit points came from our own quote check (cashu.info had nothing usable). */
+  auditQuotes?: { ok: number; total: number }
   newMintCap: { points: number; cap: number }
   sum: number
 }
@@ -72,10 +76,10 @@ export function breakdownPointsColor(points: number | null, max: number): string
   return r >= 0.8 ? 'var(--accent)' : r >= 0.4 ? 'var(--amber)' : 'var(--red)'
 }
 
-/** The rows' points plus the new-mint cap correction: equals the stored score. */
+/** The rows' points plus the two cap corrections: equals the stored score. */
 export function storedBreakdownTotal(stored: StoredScoreBreakdown): number {
   const parts = stored.uptime.points + stored.audit.points + stored.nuts.points + stored.version.points + stored.contact.points
-  return Math.min(100, Math.round(parts)) + stored.newMintCap.points
+  return Math.min(100, Math.round(parts)) + (stored.auditCap?.points ?? 0) + stored.newMintCap.points
 }
 
 const KIND_LABEL: Record<string, string> = { email: 'Email', twitter: 'Twitter', nostr: 'Nostr' }

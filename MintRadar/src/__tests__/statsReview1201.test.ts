@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { averageUptime24h, mintsWithFailedCheck, networkHourly24, hoursBelowText, formatUptimePct } from '@/utils/networkUptime24h'
+import { averageUptime24h, mintsWithFailedCheck, networkHourly24, networkHourFailures, networkHourTone, networkHoursText, networkHourReadoutText, networkHoursSummary, formatUptimePct } from '@/utils/networkUptime24h'
 import { groupVersionsByLine } from '@/utils/versionLines'
 import { archiveScaleLow } from '@/utils/monthlyReport'
 import { isFromStats, keepsScroll, FROM_STATS, BACK_TO_STATS } from '@/utils/statsReturn'
@@ -46,10 +46,35 @@ describe('N1: the network per hour', () => {
     expect(networkHourly24([mint(100, [null, 100])])).toEqual([null, 100])
     expect(networkHourly24([])).toEqual([])
   })
-  it('says how many hours fell below 99.5 %', () => {
-    expect(hoursBelowText([100, 99.5, 99.4, null])).toBe('1 hour below 99.5%')
-    expect(hoursBelowText([98, 97])).toBe('2 hours below 99.5%')
-    expect(hoursBelowText([100, null])).toBe('Every hour 99.5% or more')
+})
+
+describe('F1 (review 2026-12-15): network hours by the number of mints with a failed check', () => {
+  const named = (url: string, hourly: Array<number | null>, degraded = false) => ({ url, name: url, degraded, uptimePct24h: 99, uptimePct24hExact: 99, uptimeHourly24: hourly })
+  it('lists the failing mints per hour, lowest first, aligned like networkHourly24', () => {
+    const a = named('a', [100, 50, 100]), b = named('b', [100, 90, 0]), c = named('c', [100])
+    const f = networkHourFailures([a, b, c])
+    expect(f.map(h => h?.map(m => m.url))).toEqual([[], ['a', 'b'], ['b']])
+    expect(networkHourFailures([named('x', [null, 100])]).map(h => h?.length ?? null)).toEqual([null, 0])
+    expect(networkHourFailures([named('d', [0, 0], true)])).toEqual([])
+  })
+  it('one failing mint is still a fine hour; 2 to 4 amber; 5 or more red', () => {
+    expect([null, 0, 1, 2, 4, 5, 12].map(networkHourTone)).toEqual(['none', 'ok', 'ok', 'warn', 'warn', 'down', 'down'])
+  })
+  it('the line says how many mints failed in how many hours (the live case: one mint, 13 hours)', () => {
+    const hours = Array.from({ length: 24 }, (_, i) => (i < 13 ? [{ url: 'mintlnd' }] : []))
+    expect(networkHoursText(hours)).toBe('1 mint failed in 13 h')
+    expect(networkHoursText([[{ url: 'a' }], [{ url: 'a' }, { url: 'b' }], null])).toBe('2 mints failed in 2 h')
+    expect(networkHoursText([[], [], null])).toBe('All mints answered')
+  })
+  it('the readout names up to three mints', () => {
+    expect(networkHourReadoutText(97.9, ['MintLND'])).toBe('Failed checks: MintLND')
+    expect(networkHourReadoutText(90, ['A', 'B', 'C', 'D', 'E'])).toBe('Failed checks: A, B, C and 2 more')
+    expect(networkHourReadoutText(100, [])).toBe('Every mint answered')
+    expect(networkHourReadoutText(null, null)).toBe('No checks this hour')
+  })
+  it('the summary for assistive tech follows the colours', () => {
+    expect(networkHoursSummary([[1], [], null])).toBe('Network, last 24 hours: in every checked hour at most 1 mint had a failed check')
+    expect(networkHoursSummary([[1, 2], [1, 2, 3, 4, 5], []])).toBe('Network, last 24 hours: 2 of 3 checked hours had 2 or more mints with a failed check, 1 of them 5 or more')
   })
 })
 

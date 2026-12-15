@@ -60,7 +60,7 @@ several of these exist because the same logic had drifted across components.
   whose `method` is `bolt11` or `bolt12` (case-insensitive); `onchain`/`venmo`/`paypal`/etc. ignored. Both sides → `'LN'`,
   mint-only → `'LN in'`, melt-only → `'LN out'`, methods `null`/`[]` on both sides → `null` (never inferred from
   `nutCount`/`nutsLimits`). Reads `mintMethods`/`meltMethods` of `KnownMint`. Shared by `MintCard.tsx` (shown as
-  "Lightning" / "Lightning in" / "Lightning out" text in the foot, `.card-ln`), `Tools.tsx` and `wizardPick.ts`. About 30
+  "LN" / "LN in" / "LN out" text in the foot, `.card-ln`; "Lightning…" until 2026-12-14, owner: users know LN), `Tools.tsx` and `wizardPick.ts`. About 30
   mints have `null` methods (mostly offline / older Nutshell) and show nothing.
 - **`isNewMint(discoveredAt)` / `NEW_MINT_MAX_DAYS` (30)**: the card/header **"New"** badge. `mintAgeBadge()`
   (Established / Veteran / OG) is no longer on the card or in any filter; it is still used by `Stats.tsx` and
@@ -68,7 +68,9 @@ several of these exist because the same logic had drifted across components.
 - **`firstSeenLabel(discoveredAt)`** → `"First seen by MintRadar <Month YYYY>"` (UTC, full month: "First seen by MintRadar
   in June 2026"), or `null`. Mint Detail header only. "by MintRadar" tells it apart from the NIP-87 announcement date:
   this is `discovered_at` (when MintRadar first indexed the mint), the other is the mint's own announcement, and the two
-  can differ substantially.
+  can differ substantially. Since 2026-12-15 (review F3) a mint whose `discovered_at` falls in the tracking start month
+  (`TRACKING_START_YEAR` / `TRACKING_START_MONTH`, June 2026) or earlier reads "Tracked since MintRadar started (June
+  2026)": those 47 of 61 mints were indexed when MintRadar started, so the month said nothing about the mint.
 - **NIP-87 announcement row** ("Nostr announcement" row of the Overview's "Mint info", `.md-info-nip87`, built in
   `MintDetail.tsx` as `nip87Line` and passed to `OverviewTab`; `data-testid="md-nip87"`; the link is underlined, axe
   `link-in-text-block`). Facts from `nip87AnnouncementOf()` (`src/utils/nip87Announcement.ts`, byte-identical to
@@ -145,7 +147,10 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   · latency: 24 h median from Nuremberg") and in the Watchlist summary line.
 - **Latency value = 24-hour median (2026-12-10, analysis P4):** `headlineLatencyMs(m)` (`mintFormatting.ts`) = `latencyMedian24hMs` from `/api/mints/known` (median of our successful probes of the last 24 h, the wallet API's `latency24h.p50Ms`), else the latest probe `latencyMs`. Used by the card, the Dashboard list view, the Mint Detail latency tile, Compare's server row ("From Nuremberg, median of 24 h") and the Latency sort (`mintSort.ts`), so a single slow probe no longer moves a mint (8 of 47 mints were off their own median by more than 1.5x). Browser measurements (wizard, Compare's browser row, "Show my latency", the add-mint probe) are unchanged. No "last check" line on the card (the History tab has every probe).
 - **Foot:** status dot + word (`.card-state-word`; the dot has no `title`; Degraded/offline red and bold, no Degraded
-  badge), badges (`.card-pills`), units and Lightning as text ("sat, usd, Lightning"), Compare (an icon button, `.card-compare-btn`) on the
+  badge), badges (`.card-pills`), units and Lightning as text ("sat, usd, LN"), then the **failed-payouts pill** (2026-12-14, owner-approved mockup;
+  `.card-payout-pill` in an `InfoTooltip`, "2 failed payouts"): `cardFailedPayouts(m)` (`mintFormatting.ts`) = cashu.info swaps of the
+  last 7 days blamed on the mint (`auditCzBlamed`/`auditCzTotal`, clamped), only from data at most 168 h old, any swap count; the units
+  keep full width beside it (`flex-shrink: 0`). Text: `failedPayoutsPillText`, tooltip `failedPayoutsTooltip` (`tooltipTexts.ts`). Compare (an icon button, `.card-compare-btn`) on the
   right (`e2e/watchlist-card-action-row.spec.ts`). The foot is 43px high with or without Compare (offline cards have none).
 - **Badges** sit in the foot, so a badge never makes one card taller than the next: (`.card-hdr-badge` each) **Archived** first (`.card-hdr-archived`,
   `--text2` on `--bg3`; instead of New), **New** (`.card-hdr-new`, `isNewMint()`), **Test mint** (`.card-hdr-test-mint`, `isTestMint()`; the Stats "Most Reliable"
@@ -176,10 +181,20 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   hover-intent delay** it `queryClient.prefetchQuery`s the exact queryKeys Mint Detail uses: `['mint','probe',url]` (via
   `mintProbeQueryOptions` from `useMintProbe.ts`), `['mint','chart-history',url,'7d']`,
   `['mint','history-api',url,'24h']`, `['mint','version-history',url]`, `['mint','nostr-reviews',url]`. Navigation reuses
-  the primed cache with zero refetch. Keys MUST stay in sync with MintDetail.tsx or the prefetch silently primes a dead
+  the primed cache with zero refetch. Keys MUST stay in sync with `mintDetail/useMintDetailQueries.ts` and `mintDetail/useReviewsState.ts` (in `MintDetail.tsx` until 2026-12-15) or the prefetch silently primes a dead
   slot.
 
 ## Mint Detail page shell
+
+**Where the code is (split 2026-12-15, no behaviour change; it was one 1 780-line file):** `MintDetail.tsx` keeps the
+route (`MintDetail`), the page state, the derived values and the layout (~1 000 lines). Moved to `src/pages/mintDetail/`:
+`useMintDetailQueries.ts` (chart history, 24 h history, version history, outages), `useReviewsState.ts` (stored + live
+reviews, merge, filters, pager, `#review-<id>` link, NIP-05 of the page on screen), `useTabDeepLink.ts` (plain-tab links
+and the tab scroll; helpers and `MINT_TABS` in `mintTabs.ts`), `useClientLatency.ts` ("Show my latency"),
+`useHistLineData.ts` (chart points and the fallback `computeReliabilityScore`), `KeysetsPanel.tsx` (+ `keysetsData.ts`
+for the last known keysets), `ScoreBreakdownPanel.tsx`, `ReliabilityBreakdownRow.tsx`, `ReliabilityBreakdownModal.tsx`,
+`UnitsMethodsPanel.tsx`, `WatchLoginModal.tsx`, `MintNotTracked.tsx` (not tracked / invalid URL). Every dialog's Escape
+goes through `src/hooks/useEscapeKey.ts`. Source-text guards read the whole folder (`displayedNumbers.test.ts`).
 
 ### Mint Detail route param canonicalization
 
@@ -295,7 +310,7 @@ right), then 2 x 2.
   "Show my latency" after 5 minutes (`CLIENT_LATENCY_RESULT_MS`; a new measurement restarts it, cleared on unmount). An
   archived mint has no "Show my latency". Tests: `e2e/mint-detail-tweaks-1115.spec.ts` (uses `bypassCSP`),
   `e2e/mint-detail-hero-offline.spec.ts`.
-- **Uptime 24h:** `uptimeTileText()` (`src/utils/mintDetailFacts.ts`): the known-mints 24 h uptime with "loading checks…"
+- **Uptime 24 h** (label with a space, as on the cards; UX review 2026-12-14): `uptimeTileText()` (`src/utils/mintDetailFacts.ts`): the known-mints 24 h uptime with "loading checks…"
   while `/api/mints/history?period=24h` is pending, "checks not loaded" (list value kept) when it failed, "no checks yet"
   for an answer without checks, else "N / M checks" (or "1 check"); never "0 / 0 checks". Sub-line
   `data-testid="md-uptime-24h-checks"`; test `src/__tests__/mintDetailFacts.test.ts`.
@@ -390,6 +405,10 @@ Styles in the "phase 4b" block of `MintDetail.css`.
 - **Left:** ONE panel; About, Mint info, Network and Get in touch are sections divided by a rule (`.md-panel` inside
   `.md-body-overview .md-left` lose their own frame). Values in the text face; the mono face only for code
   (`.md-info-code`: version, IP; the public key keeps its own).
+- **About shows an operator notice once** (2026-12-14, owner's feedback: coinos showed its closing notice twice): when the
+  description or long description repeats the MOTD (`descriptionRepeatsMotd` in `src/utils/mintProbeDisplay.ts`: equal,
+  or one contains the other, case/whitespace/trailing punctuation ignored), only the MOTD alert is shown and that
+  description is left out. Tests: `src/__tests__/mintProbeDisplayMotd.test.ts`.
 - **Unavailable mint** (`!isOnline`, `unavailableHeadline()` in `src/utils/unavailableMint.ts`): a `.md-unavailable` block
   at the top: "Unavailable since {date} ({N} days)" (from `offlineSince`, else `lastOnlineAt`) or, under 24 h, "Not
   responding since {date}" (never "archived"); "Last check {relative}"; "Last error: {text}" (`sanitizeLastError`: no
@@ -433,7 +452,7 @@ Styles in the "phase 4b" block of `MintDetail.css`.
   resolved". **Hosting network** = "AS{asn} {name}" from `netAsn` / `netOrg` (the `asName` text after the first " - ", cut at the first comma, capped at 48
   characters: "AS14061 DigitalOcean"). **Registered in** = `netCountry` as an English name from `Intl.DisplayNames` (only for two capital
   letters) with the ⓘ "Country where the network block is registered, not necessarily where the server stands." **Tor** =
-  "Onion address available" / "No onion address" (`hasOnion`; the address itself is never stored). `netAsn` / `netOrg` / `netCountry` are the `org` and `country` of the ipinfo.io answer that also gives the city
+  "Onion address available" / "No onion address" (`hasOnion`; the address itself is never stored). **Over Tor** (2026-12-14, item 5d) replaces that row when `/api/mints/known` `torCheck` has a check of the last 7 days and `hasOnion` is true (`torCheckRow`, `data-testid="tor-check-row"`): a dot (accent / red) and "Reachable · 2.4 s" or "Not reachable" from the newest check, under it "29 of 30 checks in 7 days · last 2 h ago", ⓘ "Every 6 hours MintRadar asks the mint's own Tor address…". Tests: `networkInfo.test.ts`, `e2e/mint-detail-network-card.spec.ts`. `netAsn` / `netOrg` / `netCountry` are the `org` and `country` of the ipinfo.io answer that also gives the city
   (`lookupGeo` in `prober.ts`, next to `server_location`, `parseIpinfoOrg`; backfilled at boot for `net_country IS NULL`,
   refreshed daily). No TLS row. Tests:
   `networkInfo.test.ts`, `e2e/mint-detail-network-card.spec.ts`, `backend/src/__tests__/refreshServerLocations.test.ts`.
@@ -450,10 +469,13 @@ Styles in the "phase 4b" block of `MintDetail.css`.
   several entries of one kind are counted ("recognised for 2 of 3"). Never the words verified/trusted/fake
   (`contactChecks.test.ts`). Spec: `e2e/mint-detail-contact-checks.spec.ts`. No operator NIP-05 line (removed with
   `useMintOperatorNip05`).
-- **Units and methods** (`.md-methods-table`): Unit (`.unit-badge`) | "Mint (deposit)" | "Melt (withdraw)", methods in
-  words by `methodsCell()` (shared with Compare; "Disabled by the mint", "None declared") with `methodPlainText` (bolt11 →
-  Lightning) / `methodDisplayText()` ("On-chain"), and a line pointing to the NUTs tab for limits and fees. Units in
-  `sortUnits()` order.
+- **Units and methods** (`.md-methods-table`): Unit (`.unit-badge`) | "Mint (deposit)" | "Melt (withdraw)", since
+  2026-12-13 (owner) the method names as the mint states them, one per line in the mono face (`methodNames()`,
+  `<code class="md-method-name md-method-line">`: bolt11, bolt12, onchain, others by name; "Disabled by the mint" /
+  "None declared" as in Compare), the legend `MethodLegend` under the table ("bolt11 = Lightning invoice · bolt12 =
+  Lightning offer · onchain = Bitcoin transaction", known methods only, `methodLegend()` in `feesLimits.ts`), and a line
+  pointing to the NUTs tab for limits and fees. Units in `sortUnits()` order. The MintCard "LN" chip, Compare and the
+  wizard keep their words ("Lightning").
 - **Change dates** (`src/utils/changeDates.ts`, tests `changeDates.test.tsx`; render parts `components/mint/ChangeDate.tsx`:
   `ChangeDate` "<prefix> <short local date>", `title` = local + UTC; `PendingTag`): read once by `MintDetailContent` from `useMintChanges(url)`
   (`hooks/useMintChanges.ts`, `/api/mints/changes`, with `trackingSince` for the tracking start); a failed request shows no dates. A confirmed change is dated by the `firstSeenAt` of its new
@@ -485,7 +507,7 @@ the wallet API's `downSince`/`keysets` (the `/known` shape test forbids those na
   by mint url, never persisted).
 - **Row (variant A, owner; mockup `~/Claude/refs/mintradar-keyset-mockup-1127/`):** line 1 (`.md-ks-top`) = state dot
   (`.md-ks-dot`, filled `--accent` = active, ring = inactive; the word "Active" / "Inactive" in an sr-only span) + unit
-  (`.md-ks-unit`, 14.5px, 600) + optional v3 chip + the input fee in words on the right (`.md-ks-fee`, `keysetFeeText`:
+  (`.md-ks-unit`, 14.5px, 600) + the id version chip + the input fee in words on the right (`.md-ks-fee`, `keysetFeeText`:
   "No input fee", "0.1 sat per coin", "0.25 cents per coin"; an `InfoTooltip` chip with `KEYSET_FEE_TEXT`: "Input fee in
   parts per thousand of the smallest unit, charged per coin spent from this keyset (150 ppk = 0.15 of a unit per coin).";
   `.info-tooltip.md-keyset-fee-tip` pads it to the 24 px tooltip contract, state `mint-fee-nuts` in
@@ -499,11 +521,14 @@ the wallet API's `downSince`/`keysets` (the `/known` shape test forbids those na
   title = local time (your time) · UTC); under 30 days or past ("expired 23 Oct 2026") it is `.md-keyset-expiry--soon`
   (`--amber`, 600). Parsing in `utils/keysetExpiry.ts` (0, negative, fractional, non-numeric or after year 3000 = no
   expiry, the backend's `MAX_STORED_EXPIRY_S` bound). No expiry: nothing renders.
-- ### Keysets v3 chip
-  A keyset whose id is a keysets v3 id (`02` + 64 lowercase hex, NUT-02 after cashubtc/nuts#443, BLS12-381 keys) gets a
-  small mono **"v3"** chip after its unit (`.md-ks-v3`, `data-testid="keyset-v3-chip"`, tooltip `KEYSET_V3_TEXT`). Read
-  from the id client-side (`src/utils/keysetVersion.ts` `isV3KeysetId`), display only; classic ids (v1/v2/legacy) show
-  nothing. Tests: `e2e/keysets-v3-ui.spec.ts`, `src/__tests__/keysetVersion.test.ts`.
+- ### Keyset version chip
+  Since 2026-12-13 (owner; it was a "v3" chip only) EVERY keyset gets a small mono chip after its unit with its NUT-02 id
+  version (`.md-ks-v3`, `data-testid="keyset-version-chip"`), read from the id client-side (`src/utils/keysetVersion.ts`
+  `keysetIdVersion`, the patterns of `backend/src/keysetId.ts` `classifyKeysetId` plus v3): **v1** (`00` + 14 hex,
+  `KEYSET_V1_TEXT`), **v2** (`01` + 64 hex, `KEYSET_V2_TEXT`: the id also commits to the unit, the input fee and the
+  expiry), **v3** (`02` + 64 hex, keysets v3, BLS12-381 keys, `KEYSET_V3_TEXT`), **legacy** (old base64-style ids,
+  `KEYSET_LEGACY_TEXT`); an id of no known form gets no chip. The meaning is an `InfoTooltip` (owner: a tooltip, not a
+  card). Display only. Tests: `e2e/keysets-v3-ui.spec.ts`, `src/__tests__/keysetVersion.test.ts`.
 - Tests: `e2e/mint-detail-keysets.spec.ts` ("Keysets order", "Keysets fold", "Keyset final expiry"),
   `src/__tests__/keysetExpiry.test.ts`, `e2e/mint-detail-w5b.spec.ts` (stored ISO).
 
@@ -534,17 +559,28 @@ Styles in the "phase 4d" block of `MintDetail.css`. Phones (<=860px): one column
   `e2e/mint-detail-nut-modal.spec.ts`.
 - **Side column:** Fees and limits first, then **What works with this mint** (`e2e/mint-detail-nutzap.spec.ts`): Nutzaps (NIP-61) (NUT-07, 10, 11, 12),
   Restore from seed (NUT-09), Live updates (NUT-17), Pay one invoice from several mints (NUT-15), each "Yes, …" / "No, …".
+  Since 2026-12-13 (owner; cashu.info's "Authentication" and "Wallet features", in the same list and the same form, no
+  sub-heading): **Use without an account** ("Yes, no login required", else amber `.md-works-warn` "No, login required
+  (NUT-21, NUT-22)" naming the declared ones), **Safe retry after a dropped connection** (NUT-19 cached responses),
+  **Mint several payments at once** (NUT-29, "Yes, up to 100, NUT-29" from `max_batch_size`), **Coins per request**
+  ("Up to 1,000" or "not declared": the top-level `/v1/info` `max_array_length`, not a NUT, so no "Yes"; live answer,
+  else the stored `maxArrayLength`). WebSocket is not repeated (it is "Live updates"). Numbers from the mint are used only
+  as whole numbers 1 to 1,000,000 (`infoCount` in `MintDetail.tsx`, `maxArrayLengthOf` in `prober.ts`).
 - **Fees and limits** (`components/mint/MintFeesLimits.tsx`, logic in `utils/feesLimits.ts`; `.md-panel.md-fees-limits`;
-  only for a tracked mint). Facts only, no scoring change, no request of its own. Header `.md-fl-head`: the title, "Per
-  payment, in sat." under it, and an ⓘ (`about="Fees and limits"`, `LIMITS_NOTE`: "Limits are declared by the mint.
+  only for a tracked mint). Facts only, no scoring change, no request of its own. Header `.md-fl-head`: the title, "Limits per
+  payment, as the mint declares them." under it (2026-12-13), and an ⓘ (`about="Fees and limits"`, `LIMITS_NOTE`: "Limits are declared by the mint.
   Lightning fee reserves depend on the invoice and are known only when a quote is requested, so MintRadar does not show
   them."); the explanation is never in the body or a `title`.
-  - **Limits table** from `limitTable()` (method | Deposit | Withdrawal over `knownMint.mintMethods` / `meltMethods`):
-    "1 to 1,000,000", "from 1", "up to …", "no limits declared", "—" where a side does not offer the method, "Disabled by
-    the mint"; methods in words, the unit added only when there are several. A limit that is missing or not a
-    non-negative integer is never shown as a number. Method and unit names must match `[a-z0-9_-]` (untrusted text);
-    numbers use `toLocaleString('en-US')`. Compare keeps `limitRows`.
-  - **Input fee rows** under the table, one per unit ("Input fee · <unit>", `data-testid="mint-fees"`, `.md-fl-fees`, sat
+  - **Limits table B** (owner, 2026-12-13) from `methodLimitTable()`: Method | Unit | Deposit (mint) | Withdrawal (melt)
+    over `knownMint.mintMethods` / `meltMethods`; the method as the mint names it in the mono face (`bolt11`, not
+    "Lightning") with `MethodLegend` under the table; units of one method whose limits are the same on both sides share
+    one row ("sat · usd · msat", cashu.info does not merge: 18 rows for testnut); "1 – 1,000,000", "from 1", "up to …",
+    "no limits declared", "—" where a side does not offer the method, "switched off" for a side the mint switched off. A
+    limit that is missing or not a non-negative integer is never shown as a number. Method and unit names must match
+    `[a-z0-9_-]` (untrusted text); numbers use `toLocaleString('en-US')`. Compare keeps `limitRows` / `limitTable` and
+    its words.
+  - **Input fee rows** under the table, below a rule (`.md-fl-fees` border-top, 2026-12-13: they read like one more
+    table row), one per unit ("Input fee · <unit>", `data-testid="mint-fees"`, `.md-fl-fees`, sat
     first), from the keysets the Keysets panel shows (`feeKeysets`). `feeExamplesOf()` (`utils/feeExamples.ts`,
     **byte-identical copy of `backend/src/shared/feeExamples.ts`**, pinned by `sharedModules.test.ts`) takes per unit the
     HIGHEST `input_fee_ppk` among the ACTIVE keysets (never an average; inactive keysets never count; a keyset with no or
@@ -562,9 +598,8 @@ Styles in the "phase 4d" block of `MintDetail.css`. Phones (<=860px): one column
   - **Fee dates:** "since <date>" under each fee row (last confirmed `input_fee_changed` of that unit; a merged "multiple
     changes" day row dates it too), "Show fee history" / "Hide fee history" listing previous values ("100 ppk · 0.1 sat
     per coin · 20 Oct – 23 Oct", the oldest "before <tracking start> – …"), or "unchanged since <tracking start>".
-  - **Source line** `.md-fl-note` (12 px): "declared by the mint in /v1/info · fetched 5 min ago" (`limitsSource()`,
-    relative with the absolute UTC time as `title`; time = `infoFetchedAt`: the latest probe while online, else
-    `lastOnlineAt`).
+  - **No source line** since 2026-12-13 (owner): the "declared by the mint in /v1/info · fetched 5 min ago" footer
+    (`.md-fl-note`, `limitsSource()`) is gone; the subtitle says the mint declares the limits.
   - **Layout and no shift:** label left / value right (`.md-info-row`), the value wraps under the label at 480 px and
     below, `overflow-wrap: anywhere`, all text 12 px or more. While the probe is pending the fee block is a "Checking
     keysets…" row with `min-height: calc(<units listed> * --md-fl-row-h)` (`reservedFeeLines()`); `--md-fl-row-h` is 47

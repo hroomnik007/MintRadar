@@ -12,7 +12,7 @@ const ALPHA = 'https://alpha.mint.example'
 const SENTENCE = "NUT-07, NUT-10, NUT-11 and NUT-12 are the ones nutzaps (NIP-61) rely on · from the mint's /v1/info, checked 5 min ago."
 const note = (page: Page) => page.locator('.md-nut-nutzap-note')
 
-async function open(page: Page, nuts: Record<string, unknown>, size: [number, number] = [1440, 900], tab: 'nuts' | 'overview' = 'nuts', knownOver: Record<string, unknown> = {}) {
+async function open(page: Page, nuts: Record<string, unknown>, size: [number, number] = [1440, 900], tab: 'nuts' | 'overview' = 'nuts', knownOver: Record<string, unknown> = {}, infoExtra: Record<string, unknown> = {}) {
   await mockRelays(page)
   await installApiMocks(page)
   await page.route('**/api/mints/outages**', r => r.fulfill({ json: { sinceLastOutageMs: null, avgRecoveryMs: null, outageCount: 0, outages: [] } }))
@@ -21,7 +21,7 @@ async function open(page: Page, nuts: Record<string, unknown>, size: [number, nu
   await page.route('**/api/mints/known', r => r.fulfill({ json: rows }))
   await page.route('**/api/mint/probe**', r => r.fulfill({ json: {
     url: ALPHA, online: true, latencyMs: 40,
-    info: { name: 'Alpha Mint', version: 'Nutshell/0.16.0', nuts },
+    info: { name: 'Alpha Mint', version: 'Nutshell/0.16.0', nuts, ...infoExtra },
     keysets: null, checkedAt: fetchedAt,
   } }))
   await resize(page, size[0], size[1])
@@ -93,4 +93,37 @@ test('a mint without a stored score: the fallback score and the NUT row count `s
   await expect(panel.page().getByTestId('md-summary-score').locator('.md-sc-value')).toBeVisible()
   await expect(panel.page().getByTestId('md-summary-score').locator('.md-sc-value')).toHaveText(a.score)
   expect((await panel.locator('.rb-row', { hasText: 'NUT Support' }).innerText()).replace(/\s+/g, ' ')).toContain('3 / 14 NUTs')
+})
+
+// 2026-12-13 (owner, cashu.info's "Authentication" and "Wallet features"): four more rows in the same list and form, no sub-heading.
+const works = (page: Page) => page.locator('.md-nuts-works')
+const row = (page: Page, label: string) => works(page).locator('.md-info-row', { has: page.locator('dt', { hasText: label }) })
+
+test('"What works" adds login, safe retry, batch minting and coins per request, as one list in the same form', async ({ page }) => {
+  await open(page, { '4': {}, '5': {}, '19': { ttl: 60, cached_endpoints: [] }, '29': { max_batch_size: 100, methods: ['bolt11'] } }, [1440, 900], 'nuts', { maxArrayLength: 1000 })
+  await expect(row(page, 'Use without an account').locator('dd')).toHaveText('Yes, no login required')
+  await expect(row(page, 'Safe retry after a dropped connection').locator('dd')).toHaveText('Yes, NUT-19')
+  await expect(row(page, 'Mint several payments at once').locator('dd')).toHaveText('Yes, up to 100, NUT-29')
+  // The live /v1/info of the mock has no max_array_length: the live answer wins over the stored 1000.
+  await expect(row(page, 'Coins per request').locator('dd')).toHaveText('not declared')
+  await expect(works(page).locator('dt')).toHaveCount(8)
+  await expect(works(page)).not.toContainText('Wallet features')
+  await expect(works(page).locator('h3, h4')).toHaveCount(0)
+})
+
+test('"What works": a mint that needs a login says so in amber; undeclared features read No', async ({ page }) => {
+  await open(page, { '4': {}, '5': {}, '21': { openid_discovery: 'https://id.example/.well-known/openid-configuration' }, '22': { bat_max_mint: 50 } })
+  const login = row(page, 'Use without an account').locator('dd')
+  await expect(login).toHaveText('No, login required (NUT-21, NUT-22)')
+  await expect(login).toHaveClass(/md-works-warn/)
+  await expect(row(page, 'Safe retry after a dropped connection').locator('dd')).toHaveText('No')
+  await expect(row(page, 'Mint several payments at once').locator('dd')).toHaveText('No')
+})
+
+test('"What works": coins per request from the live /v1/info max_array_length; an unusable value is never shown', async ({ page }) => {
+  await open(page, { '4': {}, '5': {} }, [1440, 900], 'nuts', {}, { max_array_length: 1000 })
+  await expect(row(page, 'Coins per request').locator('dd')).toHaveText('Up to 1,000')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await open(page, { '4': {}, '5': {} }, [1440, 900], 'nuts', {}, { max_array_length: '1000<b>' })
+  await expect(row(page, 'Coins per request').locator('dd')).toHaveText('not declared')
 })

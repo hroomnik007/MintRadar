@@ -30,6 +30,10 @@ describe('score breakdown from the stored record', () => {
     const capped: StoredScoreBreakdown = { ...LNPAY, uptime: { points: 40, max: 40 }, newMintCap: { points: -25, cap: 75 }, sum: 75 }
     expect(storedBreakdownTotal(capped)).toBe(75)
   })
+  it('methodology 12: the payout-failure cap correction is added too', () => {
+    const capped: StoredScoreBreakdown = { ...LNPAY, uptime: { points: 40, max: 40 }, audit: { points: 0, max: 25 }, auditCap: { points: -26, cap: 49 }, newMintCap: { points: 0, cap: 75 }, sum: 49 }
+    expect(storedBreakdownTotal(capped)).toBe(49)
+  })
   it('colour bands by share of the maximum', () => {
     expect(breakdownPointsColor(5, 5)).toBe('var(--accent)')
     expect(breakdownPointsColor(6, 15)).toBe('var(--amber)')

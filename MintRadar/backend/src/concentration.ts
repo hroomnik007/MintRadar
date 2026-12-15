@@ -1,0 +1,129 @@
+// "Mints that can fail together" on Stats (2026-12-14, item 5b of the competitor comparison): how many online mints sit
+// on one hosting network (ASN of the server's IP, as on Mint Detail) and which share one Lightning node (from the daily
+// unpaid deposit invoice, quoteCheck.ts). Pure; routes/stats.ts feeds it the rows of its own mints query.
+// Online mints only, known test mints left out (they are not where people keep money).
+
+export const CONCENTRATION_TOP_HOSTS = 5
+export const CONCENTRATION_MAX_NODES = 10
+/** A stored Lightning node older than this is not used (the mint has not answered a quote for a week). */
+export const LN_NODE_MAX_AGE_MS = 7 * 24 * 3600_000
+
+export interface ConcentrationRow {
+  url: string
+  name: string
+  online: boolean
+  isTest: boolean
+  netAsn: number | null
+  netOrg: string | null
+  netCountry: string | null
+  lnPayee: string | null
+  lnHintNodes: readonly string[] | null
+  lnCheckedAt: Date | string | null
+  /** The public-graph data of the node this mint is grouped by (lnNodeInfo.ts, ln_nodes); null when not looked up yet. */
+  lnNode?: LnNodeInfo | null
+}
+
+export interface LnNodeInfo {
+  /** false: mempool.space has no announcement for the key (a private node). */
+  inGraph: boolean
+  alias: string | null
+  capacitySat: number | null
+  channels: number | null
+}
+
+export interface HostShare {
+  asn: number; org: string | null; country: string | null; mints: number; percent: number
+  /** The mints on this network, by name (the panel lists them when the row is opened). */
+  mintList: Array<{ url: string; name: string }>
+}
+export interface SharedNode {
+  /** The public node key the mints are reached through (33-byte compressed, hex). */
+  node: string
+  /** 'hint': for at least one of the mints the node is the first hop of its invoice's route hints (that mint's own node is
+   *  private, behind it); 'payee': the payee of every invoice. One node is one group whatever its role. */
+  via: 'hint' | 'payee'
+  mints: Array<{ url: string; name: string }>
+  /** Name, channels and capacity from the public Lightning graph; null until the node was looked up. */
+  info: LnNodeInfo | null
+}
+
+export interface Concentration {
+  /** Online, non-test mints with a known hosting network (the percentages' denominator). */
+  hostedMints: number
+  topHosts: HostShare[]
+  /** Mints and distinct networks below the top list, and those networks themselves (most mints first). */
+  otherHosts: { mints: number; networks: number; hosts: HostShare[] }
+  /** Online, non-test mints: what lnCheckedMints counts towards ("checked 2 of 46 so far"). */
+  liveMints: number
+  /** Online, non-test mints with a Lightning node from the last 7 days. */
+  lnCheckedMints: number
+  /** Nodes shared by at least two such mints, most mints first. */
+  sharedNodes: SharedNode[]
+  /** Mints on a shared node (all of them, also beyond CONCENTRATION_MAX_NODES). */
+  mintsOnSharedNodes: number
+  sharedNodeCount: number
+}
+
+const pct = (n: number, of: number): number => (of > 0 ? Math.round((n / of) * 100) : 0)
+
+export function computeConcentration(rows: readonly ConcentrationRow[], now: number): Concentration {
+  const live = rows.filter(r => r.online && !r.isTest)
+
+  const byAsn = new Map<number, { org: string | null; country: string | null; mints: number; list: Array<{ url: string; name: string }> }>()
+  for (const r of live) {
+    if (r.netAsn === null) continue
+    const e = byAsn.get(r.netAsn)
+    if (e) {
+      e.mints++
+      e.list.push({ url: r.url, name: r.name })
+      e.org ??= r.netOrg
+      e.country ??= r.netCountry
+    } else {
+      byAsn.set(r.netAsn, { org: r.netOrg, country: r.netCountry, mints: 1, list: [{ url: r.url, name: r.name }] })
+    }
+  }
+  const hostedMints = [...byAsn.values()].reduce((a, e) => a + e.mints, 0)
+  const hosts = [...byAsn.entries()]
+    .map(([asn, e]) => ({
+      asn, org: e.org, country: e.country, mints: e.mints, percent: pct(e.mints, hostedMints),
+      mintList: [...e.list].sort((a, b) => a.name.localeCompare(b.name)),
+    }))
+    .sort((a, b) => b.mints - a.mints || a.asn - b.asn)
+  const topHosts = hosts.slice(0, CONCENTRATION_TOP_HOSTS)
+  const rest = hosts.slice(CONCENTRATION_TOP_HOSTS)
+
+  const byNode = new Map<string, SharedNode>()
+  let lnCheckedMints = 0
+  for (const r of live) {
+    if (r.lnPayee === null || r.lnCheckedAt === null) continue
+    const at = new Date(r.lnCheckedAt).getTime()
+    if (!Number.isFinite(at) || now - at > LN_NODE_MAX_AGE_MS) continue
+    lnCheckedMints++
+    const hint = r.lnHintNodes?.[0] ?? null
+    const node = hint ?? r.lnPayee
+    const e = byNode.get(node)
+    const mint = { url: r.url, name: r.name }
+    if (e) {
+      e.mints.push(mint)
+      if (hint) e.via = 'hint'
+      e.info ??= r.lnNode ?? null
+    } else {
+      byNode.set(node, { node, via: hint ? 'hint' : 'payee', mints: [mint], info: r.lnNode ?? null })
+    }
+  }
+  const shared = [...byNode.values()]
+    .filter(n => n.mints.length >= 2)
+    .map(n => ({ ...n, mints: [...n.mints].sort((a, b) => a.name.localeCompare(b.name)) }))
+    .sort((a, b) => b.mints.length - a.mints.length || a.node.localeCompare(b.node))
+
+  return {
+    hostedMints,
+    topHosts,
+    otherHosts: { mints: rest.reduce((a, h) => a + h.mints, 0), networks: rest.length, hosts: rest },
+    liveMints: live.length,
+    lnCheckedMints,
+    sharedNodes: shared.slice(0, CONCENTRATION_MAX_NODES),
+    mintsOnSharedNodes: shared.reduce((a, n) => a + n.mints.length, 0),
+    sharedNodeCount: shared.length,
+  }
+}

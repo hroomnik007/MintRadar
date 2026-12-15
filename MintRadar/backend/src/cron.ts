@@ -2,6 +2,9 @@ import cron from 'node-cron'
 import { getKnownMints, pruneOldHistory, pruneUnvalidatedMints, pruneAbandonedMints, clearStaleLastContacts, revalidateMints, backfillServerLocations, refreshServerLocations } from './prober.js'
 import { runProbeCycle, getLastVantageOutageAt } from './probeCycle.js'
 import { runKeysetsTick } from './keysetsSync.js'
+import { runQuoteTick } from './quoteCheck.js'
+import { runTorChecks } from './torCheck.js'
+import { runLnNodeLookups } from './lnNodeInfo.js'
 import { discoverMintsFromNostr, discoverMintsFromApi } from './discovery.js'
 import { syncAuditCz } from './auditCz.js'
 import { syncAuditCzDetails } from './auditCzDetail.js'
@@ -107,6 +110,40 @@ export function startCron(): void {
       await runKeysetsTick({ lastVantageOutageAt: getLastVantageOutageAt })
     } catch (err) {
       logCronError('keysets', err)
+    }
+  })
+
+  // Daily quote check (quoteCheck.ts): every hour at minute 17; each tick serves the online mints whose fixed UTC hour it
+  // is, so every mint gets one unpaid deposit quote (and, if offered, one withdrawal quote of that invoice) a day.
+  // Skipped right after a suspected vantage outage and in allowlist mode (a private deployment asks nothing extra).
+  cron.schedule('17 * * * *', async () => {
+    if (isAllowlistMode()) return
+    try {
+      await runQuoteTick({ lastVantageOutageAt: getLastVantageOutageAt })
+    } catch (err) {
+      logCronError('quotes', err)
+    }
+  })
+
+  // Tor check (torCheck.ts): every 6 hours at minute 25, the online mints that list a Tor address, one at a time.
+  // Dormant without TOR_SOCKS_URL (docker-compose.yml sets it to the Tor client container). Allowlist mode skips it.
+  cron.schedule('25 */6 * * *', async () => {
+    if (isAllowlistMode()) return
+    try {
+      await runTorChecks({ lastVantageOutageAt: getLastVantageOutageAt })
+    } catch (err) {
+      logCronError('tor', err)
+    }
+  })
+
+  // Lightning node names (lnNodeInfo.ts): every hour at minute 47, the node keys from the quote check that were not looked
+  // up in the last 24 hours, asked one at a time from mempool.space's public graph (MEMPOOL_API_URL; "off" turns it off).
+  cron.schedule('47 * * * *', async () => {
+    if (isAllowlistMode()) return
+    try {
+      await runLnNodeLookups()
+    } catch (err) {
+      logCronError('ln-nodes', err)
     }
   })
 

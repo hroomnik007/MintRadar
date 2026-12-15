@@ -8,8 +8,7 @@
 .rp-archive { padding-top: 8px; }
 .rp-state { padding-top: 60px; }
 .rp-crumb { font-size: var(--fs-label); color: var(--text3); margin-bottom: 10px; }
-.rp-crumb a { color: var(--action); text-decoration: none; }
-.rp-crumb a:hover { text-decoration: underline; }
+.rp-crumb a { color: var(--action); text-decoration: underline; text-underline-offset: 2px; } /* axe link-in-text-block: not by colour alone (UX review 2026-12-14) */
 .rp-h1-small { font-size: var(--fs-xl); font-weight: 650; margin: 8px 0 6px; }
 .rp-lede { color: var(--text2); font-size: var(--fs-md); max-width: 62ch; }
 .rp-lede a, .rp-method a, .rp-pager a, .rp-sub2 a, .rp-off a { color: var(--action); }
@@ -109,7 +108,7 @@
 .rp-row .rp-sub { grid-column: 1; padding-left: 36px; }
 .rp-row .rp-val { grid-column: 2; grid-row: 1 / span 2; }
 .rp-mint { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
-.rp-mint-link, .rp-upg a, .rp-table a, .rp-silent a, .rp-sub2 a { color: var(--text); text-decoration: none; font-weight: 560; overflow-wrap: break-word; }
+.rp-mint-link, .rp-upg a, .rp-table a, .rp-silent a, .rp-sub2 a { color: var(--text); text-decoration: none; font-weight: 560; overflow-wrap: break-word; padding-block: 2px; } /* inline padding: hit target >= 24 px (WCAG 2.5.8) without moving the line box (UX review 2026-12-14) */
 .rp-mint-link:hover, .rp-upg a:hover, .rp-table a:hover, .rp-silent a:hover, .rp-sub2 a:hover { color: var(--action); text-decoration: underline; }
 
 /* Movers */

@@ -74,8 +74,9 @@ describe('GET /health', () => {
       expect(s.cashuInfo.status).toBe('unknown') // no cycle since the (test) start
       expect(s.cashuInfo.lastSyncAt).toBeNull()
       expect(s.reviews).toEqual({ usedForScore: false, lastSyncAt: res.body.lastReviewsSyncAt })
-      expect(Object.keys(s.audit8333).sort()).toEqual(['lastSyncAt', 'status', 'usedForScore'])
+      expect(Object.keys(s.audit8333).sort()).toEqual(['lastSyncAt', 'legacy', 'status', 'usedForScore'])
       expect(s.audit8333.usedForScore).toBe(false)
+      expect(s.audit8333.legacy).toBe(true)
       expect(s.audit8333.lastSyncAt).toBe(res.body.lastAuditSyncAt)
       expect(s.cashuInfo.status).toBe(res.body.auditUpstream)
     }

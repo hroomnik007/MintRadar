@@ -73,7 +73,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('November 2026')
     await expect(page.locator('.rp-frozen')).toContainText('Final. Frozen on 1 December 2026, 02:05 UTC')
     // the opening sentences are built from the stored fields, each with the previous month (owner 2026-12-01, point 1)
-    await expect(page.locator('.rp-summary')).toHaveText("52 mints answered in November, 1 more than in October. Average uptime fell to 97.3%, but 26 mints held 99.9% or better, up from 23. The longest outage, Charlie Mint, began on 13 November and was still running at the month's end.")
+    await expect(page.locator('.rp-summary')).toHaveText("52 mints answered in November, 1 more than in October. Average uptime fell to 97.3%, but 26 mints held 99.9% or better, up from 23. Charlie Mint had the longest outage: it stopped answering on 13 November and was still down at the month's end.")
     // the month in short: one jump link per section with news (point 2)
     await expect(page.locator('.rp-heads .rp-hk')).toHaveText(['Outage', 'Payments', 'Scores', 'Software', 'NUTs', 'Reviews'])
     await expect(page.locator('.rp-heads li').nth(1)).toContainText('196 of 1,502 mint payments failed on the mint')

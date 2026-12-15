@@ -39,7 +39,7 @@ MintRadar/
 
 ## Local setup
 
-**Prerequisites:** Node.js 22 or newer, Docker + Docker Compose.
+**Prerequisites:** Node.js 26 or newer, Docker + Docker Compose.
 
 Follow [Getting Started](../README.md#-getting-started--self-hosting) in the README to
 configure the backend (`backend/.env`, `POSTGRES_PASSWORD`). Then, from `MintRadar/`:

@@ -2,29 +2,24 @@ import { DISCOVERY_RELAYS } from '@/core/nostr/relays'
 import { njumpEventUrl } from '@/utils/nostrLinks'
 import { nip87AnnouncementOf } from '@/utils/nip87Announcement'
 import { NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
-import { useParams, useNavigate, useLocation, Navigate, Link } from 'react-router-dom'
-import { Fragment, useEffect, useState, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
+import { useParams, useLocation, Navigate } from 'react-router-dom'
+import { useEffect, useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { outageDays, utcDayOfBar, uptimeDayReadouts } from '@/utils/uptimeBars'
 import { ChangeDate, PendingTag } from '@/components/mint/ChangeDate'
 import { useMintChanges } from '@/hooks/useMintChanges'
-import { infoDates, infoTitle, keysetDates, keysetPending } from '@/utils/changeDates'
+import { infoDates, infoTitle } from '@/utils/changeDates'
 import { useMintProbe } from '@/hooks/useMintProbe'
 import {
-  uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT,
-  versionRowText, contactRowText, scoreFormulaText,
-  operatorExcludedText,
-  KEYSETS_HINT, KEYSET_FEE_TEXT, KEYSET_V3_TEXT, newMintCapNote,
+  uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT, versionRowText, contactRowText, operatorExcludedText,
+  auditFailingCapText, auditQuoteFallbackText,
   UPTIME_ROW_LABEL, AUDIT_ROW_LABEL, NUT_ROW_LABEL, VERSION_ROW_LABEL, CONTACT_ROW_LABEL,
   UPTIME_POINTS, AUDIT_POINTS, NUT_POINTS, VERSION_POINTS, CONTACT_POINTS,
-  auditTooFewDetail, auditTooOldDetail, OUTAGES_WINDOW_DAYS, AUDIT_WINDOW_DAYS,
+  auditTooFewDetail, auditTooOldDetail, AUDIT_WINDOW_DAYS,
 } from '@/utils/tooltipTexts'
 import { useKnownMints } from '@/hooks/useKnownMints'
 import { LoadError, LoadingNote, MINT_LIST_ERROR } from '@/components/LoadError'
-import { useMintReviews } from '@/hooks/useMintReviews'
-import { mergeStoredAndLiveReviews, visibleReviews, withServerProfileFallback, contactListedKeys, type ServerAuthorProfile } from '@/utils/reviewUtils'
-import { useVerifiedNip05 } from '@/hooks/useVerifiedNip05'
 import { usePendingAutoWatch } from '@/hooks/usePendingAutoWatch'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { removeWatchedMint } from '@/core/nostr/removeWatchedMint'
@@ -32,43 +27,44 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { InfoTooltip } from '@/components/InfoTooltip'
-import { isV3KeysetId } from '@/utils/keysetVersion'
-import { supportedNutKeys, offeredNutKeys } from '@/utils/nutSupport'
-import { formatDate } from '@/utils/formatDate'
-import { displayName as mintDisplayName, isNewMint, firstSeenLabel, reliabilityScoreColor, reliabilityScoreInfo, SCORE_PENDING_INFO, SCORE_PENDING_TEXT, UPTIME_PENDING_ARIA_LABEL, SCORE_PENDING_ARIA_LABEL, auditReliabilityColor, mintHostname, resolveMintDetailUrl, computeDuplicateMintNames, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
+import { supportedNutKeys, offeredNutKeys, mintSupportsNut } from '@/utils/nutSupport'
+import { displayName as mintDisplayName, isNewMint, firstSeenLabel, reliabilityScoreInfo, SCORE_PENDING_INFO, SCORE_PENDING_TEXT, UPTIME_PENDING_ARIA_LABEL, SCORE_PENDING_ARIA_LABEL, auditReliabilityColor, mintHostname, resolveMintDetailUrl, computeDuplicateMintNames, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { TRACKED_NUTS } from '@/constants/nuts'
 import { operatorPubkeys } from '@/utils/operatorPubkeys'
 import { cleanMintNameDetailed } from '@/utils/cleanMintName'
-import { keysetFeeText, urlIsOnion, listHasOnion } from '@/utils/mintProbeDisplay'
-import { keysetExpiry, keysetExpiryMs } from '@/utils/keysetExpiry'
-import { auditComponent, auditDataState, auditAgeHours, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
+import { urlIsOnion, listHasOnion } from '@/utils/mintProbeDisplay'
+import { auditComponent, auditDataState, auditAgeHours, auditFailingCapApplies, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
 import { auditLongOf, decidingAuditWindow } from '@/utils/auditWindows'
-import { IcClose } from '@/components/IcClose'
 import { useAuditCz } from '@/hooks/useAuditCz'
 import { adaptAuditCz, auditCzSyncNote } from '@/utils/auditCz'
-import { sortUnits } from '@/utils/sortUnits'
-import { methodsCell } from '@/utils/compareMethods'
-import { methodDisplayText } from '@/utils/methodFilter'
-import {
-  computeReliabilityScore as sharedComputeReliabilityScore,
-  uptimeComponent, nutComponent, versionComponent, contactComponent,
-  type AuditInput,
-} from '@/utils/reliabilityScore'
-import { classifyMintVersion, latestMapFor, type LatestVersions } from '@/utils/versionRule'
+import { uptimeComponent, nutComponent, versionComponent, contactComponent } from '@/utils/reliabilityScore'
+import { classifyMintVersion, latestMapFor } from '@/utils/versionRule'
 import { useNow } from '@/hooks/useNow'
-import { mintDetailMeta, MINT_NOT_FOUND_TITLE } from '@/utils/pageMeta'
+import { mintDetailMeta } from '@/utils/pageMeta'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { BackLink } from '@/components/BackLink'
-import { CLIENT_LATENCY_RESULT_MS } from '@/constants/probeLocation'
-import { METHODOLOGY_VERSION } from '@/utils/methodology'
-import { auditSuccessText, uptime30dOutageNote, breakdownRowScore, breakdownPointsColor, contactKindsText, infoTextFor, averageReliability, latencyPercentilesText, showTorFor, formatDuration, uptimeTileText, type OutagesResponse } from '@/utils/mintDetailFacts'
+import { auditSuccessText, uptime30dOutageNote, breakdownRowScore, breakdownPointsColor, contactKindsText, infoTextFor, averageReliability, latencyPercentilesText, showTorFor, formatDuration, uptimeTileText } from '@/utils/mintDetailFacts'
 import { readContactChecks, scoreContactKindCounts, contactChecksLine, contactChecksText } from '@/utils/contactChecks'
 import { limitedDataReasons, limitedDataText } from '@/utils/limitedData'
-import { LAST_SCORE_CAPTION, sanitizeLastError, unavailableHeadline } from '@/utils/unavailableMint'
+import { sanitizeLastError, unavailableHeadline } from '@/utils/unavailableMint'
 import { healthRecordFor } from '@/utils/healthRecord'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { NutsTab } from './mintDetail/NutsTab'
+import { MINT_TABS, MINT_TAB_LABELS, type MintTab } from './mintDetail/mintTabs'
+import { useTabDeepLink } from './mintDetail/useTabDeepLink'
+import { useReviewsState } from './mintDetail/useReviewsState'
+import { useMintDetailQueries } from './mintDetail/useMintDetailQueries'
+import { useClientLatency } from './mintDetail/useClientLatency'
+import { useHistLineData, computeReliabilityScore } from './mintDetail/useHistLineData'
+import { KeysetsPanel } from './mintDetail/KeysetsPanel'
+import { lastKnownKeysetsOf } from './mintDetail/keysetsData'
+import { ScoreBreakdownPanel } from './mintDetail/ScoreBreakdownPanel'
+import { UnitsMethodsPanel } from './mintDetail/UnitsMethodsPanel'
+import { WatchLoginModal } from './mintDetail/WatchLoginModal'
+import { ReliabilityBreakdownModal } from './mintDetail/ReliabilityBreakdownModal'
+import { MintNotTracked, MintInvalidUrl } from './mintDetail/MintNotTracked'
+import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { HistoryTab } from './mintDetail/HistoryTab'
 
 /** How long the outage picked on the "Last 30 days" bars stays marked in History (ms). */
@@ -84,160 +80,16 @@ import { NutModal } from './mintDetail/NutModal'
 import { MintDetailHeader, MintBackLink } from './mintDetail/MintDetailHeader'
 import { MintSummaryStrip } from './mintDetail/MintSummaryStrip'
 import { uptimeColor } from './mintDetail/uptimeColor'
-import { type MergedReviewCandidate } from './mintDetail/reviewFormat'
 import { type NutConfig } from './mintDetail/nutCatalog'
 import './MintDetail.css'
 
 // Heavy, rarely needed parts load on demand: the Compare modal (only when opened). The History chart (recharts) is lazy in
 // mintDetail/HistoryTab.tsx.
 const ComparisonModal = lazy(() => import('@/components/ComparisonModal').then(m => ({ default: m.ComparisonModal })))
-import { Copy, Check, Zap } from 'lucide-react'
 
-// One row of the Reliability Score breakdown (label + info tooltip + measured
-// value + score bar). Rendered both inline on the Overview sidebar panel and
-// inside the "Reliability Score Breakdown" modal; each usage has its own tooltip.
-function ReliabilityBreakdownRow({ label, display, displayLabel, score, max, color, tooltip, note, detail }: {
-  label: string
-  display: string
-  // aria-label of a placeholder display ("—"), so it is announced as "not available yet".
-  displayLabel?: string
-  note?: string
-  // Full-width explanation under the row (wraps; `display` is ellipsized at 170px).
-  detail?: string
-  // null = not known yet: shown as "—/max" with an empty bar.
-  score: number | null
-  max: number
-  color: string
-  tooltip: string
-}) {
-  return (
-    <div className="rb-row">
-      <div className="rb-row-top">
-        <span className="rb-row-label">
-          {label}
-          <InfoTooltip iconSize={11} width={220} about={label} text={tooltip} />
-        </span>
-        <div className="rb-row-right">
-          {note && <InfoTooltip text={tooltip} width={220}><span className="rb-row-note">{note}</span></InfoTooltip>}
-          <span className="rb-row-display" {...(displayLabel ? { role: 'img', 'aria-label': displayLabel } : {})}>{display}</span>
-          <span className="rb-row-score" style={{ color }}>{score ?? SCORE_PENDING_TEXT}/{max}</span>
-        </div>
-      </div>
-      {detail && <div className="rb-row-detail">{detail}</div>}
-      <div className="rb-row-bar">
-        <div style={{ height: '100%', width: `${((score ?? 0) / max) * 100}%`, background: color, borderRadius: 2, transition: 'width 0.3s ease' }} />
-      </div>
-    </div>
-  )
-}
-
-/** A payment method as a reader says it, in the Units and methods table (2026-11-19 mockup alignment): bolt11 is a
- *  Lightning invoice, so "Lightning"; bolt12 keeps its name; "On-chain". Other methods as the mint names them. */
-function methodPlainText(method: string): string {
-  if (method === 'bolt11') return 'Lightning'
-  if (method === 'bolt12') return 'Lightning (BOLT12)'
-  return methodDisplayText(method)
-}
-
-const MINT_TABS = ['overview', 'history', 'nuts', 'audit', 'reviews'] as const
-type MintTab = typeof MINT_TABS[number]
-const MINT_TAB_LABELS: Record<MintTab, string> = { overview: 'Overview', history: 'History', nuts: 'NUTs', audit: 'Audit', reviews: 'Reviews' }
-
-
-function contactCountOf(email?: string, twitter?: string, nostr?: string): number {
-  return [email, twitter, nostr].filter(Boolean).length
-}
-
-// Thin adapter over the shared computation so the call sites can keep passing the
-// three contact fields they already have. Only ever used as a fallback — the
-// server-side score in KnownMint.reliabilityScore wins whenever it exists.
-function computeReliabilityScore(
-  uptimePct: number,
-  nutCount: number,
-  versionStr: string | null | undefined,
-  email?: string,
-  twitter?: string,
-  nostr?: string,
-  audit?: AuditInput,
-  latestVersions?: LatestVersions,
-): number {
-  return sharedComputeReliabilityScore(
-    uptimePct,
-    nutCount,
-    versionStr ?? null,
-    contactCountOf(email, twitter, nostr),
-    audit ?? { blamed: null, total: null, fetchedAt: null },
-    latestVersions,
-  )
-}
-
-// Must match backend/src/index.ts's NOSTR_REVIEWS_CACHE_TTL — that endpoint's
-// cache is only as fresh as this value lets the frontend re-ask for it, so a
-// staleTime longer than the backend TTL silently defeats a backend-side
-// shortening (this happened once already: backend TTL was cut from 10min to
-// 2min while this stayed at 10min, so nothing changed for users). No shared
-// workspace between the two packages (same caveat as NOSTR_REVIEWS_RELAYS in
-// docs/claude/reviews-and-nostr.md's "Reviews Feature" section) — keep both in sync by hand.
-const NOSTR_REVIEWS_STALE_TIME_MS = 2 * 60 * 1000 // 2 minutes
-
-
-
-/**
- * M5: scroll the tab row of Mint Detail to the top, under the sticky navbar (57px; measured, so a taller bar still fits),
- * only when it is not already on screen (on a desktop the tabs are usually visible and nothing moves).
- */
-const TAB_SCROLL_MAX_WAIT_MS = 2500
-
-// The tab panel still shows a loading placeholder ("Loading audit data…", "Loading reviews…").
-function tabPanelLoading(): boolean {
-  const els = document.querySelectorAll('#md-tabpanel [role="status"], #md-tabpanel .md-rv-empty')
-  for (const el of els) if (/^\s*Loading\b/.test(el.textContent ?? '')) return true
-  return false
-}
-
-// Scroll once the page below the tabs has stopped growing for TAB_SCROLL_QUIET_MS (sections of a tab render in turn; a
-// scroll before that lets them push the content under the tabs, which is a layout shift in view), at the latest after
-// `maxWaitMs`. Returns the cancel function for the effect cleanup.
-const TAB_SCROLL_QUIET_MS = 250
-function scrollTabsWhenSettled(tabs: HTMLElement, maxWaitMs: number, onDone: () => void, stillWanted: () => boolean): () => void {
-  let quiet: number | undefined
-  let done = false
-  const run = () => {
-    if (done) return
-    done = true
-    cleanup()
-    if (!stillWanted()) return // dropped by a visitor input meanwhile
-    onDone()
-    scrollTabsIntoView(tabs)
-  }
-  const arm = () => { window.clearTimeout(quiet); quiet = window.setTimeout(run, TAB_SCROLL_QUIET_MS) }
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(arm) : null
-  ro?.observe(document.body)
-  const cap = window.setTimeout(run, Math.max(0, maxWaitMs))
-  const cleanup = () => { ro?.disconnect(); window.clearTimeout(quiet); window.clearTimeout(cap) }
-  arm()
-  return () => { done = true; cleanup() }
-}
-
-// The visitor (or anything else) started on the page — scrolled, tapped, typed, moved the mouse (e.g. to open a
-// tooltip), focused something: the pending deep-link scroll is dropped, the page never moves under them. Returns the
-// function that removes the listeners.
-const TAB_SCROLL_CANCEL_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll', 'focusin', 'click'] as const
-function onFirstInput(cb: () => void): () => void {
-  const off = () => { for (const t of TAB_SCROLL_CANCEL_EVENTS) window.removeEventListener(t, fire, { capture: true }) }
-  const fire = () => { off(); cb() }
-  for (const t of TAB_SCROLL_CANCEL_EVENTS) window.addEventListener(t, fire, { passive: true, capture: true })
-  return off
-}
-
-function scrollTabsIntoView(tabs: HTMLElement) {
-  const navH = document.querySelector('.navbar')?.getBoundingClientRect().height ?? 57
-  const r = tabs.getBoundingClientRect()
-  // Tabs in the upper three quarters of the screen (a desktop: header and tabs fit the first screen): the linked tab's
-  // content is visible below them, nothing moves. Tabs at the bottom edge or below it (a phone, where the header and the
-  // figures fill the first screen) are moved up under the navbar, so the linked tab's content shows.
-  if (r.top >= navH && r.top <= window.innerHeight * 0.75) return
-  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - navH - 8), behavior: 'auto' })
+/** A whole number from 1 to 1,000,000 from a mint's /v1/info, else null (never shown as a number). */
+function infoCount(v: unknown): number | null {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= 1_000_000 ? v : null
 }
 
 function MintDetailContent({ url }: { url: string }) {
@@ -265,67 +117,7 @@ function MintDetailContent({ url }: { url: string }) {
 
   const [chartInterval, setChartInterval] = useState<'24h' | '7d' | '30d' | '90d'>('7d')
   const [chartMetric, setChartMetric] = useState<'latency' | 'uptime' | 'reliability'>('latency')
-  const { data: chartHistoryData } = useQuery({
-    queryKey: ['mint', 'chart-history', url, chartInterval],
-    queryFn: async () => {
-      const res = await fetch(`/api/mints/history?url=${encodeURIComponent(url)}&period=${chartInterval}`)
-      if (!res.ok) throw new Error('Failed to fetch chart history')
-      return res.json() as Promise<{
-        period: string
-        segments: Array<{ bucket: string; online: boolean; latencyMs: number | null; total: number; onlineCount: number; uptimePct: number | null; reliabilityScore: number | null }>
-        uptimePct: number | null
-        avgLatencyMs: number | null
-        p50LatencyMs?: number | null
-        p95LatencyMs?: number | null
-        prevUptimePct: number | null
-        prevAvgLatencyMs: number | null
-        earliestCheckedAt: string | null
-        daysOfDataAvailable: number
-        periodDays: number
-        prevPeriodInsufficientHistory: boolean
-      }>
-    },
-    staleTime: 5 * 60 * 1000,
-  })
-  // Dedicated 24h query for the header — shares TanStack cache with historyData when historyPeriod='24h'
-  const { data: uptime24hData, isError: uptime24hError } = useQuery({
-    queryKey: ['mint', 'history-api', url, '24h'],
-    queryFn: async () => {
-      const res = await fetch(`/api/mints/history?url=${encodeURIComponent(url)}&period=24h`)
-      if (!res.ok) throw new Error('Failed to fetch history')
-      return res.json() as Promise<{
-        period: string
-        segments: Array<{ bucket: string; online: boolean; latencyMs: number | null; total: number; onlineCount: number; uptimePct: number | null; reliabilityScore: number | null }>
-        uptimePct: number | null
-        avgLatencyMs: number | null
-        prevUptimePct: number | null
-        prevAvgLatencyMs: number | null
-        history: Array<{ online: boolean; latencyMs: number | null; checkedAt: string }>
-      }>
-    },
-    staleTime: 5 * 60 * 1000,
-    refetchInterval: 5 * 60 * 1000,
-  })
-  const { data: versionHistoryData } = useQuery({
-    queryKey: ['mint', 'version-history', url],
-    queryFn: async () => {
-      const res = await fetch(`/api/mints/version-history?url=${encodeURIComponent(url)}`)
-      if (!res.ok) throw new Error('Failed to fetch version history')
-      return await res.json() as { history: Array<{ version: string; firstSeenAt: string }>; latestGlobalVersion: string | null }
-    },
-    staleTime: 10 * 60 * 1000,
-  })
-  const versionHistory = versionHistoryData?.history
-
-  const { data: outagesData } = useQuery({
-    queryKey: ['mint', 'outages', url],
-    queryFn: async () => {
-      const res = await fetch(`/api/mints/outages?url=${encodeURIComponent(url)}&days=${OUTAGES_WINDOW_DAYS}`)
-      if (!res.ok) throw new Error('Failed to fetch outages')
-      return await res.json() as OutagesResponse
-    },
-    staleTime: 5 * 60 * 1000,
-  })
+  const { chartHistoryData, uptime24hData, uptime24hError, versionHistory, outagesData } = useMintDetailQueries(url, chartInterval)
 
   const watchlistMints = useWatchlistStore(state => state.mints)
   const addMint = useWatchlistStore(state => state.addMint)
@@ -352,37 +144,8 @@ function MintDetailContent({ url }: { url: string }) {
     setShowWatchLoginModal(false)
     window.dispatchEvent(new CustomEvent('mintradar:open-login'))
   }, [armAutoWatch])
-  useEffect(() => {
-    if (!showWatchLoginModal) return
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') closeWatchLoginModal() }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [showWatchLoginModal, closeWatchLoginModal])
+  useEscapeKey(showWatchLoginModal, closeWatchLoginModal)
 
-  // A failed request must end in the error state, never in a cached []: an empty list
-  // would read as "0 reviews" for the staleTime while the card shows the DB count.
-  const { data: nostrReviewsData, isError: storedReviewsFailed } = useQuery({
-    queryKey: ['mint', 'nostr-reviews', url],
-    queryFn: async () => {
-      const res = await fetch(`/api/mints/nostr-reviews?url=${encodeURIComponent(url)}`)
-      if (!res.ok) throw new Error('Failed to fetch stored reviews')
-      return res.json() as Promise<Array<{ id: string; pubkey: string; content: string; rating: number | null; createdAt: number; source: 'nostr'; listedAsContact?: boolean } & ServerAuthorProfile>>
-    },
-    staleTime: NOSTR_REVIEWS_STALE_TIME_MS,
-    retry: false,
-  })
-  // Pubkeys from the DB-backed secondary source, so useMintReviews' kind:0
-  // profile lookup also covers reviewers who only show up via that path
-  // (nostrOnly below) — otherwise they'd only ever get the generic anon
-  // avatar even when their Nostr profile is perfectly current.
-  const nostrReviewsPubkeys = useMemo(
-    () => [...new Set((nostrReviewsData ?? []).map(r => r.pubkey))],
-    [nostrReviewsData],
-  )
-  // Authors whose key the mint itself lists as a nostr contact and whose review is NOT excluded as an operator review
-  // (the server decides from the stored contacts, also for an offline mint). Only a neutral label in the list: it never
-  // changes a count, an average or a filter.
-  const contactListed = useMemo(() => contactListedKeys(nostrReviewsData), [nostrReviewsData])
   const [activeTab, setActiveTab] = useState<MintTab>('overview')
   // Announced maintenance windows (methodology 11) for the History tab and, since 2026-12-13 (review U6), the excused
   // line under Uptime in "How the N is made" on the Overview. A failure hides both.
@@ -398,49 +161,17 @@ function MintDetailContent({ url }: { url: string }) {
     retry: false,
   })
   const [showReviewModal, setShowReviewModal] = useState(false)
-  // The live relay read of the reviews (and their authors' kind:0 profiles) starts only once the Reviews tab or the
-  // review dialog has been opened for this mint (P-B, review 2026-11-27): verifying ~100 signed events cost about
-  // 0.8 s of main thread on a phone during page load, for a list the Overview does not show. The rating tile reads the
-  // stored rollup and the stored list, which load as before.
-  const [liveReviewsFor, setLiveReviewsFor] = useState('')
-  if ((activeTab === 'reviews' || showReviewModal) && liveReviewsFor !== url) setLiveReviewsFor(url)
-  const { reviews, loading: reviewsLoading, profiles: nostrProfiles } = useMintReviews(url, nostrReviewsPubkeys, liveReviewsFor === url)
-  // Shared shape for mergeStoredAndLiveReviews' two input arrays — `source` has
-  // to be the same literal-union type on both sides, not narrowed to a single
-  // literal on each ('nostr' / 'mintradar'), or TS unifies the generic to
-  // whichever array is inferred first and rejects the other as incompatible.
-  // The card shows mints.review_count: one stored review per pubkey. This list
-  // is that same set. A live event may replace a stored one when it is newer,
-  // and the signed-in user's own just-published review is added so they see it
-  // before the next sync. Other live-only events are not added — counting them
-  // made this page say 5 while the card said 4.
-  const mergedReviews = useMemo(() => {
-    const stored: MergedReviewCandidate[] = (nostrReviewsData ?? []).map(r => {
-      const profileForReview = nostrProfiles[r.pubkey]
-      return {
-        id: r.id,
-        pubkey: r.pubkey,
-        rating: r.rating,
-        comment: r.content,
-        createdAt: r.createdAt,
-        source: 'nostr',
-        ...(profileForReview ? { profile: profileForReview } : {}),
-      }
-    })
-    const live: MergedReviewCandidate[] = reviews.map(r => ({ ...r, source: 'mintradar' }))
-    // Server-side profile names are only a fallback for reviewers the browser found no name for. They are applied
-    // after the merge so a live (newer) review of the same author gets them too.
-    const serverProfiles = new Map<string, ServerAuthorProfile>(
-      (nostrReviewsData ?? []).map((r): [string, ServerAuthorProfile] => [r.pubkey, r]),
-    )
-    return withServerProfileFallback(visibleReviews(mergeStoredAndLiveReviews(stored, live, profile?.pubkey ?? null)), serverProfiles)
-  }, [reviews, nostrReviewsData, nostrProfiles, profile?.pubkey])
+  const {
+    nostrReviewsData, storedReviewsFailed, contactListed, reviewsListLoading, mergedReviews,
+    activeReviewFilter, hideAnonActive, filteredReviews, reviewsPage, reviewsTotalPages, pagedReviews, verifiedNip05ByPubkey,
+    highlightedReview, copiedReviewAction, setCopiedReviewAction,
+    reviewCountBase, reviewFilterFiveStarCount, reviewFilterCriticalCount, reviewFilterAnonCount,
+    setReviewFilter, toggleReviewHideAnon, goToReviewsPage,
+  } = useReviewsState({ url, activeTab, setActiveTab, showReviewModal, viewerPubkey: profile?.pubkey ?? null })
   const [selectedNut, setSelectedNut] = useState<string | null>(null)
   const [copiedContact, setCopiedContact] = useState<string | null>(null)
   const [copiedUrl, setCopiedUrl] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
-  const [copiedReviewAction, setCopiedReviewAction] = useState<string | null>(null)
-  const [highlightedReview, setHighlightedReview] = useState<string | null>(null)
 
 
   // The header icon is a fixed 64px (48px on phones) since the 2026-11-19 redesign; it was sized from the name block.
@@ -448,9 +179,6 @@ function MintDetailContent({ url }: { url: string }) {
 
   const [showQr, setShowQr] = useState(false)
   const [showReliabilityBreakdown, setShowReliabilityBreakdown] = useState(false)
-  const [reviewsPageState, setReviewsPageState] = useState<{ key: string; page: number }>({ key: '', page: 1 })
-  const [reviewFilterState, setReviewFilterState] = useState<{ key: string; type: 'all' | '5star' | 'critical' }>({ key: '', type: 'all' })
-  const [reviewHideAnonState, setReviewHideAnonState] = useState<{ key: string; on: boolean }>({ key: '', on: false })
   // 0 = phase 1 (rating not chosen yet); 1-5 = phase 2 (form revealed).
   const [reviewRating, setReviewRating] = useState(0)
   const [reviewHoverRating, setReviewHoverRating] = useState(0)
@@ -458,15 +186,7 @@ function MintDetailContent({ url }: { url: string }) {
   const [reviewSubmitting, setReviewSubmitting] = useState(false)
   const [reviewError, setReviewError] = useState<string | null>(null)
   const [reviewSuccess, setReviewSuccess] = useState(false)
-  const [clientLatency, setClientLatency] = useState<number | string | null>(null)
-  const [testingLatency, setTestingLatency] = useState(false)
-  // The result goes back to "Show my latency" after 5 minutes (it is a one-off reading). A new measurement first clears the
-  // result, so its own result starts a fresh timer; the cleanup also clears it on unmount.
-  useEffect(() => {
-    if (clientLatency === null) return
-    const t = setTimeout(() => setClientLatency(null), CLIENT_LATENCY_RESULT_MS)
-    return () => clearTimeout(t)
-  }, [clientLatency])
+  const { clientLatency, testingLatency, testClientLatency } = useClientLatency(url)
   // A daily bar with an outage opens the History tab with that day's outages marked (owner, 2026-11-26). `seq` makes a
   // second click on the same day scroll to it again.
   const [historyFocus, setHistoryFocus] = useState<{ start: number; end: number; seq: number } | null>(null)
@@ -495,45 +215,15 @@ function MintDetailContent({ url }: { url: string }) {
   const [compareSelectedUrls, setCompareSelectedUrls] = useState<Set<string>>(new Set())
   const [showComparisonModal, setShowComparisonModal] = useState(false)
   const dialogRef = useModalFocus()
-
-  async function testClientLatency() {
-    // `url` is the /mint/:url route param (decodeURIComponent'd) — not
-    // guaranteed to be a real mint. Validate before firing a request straight
-    // from the visitor's browser, the same way core/mint/api.ts validates a
-    // probe URL (https:// scheme + length cap). (2026-09-07 audit, L6.)
-    if (!url.startsWith('https://') || url.length > 500) {
-      setClientLatency('Invalid mint URL')
-      return
-    }
-    setTestingLatency(true)
-    setClientLatency(null)
-    const ctrl = new AbortController()
-    const timeout = setTimeout(() => ctrl.abort(), 5000)
-    const t0 = performance.now()
-    try {
-      const res = await fetch(url.replace(/\/$/, '') + '/v1/info', { cache: 'no-store', credentials: 'omit', signal: ctrl.signal })
-      clearTimeout(timeout)
-      if (res.ok) {
-        setClientLatency(Math.round(performance.now() - t0))
-      } else {
-        setClientLatency(`Unreachable (HTTP ${res.status})`)
-      }
-    } catch {
-      clearTimeout(timeout)
-      setClientLatency('Unreachable from your location')
-    } finally {
-      setTestingLatency(false)
-    }
-  }
+  // Close paths for Escape (useEscapeKey) and the dialogs' own buttons: stable, so the key listener is added once per opening.
+  const closeQr = useCallback(() => setShowQr(false), [])
+  const closeReliabilityBreakdown = useCallback(() => setShowReliabilityBreakdown(false), [])
+  const closeComparePicker = useCallback(() => setShowComparePicker(false), [setShowComparePicker])
+  const closeNut = useCallback(() => setSelectedNut(null), [])
 
   useEffect(() => { void loadFromDb() }, [loadFromDb])
 
-  useEffect(() => {
-    if (!selectedNut) return
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelectedNut(null) }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [selectedNut])
+  useEscapeKey(selectedNut !== null, closeNut)
 
   // Single close path (overlay / × / Cancel / Escape / post-success) — resets
   // every field so the modal always reopens in phase 1. Same pattern as
@@ -554,199 +244,14 @@ function MintDetailContent({ url }: { url: string }) {
     closeReviewModal()
   }, [reviewComment, reviewSuccess, closeReviewModal])
 
-  useEffect(() => {
-    if (!showReviewModal) return
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') requestCloseReviewModal() }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [showReviewModal, requestCloseReviewModal])
+  useEscapeKey(showReviewModal, requestCloseReviewModal)
+  useEscapeKey(showQr, closeQr)
+  useEscapeKey(showReliabilityBreakdown, closeReliabilityBreakdown)
+  useEscapeKey(showComparePicker, closeComparePicker)
 
-  useEffect(() => {
-    if (!showQr) return
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowQr(false) }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [showQr])
+  useTabDeepLink(url, setActiveTab)
 
-  useEffect(() => {
-    if (!showReliabilityBreakdown) return
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowReliabilityBreakdown(false) }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [showReliabilityBreakdown])
-
-  useEffect(() => {
-    if (!showComparePicker) return
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowComparePicker(false) }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [showComparePicker])
-
-  // Review deep-link (#review-<id>). Must stay ABOVE the loading early-return below (Rules of Hooks: a hook after it
-  // runs on some renders only). It needs only resolved review state and the route `url`, not `data`/`knownMintsData`.
-  const activeReviewFilter = reviewFilterState.key === url ? reviewFilterState.type : 'all'
-  const hideAnonActive = reviewHideAnonState.key === url && reviewHideAnonState.on
-  let filteredReviews = mergedReviews
-  if (activeReviewFilter === '5star') filteredReviews = filteredReviews.filter(r => r.rating === 5)
-  else if (activeReviewFilter === 'critical') filteredReviews = filteredReviews.filter(r => r.rating !== null && r.rating <= 2)
-  if (hideAnonActive) filteredReviews = filteredReviews.filter(r => !!r.profile?.name)
-  const REVIEWS_PER_PAGE = 5
-  // Reviews with neither rating nor text collapse into one line above the list.
-  // k counts them inside the currently filtered set (so it follows Hide anon;
-  // the 5★/Critical chips never match them, so k is 0 there and no line shows).
-  // The chip counts are untouched — they still include these reviews.
-  const listReviews = filteredReviews
-
-  useEffect(() => {
-    const raw = window.location.hash
-    const m = raw.match(/^#review-([0-9a-f]{64})$/i)
-    if (!m?.[1]) return
-    const id = m[1].toLowerCase()
-    // This is a one-time reaction to the browser's location hash at mount/hash-change
-    // (an external system), not state derived from props/other state — the documented
-    // exemption for this rule — but the linter's static check only recognizes that
-    // pattern inside an event-listener callback, which a plain hash read on mount has
-    // no natural one for.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setActiveTab('reviews')
-    setReviewFilterState({ key: url, type: 'all' })
-    setReviewHideAnonState({ key: url, on: false })
-    const idx = filteredReviews.findIndex(r => r.id.toLowerCase() === id)
-    if (idx >= 0) {
-      setReviewsPageState({ key: url, page: Math.floor(idx / REVIEWS_PER_PAGE) + 1 })
-    }
-    setHighlightedReview(id)
-    const t = window.setTimeout(() => {
-      document.getElementById(`review-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }, 250)
-    const t2 = window.setTimeout(() => setHighlightedReview(null), 2800)
-    return () => { window.clearTimeout(t); window.clearTimeout(t2) }
-  }, [url, filteredReviews])
-
-  // Numbered pagination for the Reviews tab, applied to the filtered list. Page is
-  // keyed by mint URL so it resets to 1 when navigating to a different mint (no
-  // reset effect needed); changing a filter above also resets it to 1.
-  const reviewsTotalPages = Math.max(1, Math.ceil(listReviews.length / REVIEWS_PER_PAGE))
-  const reviewsPage = Math.min(
-    reviewsPageState.key === url ? reviewsPageState.page : 1,
-    reviewsTotalPages,
-  )
-  const pagedReviews = listReviews.slice((reviewsPage - 1) * REVIEWS_PER_PAGE, reviewsPage * REVIEWS_PER_PAGE)
-  // Only the page actually on screen gets its NIP-05 claim verified — see
-  // useVerifiedNip05.ts for why this bounds external requests without needing
-  // a separate cap. Computed up here (not lower with the rest of the pagination
-  // derived state) because it calls a hook, and this component has an early
-  // loading-state return further down — hooks can't follow that conditionally.
-  const verifiedNip05ByPubkey = useVerifiedNip05(
-    useMemo(() => pagedReviews.map(r => ({ pubkey: r.pubkey, nip05: r.profile?.nip05 })), [pagedReviews])
-  )
-
-  // Plain-tab deep link (#audit | #history | #nuts | #reviews | #overview) on
-  // load. Distinct from #review-<id> above — that pattern is "review-"
-  // (singular + id), this one is "reviews" (plural, no id), so the two never
-  // collide and #review-<id> already wins for opening the Reviews tab.
-  // Unrecognized/missing hash falls through to the default 'overview' tab.
-  // Also follows a hash-only change on the same mint page: an in-app link (router location hash) and a typed or
-  // pasted URL that only changes the fragment (hashchange). Tabs themselves use replaceState, which fires neither.
-  const { hash: locationHash } = useLocation()
-  // M5 (UI/UX report 2026-11-22): a tab link also brings the tabs into view. On a phone the header and the figures fill
-  // the first screen, so "#reviews" opened the right tab out of sight. Set here, done after the render that has the tabs.
-  const scrollToTabsPending = useRef(false)
-  const scrollToTabsSince = useRef<number | null>(null)
-  const [, setScrollRetry] = useState(0)
-  useEffect(() => {
-    const apply = () => {
-      const m = window.location.hash.match(/^#(overview|history|nuts|audit|reviews)$/)
-      if (!m?.[1]) return
-      setActiveTab(m[1] as 'overview' | 'history' | 'nuts' | 'audit' | 'reviews')
-      // #overview is the page as it opens anyway: no scroll for it.
-      if (m[1] === 'overview') return
-      scrollToTabsPending.current = true
-      scrollToTabsSince.current = null
-      offInput?.()
-      offInput = onFirstInput(() => { scrollToTabsPending.current = false; scrollToTabsSince.current = null })
-    }
-    let offInput: (() => void) | undefined
-    apply()
-    window.addEventListener('hashchange', apply)
-    return () => { window.removeEventListener('hashchange', apply); offInput?.() }
-  }, [url, locationHash])
-  useEffect(() => {
-    if (!scrollToTabsPending.current) return
-    const tabs = document.querySelector<HTMLElement>('.mint-detail .md-tabs')
-    if (!tabs) return // still loading: the next render tries again
-    // Wait while the linked tab still shows its "Loading …" placeholder: its content would then replace it inside the
-    // first screen and move everything under it (layout shift). The data arriving is a new render, which comes back here;
-    // a tab that never finishes loading is scrolled to after TAB_SCROLL_MAX_WAIT_MS anyway.
-    if (scrollToTabsSince.current === null) scrollToTabsSince.current = Date.now()
-    const waited = Date.now() - scrollToTabsSince.current
-    if (tabPanelLoading() && waited < TAB_SCROLL_MAX_WAIT_MS) {
-      // Checked every 100 ms (a DOM read, no render): the placeholder often goes in a child's own render, which does not
-      // come back here, so a single timer at the maximum wait scrolled up to 2.5 s late, after the visitor had started
-      // (2026-11-27). One render once it is gone (or at the maximum wait) runs this effect again.
-      const since = scrollToTabsSince.current
-      const poll = window.setInterval(() => {
-        if (tabPanelLoading() && Date.now() - since < TAB_SCROLL_MAX_WAIT_MS) return
-        window.clearInterval(poll)
-        setScrollRetry(n => n + 1)
-      }, 100)
-      return () => window.clearInterval(poll)
-    }
-    // Cleared only when the scroll runs: a render before it cancels the wait and the next render starts a new one
-    // (clearing it up front lost the scroll whenever a second render followed).
-    return scrollTabsWhenSettled(tabs, TAB_SCROLL_MAX_WAIT_MS - waited, () => {
-      scrollToTabsPending.current = false
-      scrollToTabsSince.current = null
-    }, () => scrollToTabsPending.current)
-  })
-
-  // The slot grid only changes when the current hour/day bucket does, so key the memo on the bucket, not on every 30 s
-  // useNow tick: a new data array on each tick made the chart re-run its line animation.
-  const slotBucketMs = chartInterval === '24h' ? 3_600_000 : 86_400_000
-  const currentBucketMs = Math.floor(now / slotBucketMs) * slotBucketMs
-  const histLineData = useMemo(() => {
-    const segs = chartHistoryData?.segments ?? []
-    const nutCount = knownMint?.nutCount ?? 0
-    const versionStr = knownMint?.version ?? data?.info?.version ?? null
-    const auditInput: AuditInput = {
-      blamed: knownMint?.auditCzBlamed ?? null,
-      total: knownMint?.auditCzTotal ?? null,
-      fetchedAt: knownMint?.auditCzFetchedAt ?? null,
-      long: auditLongOf(knownMint),
-    }
-    const emailVal = data?.info?.contact?.find((c: { method: string }) => c.method === 'email')?.info
-    const twitterVal = data?.info?.contact?.find((c: { method: string }) => c.method === 'twitter')?.info
-    const nostrVal = data?.info?.contact?.find((c: { method: string }) => c.method === 'nostr')?.info
-    function bucketLabel(bucket: string): string {
-      const d = new Date(bucket)
-      if (chartInterval === '24h') return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-      return formatDate(d, { year: false, local: true })
-    }
-    function makePoint(seg: typeof segs[0] | null, label: string) {
-      if (!seg) return { label, latency: null as number | null, uptime: null as number | null, reliability: null as number | null }
-      const reliabilityVal = seg.reliabilityScore !== null && seg.reliabilityScore !== undefined
-        ? seg.reliabilityScore
-        : seg.uptimePct !== null
-          ? computeReliabilityScore(seg.uptimePct, nutCount, versionStr, emailVal, twitterVal, nostrVal, auditInput, latestMapFor(versionStr, knownMint?.softwareLatest))
-          : null
-      return { label, latency: seg.latencyMs, uptime: seg.uptimePct, reliability: reliabilityVal }
-    }
-    // For empty data or 90d (weekly buckets), use segments as-is
-    if (segs.length === 0 || chartInterval === '90d') {
-      return segs.map(seg => makePoint(seg, bucketLabel(seg.bucket)))
-    }
-    // Generate full expected time slots so sparse data maps to correct X positions
-    const isHourly = chartInterval === '24h'
-    const slotCount = chartInterval === '24h' ? 24 : chartInterval === '7d' ? 7 : 30
-    const bucketMs = isHourly ? 3_600_000 : 86_400_000
-    const keyLen = isHourly ? 13 : 10
-    const segMap = new Map(segs.map(s => [s.bucket.slice(0, keyLen), s]))
-    return Array.from({ length: slotCount }, (_, i) => {
-      const slotMs = currentBucketMs - (slotCount - 1 - i) * bucketMs
-      const iso = new Date(slotMs).toISOString()
-      return makePoint(segMap.get(iso.slice(0, keyLen)) ?? null, bucketLabel(iso))
-    })
-  }, [chartHistoryData?.segments, chartInterval, knownMint, data?.info?.version, data?.info?.contact, currentBucketMs])
+  const histLineData = useHistLineData(chartHistoryData, chartInterval, knownMint, data, now)
 
   // Render as soon as EITHER source is ready: the cached mints-known list
   // (near-instant — already fetched by Dashboard in the common flow) or the
@@ -861,6 +366,14 @@ function MintDetailContent({ url }: { url: string }) {
   // capability that actually gates seed-phrase backup/restore is NUT-09
   // (restore signatures) — check that instead.
   const supportsBackupRestore = supportedNutNumbers.has('9')
+  // "What works with this mint" rows from /v1/info (2026-12-13): login (NUT-21 / NUT-22), the NUT-29 batch size and the
+  // top-level max_array_length (live answer, else the stored one: nuts_limits and the prober's max_array_length).
+  const nut29 = nutsDeclared?.['29']
+  const nutsExtras = {
+    auth: { clear: mintSupportsNut(nutsDeclared, '21'), blind: mintSupportsNut(nutsDeclared, '22') },
+    batchMax: nut29 !== null && typeof nut29 === 'object' ? infoCount((nut29 as Record<string, unknown>)['max_batch_size']) : null,
+    maxArrayLength: data?.info ? infoCount(data.info.max_array_length) : (knownMint?.maxArrayLength ?? null),
+  }
 
   // The stored (server-side) score wins. Without one, the score is computed here from the 24 h uptime: until that history
   // has arrived (or when its request failed) there is no score to show, and computing it with uptime 0 showed a wrong
@@ -903,7 +416,9 @@ function MintDetailContent({ url }: { url: string }) {
   const auditWindow = decidingAuditWindow(auditCzBlamed, auditCzTotal, auditLong)
   const auditAgeH = auditAgeHours(auditCzFetchedAt, now)
   // A scored row has no line under it; only the neutral states explain themselves.
-  const auditDetailText = auditState === 'scored'
+  // Methodology 13: the stored score took the audit part from our own quote check (cashu.info had nothing usable).
+  const auditQuotes = storedBreakdown?.auditQuotes ?? null
+  const auditDetailText = auditState === 'scored' || auditQuotes
     ? undefined
     : auditState === 'too-few'
       ? auditTooFewDetail()
@@ -912,20 +427,21 @@ function MintDetailContent({ url }: { url: string }) {
         : 'No cashu.info audit data: neutral'
   // Swaps without an attributed failure / all swaps, the same figure as Compare's "No mint fault (7d)" row (it used to show the
   // attributed failures, "0 / 13", next to 25/25, which read as 0 successes).
-  const breakdownAuditDisplay = auditState === 'scored' && auditWindow
+  const breakdownAuditDisplay = auditQuotes
+    ? `own check · ${auditQuotes.ok} / ${auditQuotes.total}`
+    : auditState === 'scored' && auditWindow
     // The long window is named in words ("6 / 20 in 14 days", was "6 / 20 · 14d"; D-D, review 2026-11-27).
     ? `${auditSuccessText(auditWindow.blamed, auditWindow.total) ?? 'neutral'}${auditWindow.days > AUDIT_WINDOW_DAYS ? ` in ${auditWindow.days} days` : ''}`
     : 'neutral'
-  const auditAgeDays = auditAgeH !== null && auditAgeH > 24 && (auditState === 'scored' || auditState === 'too-few') ? Math.floor(auditAgeH / 24) : null
+  const auditAgeDays = !auditQuotes && auditAgeH !== null && auditAgeH > 24 && (auditState === 'scored' || auditState === 'too-few') ? Math.floor(auditAgeH / 24) : null
   const auditStaleNote = auditAgeDays !== null ? `data ${auditAgeDays} ${auditAgeDays === 1 ? 'day' : 'days'} old` : undefined
   // Breakdown row colour: same error-rate colouring over the cashu.info window, muted while neutral.
-  const auditRowColor = auditReliabilityColor(auditState === 'scored' && auditWindow ? auditWindow.total : null, auditWindow?.blamed ?? null, AUDIT_MIN_SAMPLES)
+  const auditRowColor = auditQuotes ? breakdownPointsColor(storedBreakdown!.audit.points, AUDIT_POINTS) : auditReliabilityColor(auditState === 'scored' && auditWindow ? auditWindow.total : null, auditWindow?.blamed ?? null, AUDIT_MIN_SAMPLES)
   // Audit tab: the cashu.info view (the audit source of the score); null while the mint has no stored detail.
   const czView = czData
   const czSyncNote = czView ? auditCzSyncNote(czView, now) : null
 
   // Latest successful /v1/info fetch: the latest probe while the mint is online, else the last time it was seen online.
-  const infoFetchedAt = isOnline ? knownMint?.lastCheckedAt : knownMint?.lastOnlineAt
   const rowUScore = breakdownRowScore(storedBreakdown, 'uptime', uptimeRowPending ? null : breakdownUScore)
   const rowAScore = breakdownRowScore(storedBreakdown, 'audit', breakdownAScore)
   const rowNScore = breakdownRowScore(storedBreakdown, 'nuts', breakdownNScore)
@@ -960,8 +476,20 @@ function MintDetailContent({ url }: { url: string }) {
   const storedCapLine = storedBreakdown && storedBreakdown.newMintCap.points < 0
     ? <div className="rb-cap-line" data-testid="rb-cap-line">New-mint cap: {storedBreakdown.newMintCap.points} (score capped at {storedBreakdown.newMintCap.cap})</div>
     : null
+  // Methodology 12: the stored correction of the payout-failure cap, the same kind of line as the new-mint cap.
+  const storedAuditCapLine = storedBreakdown?.auditCap && storedBreakdown.auditCap.points < 0
+    ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Payout-failure cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
+    : null
+  // Methodology 12: the red line under the Audit row while most of the 7-day swaps failed on the mint's side.
+  const auditCapNote = auditFailingCapApplies(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now)
+    ? auditFailingCapText(Math.min(auditCzBlamed as number, auditCzTotal as number), auditCzTotal as number)
+    : null
+  // Methodology 13: the amber line under the Audit row while the part comes from the quote check.
+  const auditQuoteNote = auditQuotes
+    ? auditQuoteFallbackText(auditQuotes.ok, auditQuotes.total, auditState === 'too-old' && auditAgeH !== null ? Math.floor(auditAgeH / 24) : null)
+    : null
   // "Limited data": the audit part is neutral, or the new-mint cap applies (the score's own constants).
-  const limitedReasons = limitedDataReasons({ auditBlamed: auditCzBlamed, auditTotal: auditCzTotal, auditFetchedAt: auditCzFetchedAt, auditLong, discoveredAt, now })
+  const limitedReasons = limitedDataReasons({ auditBlamed: auditCzBlamed, auditTotal: auditCzTotal, auditFetchedAt: auditCzFetchedAt, auditLong, auditFromQuotes: auditQuotes !== null, discoveredAt, now })
   const limitedDataLabel = limitedReasons.length > 0 ? (
     <InfoTooltip className="md-limited-data" width={240} text={limitedDataText(limitedReasons)}>
       <span className="md-limited-data-chip">Limited data</span>
@@ -1044,33 +572,6 @@ function MintDetailContent({ url }: { url: string }) {
   const tileOperatorExcluded = tileFromRollup ? (knownMint?.operatorReviewCount ?? 0) : operatorListedCount
   const operatorExcludedNote = operatorExcludedText(tileOperatorExcluded)
 
-  // Reviews-tab filter chips. "all" / "5star" / "critical" are mutually exclusive
-  // (one active at a time); "hideAnon" is an independent toggle combined on top of
-  // whichever exclusive filter is active. Both are keyed by mint URL, same pattern
-  // as reviewsPageState, so switching mints resets them without a reset effect.
-  // (activeReviewFilter/hideAnonActive/filteredReviews are computed earlier in
-  // this component now — see the review deep-link effect above.)
-  // The All/5★/Critical chip counts must match what "Hide anon" actually leaves in
-  // the list below — when it's on, count from the anon-filtered set, not the full
-  // mergedReviews, or the chip numbers would disagree with what the user sees.
-  const reviewCountBase = hideAnonActive ? mergedReviews.filter(r => !!r.profile?.name) : mergedReviews
-  const reviewFilterFiveStarCount = reviewCountBase.filter(r => r.rating === 5).length
-  // Critical excludes rating === null explicitly — a rating-less endorsement event
-  // is not a bad review, and JS's `null <= 2` (coerces null to 0) would otherwise
-  // wrongly include it here.
-  const reviewFilterCriticalCount = reviewCountBase.filter(r => r.rating !== null && r.rating <= 2).length
-  const reviewFilterAnonCount = mergedReviews.filter(r => !r.profile?.name).length
-  const setReviewFilter = (type: 'all' | '5star' | 'critical') => {
-    setReviewFilterState({ key: url, type })
-    setReviewsPageState({ key: url, page: 1 })
-  }
-  const toggleReviewHideAnon = () => {
-    setReviewHideAnonState({ key: url, on: !hideAnonActive })
-    setReviewsPageState({ key: url, page: 1 })
-  }
-
-  const goToReviewsPage = (p: number) => setReviewsPageState({ key: url, page: Math.max(1, Math.min(p, reviewsTotalPages)) })
-
   const chartAvgLatency = chartHistoryData?.avgLatencyMs ?? null
   const chartPrevLatency = chartHistoryData?.prevAvgLatencyMs ?? null
   const chartAvgUptime = chartHistoryData?.uptimePct ?? null
@@ -1103,98 +604,9 @@ function MintDetailContent({ url }: { url: string }) {
   // (≥901px) and on the NUTs tab on mobile (<901px); the two wrappers below
   // hide the copy that doesn't belong to the current breakpoint.
   const liveKeysets = data?.keysets ?? null
-  // A mint that is not online has no live keysets: show the last known ones, labelled with their check date.
-  const lastKnownKeysets = unavailable && (!liveKeysets || liveKeysets.length === 0) && knownMint?.lastKeysets && knownMint.lastKeysets.length > 0 && knownMint.lastKeysetsCheckedAt
-    ? knownMint.lastKeysets.map(k => {
-        const expiryMs = keysetExpiryMs(k.finalExpiry)
-        return { id: k.id, unit: k.unit, active: k.active, ...(k.inputFeePpk !== null ? { input_fee_ppk: k.inputFeePpk } : {}), ...(expiryMs !== null ? { final_expiry: expiryMs / 1000 } : {}) }
-      })
-    : null
+  const lastKnownKeysets = lastKnownKeysetsOf(unavailable, liveKeysets, knownMint)
   // The Fees and limits group computes its examples from the same keysets (a missing fee stays unknown, not 0).
   const feeKeysets = (lastKnownKeysets ?? liveKeysets)?.map(k => ({ unit: k.unit, active: k.active, inputFeePpk: typeof k.input_fee_ppk === 'number' ? k.input_fee_ppk : null })) ?? null
-  const keysetsPanel = (() => {
-    const lastKnown = lastKnownKeysets
-    const rawKeysets = lastKnown ?? liveKeysets
-    // Active keysets first, inactive below; the order inside each group is the mint's own (display only, the data is untouched).
-    const keysets = rawKeysets ? [...rawKeysets.filter(k => k.active), ...rawKeysets.filter(k => !k.active)] : rawKeysets
-    // Only the active keysets show by default. A mint with no active keyset or with a single keyset shows everything and has no button.
-    const activeCount = keysets ? keysets.filter(k => k.active).length : 0
-    const hiddenCount = keysets && keysets.length > 1 && activeCount > 0 ? keysets.length - activeCount : 0
-    const keysetsExpanded = keysetsExpandedFor === url
-    const shownKeysets = keysets && hiddenCount > 0 && !keysetsExpanded ? keysets.slice(0, activeCount) : keysets
-    return (
-      <div className="md-panel">
-        <div className="md-panel-title">Keysets</div>
-        <div className="md-panel-hint">{KEYSETS_HINT}</div>
-        {lastKnown && <div className="md-panel-hint">from the last successful check on {formatDate(knownMint?.lastKeysetsCheckedAt)}</div>}
-        {!keysets || keysets.length === 0 ? (
-          <div style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-mono)'}}>Keyset data not available.</div>
-        ) : (
-          <div className="md-keyset-list">
-            {/* One keyset (variant A of the 2026-11-27 keyset mockup, owner): line 1 the unit with a state dot (filled =
-                active, ring = inactive; the word is there for screen readers) and the input fee in words; line 2 the id to
-                copy and the period / expiry. It used to say "Active" twice and "free" without saying what was free. */}
-            {shownKeysets?.map(ks => (
-              <div key={ks.id} className={`md-keyset-row${ks.active ? '' : ' is-inactive'}`}>
-                <div className="md-ks-top">
-                  <span className={`md-ks-dot${ks.active ? ' is-on' : ''}`} aria-hidden="true" />
-                  <span className="md-ks-unit">{ks.unit}</span>
-                  <span className="sr-only">{ks.active ? 'Active' : 'Inactive'}</span>
-                  {isV3KeysetId(ks.id) && (
-                    <InfoTooltip text={KEYSET_V3_TEXT} width={240} className="md-ks-v3-tip"><span className="md-ks-v3" data-testid="keyset-v3-chip">v3</span></InfoTooltip>
-                  )}
-                  {typeof ks.input_fee_ppk === 'number' && (
-                    <InfoTooltip text={KEYSET_FEE_TEXT} width={200} className="md-keyset-fee-tip"><span className="md-ks-fee">{keysetFeeText(ks.input_fee_ppk, ks.unit)}</span></InfoTooltip>
-                  )}
-                </div>
-                <div className="md-ks-bot">
-                  <span className="md-keyset-id">{ks.id.slice(0, 8)}…{ks.id.slice(-8)}</span>
-                  <button
-                    onClick={() => {
-                      void navigator.clipboard.writeText(ks.id)
-                      setCopiedContact(`keyset-${ks.id}`)
-                      setTimeout(() => setCopiedContact(null), 2000)
-                    }}
-                    style={{
-                      background: 'none', border: 'none', cursor: 'pointer',
-                      color: copiedContact === `keyset-${ks.id}` ? 'var(--accent)' : 'var(--text3)',
-                      padding: '2px 4px', display: 'flex', flexShrink: 0,
-                    }}
-                    className="md-copy-icon"
-                    title="Copy full keyset ID"
-                    aria-label="Copy full keyset ID"
-                  >
-                    {copiedContact === `keyset-${ks.id}` ? <Check size={13} /> : <Copy size={13} />}
-                  </button>
-                  {(() => {
-                    const d = keysetDates(ks.id, ks.active, mintChanges, now)
-                    const p = keysetPending(ks.id, mintChanges, now)
-                    // Only when the mint states a final expiry; highlighted under 30 days or once past.
-                    const x = keysetExpiry(ks.final_expiry, now)
-                    if (!d && !p && !x) return null
-                    return (
-                      <div className="md-keyset-dates" data-testid="keyset-dates">
-                        {/* The dot already says the state: "since 20 Oct", not "Active since 20 Oct"; a keyset already inactive when first
-                            seen reads "inactive by 20 Oct" (the title keeps the full sentence). */}
-                        {d && <span className="md-chg-date" title={d.title}>{d.text.replace(/^Active since /, 'since ').replace(/^inactive, first seen inactive /, 'inactive by ')}</span>}
-                        {x && <span className={`md-chg-date md-keyset-expiry${x.soon ? ' md-keyset-expiry--soon' : ''}`} data-testid="keyset-expiry" title={x.title}>{x.text.charAt(0).toLowerCase() + x.text.slice(1)}</span>}
-                        {p && <PendingTag mark={p} />}
-                      </div>
-                    )
-                  })()}
-                </div>
-              </div>
-            ))}
-            {hiddenCount > 0 && (
-              <button type="button" className="md-keysets-toggle" aria-expanded={keysetsExpanded} onClick={() => setKeysetsExpandedFor(keysetsExpanded ? null : url)}>
-                {keysetsExpanded ? 'Show fewer' : `Show ${hiddenCount} inactive ${hiddenCount === 1 ? 'keyset' : 'keysets'}`}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    )
-  })()
 
   return (
     <div className="mint-detail">
@@ -1378,7 +790,6 @@ function MintDetailContent({ url }: { url: string }) {
                 mintMethods: knownMint.mintMethods,
                 meltMethods: knownMint.meltMethods,
                 disabled: { mint: nut4Disabled, melt: nut5Disabled },
-                fetchedAt: infoFetchedAt,
                 now,
                 changes: mintChanges,
               } : null}
@@ -1386,6 +797,7 @@ function MintDetailContent({ url }: { url: string }) {
               supportedNuts={offeredNuts}
               disabledNuts={disabledNuts}
               onSelectNut={setSelectedNut}
+              extras={nutsExtras}
             />
           )}
 
@@ -1428,7 +840,7 @@ function MintDetailContent({ url }: { url: string }) {
               isLoggedIn={isLoggedIn}
               setShowReviewModal={setShowReviewModal}
               operatorListedCount={operatorListedCount}
-              reviewsLoading={reviewsLoading}
+              reviewsLoading={reviewsListLoading}
               mergedReviews={mergedReviews}
               storedReviewsFailed={storedReviewsFailed}
               activeReviewFilter={activeReviewFilter}
@@ -1467,120 +879,36 @@ function MintDetailContent({ url }: { url: string }) {
         <div className="md-right">
 
           {/* "How the 92 is made" (phase 4b): the score is in the strip, so no gauge here; the five parts, each with its source. */}
-          <section className="md-panel md-reliability-panel" aria-labelledby="md-rb-title">
-            <div className="md-panel-h">
-              <div>
-                <h2 id="md-rb-title" className="md-panel-title">{scorePending ? 'How the score is made' : `How the ${scoreText} is made`}</h2>
-                <p className="md-panel-sub">Methodology version {METHODOLOGY_VERSION}</p>
-              </div>
-              <Link to="/methodology" className="md-method-ver">Methodology</Link>
-            </div>
-            {limitedDataLabel && <div className="md-rb-limited">{limitedDataLabel}</div>}
-            {unavailable && <div className="rb-scope-note md-ua-caption">{LAST_SCORE_CAPTION}</div>}
-            {isNew && <div className="rb-new-note">{newMintCapNote()}</div>}
-            <div className="md-rb-rows">
-              {reliabilityBreakdownRows.map((row, i) => (
-                <Fragment key={row.label}>
-                  <ReliabilityBreakdownRow {...row} />
-                  {i === 0 && excused && (
-                    <div className="md-rb-excused" data-testid="md-rb-excused">
-                      <span className="md-rb-excused-ic" aria-hidden="true">◷</span>
-                      <span>
-                        <strong>{excused.text.strong}</strong>{excused.text.rest}
-                        {' '}<button type="button" className="md-strip-link" onClick={() => selectTab('history')}>{excused.text.link}</button>
-                      </span>
-                    </div>
-                  )}
-                </Fragment>
-              ))}
-              {storedCapLine}
-            </div>
-          </section>
+          <ScoreBreakdownPanel scorePending={scorePending} scoreText={scoreText} limitedDataLabel={limitedDataLabel} unavailable={unavailable}
+            isNew={isNew} reliabilityBreakdownRows={reliabilityBreakdownRows} auditCapNote={auditCapNote} auditQuoteNote={auditQuoteNote}
+            excused={excused || null} storedAuditCapLine={storedAuditCapLine} storedCapLine={storedCapLine} onSelectTab={selectTab} />
 
           {knownMint?.units && knownMint.units.length > 0 && (
-            <section className="md-panel md-um-panel md-um-panel-methods" aria-labelledby="md-um-title">
-              <h2 id="md-um-title" className="md-panel-title">Units and methods</h2>
-              {/* One row per unit: what you can deposit with (NUT-04) and withdraw with (NUT-05), as the mint declares it. */}
-              <table className="md-methods-table">
-                <thead>
-                  <tr><th scope="col">Unit</th><th scope="col">Mint (deposit)</th><th scope="col">Melt (withdraw)</th></tr>
-                </thead>
-                <tbody>
-                  {sortUnits(knownMint.units).map(unit => {
-                    const cell = (list: typeof knownMint.mintMethods, off: boolean) => {
-                      const c = methodsCell((list ?? []).filter(m => m.unit === unit), off)
-                      return c.state === 'list'
-                        ? <span className="md-methods-list">{c.text.split(', ').map(methodPlainText).join(', ')}</span>
-                        : <span className={`md-methods-${c.state}`}>{c.text}</span>
-                    }
-                    return (
-                      <tr key={unit}>
-                        <th scope="row"><span className="unit-badge">{unit.toUpperCase()}</span></th>
-                        <td>{cell(knownMint.mintMethods, nut4Disabled)}</td>
-                        <td>{cell(knownMint.meltMethods, nut5Disabled)}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-              <p className="md-panel-hint">Limits and fees are on the <button type="button" className="md-strip-link" onClick={() => selectTab('nuts')}>NUTs tab</button>.</p>
-            </section>
+            <UnitsMethodsPanel knownMint={{ ...knownMint, units: knownMint.units }} nut4Disabled={nut4Disabled} nut5Disabled={nut5Disabled} onOpenNuts={() => selectTab('nuts')} />
           )}
 
-          <div className="md-keysets-at-overview md-um-panel md-um-panel-keysets">{keysetsPanel}</div>
+          <div className="md-keysets-at-overview md-um-panel md-um-panel-keysets">
+            <KeysetsPanel url={url} lastKnownKeysets={lastKnownKeysets} liveKeysets={liveKeysets} lastKeysetsCheckedAt={knownMint?.lastKeysetsCheckedAt}
+              mintChanges={mintChanges} now={now} copiedContact={copiedContact} setCopiedContact={setCopiedContact}
+              keysetsExpandedFor={keysetsExpandedFor} setKeysetsExpandedFor={setKeysetsExpandedFor} />
+          </div>
         </div>
         )}
       </div>
 
       {showQr && !isArchived && (
         <MintQrModal url={url} name={data?.info?.name ?? knownMint?.name} iconUrl={data?.info?.icon_url ?? null} displayName={displayName}
-          isOnline={isOnline} copiedUrl={copiedUrl} setCopiedUrl={setCopiedUrl} dialogRef={dialogRef} onClose={() => setShowQr(false)} />
+          isOnline={isOnline} copiedUrl={copiedUrl} setCopiedUrl={setCopiedUrl} dialogRef={dialogRef} onClose={closeQr} />
       )}
 
       {showWatchLoginModal && (
-        <div className="rv-modal-overlay" onClick={closeWatchLoginModal}>
-          <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Watch this mint" ref={dialogRef}>
-            <div className="rv-modal-head">
-              <div className="rv-modal-heading">
-                <div className="rv-modal-title">Watch this mint</div>
-                <div className="rv-modal-sub">
-                  Log in with Nostr to add it to your watchlist. Your list syncs over Nostr. You can then turn on an optional Nostr DM for this mint when it goes offline or comes back online.
-                </div>
-              </div>
-              <button type="button" className="rv-modal-close" onClick={closeWatchLoginModal} aria-label="Close"><IcClose /></button>
-            </div>
-            <div className="rv-actions">
-              <button type="button" className="rv-btn-cancel" onClick={closeWatchLoginModal}>Cancel</button>
-              <button type="button" className="rv-btn-submit rv-btn-login" onClick={confirmWatchLogin}><Zap size={14} strokeWidth={2.2} aria-hidden="true" /> Log in with Nostr</button>
-            </div>
-          </div>
-        </div>
+        <WatchLoginModal dialogRef={dialogRef} closeWatchLoginModal={closeWatchLoginModal} confirmWatchLogin={confirmWatchLogin} />
       )}
 
       {showReliabilityBreakdown && (
-        <div className="rb-overlay" onClick={() => setShowReliabilityBreakdown(false)}>
-          <div className="rb-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reliability-breakdown-title" ref={dialogRef}>
-            <div className="rb-head">
-              <div id="reliability-breakdown-title" className="rb-title">Reliability Score Breakdown</div>
-              <Link to="/methodology" className="md-method-ver rb-method-ver">Methodology v{METHODOLOGY_VERSION}</Link>
-              <button type="button" className="rb-close" onClick={() => setShowReliabilityBreakdown(false)} aria-label="Close"><IcClose /></button>
-            </div>
-            <div className="rb-hero">
-              <div className="rb-hero-score" style={{color:reliabilityScore === null ? 'var(--text3)' : scoreTone(reliabilityScoreColor(reliabilityScore))}} {...scoreA11y}>{scoreText}</div>
-              <span className="rb-hero-badge" data-testid="rb-hero-badge" style={{color:badgeInfo.color,background:badgeInfo.bg,borderColor:badgeInfo.border}}>{tsInfo.label}{badgeLastNote}</span>
-              {limitedDataLabel}
-            </div>
-            {unavailable && <div className="rb-scope-note md-ua-caption">{LAST_SCORE_CAPTION}</div>}
-            {reliabilityBreakdownRows.map(row => (
-              <ReliabilityBreakdownRow key={row.label} {...row} />
-            ))}
-            {storedCapLine}
-            <div className="rb-formula">
-              {scoreFormulaText()}
-              {' '}<Link to="/methodology" className="rb-method-link">How the score is computed</Link>
-            </div>
-          </div>
-        </div>
+        <ReliabilityBreakdownModal dialogRef={dialogRef} onClose={closeReliabilityBreakdown} reliabilityScore={reliabilityScore}
+          scoreTone={scoreTone} scoreA11y={scoreA11y} scoreText={scoreText} badgeInfo={badgeInfo} tsInfo={tsInfo} badgeLastNote={badgeLastNote}
+          limitedDataLabel={limitedDataLabel} unavailable={unavailable} reliabilityBreakdownRows={reliabilityBreakdownRows} storedCapLine={storedCapLine} />
       )}
 
       {showReviewModal && (
@@ -1596,7 +924,7 @@ function MintDetailContent({ url }: { url: string }) {
       {selectedNut && (
         <NutModal selectedNut={selectedNut} supportedNuts={supportedNuts} disabledNuts={disabledNuts} nutsDeclared={nutsDeclared}
           rawNutConfigOf={nutKey => data?.info?.nuts?.[nutKey] ?? knownMint?.nutsLimits?.[nutKey]} knownMintsData={knownMintsData}
-          dialogRef={dialogRef} onClose={() => setSelectedNut(null)} />
+          dialogRef={dialogRef} onClose={closeNut} />
       )}
 
       {showComparePicker && (() => {
@@ -1607,7 +935,8 @@ function MintDetailContent({ url }: { url: string }) {
             candidates={candidates}
             baseLabel={baseMint ? mintDisplayName(baseMint, duplicateDisplayNames) : displayName}
             duplicateDisplayNames={duplicateDisplayNames}
-            onClose={() => setShowComparePicker(false)}
+            baseUnits={baseMint?.units}
+            onClose={closeComparePicker}
             onConfirm={urls => {
               setCompareSelectedUrls(new Set(urls))
               setShowComparePicker(false)
@@ -1634,61 +963,6 @@ function safeDecode(raw: string): string | null {
   try { return decodeURIComponent(raw) } catch { return null }
 }
 
-function MintNotTracked({ slug, suggestion }: { slug: string; suggestion: string | null }) {
-  const navigate = useNavigate()
-  // Own title (it kept the previous page's title), no canonical link, noindex: the same tags as the 404 page.
-  useDocumentMeta(MINT_NOT_FOUND_TITLE, undefined, { noindex: true, notFound: true })
-  return (
-    <div className="mint-detail">
-      {/* Only Back: no card around it (an empty bordered box read as a header that failed to load). */}
-      <div className="md-header md-header-bare">
-        <BackLink className="md-back" to="/" label="All mints" />
-      </div>
-      <div className="md-not-tracked">
-        <h1 className="md-not-tracked-title">Not a tracked mint</h1>
-        <p className="md-not-tracked-body">
-          MintRadar isn’t tracking <code>{slug}</code>. It may not be a Cashu mint, or it hasn’t been submitted yet.
-        </p>
-        {suggestion && (
-          <p className="md-not-tracked-suggest">
-            Did you mean{' '}
-            <button
-              type="button"
-              className="md-not-tracked-link"
-              onClick={() => navigate(`/mint/${encodeURIComponent(suggestion)}`, { replace: true })}
-            >
-              {mintHostname(suggestion)}
-            </button>
-            ?
-          </p>
-        )}
-        <p className="md-not-tracked-suggest">
-          {/* Links, not buttons with navigate() (N5, UI/UX report 2026-11-22): they open in a new tab and can be copied. */}
-          <Link className="md-not-tracked-link" to="/">Browse tracked mints</Link>
-        </p>
-        <p className="md-not-tracked-suggest">
-          {/* Opens the Dashboard's "Add a mint" dialog (location state openAddMint); nothing is submitted from here. */}
-          Know this mint?{' '}
-          <Link className="md-not-tracked-link" data-testid="not-tracked-add" to="/" state={{ openAddMint: true }}>Add a mint</Link>
-        </p>
-      </div>
-    </div>
-  )
-}
-
-// A slug that does not decode has no mint page to point a canonical at.
-function MintInvalidUrl() {
-  // Own title (it kept the previous page's title), no canonical link, noindex: the same tags as the 404 page.
-  useDocumentMeta(MINT_NOT_FOUND_TITLE, undefined, { noindex: true, notFound: true })
-  return (
-    <div className="mint-detail">
-      <div className="md-header md-header-bare">
-        <BackLink className="md-back" to="/" label="All mints" />
-      </div>
-      <h1 style={{ color: 'var(--red)', padding: '24px', fontSize: '14px', fontWeight: 400 }}>Invalid mint URL.</h1>
-    </div>
-  )
-}
 
 export default function MintDetail() {
   const params = useParams<{ url: string }>()

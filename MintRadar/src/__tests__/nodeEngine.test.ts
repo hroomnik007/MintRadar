@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 
-// Node 22 is the version the project runs on (the backend Docker image, the deploy workflow). Node 20 fails the unit suites
-// with "webidl.util.markAsUncloneable is not a function". The declaration is a warning only (no engine-strict anywhere),
+// Node 26 (Active LTS) is the version the project runs on since 2026-12-13 (the backend Docker image, the workflows; it was 22,
+// Dependabot PR #259). Node 20 fails the unit suites with "webidl.util.markAsUncloneable is not a function". The declaration is a warning only (no engine-strict anywhere),
 // and this test keeps the four places that name a Node major in step.
 
 const root = resolve(__dirname, '../..')
@@ -14,16 +14,16 @@ describe('Node major version', () => {
   const frontend = JSON.parse(read('package.json')) as { engines?: { node?: string } }
   const backend = JSON.parse(read('backend/package.json')) as { engines?: { node?: string } }
 
-  it('both package.json files require Node >=22', () => {
-    expect(frontend.engines?.node).toBe('>=22')
-    expect(backend.engines?.node).toBe('>=22')
+  it('both package.json files require Node >=26', () => {
+    expect(frontend.engines?.node).toBe('>=26')
+    expect(backend.engines?.node).toBe('>=26')
   })
 
   it('the backend Dockerfile, .nvmrc and both engines name the same major', () => {
     const docker = /^FROM node:(\d+)/m.exec(read('backend/Dockerfile'))?.[1]
     const nvmrc = /^(\d+)(?:\.\d+\.\d+)?\s*$/.exec(read('.nvmrc'))?.[1]
     const majors = [major(frontend.engines?.node ?? ''), major(backend.engines?.node ?? ''), docker, nvmrc]
-    expect(majors).toEqual(['22', '22', '22', '22'])
+    expect(majors).toEqual(['26', '26', '26', '26'])
   })
 
   it('the exact Node version is pinned identically in Dockerfile, .nvmrc and both workflows (bump on every Node security release)', () => {
@@ -34,7 +34,7 @@ describe('Node major version', () => {
       wf('deploy.yml'),
       wf('tests.yml'),
     ]
-    expect(pins).toEqual(['22.23.4', '22.23.4', '22.23.4', '22.23.4'])
+    expect(pins).toEqual(['26.15.0', '26.15.0', '26.15.0', '26.15.0'])
   })
 
   it('the backend base image is pinned by digest as well as by tag (2026-12-13 review, L6)', () => {

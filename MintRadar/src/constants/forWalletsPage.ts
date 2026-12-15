@@ -46,19 +46,19 @@ export interface WalletExample {
   code: string
 }
 
-const listUrl = `${WALLET_API_BASE}/wallets/mints?unit=sat&minScore=70`
+const listUrl = `${WALLET_API_BASE}/wallets/mints?unit=sat&minScore=80`
 const oneUrl = `${WALLET_API_BASE}/wallets/mints/${encodeURIComponent(EXAMPLE_MINT_URL)}`
 
 export const WALLET_EXAMPLES: readonly WalletExample[] = [
   {
     id: 'list-curl',
-    title: 'List sat mints with a score of 70 or more (curl)',
+    title: 'List sat mints with a score of 80 or more (curl)',
     language: 'bash',
     code: `curl -s "${listUrl}"`,
   },
   {
     id: 'list-fetch',
-    title: 'List sat mints with a score of 70 or more (fetch)',
+    title: 'List sat mints with a score of 80 or more (fetch)',
     language: 'js',
     code: `const res = await fetch('${listUrl}')
 if (!res.ok) throw new Error((await res.json()).error.message)
@@ -110,3 +110,24 @@ refresh() // first request right away
 setInterval(refresh, ${EXAMPLE_POLL_MINUTES} * 60 * 1000) // every ${EXAMPLE_POLL_MINUTES} minutes`,
   },
 ]
+
+/**
+ * The MCP server for AI agents (backend/src/mcp.ts, 2026-12-14): its address, limits and tools as the /for-wallets
+ * section and public/.well-known/mcp.json state them. src/__tests__/mcpFacts.test.ts compares them with mcp.ts.
+ */
+export const MCP_FACTS = {
+  url: 'https://mintradar.org/api/mcp',
+  perMinute: 60,
+  globalPerMinute: 1200,
+  maxList: 20,
+  compareMax: 4,
+  addedOn: '2026-12-14',
+  tools: [
+    { name: 'recommend_mints', text: 'mints that pass every check today, and the ones one check short with the reason' },
+    { name: 'search_mints', text: 'search by name or URL, filter by unit, minimum score, NUTs and payment method' },
+    { name: 'get_mint', text: 'one mint: status, score with its breakdown, uptime, latency, audit, NUTs, methods' },
+    { name: 'compare_mints', text: 'two to four mints side by side' },
+    { name: 'network_overview', text: 'the whole network: counts, NUT adoption, hosting and Lightning node concentration' },
+    { name: 'explain_score', text: 'how the Reliability Score works, and a mint\'s breakdown' },
+  ],
+} as const

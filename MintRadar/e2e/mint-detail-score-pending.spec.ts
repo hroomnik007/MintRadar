@@ -93,7 +93,7 @@ test.describe('Mint Detail score without a stored score', () => {
     await expect(gaugeNum(page)).toHaveText('71')
     await expect(gaugeNum(page)).not.toHaveAttribute('aria-label', /.+/)
     await expect(page.getByTestId('md-summary-score').locator('.md-sc-value')).toHaveText('71')
-    await expect(badge(page)).toHaveText('High')
+    await expect(badge(page)).toHaveText('Moderate') // 71: Moderate since the High band moved to 80 (review 2026-12-15 F2)
     await expect(uptimeScore(page)).toHaveText('40/40')
   })
 
