@@ -17,8 +17,11 @@ const same = (c: Cell): Cell[] => [c, c, c, c, c]
 export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   home: same([4, 3]),
   // 4 (F1, 2026-10-28): the Unit and Method ⓘ icons were removed from the Filters panel (it had 6 since 2026-10-27).
-  'home-filters': same([4, 3]),
-  'home-filters-hidetest': same([4, 3]),
+  // Filters v3 (2026-12-16): the panel's one ⓘ is on "Test mints" (the tag went); phones (320, 390) open the panel as a
+  // bottom sheet over the page, so only that ⓘ can be reached there (its text was added to tooltip-texts.json for home-filters;
+  // the hidetest state had it already from the old tag).
+  'home-filters': [[1, 1], [1, 1], [4, 3], [4, 3], [4, 3]],
+  'home-filters-hidetest': [[1, 1], [1, 1], [4, 3], [4, 3], [4, 3]],
   // 1 since 2026-12-11: the state opens the first card's More alerts, whose note is an ⓘ after the pills now (it was a
   // visible line from 2026-10-14; tooltip-promoted-lines.spec.ts). The cards carry no other ⓘ.
   'watchlist-3-notify': same([1, 1]),

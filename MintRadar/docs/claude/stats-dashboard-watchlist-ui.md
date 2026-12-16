@@ -38,8 +38,12 @@ When our own probe lost its network in the last 24 h (a cycle classified as a su
   the recommendation limit, `data-testid="card-uptime-24h"`, `data-low`) instead of "Uptime 30 d", and 24 hourly bars
   (`uptimeHourly24`, `<UptimeBars unit="hour">`, same colours and thresholds, scale "24 h" … "Now") instead of the 30 daily
   bars. The bar count is a CSS variable (`--n`). Mint Detail, the list view and Compare keep the 30-day figures.
-- **Status box:** two lines: "**N of M** mints online" (`.dash-status-main`), then "Last check <time> from Nuremberg"
-  smaller and muted (`.dash-status-sub`, `--fs-xs`, `--text3`). The word "answered" and the full stop are gone.
+- **Status box: removed (DH1, headers report v3, owner-approved 2026-12-16).** In its place one line above the grid,
+  `ShowingHead` (`.dash-showing`, `data-testid="dash-showing"`): "**Showing 61 mints** (● 47 online, ● 14 offline)",
+  counted from the grid's result before the phone cut (`showingHeadParts`/`showingHeadText` in `utils/mintCounts.ts`:
+  "Showing 47 of 61 mints (47 online)", "Showing 12 of 61 mints (10 online, 2 offline)", "Showing 61 mints (all
+  online)"), and on the right (under it to 768 px) "Last check <time> from Nuremberg" (`.dash-status-time`,
+  `data-testid="dash-latency-note"`). Tests: `src/__tests__/uiQuickWins.test.tsx`.
 - **Head:** "New to Cashu? Start with the basics." is its own line under the description (`.page-head-desc-line`).
 - **"Add a mint" (the plus):** at every width the copper outline and text of "Find a mint for me" (hover: `--action-soft`
   fill). Its accessible name stays "Add a mint".
@@ -48,7 +52,8 @@ When our own probe lost its network in the last 24 h (a cycle classified as a su
 ## Mints toolbar
 
 `mints.html`: one row of 40 px outlined controls on the page background (block at the end of `Dashboard.css`):
-search "Search mints by name or URL", Filters, the select "Sort: Reliability" (option label shortened from "Reliability
+search "Search mints by name or URL" (at most 380 px wide from 769 px, DH2 2026-12-16; "+ Add a mint" pushed to the
+row's end), Filters, the select "Sort: Reliability" (option label shortened from "Reliability
 Score"), the view switch (frame, copper line under the chosen view), "Add a mint" (neutral; was copper "Add mint"; since
 2026-11-22 it has the copper outline of "Find a mint for me" again, see "Mints page follow-ups").
 The sort control is our own list since 2026-11-20 (`src/components/SortMenu.tsx`, owner: the native list looked like a
@@ -68,9 +73,12 @@ is framed, not filled.
 
 ## Default view
 
-**Defaults** (`DEFAULT_FILTERS` in `Dashboard.tsx`): `status: 'online'`, `minReliabilityScore: 0`, `requiredNuts: []`
+**Defaults** (`DEFAULT_FILTERS` in `Dashboard.tsx`): **`status: 'all'` since 2026-12-16** (DH1/E2 A, owner: every mint,
+offline and test mints included, the line above the grid counts them; `?status=online` / `?status=offline` are written
+only for those, an old `?status=all` link still reads as the default; Online or Offline counts as an active filter),
+` `minReliabilityScore: 0`, `requiredNuts: []`
 (URL-only, no panel UI), **`hideTestMints: false`**, plus sort **`reliability`/`desc`** (separate `sortBy`/`sortDir`
-state). A fresh load shows online mints only, sorted by Reliability Score descending, **with test mints visible** (they
+state). A fresh load shows every tracked mint, sorted by Reliability Score descending, **with test mints visible** (they
 carry a "Test mint" badge; `?testmints=hide` only appears once the checkbox is on). There is no Capabilities (Restore /
 Bolt12 / LN) and no Mint age filter group. A Stats NUT coverage row opens `NutMintsModal` (not a Dashboard filter).
 
@@ -132,7 +140,7 @@ client-side kind:38172 query (`useNostrMints`) into its list: those URLs include
 - **No results** (`NoMintsMatch` in `Dashboard.tsx`, `data-testid="no-mints-match"`, `role="status"`): shown in both views when the list is empty because of a search or a filter. Title "No mints match “q”" (search) or "No mints match these filters"; when both are on, a line says filters may hide mints too. Buttons "Clear search" (clears `q`, focuses the search box) and "Reset filters" (only while a filter is on), and a link-style "Know a mint we don’t list? Add mint" that opens the Submit dialog. An empty tracked list with no search / filter keeps the old behaviour.
 - **Reset to defaults, no manual refresh (#204, 2026-11-14).** The toolbar's icon button next to "Add mint" is `.reset-filters-btn` (`data-testid="reset-to-defaults"`, funnel-with-x icon `IcClearFilters`, `aria-label="Reset to defaults"`, no `title`, no tooltip). `resetToDefaults()` clears the draft filters and ALL URL query params (search, sort, direction, filters, method, compare), and the button is `disabled` while the URL has no query string (`atDefaultView`). It does not refetch anything: there is no manual refresh button any more (the earlier "Refresh mint list" button, which was itself a re-fetch of `['mints-known']`, was removed). The filter panel's own "Reset" (`resetFilters()`: draft and committed filters back to `DEFAULT_FILTERS`, the search is kept) and "Reset filters" in the no-results state are unchanged. The old combined "Reset filters & refresh" is gone. The list loads through `useKnownMints()` (`staleTime` 5 min, no refetch on window focus or mount). Test: `e2e/ui-quick-wins.spec.ts` ("Reset to defaults" is disabled on the default view...).
 - **"Add a mint" from another page:** navigating to `/` with `state: { openAddMint: true }` (the bad-naddr page does) opens the Submit dialog once (keyed by `location.key`) and the history entry is replaced without the state, so Back or a reload never reopens it.
-- **Phone list: first 10 online mints** (`src/utils/mobileCollapse.ts`): at ≤640 px, in the default view (no search, `countActiveFilters() === 0`, Status "Online") both views show the first `MOBILE_COLLAPSED_ONLINE` (10) ONLINE mints in the current sort order, then a full-width "Show all N" button (`data-testid="show-all-mints"`, N = online mints in the result, 44 px tall). Only online mints are cut: mints revealed by the "N mints hidden (offline 24h+) Show" toggle keep their place and that toggle is unchanged. "Showing X of Y" counts the rows actually shown; **while the list is cut** (2026-10-25, `showingNoteText`) it counts online mints only — "Showing 10 of 50 online" (plus " · N offline" when the hidden-mints toggle revealed rows) — because the tracked total (e.g. 62) next to "Show all 50" read as a contradiction. Uncut (desktop, tablet, expanded phone list, search/filter) the copy is unchanged. Expanding is remembered for the tab (`sessionStorage` `mintradar:dash-expanded`) so Back from a mint page restores the same rows and scroll. A search, any non-default filter or Status All / Offline shows everything. Tablet (641 px+) and desktop never cut. Tests: `src/__tests__/uiQuickWins.test.tsx`, `e2e/ui-quick-wins.spec.ts`. **"Show less" (2026-10-25):** an expanded phone default view (`showLessApplies`: phone + expanded + the cut would apply again) ends the online list with a "Show less" button in the same style (`data-testid="show-less-mints"`, where "Show all N" was, above the "Showing" line; only when there are more than 10 online mints). It removes `mintradar:dash-expanded` from `sessionStorage`, collapses to 10 and then (effect on `collapseOnlineTo`) scrolls the `.mint-grid-anchor` above the list into view (its `scroll-margin-top` is set right before the scroll to the measured `.navbar` height + 12 px, because the phone navbar wraps to two rows, ~104 px, and the CSS 72 px left the first card's top under it; smooth, instant with `prefers-reduced-motion`) so the visitor is not left near the footer of a now much shorter page, and focuses the "Show all N" button with `preventScroll`. No button with a search or filter (everything is shown anyway) and never on tablet/desktop.
+- **Since 2026-12-16 (DH1) the cut counts every mint** (default Status is All): `collapseOnline` keeps the first 10 mints of the result whatever their status, "Show all N" = every mint of the result, and the line under the list is always "Showing X of Y" (`showingNoteText`); the status counts are in the line above the grid. History of the online-only cut: **Phone list: first 10 online mints** (`src/utils/mobileCollapse.ts`): at ≤640 px, in the default view (no search, `countActiveFilters() === 0`, Status "Online") both views show the first `MOBILE_COLLAPSED_ONLINE` (10) ONLINE mints in the current sort order, then a full-width "Show all N" button (`data-testid="show-all-mints"`, N = online mints in the result, 44 px tall). Only online mints are cut: mints revealed by the "N mints hidden (offline 24h+) Show" toggle keep their place and that toggle is unchanged. "Showing X of Y" counts the rows actually shown; **while the list is cut** (2026-10-25, `showingNoteText`) it counts online mints only — "Showing 10 of 50 online" (plus " · N offline" when the hidden-mints toggle revealed rows) — because the tracked total (e.g. 62) next to "Show all 50" read as a contradiction. Uncut (desktop, tablet, expanded phone list, search/filter) the copy is unchanged. Expanding is remembered for the tab (`sessionStorage` `mintradar:dash-expanded`) so Back from a mint page restores the same rows and scroll. A search, any non-default filter or Status All / Offline shows everything. Tablet (641 px+) and desktop never cut. Tests: `src/__tests__/uiQuickWins.test.tsx`, `e2e/ui-quick-wins.spec.ts`. **"Show less" (2026-10-25):** an expanded phone default view (`showLessApplies`: phone + expanded + the cut would apply again) ends the online list with a "Show less" button in the same style (`data-testid="show-less-mints"`, where "Show all N" was, above the "Showing" line; only when there are more than 10 online mints). It removes `mintradar:dash-expanded` from `sessionStorage`, collapses to 10 and then (effect on `collapseOnlineTo`) scrolls the `.mint-grid-anchor` above the list into view (its `scroll-margin-top` is set right before the scroll to the measured `.navbar` height + 12 px, because the phone navbar wraps to two rows, ~104 px, and the CSS 72 px left the first card's top under it; smooth, instant with `prefers-reduced-motion`) so the visitor is not left near the footer of a now much shorter page, and focuses the "Show all N" button with `preventScroll`. No button with a search or filter (everything is shown anyway) and never on tablet/desktop.
 - **Reset to defaults** now shows only off the default view (`atDefaultView`: the URL has no query string; it used to be a
   disabled icon button), see "Mints toolbar".
 - **Refreshing the list:** there is no manual refresh. `/api/mints/known` is sent with `Cache-Control: public, max-age=300`,
@@ -144,6 +152,20 @@ client-side kind:38172 query (`useNostrMints`) into its list: those URLs include
 ## Filters
 
 ### Filters panel layout
+
+**Since the headers report v3 (2026-12-16, FI1–FI4, E3–E5; `src/pages/dashboard/FiltersPanel.tsx`, CSS
+`dashboard/css/14-headers-1216.css`) the rows below are history.** One choice = the segmented control (`.filter-seg`,
+radios): **Status** with counts on its options only (All N · Online N · Offline N, E4 B, over every tracked mint) and
+**Method** with a first option **Any** (`data-method="any"`, `method: null`). Many choices = drawn checkboxes
+(`.filter-check`, S10): **Unit** (`.filter-unit-chip[data-unit]`), **Software** (`.filter-software-chip[data-software]`),
+**Hide**: Outdated software (`.filter-outdated-check`) and Test mints (`.filter-test-check`, its `InfoTooltip`). Reliability
+is the copper slider with "At least N" / "Any score". Desktop: in the page under the toolbar, two columns (Status, Method,
+Reliability | Unit, Software, Hide; one column below 900 px), then a foot: the sentence "2 filters on: SAT, Reliability at
+least 40" (`data-testid="filters-on"`, `utils/filtersOnText.ts`), "Reset filters" (underlined text button) and **"Show N
+mints"** (S1, `draftCount`). The dismissible tags inside the panel are gone (the sentence names what is on). Phones
+(≤640 px, E5): a bottom sheet (`role="dialog"`, `aria-modal`, `useModalFocus`, `useSheetSwipe`, Escape / backdrop /
+close button "Close filters" close it without applying) with the groups stacked, checkboxes in two 44 px columns, the
+sentence at the end of the list and a sticky foot "Reset" + full-width "Show N mints". The filter logic is unchanged.
 
 - **Rows (desktop):** `.filter-bar` holds **`.filter-main`** = the four segmented groups Status · Unit · Method · Software
   (each label directly before its control, the label as wide as its word), and **`.filter-footer`** = Hide outdated
@@ -668,6 +690,24 @@ Between the page head and the board: `MonthlyReportEntry` (card on desktop, one 
   one sentence under the columns. `ConcentrationPanel.tsx` was removed.
 - **ST6:** the phone order follows the bands (movers and the chart are no longer at the end).
 
+## Report 1216c on Stats (owner-approved 2026-12-16, ST1–ST3)
+
+- **ST1:** Score movers show the top 4 each way (`RELIABILITY_MOVER_TOP_N` 4, was 3) so the panel matches "Most reliable"
+  in height; the ±3 threshold stays; the monthly report keeps its own top 3.
+- **ST2:** Software in use: description "Online mints by implementation. Open one for its versions."; each row = name,
+  count, chevron, then a freshness bar (latest `--green-bright`, one version behind #2f6e5a, outdated `--amber`, not
+  comparable #4a5853) and one sentence, e.g. "16 on the latest 0.22 · 2 one version behind · 7 outdated" (outdated in
+  amber) or "2 on 0.0.1 · no public releases to compare" (`utils/softwareFreshness.ts`, buckets from the versionDist badges:
+  the shared version rule, outdated = 2+ minor behind). No legend. The row still opens the version list.
+- **ST3:** Where the mints run: under Shared Lightning nodes, **Lightning node hosting** (`data-testid="stats-run-ln-hosts"`):
+  "Network of the public Lightning node behind each mint. **5** of 8 on Hetzner Online.", rows name · AS · country, bar,
+  count (`concentration.lnHosts.top`, at most 6; the rest as "N more mints on M other networks"), and a grey row "Tor only,
+  no network known" (`torOnly`: a public node without an AS). Counted by mints over the fresh-LN online non-test mints whose
+  node is in the public graph (backend `concentration.ts`). The data is the same daily mempool.space answer as the node
+  names (`as_number`, `as_organization`, `iso_code` → `ln_nodes.as_number/as_org/country`, `lnNodeInfo.ts`); no new request,
+  no new host. The "Checked N of M…" line moved to the panel foot: "… Lightning nodes are checked once a day: 36 of 43 online
+  mints so far." (`lnFootText`). Pinned by `e2e/report-1216c.spec.ts`.
+
 ## Mints that can fail together (2026-12-14, replaced by "Where the mints run" on 2026-12-16)
 
 - Item 5b of the competitor comparison (owner-approved mockup `m5-concentration-*.png`). A panel under the board, same width (`.stats-conc`, `data-testid="stats-concentration"`, `src/components/stats/ConcentrationPanel.tsx`). Outside the board so its reserved heights (Layout shift rule) are unchanged.
@@ -833,7 +873,7 @@ Wording rules: no "Dashboard default grid" (the Dashboard default is online-only
   **The GeoIP lookup / backend is unchanged** — this is display/aggregation only.
 - **Movers + Most Reliable rows** — the hostname subtitle `<div>` is omitted when
   `displayName === hostname` (same rule as the mint cards).
-- **Movers exclude test mints:** `computeReliabilityMovers()` (`backend/src/reliabilityMovers.ts`) drops every mint for which `isTestMint(url)` (`backend/src/testMints.ts`, the same manual list as the `/api/stats` leaderboards) is true BEFORE the threshold and the top-3 cut, in both windows (7d, 30d), so a test mint never takes a slot from the next mint. The filter is server-side only (the panel renders what the endpoint returns); stored scores and the rollup are untouched. The panel's `.stats-panel-desc` reads "Test mints are not included." (shortened 2026-10-17; the title already says what the panel shows) The backend list is a manual mirror of `src/constants/testMints.ts`; `src/__tests__/sharedModules.test.ts` fails when the two drift.
+- **Movers exclude test mints:** `computeReliabilityMovers()` (`backend/src/reliabilityMovers.ts`) drops every mint for which `isTestMint(url)` (`backend/src/testMints.ts`, the same manual list as the `/api/stats` leaderboards) is true BEFORE the threshold and the top-4 cut (`RELIABILITY_MOVER_TOP_N`, 3 until 2026-12-16, report 1216c ST1: the panel then matches "Most reliable" in height; the monthly report keeps its own top 3), in both windows (7d, 30d), so a test mint never takes a slot from the next mint. The filter is server-side only (the panel renders what the endpoint returns); stored scores and the rollup are untouched. The panel's `.stats-panel-desc` reads "Test mints are not included." (shortened 2026-10-17; the title already says what the panel shows) The backend list is a manual mirror of `src/constants/testMints.ts`; `src/__tests__/sharedModules.test.ts` fails when the two drift.
 - **Most reliable** opens on the score tab (`reliableTab` default `'reliability'`); the uptime tab is "Top uptime".
 - **Software in use:** "Tracked mints running outdated software" = the share (`swFreshnessSummary.pct`) of the Nutshell /
   cdk-mintd mints that are OUTDATED (two or more minor versions behind the newest stable release of their software,

@@ -1837,25 +1837,27 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 /* The Network health placeholder (::before) keeps its area; the old stack reservation moves to Most reliable. */
 .stats-reliable-panel { min-height: 0; }
 
-/* ST1 reservations (Layout shift rule), re-measured 2026-12-16 on the five bands: 1 px sweep 1600 to 320 on one loaded page
-   (fixture e2e/fixtures/statsLayout.ts), reservations off; each value = the smallest loaded height of its band.
-   board (without the movers note): 2338.7 from 1280, 2550 at 1024-1279 (figures 3 + 2), 2819.2 at 769-1023
-   (2858.3 / 2838.8 below 850), 2231.2 at 768, 3298.1 to 3598.2 up to 767.
+/* Reservations (Layout shift rule), re-measured 2026-12-16 after report 1216c (movers top 4, Software rows with a freshness
+   bar): 1 px sweep 320 to 1600 on one loaded page (fixture e2e/fixtures/statsLayout.ts), reservations off; each value =
+   the smallest loaded height of its band.
+   board (without the movers note): 2361.8 from 1280, 2689.9 at 1024-1279, 2959.1 at 769-1023 (2978.7 / 2998.3 / 3015.7
+   below 888 / 834 / 786), 2419.9 at 768, 3588 to 3905.6 up to 767.
    nhi: 345.8 from 1280, 410 at 1024-1279, 513.2 at 834-1023, 532.8 at 769-833, 492.4 at 768,
    418.3 at 389-767, 442.3 up to 388.
-   stack = Most reliable (band 2; the stack wrapper is gone): 427.6 from 1280; 582.7 at 769-1279 and 531.9 at 768 (the row
-   of the movers card without its note); 376.8 at 378-767, 393.6 up to 377.
-   sw = Software in use, alone in its row on phones: 241.8 at 374-767, 258.6 up to 373 (from 768 NUT coverage sets the row).
-   note: from 1280 the movers card is shorter than Most reliable beside it, so the note adds nothing: no reservation. */
-.stats-page { --stats-reserve-board: 2338px; --stats-reserve-nhi: 345px; --stats-reserve-stack: 427px; --stats-reserve-sw: 0px; }
-@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2550px; --stats-reserve-nhi: 410px; --stats-reserve-stack: 582px; } }
-@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 2819px; --stats-reserve-nhi: 513px; } }
+   stack = Most reliable: 427.6 from 1280 (the movers card beside it is as tall: top 4); 719.1 at 769-1279 and 656.3 at
+   768 (the row of the movers card without its note); 376.8 at 378-767, 393.6 up to 377.
+   sw = Software in use, alone in its row on phones: 407.4 at 393-767, 424.2 at 383-392, 441.5 up to 382.
+   note: from 1280 the movers card is not taller than Most reliable beside it, so the note adds nothing: no reservation. */
+.stats-page { --stats-reserve-board: 2361px; --stats-reserve-nhi: 345px; --stats-reserve-stack: 427px; --stats-reserve-sw: 0px; }
+@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2689px; --stats-reserve-nhi: 410px; --stats-reserve-stack: 719px; } }
+@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 2959px; --stats-reserve-nhi: 513px; } }
 @media (max-width: 833px)  { .stats-page { --stats-reserve-nhi: 532px; } }
-@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2231px; --stats-reserve-nhi: 492px; --stats-reserve-stack: 531px; } }
-@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3298px; --stats-reserve-nhi: 418px; --stats-reserve-stack: 376.8px; --stats-reserve-sw: 241.8px; } }
+@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2419px; --stats-reserve-nhi: 492px; --stats-reserve-stack: 656px; } }
+@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3588px; --stats-reserve-nhi: 418px; --stats-reserve-stack: 376.8px; --stats-reserve-sw: 407.4px; } }
+@media (max-width: 392px)  { .stats-page { --stats-reserve-sw: 424.2px; } }
 @media (max-width: 388px)  { .stats-page { --stats-reserve-nhi: 442px; } }
+@media (max-width: 382px)  { .stats-page { --stats-reserve-sw: 441.5px; } }
 @media (max-width: 377px)  { .stats-page { --stats-reserve-stack: 393.6px; } }
-@media (max-width: 373px)  { .stats-page { --stats-reserve-sw: 258.6px; } }
 .stats-stack { min-height: 0; }
 .stats-reliable-panel { min-height: var(--stats-reserve-stack); }
 .stats-sw-panel { min-height: var(--stats-reserve-sw); }
@@ -1876,8 +1878,30 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
   .stats-page .nhi-health { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 /* ST6: on phones Score movers now stand BEFORE the chart and NUT coverage, so the card reserves its loaded height (without
-   the note: 531.9 at 331-767, 548.7 up to 330; measured 2026-12-16) plus the note. On tablets it shares its row with Most
+   the note, top 4: 656.3 at 331-767, 673.1 up to 330; re-measured 2026-12-16 after report 1216c) plus the note. On tablets it shares its row with Most
    reliable, which reserves the same height plus the note. */
-@media (max-width: 767px) { .stats-movers-panel { min-height: calc(531.9px + var(--stats-reserve-note, 0px)); } }
-@media (max-width: 330px) { .stats-movers-panel { min-height: calc(548.7px + var(--stats-reserve-note, 0px)); } }
+@media (max-width: 767px) { .stats-movers-panel { min-height: calc(656.3px + var(--stats-reserve-note, 0px)); } }
+@media (max-width: 330px) { .stats-movers-panel { min-height: calc(673.1px + var(--stats-reserve-note, 0px)); } }
 @media (min-width: 768px) and (max-width: 1279px) { .stats-reliable-panel { min-height: calc(var(--stats-reserve-stack) + var(--stats-reserve-note, 0px)); } }
+
+/* ── Report 1216c (owner-approved 2026-12-16) ──────────────────────────────────────────────────────────────────────
+   ST2: Software in use, each implementation with a version-freshness bar and one sentence; no legend (the sentence names
+   the colours' meaning). Latest green, one version behind dark green, outdated amber, not comparable grey. */
+.stats-page .sw-row.sw-row-fresh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 2px; align-items: stretch; }
+@media (max-width: 767px) { .stats-page .sw-row.sw-row-fresh { grid-template-columns: minmax(0, 1fr); } }
+.sw-row-fresh .sw-row-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; gap: 10px; align-items: center; }
+.stats-page .sw-row-fresh .sw-row-name { font-weight: 600; }
+.sw-fresh-bar { display: flex; height: 10px; gap: 2px; border-radius: 3px; overflow: hidden; }
+.sw-fresh-bar i { display: block; height: 100%; min-width: 3px; }
+.sw-fresh-latest { background: var(--green-bright); }
+.sw-fresh-behind { background: #2f6e5a; }
+.sw-fresh-outdated { background: var(--amber); }
+.sw-fresh-unknown { background: #4a5853; }
+.sw-fresh-text { font-size: var(--fs-xs); color: var(--text2); line-height: 1.45; }
+.sw-fresh-warn { color: var(--amber); }
+
+/* ST3: Lightning node hosting under Shared Lightning nodes, rows as Hosting providers; the Tor-only row grey. */
+.stats-run-sec { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.stats-run-sec .stats-run-meta { display: block; min-height: 0; line-height: 1.45; }
+.stats-run-row.is-muted .stats-run-name, .stats-run-row.is-muted .stats-run-n { color: var(--text3); }
+.stats-run-row.is-muted .stats-meter i { background: var(--text3); }

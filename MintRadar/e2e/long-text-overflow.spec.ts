@@ -197,7 +197,8 @@ for (const width of WIDTHS) {
     for (const key of cardCases) {
       test(`Dashboard grid + Filters + hidden-mints banner — ${key}`, async ({ page }) => {
         await mount(page, CASES[key]!, { width })
-        await page.goto('/')
+        // The hidden-mints banner only exists with Status Online since the default became All (DH1, 2026-12-16).
+        await page.goto('/?status=online')
         await expect(page.locator('.mint-card').first()).toBeVisible()
         await expect(page.locator('.degraded-note')).toBeVisible()
         await page.locator('.filter-btn').click()

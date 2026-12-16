@@ -141,18 +141,18 @@ test.describe('MintCard — copy & reduced badge set', () => {
     }
   })
 
-  test('dash-status line carries the online/tracked counts', async ({ page }) => {
+  test('the line above the grid carries the shown/online/offline counts and the last check', async ({ page }) => {
     // The old multi-tile ".stats-bar" (Online now / Mints tracked / median
     // latency stat cards, with a click-to-expand Listed/Known explainer) was
     // replaced by a single compact ".dash-status" line — see Dashboard.tsx.
     // 3 of the 4 mocked mints are online (Alpha, Bravo, Delta; Charlie is
     // offline); all 4 are tracked.
     await page.goto('/?status=all')
-    // Two lines since 2026-11-22 (owner): "N of M mints online", then "Last check <time> from Nuremberg" smaller and muted.
-    const status = page.locator('.dash-status')
-    await expect(status.locator('.dash-status-main')).toHaveText('3 of 4 mints online')
-    await expect(status.locator('.dash-status-sub')).toContainText(/^\s*Last check .+ from Nuremberg\s*$/)
-    await expect(status.locator('.dash-status-time')).toBeVisible()
+    // Since 2026-12-16 (DH1) the status box is gone: one line "Showing N mints (x online, y offline)" + "Last check … from Nuremberg".
+    const head = page.getByTestId('dash-showing')
+    await expect(head.locator('.dash-showing-count')).toHaveText('Showing 4 mints (3 online, 1 offline)')
+    await expect(head.locator('.dash-showing-check')).toContainText(/^\s*Last check .+ from Nuremberg\s*$/)
+    await expect(head.locator('.dash-status-time')).toBeVisible()
   })
 
   // The "We score how it runs…" line went with the 2026-11-19 redesign: the page description says what the page is for.
@@ -162,11 +162,11 @@ test.describe('MintCard — copy & reduced badge set', () => {
     await expect(page.locator('.page-head-desc')).toContainText('How reliably each Cashu mint runs')
   })
 
-  test('known-count is consistent: dash-status "tracked mints" === grid footer "of N"', async ({ page }) => {
+  test('known-count is consistent: the line above the grid === grid footer "of N"', async ({ page }) => {
     await page.goto('/?status=all')
     await expect(page.locator('.mint-card')).toHaveCount(4)
-    const statusText = await page.locator('.dash-status-item').textContent()
-    const tile = statusText?.match(/(\d+) of (\d+) mints/)?.[2]
+    const statusText = await page.getByTestId('dash-showing').textContent()
+    const tile = statusText?.match(/Showing (\d+) mints/)?.[1]
     const footer = await page.locator('.grid-showing-note').textContent()
     const footerN = footer?.match(/of (\d+)/)?.[1]
     expect(footerN).toBe(tile)

@@ -73,7 +73,7 @@ test.describe('Write-a-review form', () => {
     await page.goto(`/mint/${encodeURIComponent(ALPHA)}`)
     await page.locator('.md-tab', { hasText: 'Reviews' }).click()
     await page.locator('.reviews-write-btn').click()
-    await expect(page.getByRole('dialog', { name: 'Write a review' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Review Alpha Mint' })).toBeVisible()
   }
 
   test('opening the dialog lights no star; keyboard focus previews like hover', async ({ page }) => {
@@ -84,7 +84,7 @@ test.describe('Write-a-review form', () => {
       await page.keyboard.press('Tab')
       const idx = await page.evaluate(() => Array.from(document.querySelectorAll('.rv-star')).indexOf(document.activeElement as Element))
       if (idx >= 0) {
-        await expect(page.locator('.rv-star[data-filled="true"]')).toHaveCount(idx + 1)
+        await expect(page.locator('.rv-star[data-preview="true"]')).toHaveCount(idx + 1)
         return
       }
     }
@@ -94,7 +94,7 @@ test.describe('Write-a-review form', () => {
   test('the comment field has a visible label and the character count as its description', async ({ page }) => {
     await openModal(page)
     await page.locator('.rv-star').nth(3).click()
-    const box = page.getByRole('textbox', { name: 'Your review (optional)' })
+    const box = page.getByRole('textbox', { name: 'What should others know? (optional)' })
     await expect(box).toBeVisible()
     await expect(page.locator('label[for="rv-comment"]')).toBeVisible()
     await expect(box).toHaveAccessibleDescription('0 / 500 characters')

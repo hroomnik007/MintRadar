@@ -253,7 +253,8 @@ describe('Latency caption (Mint Detail)', () => {
     const md = src('../pages/MintDetail.tsx') + src('../pages/mintDetail/MintSummaryStrip.tsx')
     // The button shows the constant until a measurement, then the result in its place (2026-11-15).
     expect(md).toContain('{clientLatency === null ? CLIENT_LATENCY_BUTTON_LABEL')
-    expect(md).toContain('{latencyCaption()}')
+    // MH3 (headers report v3, 2026-12-16): "Latency From Nuremberg" beside the word; "From " hides up to 768 px.
+    expect(md).toContain('<span className="md-sc-from">From </span>{PROBE_LOCATION}')
     expect(md).not.toContain('latencyTooltipText')
     expect(md).not.toContain('latency-info')
   })

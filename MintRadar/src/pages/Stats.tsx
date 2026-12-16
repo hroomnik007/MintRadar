@@ -2,11 +2,12 @@ import { UptimeBars } from '@/components/mint/UptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
 import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
-import { useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { Fragment, useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { clickableProps } from '@/utils/clickableProps'
+import { softwareFreshness } from '@/utils/softwareFreshness'
 import { StatsMintRow } from '@/components/stats/StatsMintRow'
 import { statsScoreColor } from '@/utils/statsScoreColor'
 import { groupVersionsByLine, LINE_WORDS } from '@/utils/versionLines'
@@ -1099,7 +1100,7 @@ export default function Stats() {
             <div className="stats-panel-head">
               <div>
                 <div className="stats-panel-title">Software in use</div>
-                <div className="stats-panel-desc">Mints by implementation. Open one to see its versions.</div>
+                <div className="stats-panel-desc">Online mints by implementation. Open one for its versions.</div>
               </div>
             </div>
             <div className="stats-sw-fill">
@@ -1107,17 +1108,28 @@ export default function Stats() {
                 <div style={{display:'flex',flexDirection:'column',gap:'var(--stats-row-gap)'}}>
                   {versionDist.length === 0 ? (
                     <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)'}}>No data</div>
-                  ) : versionDist.map(({sw, total}) => {
+                  ) : versionDist.map(({sw, total, versions, latest}) => {
+                    // ST2 (report 1216c, 2026-12-16): how current the implementation's online mints are, as a bar and one
+                    // sentence (the rule of the version badges: outdated = 2 or more minor versions behind).
+                    const fresh = softwareFreshness(versions, latest)
                     return (
                       <div
                         key={sw}
-                        className="sw-row"
+                        className="sw-row sw-row-fresh"
+                        data-testid="sw-row"
                         {...clickableProps(() => setSoftwareModal(sw))}
                       >
-                        <span className="dist-label sw-row-name">{sw}</span>
-                        <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(total / Math.max(1, ...versionDist.map(v => v.total))) * 100}%` }} /></span>
-                        <span className="dist-count" style={{color:'var(--text2)'}}>{total}</span>
-                        <ChevronRight size={16} aria-hidden="true" className="sw-chevron" />
+                        <div className="sw-row-head">
+                          <span className="dist-label sw-row-name">{sw}</span>
+                          <span className="dist-count">{total}</span>
+                          <ChevronRight size={16} aria-hidden="true" className="sw-chevron" />
+                        </div>
+                        <div className="sw-fresh-bar" aria-hidden="true">
+                          {fresh.parts.map(p => <i key={p.bucket} className={`sw-fresh-${p.bucket}`} style={{ flexGrow: p.count }} />)}
+                        </div>
+                        <div className="sw-fresh-text" data-testid="sw-fresh-text">
+                          {fresh.sentence.map((p, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}{p.warn ? <span className="sw-fresh-warn">{p.text}</span> : p.text}</Fragment>)}
+                        </div>
                       </div>
                     )
                   })}

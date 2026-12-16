@@ -111,7 +111,7 @@ test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones l
   await expect(dialog).toContainText('If Cloudflare goes down, these mints go down with it.')
   await expect(dialog.getByText('Alpha Mint')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByTestId('stats-conc-ln-progress')).toHaveText('Checked 2 of 46 online mints so far. Each mint is checked once a day.')
+  await expect(page.getByTestId('stats-run-foot')).toHaveText('When one provider or Lightning node goes down, every mint on it goes down too. Lightning nodes are checked once a day: 2 of 46 online mints so far.') // ST3: the progress line moved to the foot
   await expect(page.getByTestId('stats-run-nodes')).toContainText('No two of the 2 checked mints share a Lightning node so far.')
   await resize(page, 1440, 900)
   await expect(col.locator('.stats-run-row')).toHaveCount(7)

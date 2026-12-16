@@ -23,7 +23,8 @@ async function gotoWith(page: Page, version: string, softwareLatest: { major: nu
   await mockProbedVersion(page, version)
   await page.goto(detailPath)
   await expect(page.locator('.md-tabs')).toBeVisible()
-  await expect(versionStat(page)).toContainText(version)
+  // MH2 (headers report v3, 2026-12-16): the tile shows "Nutshell 0.16.0" (a space, not the raw slash).
+  await expect(versionStat(page)).toContainText(version.replace('/', ' '))
 }
 
 test.describe('Mint Detail — Outdated badge', () => {

@@ -1,6 +1,7 @@
-// Dashboard Filters panel, F2: ONE segmented-control style for Status / Unit / Method / Software, desktop rows
-// (row 1 = the four groups, row 2 = Reliability · Hide test mints · Reset · Show) and the phone column
-// (Status, Unit, Method, Software, Reliability, Hide test mints, Reset + Show).
+// Dashboard Filters panel v3 (headers report, owner-approved 2026-12-16): Status and Method share ONE segmented-control
+// style, Unit / Software / Hide are drawn checkboxes in one style; desktop = two columns (Status, Method, Reliability |
+// Unit, Software, Hide), phones = one column in the order Status, Unit, Method, Software, Reliability, Hide.
+// The F2 row pins of this file went with the old layout (git history).
 import { test, expect, type Page } from '@playwright/test'
 import { installApiMocks, mockRelays, MOCK_KNOWN_MINTS } from './fixtures/mocks'
 
@@ -31,109 +32,54 @@ async function open(page: Page, width: number) {
   await expect(page.locator('.filter-software-chip')).toHaveCount(4)
 }
 
-const GROUPS = ['status', 'unit', 'method', 'software'] as const
-const seg = (g: string) => `[aria-labelledby="filter-${g}-label"]`
+const tops = (page: Page, sels: string[]) => Promise.all(sels.map(async s => (await page.locator(s).first().boundingBox())!))
 
 for (const width of [1440, 390]) {
-  test.describe(`unified segmented controls at ${width}px`, () => {
-    test('all four groups share segment height, option font, border radius and horizontal padding', async ({ page }) => {
+  test.describe(`one style per kind of control at ${width}px`, () => {
+    test('Status and Method segments share height, option font, radius and padding', async ({ page }) => {
       await open(page, width)
-      const rows = await page.evaluate((groups: string[]) => groups.map(g => {
-        const el = document.querySelector(`[aria-labelledby="filter-${g}-label"]`)!
-        const opts = [...el.querySelectorAll('.filter-seg-opt')]
-        const c = getComputedStyle(opts[1] ?? opts[0]!), first = getComputedStyle(opts[0]!), last = getComputedStyle(opts[opts.length - 1]!)
-        return {
-          g, segH: el.getBoundingClientRect().height, optH: opts.map(o => o.getBoundingClientRect().height),
-          font: `${c.fontSize} ${c.fontWeight} ${c.fontFamily}`, segRadius: getComputedStyle(el).borderRadius,
-          pad: `${c.paddingLeft} ${c.paddingRight}`, firstRadius: first.borderRadius, lastRadius: last.borderRadius,
-          sep: opts.length > 1 ? getComputedStyle(opts[1]!).borderLeftWidth : '1px',
-        }
-      }), [...GROUPS])
-      const ref = rows[0]!
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.fp-seg')].map(el => {
+        const o = getComputedStyle(el.querySelector('.filter-seg-opt')!)
+        return { h: el.getBoundingClientRect().height, font: `${o.fontSize} ${o.fontWeight} ${o.fontFamily}`, r: getComputedStyle(el).borderRadius, pad: `${o.paddingLeft} ${o.paddingRight}` }
+      }))
+      expect(rows).toHaveLength(2)
+      expect(rows[1]).toEqual(rows[0])
+    })
+
+    test('every checkbox row (Unit, Software, Hide) shares one font of at least 12px and one height', async ({ page }) => {
+      await open(page, width)
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.fp-check')].map(el => {
+        const c = getComputedStyle(el)
+        return { font: `${c.fontSize} ${c.fontWeight}`, h: Math.round(el.getBoundingClientRect().height), px: parseFloat(c.fontSize) }
+      }))
+      expect(rows.length).toBe(3 + 4 + 2)
       for (const r of rows) {
-        expect(r.segH, r.g).toBe(36)
-        expect(r.optH.every(h => h === 36), `${r.g} option heights`).toBe(true)
-        expect(r.font, r.g).toBe(ref.font)
-        expect(r.segRadius, r.g).toBe(ref.segRadius)
-        expect(r.firstRadius, r.g).toBe(ref.firstRadius)
-        expect(r.lastRadius, r.g).toBe(ref.lastRadius)
-        expect(r.pad, r.g).toBe(ref.pad)
-        expect(r.sep, r.g).toBe(ref.sep)
-      }
-    })
-
-    test('the "Hide test mints" label is at least 12px', async ({ page }) => {
-      await open(page, width)
-      const px = await page.locator('.filter-check').evaluate(el => parseFloat(getComputedStyle(el).fontSize))
-      expect(px).toBeGreaterThanOrEqual(12)
-    })
-
-    test('Reset and Show are as tall as the segments', async ({ page }) => {
-      await open(page, width)
-      for (const b of [page.getByRole('button', { name: 'Reset', exact: true }), page.locator('.filter-apply-btn')]) {
-        expect((await b.boundingBox())!.height).toBe(36)
+        expect(r.px).toBeGreaterThanOrEqual(12)
+        expect(r.font).toBe(rows[0]!.font)
+        expect(r.h).toBe(rows[0]!.h)
       }
     })
   })
 }
 
-test('1440px: row 1 holds the four groups, row 2 holds Hide outdated, Hide test mints, Reliability, Reset and Show', async ({ page }) => {
+test('1440px: two columns; Status, Method, Reliability left and Unit, Software, Hide right, in reading order', async ({ page }) => {
   await open(page, 1440)
-  const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!
-  const row1 = await Promise.all(GROUPS.map(g => top(seg(g))))
-  const row2 = await Promise.all(['.filter-outdated-check', '.filter-check', '.filter-slider', '.filter-reset-btn', '.filter-apply-btn'].map(top))
-  for (const b of row1) expect(Math.abs(b.y - row1[0]!.y)).toBeLessThan(2)
-  for (const b of row2) expect(b.y + b.height / 2).toBeGreaterThan(row1[0]!.y + 36 + 8)
-  const mid = row2.map(b => b.y + b.height / 2)
-  expect(Math.max(...mid) - Math.min(...mid)).toBeLessThan(2)                       // one line
-  // left to right: Hide outdated, Hide test mints, Reliability, Reset, Show; the buttons end at the panel's right edge
-  for (let i = 1; i < row2.length; i++) expect(row2[i - 1]!.x, `row 2 control ${i}`).toBeLessThan(row2[i]!.x)
-  const main = (await page.locator('.filter-main').boundingBox())!
-  expect(Math.abs(row2[4]!.x + row2[4]!.width - (main.x + main.width))).toBeLessThan(2)
-  // row 1: the free space sits between the groups, the last group ends at the right edge
-  const last = row1[3]!
-  expect(Math.abs(last.x + last.width - (main.x + main.width))).toBeLessThan(2)
-  expect((await page.locator('.filter-slider').boundingBox())!.width).toBe(140)
+  const [status, method, rel, unit, sw, hide] = await tops(page, ['.fp-col:nth-child(1) .fp-group:nth-child(1)', '.fp-col:nth-child(1) .fp-group:nth-child(2)', '.fp-col:nth-child(1) .fp-group:nth-child(3)', '.filter-unit-chip', '.filter-software-chip', '.filter-outdated-check'])
+  expect(status!.y).toBeLessThan(method!.y)
+  expect(method!.y).toBeLessThan(rel!.y)
+  expect(unit!.y).toBeLessThan(sw!.y)
+  expect(sw!.y).toBeLessThan(hide!.y)
+  expect(unit!.x).toBeGreaterThan(status!.x + status!.width / 2)
+  await expect(page.locator('.fp-col:nth-child(1) .fp-label')).toHaveText(['Status', 'Method', 'Reliability'])
+  await expect(page.locator('.fp-col:nth-child(2) .fp-label')).toHaveText(['Unit', 'Software', 'Hide'])
 })
 
-test('390px: one column in the order Status, Unit, Method, Software, the two checkboxes, Reliability, buttons; controls share one right edge', async ({ page }) => {
+test('390px: one column in the order Status, Unit, Method, Software, Reliability, Hide; the foot is Reset + Show', async ({ page }) => {
   await open(page, 390)
-  const sel = [seg('status'), seg('unit'), seg('method'), seg('software'), '.filter-outdated-check', '.filter-rel', '.filter-actions-row']
-  const boxes = await Promise.all(sel.map(async s => (await page.locator(s).first().boundingBox())!))
-  for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y, `${sel[i]} below ${sel[i - 1]}`).toBeGreaterThan(boxes[i - 1]!.y)
-  const domOrder = await page.evaluate((s: string[]) => {
-    const els = s.map(x => document.querySelector(x)!)
-    return els.every((e, i) => i === 0 || !!(els[i - 1]!.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING))
-  }, sel)
-  expect(domOrder).toBe(true)
-  const rights = boxes.slice(0, 4).map(b => Math.round(b.x + b.width))
-  expect(new Set(rights).size).toBe(1)
-  const lefts = boxes.slice(0, 4).map(b => Math.round(b.x))
-  expect(new Set(lefts).size).toBe(1)                                                // one label column
-  // Status and Unit (three short texts) have equal-width options
-  for (const g of ['status', 'unit']) {
-    const w = await page.locator(`${seg(g)} .filter-seg-opt`).evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().width)))
-    expect(Math.max(...w) - Math.min(...w), g).toBeLessThanOrEqual(1)
-  }
-})
-
-test('row 2 order: Hide outdated, Hide test mints, Reliability (DOM = visual) at 1440px; the two checkboxes share a row at 390px', async ({ page }) => {
-  const sel = ['.filter-outdated-check', '.filter-check', '.filter-rel']
-  const domOrder = () => page.evaluate((s: string[]) => {
-    const els = s.map(x => document.querySelector(x)!)
-    return els.every((e, i) => i === 0 || !!(els[i - 1]!.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING))
-  }, sel)
-  await open(page, 1440)
-  const wide = await Promise.all(sel.map(async s => (await page.locator(s).boundingBox())!))
-  expect(wide[0]!.x + wide[0]!.width).toBeLessThanOrEqual(wide[1]!.x)
-  expect(wide[1]!.x + wide[1]!.width).toBeLessThanOrEqual(wide[2]!.x)
-  expect(await domOrder()).toBe(true)
-  await open(page, 390)
-  const [out, test, rel] = await Promise.all(sel.map(async s => (await page.locator(s).boundingBox())!))
-  expect(Math.abs(out!.y - test!.y), 'Hide outdated and Hide test mints on one row').toBeLessThan(2)
-  expect(out!.x + out!.width).toBeLessThanOrEqual(test!.x)
-  expect(rel!.y, 'Reliability below the checkboxes').toBeGreaterThan(out!.y + out!.height)
-  expect(await domOrder()).toBe(true)
+  await expect(page.locator('.fp-label')).toHaveText(['Status', 'Unit', 'Method', 'Software', 'Reliability', 'Hide'])
+  const labels = await page.locator('.fp-label').evaluateAll(els => els.map(e => e.getBoundingClientRect().top))
+  for (let k = 1; k < labels.length; k++) expect(labels[k]!).toBeGreaterThan(labels[k - 1]!)
+  await expect(page.locator('.fp-foot button')).toHaveText(['Reset', /^Show \d+ mints?$/])
 })
 
 for (const width of [390, 360, 320]) {

@@ -115,15 +115,15 @@ describe('Home (Dashboard)', () => {
   it('failed list: error state with retry, and no derived "0 online mints · 0 tracked mints" strip', () => {
     renderAt('/', <Dashboard />, '/')
     expectErrorStateOnly()
-    expect(document.querySelector('.dash-status')).toBeNull()
+    expect(document.querySelector('.dash-showing')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(known.state.refetch).toHaveBeenCalledTimes(1)
   })
-  it('loaded list: the status strip is back', () => {
+  it('loaded list: the line above the grid is back (DH1, 2026-12-16)', () => {
     known.state.isError = false
     known.state.data = []
     renderAt('/', <Dashboard />, '/')
-    expect(document.querySelector('.dash-status')).not.toBeNull()
+    expect(document.querySelector('.dash-showing')).not.toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })

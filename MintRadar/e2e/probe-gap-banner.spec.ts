@@ -14,7 +14,7 @@ test('no banner without a gap', async ({ page }) => {
   await expect(page.locator('.dash-probe-gap')).toHaveCount(0)
 })
 
-test('a gap shows one status line under the network line, above the cards', async ({ page }) => {
+test('a gap shows one status line above the toolbar and the cards', async ({ page }) => {
   const start = new Date(Date.now() - 2 * 3600_000)
   const end = new Date(start.getTime() + 10 * 60_000)
   await page.route('**/api/probe-gaps', route => route.fulfill({ json: { gaps: [{ start: start.toISOString(), end: end.toISOString() }] } }))
@@ -25,9 +25,9 @@ test('a gap shows one status line under the network line, above the cards', asyn
   await expect(banner).toContainText('Our probe lost its network from')
   await expect(banner).toContainText('Checks from that time are not counted and sent no alerts.')
   const b = (await banner.boundingBox())!
-  const s = (await page.locator('.dash-status').boundingBox())!
+  const s = (await page.getByPlaceholder(/Search mints/).boundingBox())!
   const c = (await page.locator('.mint-card').first().boundingBox())!
-  expect(s.y + s.height).toBeLessThanOrEqual(b.y + 1)
+  expect(b.y + b.height).toBeLessThanOrEqual(s.y + 1)
   expect(b.y + b.height).toBeLessThanOrEqual(c.y + 1)
 })
 

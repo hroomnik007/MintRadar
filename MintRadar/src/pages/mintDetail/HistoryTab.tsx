@@ -8,7 +8,7 @@ import { InfoTooltip } from '@/components/InfoTooltip'
 import { formatDate } from '@/utils/formatDate'
 import { reliabilityScoreInfo } from '@/utils/mintFormatting'
 import type { OutagesResponse } from '@/utils/mintDetailFacts'
-import { noOutagesText, OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
+import { NO_OUTAGES_ROW_TEXT, OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
 import { buildHistoryEvents, compareSentence, outageFigureForPeriod, outageHeadline, PERIOD_WORDS, versionText } from '@/utils/historyTimeline'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
 import { MAINTENANCE_PANEL_SUB, MAINTENANCE_PANEL_TITLE, maintenanceRowText, type MaintenanceWindow } from '@/utils/maintenanceText'
@@ -77,12 +77,15 @@ export function HistoryTab({
   const ongoing = outagesData?.ongoing === true
   // HI1 (2026-12-16): the outage figure follows the chosen period like the other three.
   const outageFig = outageFigureForPeriod(outagesData, chartInterval, now, OUTAGES_WINDOW_DAYS)
-  // HI2 (2026-12-16): no "Software" word on every row; when the list holds both kinds a filter over it (All · Outages ·
-  // Software) and the word stays only in the All view, where it tells the rows apart.
-  const mixedKinds = events.some(e => e.kind === 'outage') && events.some(e => e.kind === 'software')
-  const [kindFilter, setKindFilter] = useState<'all' | 'outage' | 'software'>('all')
-  const kind = mixedKinds ? kindFilter : 'all'
+  // H1 (report 1216c, 2026-12-16): the filter All · Outages · Software (with counts) and the kind column are always there
+  // (they were only shown when the list held both kinds, so a mint without outages had rows over half the panel). No
+  // outage in the window is the first row, with a green check, kind "Outage"; "Outages 0" shows that row.
+  const [kind, setKind] = useState<'all' | 'outage' | 'software'>('all')
+  const noOutages = count === 0
+  const outageN = events.filter(e => e.kind === 'outage').length
+  const softwareN = events.filter(e => e.kind === 'software').length
   const shownEvents = kind === 'all' ? events : events.filter(e => e.kind === kind)
+  const showNone = noOutages && kind !== 'software'
   const isFocused = (ev: (typeof events)[number]) => focus !== null && ev.kind === 'outage'
     && outageOverlaps({ startedAt: ev.at, durationMs: ev.durationMs, ongoing: ev.ongoing }, focus.start, focus.end, now)
   const eventsRef = useRef<HTMLOListElement | null>(null)
@@ -182,19 +185,29 @@ export function HistoryTab({
           <h2 id="md-hist-events-title" className="md-panel-title">What happened</h2>
           <p className="md-panel-sub">Outages in the last {OUTAGES_WINDOW_DAYS} days and software changes, newest first.</p>
         </div>
-        {mixedKinds && (
-          <div className="md-seg md-ev-filter" role="group" aria-label="Show">
-            {([['all', 'All'], ['outage', 'Outages'], ['software', 'Software']] as const).map(([k, label]) => (
-              <button key={k} type="button" className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKindFilter(k)}>{label}</button>
-            ))}
-          </div>
-        )}
+        <div className="md-seg md-ev-filter" role="group" aria-label="Show">
+          {([['all', 'All', events.length + (noOutages ? 1 : 0)], ['outage', 'Outages', outageN], ['software', 'Software', softwareN]] as const).map(([k, label, n]) => (
+            <button key={k} type="button" className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {label} <span className="md-seg-n">{n}</span>
+            </button>
+          ))}
+        </div>
       </div>
-      {count === 0 && <p className="md-hist-none">{noOutagesText()}</p>}
-      {events.length === 0 ? (
-        <p className="md-hist-empty">No version history available.</p>
+      {shownEvents.length === 0 && !showNone ? (
+        <p className="md-hist-empty">{kind === 'outage' ? `No outages in the last ${OUTAGES_WINDOW_DAYS} days.` : 'No version history available.'}</p>
       ) : (
         <ol className="md-events" ref={eventsRef}>
+          {showNone && (
+            <li className="md-ev md-ev-none" data-testid="md-ev-none">
+              <span className="md-ev-date">{OUTAGES_WINDOW_DAYS} days</span>
+              <span className="md-ev-mark" aria-hidden="true" />
+              <span className="md-ev-text">
+                <b>No outages</b>
+                <span className="md-ev-why">{NO_OUTAGES_ROW_TEXT}</span>
+              </span>
+              <span className="md-ev-kind">Outage</span>
+            </li>
+          )}
           {shownEvents.map((ev, i) => (
             // The mark tells the kind apart by colour and shape (owner, 2026-11-20; every software change was copper, the
             // colour of what you can click): an outage red, an update a grey ring, a switch of software a grey dot, the
@@ -219,7 +232,7 @@ export function HistoryTab({
                   <><b>Updated</b> <span className="md-ev-code">{versionText(ev.from)}</span> to <span className="md-ev-code">{ev.to.split('/').pop()}</span></>
                 )}
               </span>
-              {kind === 'all' && mixedKinds && <span className="md-ev-kind">{ev.kind === 'outage' ? 'Outage' : 'Software'}</span>}
+              <span className="md-ev-kind">{ev.kind === 'outage' ? 'Outage' : 'Software'}</span>
             </li>
           ))}
         </ol>

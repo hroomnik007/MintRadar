@@ -6,8 +6,8 @@ import { installApiMocks, mockRelays, loginAs, MOCK_MINTS } from './fixtures/moc
 
 const ALPHA = MOCK_MINTS[0]!.url
 const panel = (page: Page) => page.locator('.filter-panel')
-// The Unit / Method info icons are gone (F1); the panel's remaining tooltip is the "Test mints hidden" tag (?testmints=hide).
-const unitTip = (page: Page) => page.locator('.filter-active-tags [data-tooltip-trigger]')
+// The Unit / Method info icons are gone (F1); since Filters v3 (2026-12-16) the panel's one tooltip is on "Test mints".
+const unitTip = (page: Page) => page.locator('.filter-test-check [data-tooltip-trigger]')
 
 async function openFilters(page: Page) {
   await mockRelays(page)
@@ -38,7 +38,7 @@ async function openBreakdownModal(page: Page) {
 }
 
 test.describe('Escape and ⓘ tooltips', () => {
-  test('Filters panel, "Test mints hidden" tag: first Escape closes only the tooltip, second closes the panel', async ({ page }) => {
+  test('Filters panel, "Test mints" ⓘ: first Escape closes only the tooltip, second closes the panel', async ({ page }) => {
     await openFilters(page)
     await focusUnitIcon(page)
 

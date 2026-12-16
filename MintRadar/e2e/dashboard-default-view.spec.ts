@@ -8,7 +8,9 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('Dashboard default view', () => {
-  test('fresh load: no offline cards, test mint shown but last, others ordered by Reliability desc', async ({ page }) => {
+  // Since 2026-12-16 (DH1) the default Status is All: a fresh load shows the offline Charlie too; the online-only order
+  // below is pinned with ?status=online.
+  test('fresh load shows every mint (offline too); Online: test mint last, others ordered by Reliability desc', async ({ page }) => {
     const tieHi = { ...MOCK_KNOWN_MINTS[0], url: 'https://zulu.mint.example', name: 'Zulu Mint', online: true, degraded: false, reliabilityScore: 70, reviewCount: 20, reviewAvgRating: 4.9, reviewWeightedRating: 4.6 }
     const tieLo = { ...MOCK_KNOWN_MINTS[0], url: 'https://kilo.mint.example', name: 'Kilo Mint', online: true, degraded: false, reliabilityScore: 70, reviewCount: 4, reviewAvgRating: 3.1, reviewWeightedRating: 3.2 }
     const testMint = { ...MOCK_KNOWN_MINTS[0], url: 'https://testnut.cashu.space', name: 'Cashu test mint', online: true, degraded: false, reliabilityScore: 99 }
@@ -17,7 +19,11 @@ test.describe('Dashboard default view', () => {
 
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
+    await expect(page.locator('.card-name', { hasText: 'Charlie Mint' })).toBeVisible()
+    await expect(page.locator('.degraded-note')).toHaveCount(0)
 
+    await page.goto('/?status=online')
+    await expect(page.locator('.mint-card').first()).toBeVisible()
     await expect(page.locator('.card-name', { hasText: 'Cashu test mint' })).toBeVisible()
     await expect(page.locator('.card-name', { hasText: 'Charlie Mint' })).toHaveCount(0)
 
@@ -40,14 +46,14 @@ test.describe('Dashboard default view', () => {
 
     await page.getByRole('button', { name: 'Filters', exact: true }).click()
     await page.getByLabel('Hide test mints').check()
-    await page.getByRole('button', { name: /^Show \d+ of \d+ mints$/ }).click()
+    await page.getByRole('button', { name: /^Show \d+ mints?$/ }).click()
 
     await expect(page.locator('.card-name', { hasText: 'Cashu test mint' })).toHaveCount(0)
     await expect(page).toHaveURL(/[?&]testmints=hide/)
   })
 
   test('Name sort orders the visible (online) mints by displayName', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?status=online')
     await expect(page.locator('.mint-card').first()).toBeVisible()
 
     await pickSort(page, 'name')
@@ -61,7 +67,7 @@ test.describe('Dashboard default view', () => {
     await page.route('**/api/mints/known', r =>
       r.fulfill({ json: [...MOCK_KNOWN_MINTS, degraded] }))
 
-    await page.goto('/')
+    await page.goto('/?status=online')
     await expect(page.locator('.mint-card').first()).toBeVisible()
 
     await expect(page.locator('.card-name', { hasText: 'Golf Mint' })).toHaveCount(0)
@@ -74,7 +80,7 @@ test.describe('Dashboard default view', () => {
   })
 
   test('hidden-mints note uses the singular for one mint and the plural for two', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?status=online')
     await expect(page.locator('.mint-card').first()).toBeVisible()
     await expect(page.locator('.degraded-note')).toContainText('1 mint hidden: offline for 24 h or gone quiet.')
     await expect(page.locator('.degraded-note')).not.toContainText('1 mints')
@@ -82,7 +88,7 @@ test.describe('Dashboard default view', () => {
     const degraded = { ...MOCK_KNOWN_MINTS[0], url: 'https://golf.mint.example', name: 'Golf Mint', online: false, degraded: true, reliabilityScore: 20 }
     await page.unroute('**/api/mints/known')
     await page.route('**/api/mints/known', r => r.fulfill({ json: [...MOCK_KNOWN_MINTS, degraded] }))
-    await page.goto('/')
+    await page.goto('/?status=online')
     await expect(page.locator('.mint-card').first()).toBeVisible()
     await expect(page.locator('.degraded-note')).toContainText('2 mints hidden: offline for 24 h or gone quiet.')
   })

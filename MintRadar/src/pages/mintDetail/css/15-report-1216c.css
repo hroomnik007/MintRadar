@@ -1,0 +1,119 @@
+/* Report 1216c (owner-approved 2026-12-16; ~/Claude/refs/mintradar-detail-stats-1216c): H1 What happened, AU1 Audit as
+   one panel, AU2 Recent swaps columns, RV1 the review dialog. */
+
+/* ── RV1: review dialog ──────────────────────────────────────────────────────────────────────────────────────────── */
+.rv-modal-title { margin: 0; }
+.rv-stars { gap: 0; }
+.rv-star {
+  /* 38 px star in a 44 px touch target */
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; font-size: 0;
+  color: var(--text3);
+}
+.rv-star svg { display: block; fill: transparent; stroke: currentColor; stroke-width: 1.5; transition: fill var(--transition), color var(--transition); }
+.rv-star[data-filled="true"] { color: var(--yellow); }
+.rv-star[data-filled="true"] svg { fill: var(--yellow); }
+/* Preview under the pointer / keyboard focus: a half-filled star until a click fills it. */
+.rv-star[data-preview="true"] { color: var(--yellow); }
+.rv-star[data-preview="true"] svg { fill: color-mix(in srgb, var(--yellow) 45%, transparent); }
+.rv-star:hover { transform: none; }
+.rv-rate { gap: 10px 14px; }
+.rv-rate-label { font-family: var(--font-body); font-size: 14px; color: var(--text3); min-height: 20px; }
+.rv-rate-label b { color: var(--text); font-weight: 600; }
+.rv-rate-label[data-chosen="true"] { color: var(--text2); }
+/* S4: a neutral chip, radius 5 (was a green pill, read as a state). */
+.rv-signer-badge {
+  border-radius: 5px; background: transparent; border: 1px solid var(--border2); color: var(--text2);
+  font-size: 12px; padding: 1px 8px; text-transform: none; letter-spacing: 0;
+}
+.rv-field-label { font-size: 13px; color: var(--text); }
+.rv-field-opt { color: var(--text3); }
+.rv-charcount { font-family: var(--font-mono); }
+/* Above the buttons now: read before the choice. */
+.rv-permanence-note { text-align: left; margin: 14px 0 12px; font-size: 12.5px; color: var(--text2); line-height: 1.5; }
+@media (max-width: 480px) {
+  .rv-permanence-note { text-align: left; }
+}
+
+/* ── H1: What happened ───────────────────────────────────────────────────────────────────────────────────────────── */
+.md-ev-filter .md-seg-n { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); margin-left: 2px; }
+.md-ev-filter button.on .md-seg-n { color: var(--text2); }
+/* "No outages": a green check in place of the dot. */
+.md-ev-none .md-ev-mark {
+  width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; background: color-mix(in srgb, var(--green-bright) 18%, transparent);
+  position: relative;
+}
+.md-ev-none .md-ev-mark::after {
+  content: ''; position: absolute; left: 5px; top: 3px; width: 4px; height: 7px;
+  border: solid var(--green-bright); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+@media (max-width: 640px) {
+  /* Phones: no kind column (H1); the marks tell the rows apart. */
+  .md-ev-kind { display: none; }
+}
+
+/* ── AU1: Audit as one panel ─────────────────────────────────────────────────────────────────────────────────────── */
+.md-audit-one { padding-bottom: 14px; }
+.md-audit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.md-audit-one .md-audit-header-main { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; min-width: 0; }
+.md-audit-one .md-audit-header-main .md-panel-title { margin: 0; }
+.md-audit-one .md-audit-via { color: var(--text2); font-size: var(--fs-sm); }
+.md-audit-one .md-audit-period { margin: 0; }
+.md-audit-one .md-audit-period-note { margin: -8px 0 12px; }
+.md-audit-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 32px; align-items: start; }
+.md-audit-body.no-chart { grid-template-columns: minmax(0, 1fr); }
+.md-audit-verdict .au-verdict { margin-bottom: 14px; }
+/* The small chart: 84 px columns of at most 26 px, the count above, today marked. */
+.mint-detail .md-audit-chart .au-days-wrap { margin: 0; }
+.mint-detail .md-audit-chart .au-days-title { margin-bottom: 10px; }
+.mint-detail .md-audit-chart .au-days { gap: 6px; }
+.mint-detail .md-audit-chart .au-day { width: 100%; max-width: 26px; justify-self: center; }
+.mint-detail .md-audit-chart .au-weeks .au-day { max-width: 64px; }
+.mint-detail .md-audit-chart .au-day-count { order: 0; font-size: var(--fs-xs); color: var(--text2); }
+.mint-detail .md-audit-chart .au-day-col { order: 1; height: 84px; border-bottom: 1px solid var(--border); }
+.mint-detail .md-audit-chart .au-day-label { order: 2; }
+.mint-detail .md-audit-chart .au-weeks .au-day-label { font-size: 11px; }
+.mint-detail .md-audit-chart .au-day.is-today .au-day-label, .mint-detail .md-audit-chart .au-day.is-today .au-day-count { color: var(--text); font-weight: 600; }
+.mint-detail .md-audit-chart .au-legend { margin-top: 10px; }
+/* The four figures as one strip with dividers (no box of their own), as the mint's own figure strip. */
+.mint-detail .md-audit-one .au-figures { margin: 18px 0 0; background: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+.mint-detail .md-audit-one .au-dir { padding: 14px 16px; }
+.mint-detail .md-audit-one .au-figures > .au-dirs:first-child > .au-dir:first-child { padding-left: 0; }
+@media (max-width: 900px) {
+  .mint-detail .md-audit-one .au-dirs-metrics > .au-dir:first-child { padding-left: 0; }
+}
+.md-audit-one .md-audit-src { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
+@media (max-width: 767px) {
+  .md-audit-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── AU2: Recent swaps ───────────────────────────────────────────────────────────────────────────────────────────── */
+.au-table { table-layout: fixed; width: 100%; }
+.au-table col.au-w-when { width: 11%; }
+.au-table col.au-w-res { width: 24%; }
+.au-table col.au-w-swap { width: 37%; }
+.au-table col.au-w-amt { width: 10%; }
+.au-table col.au-w-fee { width: 8%; }
+.au-table col.au-w-dur { width: 10%; }
+.au-table .au-col-swap { overflow: hidden; text-overflow: ellipsis; }
+.au-table .au-swap-dir { color: var(--text2); }
+@container (max-width: 559px) {
+  .au-table col.au-w-when, .au-table col.au-w-fee, .au-table col.au-w-dur { width: 0; }
+  .au-table col.au-w-res { width: 112px; }
+  .au-table col.au-w-amt { width: 64px; }
+  .au-table col.au-w-swap { width: auto; }
+  .au-table th:nth-child(2), .au-table td:nth-child(2) { width: auto; }
+  .au-table th:nth-child(3), .au-table td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Phones keep the AU3 card (2026-12-16): "Withdrawal · 5 sat" with the result on the right, then the other mint and when. */
+@media (max-width: 767px) {
+  .mint-detail .md-audit .au-table td:nth-child(1) { grid-area: when; }
+  .mint-detail .md-audit .au-table td:nth-child(2) { grid-area: res; font-weight: 400; justify-self: end; white-space: normal; text-align: right; min-width: 0; color: inherit; font-size: var(--fs-sm); overflow: visible; }
+  .mint-detail .md-audit .au-table td:nth-child(3) { display: contents; }
+  .mint-detail .md-audit .au-table .au-swap-dir { grid-area: dir; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .mint-detail .md-audit .au-table .au-swap-prep { display: none; }
+  .mint-detail .md-audit .au-table .au-swap-host { grid-area: host; color: var(--text2); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .mint-detail .md-audit .au-table td:nth-child(4) { grid-area: amt; text-align: left; }
+  .mint-detail .md-audit .au-table td:nth-child(4)::before { content: '· '; color: var(--text3); }
+  .mint-detail .md-audit .au-table td:nth-child(5), .mint-detail .md-audit .au-table td:nth-child(6) { display: none; }
+  .mint-detail .md-audit .au-table col { width: auto; }
+}

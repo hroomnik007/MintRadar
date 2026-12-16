@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { clickableProps } from '../../utils/clickableProps'
 import { InfoTooltip } from '../InfoTooltip'
-import { hostLabel, lnProgressText, shortNodeKey, type HostShare, type StatsConcentration } from '../../utils/concentration'
+import { hostLabel, lnFootText, lnHostsLead, lnProgressText, shortNodeKey, type HostShare, type StatsConcentration } from '../../utils/concentration'
 
 // ST5 (owner-approved review 2026-12-16): "Where the mints are" and "Mints that can fail together" answer the same question
 // (where and on what the mints run), so they are one panel in three columns: Cities | Hosting providers | Shared Lightning
@@ -47,6 +47,11 @@ export function WhereMintsRunPanel({
   const nodeMax = Math.max(1, ...nodes.map(n => n.mints.length))
   const top = conc?.topHosts[0]
   const lnProgress = conc ? lnProgressText(conc.lnCheckedMints, conc.liveMints) : null
+  // ST3 (report 1216c, 2026-12-16): the network of the public Lightning node behind each mint (mempool.space, the same
+  // daily lookup as the node names). Rows as Hosting providers; nodes without a network known (Tor only) one grey row.
+  const lnHosts = conc?.lnHosts
+  const lnHostMax = Math.max(1, ...(lnHosts?.top ?? []).map(h => h.mints), lnHosts?.torOnly ?? 0)
+  const lnLead = lnHosts ? lnHostsLead(lnHosts) : null
   return (
     <section className="stats-panel stats-run-panel" aria-labelledby="stats-run-title" data-testid="stats-where-run">
       <div className="stats-panel-head">
@@ -126,7 +131,6 @@ export function WhereMintsRunPanel({
           {conc && conc.sharedNodeCount > 0 && (
             <p className="stats-run-meta"><b>{conc.mintsOnSharedNodes}</b> {conc.mintsOnSharedNodes === 1 ? 'mint' : 'mints'} on {conc.sharedNodeCount} {conc.sharedNodeCount === 1 ? 'node' : 'nodes'}</p>
           )}
-          {lnProgress && <p className="stats-run-note" data-testid="stats-conc-ln-progress">{lnProgress}</p>}
           {nodes.length === 0 ? (
             <p className="stats-run-empty">
               {!conc || conc.lnCheckedMints === 0
@@ -153,9 +157,39 @@ export function WhereMintsRunPanel({
           {isMobile && !allNodes && nodes.length > PHONE_ROWS && (
             <button type="button" className="stats-run-all" onClick={() => setAllNodes(true)}>Show all {nodes.length} nodes</button>
           )}
+
+          {lnHosts && (lnHosts.mints > 0 || lnHosts.torOnly > 0) && (
+            <div className="stats-run-sec" data-testid="stats-run-ln-hosts">
+              <h3 className="stats-run-sub">Lightning node hosting</h3>
+              <p className="stats-run-meta">Network of the public Lightning node behind each mint.{lnLead && <> <b>{lnLead.n}</b> {lnLead.rest}.</>}</p>
+              <ul className="stats-run-list">
+                {lnHosts.top.map(h => (
+                  <li key={h.asn}>
+                    <div className="stats-run-row is-static" data-testid="stats-run-ln-host">
+                      <span className="stats-run-name">{hostLabel(h.org, h.asn)}<small>AS{h.asn}{h.country ? ` · ${h.country}` : ''}</small></span>
+                      <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(h.mints / lnHostMax) * 100}%` }} /></span>
+                      <span className="stats-run-n">{h.mints}</span>
+                    </div>
+                  </li>
+                ))}
+                {lnHosts.torOnly > 0 && (
+                  <li>
+                    <div className="stats-run-row is-static is-muted" data-testid="stats-run-ln-tor">
+                      <span className="stats-run-name">Tor only, no network known</span>
+                      <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(lnHosts.torOnly / lnHostMax) * 100}%` }} /></span>
+                      <span className="stats-run-n">{lnHosts.torOnly}</span>
+                    </div>
+                  </li>
+                )}
+              </ul>
+              {lnHosts.other.mints > 0 && (
+                <p className="stats-run-note">{lnHosts.other.mints} more {lnHosts.other.mints === 1 ? 'mint' : 'mints'} on {lnHosts.other.networks} other {lnHosts.other.networks === 1 ? 'network' : 'networks'}</p>
+              )}
+            </div>
+          )}
         </div>
       </div>
-      <p className="stats-run-foot">When one provider or Lightning node goes down, every mint on it goes down too. Online mints only.</p>
+      <p className="stats-run-foot" data-testid="stats-run-foot">When one provider or Lightning node goes down, every mint on it goes down too. {conc ? lnFootText(conc.lnCheckedMints, conc.liveMints) : 'Online mints only.'}</p>
     </section>
   )
 }

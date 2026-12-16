@@ -172,20 +172,21 @@ test.describe('home status strip: the data arriving moves nothing', () => {
       await resize(page, phone.width, phone.height)
       await page.goto('/')
       await requestReachedMock
-      await expect(page.locator('.dash-status-item b').first()).toHaveText('— of —') // one sentence since the 2026-11-19 redesign
+      // The status box became the line above the grid on 2026-12-16 (DH1): "Showing — mints" while loading.
+      await expect(page.locator('.dash-showing-count')).toHaveText('Showing — mints')
       await layoutReady(page)
 
       const strip = () => page.evaluate(() => {
         const rect = (sel: string) => { const r = document.querySelector(sel)!.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(v => Math.round(v * 10) / 10) }
-        const items = Array.from(document.querySelectorAll('.dash-status-item')).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.height].map(v => Math.round(v * 10) / 10) })
-        return { strip: rect('.dash-status'), items: items.slice(0, 2), controls: rect('.dashboard-controls') }
+        const items = Array.from(document.querySelectorAll('.dash-showing > p')).map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.height].map(v => Math.round(v * 10) / 10) })
+        return { strip: rect('.dash-showing'), items: items.slice(0, 2), controls: rect('.dashboard-controls') }
       })
       const before = await strip()
       // Only what happens from here on is measured: the layout shifts of the first paint (fonts) are not the data's.
       await page.evaluate(() => { (window as unknown as { __shifts: unknown[] }).__shifts.length = 0 })
 
       release()
-      await expect(page.locator('.dash-status-item b').first()).toHaveText('12 of 12')
+      await expect(page.locator('.dash-showing-count')).toHaveText('Showing 12 mints (all online)')
       // Phones show the first 10 online mints and a "Show all 12" button (ui-quick-wins.spec.ts).
       await expect(page.locator('.mint-card')).toHaveCount(10)
       await expect(page.getByTestId('show-all-mints')).toHaveText('Show all 12')

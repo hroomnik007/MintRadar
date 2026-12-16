@@ -18,10 +18,11 @@ async function routeMany(page: Page) {
   await page.route('**/api/mints/known', r => r.fulfill({ json: MANY }))
 }
 
-test.describe('phone: first 10 online mints + "Show all N"', () => {
+// Since 2026-12-16 (DH1, default Status All) the phone cut keeps the first 10 mints of ANY status and counts them all.
+test.describe('phone: first 10 mints + "Show all N"', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('collapsed in sort order, expands to all, offline toggle unchanged', async ({ page }) => {
+  test('collapsed in sort order, expands to all (the offline mint included)', async ({ page }) => {
     await routeMany(page)
     await page.goto('/')
     const names = page.locator('.mint-grid .card-name')
@@ -29,21 +30,17 @@ test.describe('phone: first 10 online mints + "Show all N"', () => {
     await expect(names.first()).toHaveText('Mint 00')
     await expect(names.last()).toHaveText('Mint 09')
     const showAll = page.getByTestId('show-all-mints')
-    await expect(showAll).toHaveText('Show all 14')
-    // Collapsed: the count is over ONLINE mints, so it matches "Show all 14" instead of the tracked total.
-    await expect(page.locator('.grid-showing-note')).toHaveText('Showing 10 of 14 online')
-
-    // The hidden-mints toggle still reveals the offline mint while the online list stays cut.
-    await page.locator('.degraded-note').click()
-    await expect(page.locator('.card-name', { hasText: 'Offline Mint' })).toBeVisible()
-    await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(10)
-    await expect(page.locator('.grid-showing-note')).toHaveText('Showing 10 of 14 online · 1 offline')
+    await expect(showAll).toHaveText('Show all 15')
+    await expect(page.locator('.grid-showing-note')).toHaveText('Showing 10 of 15')
+    await expect(page.locator('.degraded-note')).toHaveCount(0)
+    // The line above the grid counts what the grid holds before the cut.
+    await expect(page.getByTestId('dash-showing')).toContainText('Showing 15 mints (14 online, 1 offline)')
 
     await showAll.click()
     await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(14)
+    await expect(page.locator('.card-name', { hasText: 'Offline Mint' })).toBeVisible()
     await expect(showAll).toHaveCount(0)
-    // Expanded: the usual "Showing X of Y" (no "online").
-    await expect(page.locator('.grid-showing-note')).toHaveText(/^Showing \d+ of \d+$/)
+    await expect(page.locator('.grid-showing-note')).toHaveText('Showing 15 of 15')
     // Stays expanded on a reload of the same tab (Back from a mint page needs the same rows).
     await page.reload()
     await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(14)
@@ -70,7 +67,7 @@ test.describe('phone: first 10 online mints + "Show all N"', () => {
     await showLess.click()
     await expect(cards).toHaveCount(10)
     await expect(showLess).toHaveCount(0)
-    await expect(page.getByTestId('show-all-mints')).toHaveText('Show all 14')
+    await expect(page.getByTestId('show-all-mints')).toHaveText('Show all 15')
     // Focus goes to the Dashboard heading (no keyboard pops up on a phone), not the search input.
     await expect(page.getByTestId('dashboard-heading')).toBeFocused()
     await expect(page.locator('.search-input')).not.toBeFocused()
@@ -80,7 +77,7 @@ test.describe('phone: first 10 online mints + "Show all N"', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
     await expect(page.locator('.dash-intro')).toBeInViewport()
     await expect(page.locator('.search-input')).toBeInViewport()
-    await expect(page.locator('.grid-showing-note')).toHaveText('Showing 10 of 14 online')
+    await expect(page.locator('.grid-showing-note')).toHaveText('Showing 10 of 15')
     // The cleared flag survives a reload: collapsed again.
     await page.reload()
     await expect(cards).toHaveCount(10)
@@ -103,7 +100,7 @@ test.describe('phone: first 10 online mints + "Show all N"', () => {
     await expect(page.getByTestId('show-all-mints')).toHaveCount(0)
     await page.goto('/?reliability=50')
     await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(14)
-    await page.goto('/?status=all')
+    await page.goto('/?status=online')
     await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(14)
     await expect(page.getByTestId('show-all-mints')).toHaveCount(0)
   })
@@ -115,11 +112,10 @@ test.describe('tablet and desktop never cut the list', () => {
       await page.setViewportSize(viewport)
       await routeMany(page)
       await page.goto('/')
-      await expect(page.locator('.mint-grid .card-name')).toHaveCount(14)
+      await expect(page.locator('.mint-grid .card-name')).toHaveCount(15)
       await expect(page.getByTestId('show-all-mints')).toHaveCount(0)
       await expect(page.getByTestId('show-less-mints')).toHaveCount(0)
-      // Desktop/tablet copy unchanged.
-      await expect(page.locator('.grid-showing-note')).toHaveText(/^Showing 14 of \d+$/)
+      await expect(page.locator('.grid-showing-note')).toHaveText('Showing 15 of 15')
     })
   }
 })
@@ -157,7 +153,7 @@ test('"Reset to defaults" shows only off the default view and clears search, sor
 test("the Filters panel's Reset still clears only the filters, not the search", async ({ page }) => {
   await page.goto('/?q=alpha&reliability=50')
   await page.getByRole('button', { name: /^Filters/ }).click()
-  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
   await expect(page).not.toHaveURL(/[?&]reliability=/)
   await expect(page).toHaveURL(/[?&]q=alpha/)
 })

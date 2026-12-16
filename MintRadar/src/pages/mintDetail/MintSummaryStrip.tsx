@@ -2,7 +2,8 @@
 // "Show my latency", uptime 24h, community rating, software. Every value is computed in MintDetail and passed in.
 import type { ReactNode } from 'react'
 import { InfoTooltip } from '@/components/InfoTooltip'
-import { CLIENT_LATENCY_BUTTON_LABEL, latencyCaption } from '@/constants/probeLocation'
+import { CLIENT_LATENCY_BUTTON_LABEL, PROBE_LOCATION } from '@/constants/probeLocation'
+import { TRACKED_NUTS } from '@/constants/nuts'
 import { MIN_MEANINGFUL_REVIEWS } from '@/utils/mintFormatting'
 import { reviewSurgeText } from '@/utils/tooltipTexts'
 import { starString } from './reviewFormat'
@@ -54,9 +55,9 @@ export function MintSummaryStrip({
       </div>
       <div className="md-sc md-sc-latency">
         <div className="md-sc-value">{latency !== null ? <>{latency}<span className="md-strip-unit"> ms</span></> : '—'}</div>
-        <div className="md-sc-label">Latency</div>
+        {/* MH3 (headers report v3): where it was measured beside the word; phones drop "From" (E0 A: "Latency Nuremberg"). */}
+        <div className="md-sc-label">Latency <span className="md-sc-label-aside"><span className="md-sc-from">From </span>{PROBE_LOCATION}</span></div>
         <div className="md-sc-sub">
-          <span>{latencyCaption()}</span>
           {/* No "Show my latency" for an archived mint (N5, 2026-11-27): it has not answered for days, often its DNS is gone.
               An invisible slot of the same box keeps the strip as tall as for any other mint (mint-detail-hero-offline). */}
           {isArchived && <span className="latency-test-btn latency-test-slot" aria-hidden="true">{CLIENT_LATENCY_BUTTON_LABEL}</span>}
@@ -77,7 +78,7 @@ export function MintSummaryStrip({
         </div>
       </div>
       <div className="md-sc md-sc-uptime">
-        <div className="md-sc-value" style={{color: uptimeColor(uptimeTile.pct)}}>{uptimeTile.value}</div>
+        <div className="md-sc-value" style={{color: uptimeColor(uptimeTile.pct)}}>{splitPercent(uptimeTile.value)}</div>
         <div className="md-sc-label">Uptime 24 h</div>
         <div className="md-sc-sub" data-testid="md-uptime-24h-checks">{uptimeTile.sub}</div>
       </div>
@@ -124,18 +125,23 @@ export function MintSummaryStrip({
         )}
       </div>
       <div className="md-sc md-sc-software">
-        <div className="md-sc-value"><span className="md-sc-nut-count">{nutCount}</span><span className="md-strip-unit"> NUTs</span></div>
-        {/* The figure is the NUT count and the line under it the software version: the label names both, so "11 NUTs" does
-            not read as the software (2026-12-13 review, U2). */}
-        <div className="md-sc-label">NUTs · Software</div>
+        {/* MH2 (headers report v3): "14 of 14" / "NUTs supported", the software as the detail line ("Nutshell 0.22.0"). */}
+        <div className="md-sc-value"><span className="md-sc-nut-count">{nutCount}</span><span className="md-strip-unit"> of {TRACKED_NUTS.length}</span></div>
+        <div className="md-sc-label">NUTs supported</div>
         <div className="md-sc-sub">
-          <span className="md-strip-code">{version ?? 'Version unknown'}</span>
+          <span className="md-strip-code">{version ? version.replace('/', ' ') : 'Version unknown'}</span>
           {isOutdated && <span className="md-outdated-pill">Outdated</span>}
           {disabledNuts.length > 0 && <span className="md-sc-nut-disabled">{disabledNuts.length} disabled</span>}
         </div>
       </div>
     </div>
   )
+}
+
+/** "100%" as the number and a smaller unit (MH2, headers report v3); any other text ("—") as it is. */
+function splitPercent(value: ReactNode): ReactNode {
+  if (typeof value !== 'string' || !value.endsWith('%')) return value
+  return <>{value.slice(0, -1)}<span className="md-strip-unit">%</span></>
 }
 
 // P5 (UI/UX review 2026-12-16): from 1024px the Overview shows the same breakdown in its side panel ("How the N is made"),

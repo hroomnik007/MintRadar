@@ -5,23 +5,24 @@ import { IcClose } from '@/components/IcClose'
 import { submitMintReview } from '@/hooks/useSubmitReview'
 import { avatarInitial } from '@/utils/npub'
 import { reviewAvatarColor, avatarTextColor } from '@/utils/avatarColors'
-import { shortNpub } from './reviewFormat'
+import { shortNpub, RATING_WORDS, ratingLine } from './reviewFormat'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
-// Short label for the "Signing with" row — mirrors AppShell's navbar profile
-// METHOD_BADGE so the two read identically (Extension / nsec / Remote signer).
-const METHOD_BADGE: Record<'nip07' | 'nsec' | 'remote-signer', string> = {
-  nip07: 'Extension',
+// RV1 (report 1216c, owner-approved 2026-12-16): how the review is signed, as a neutral S4 chip ("Extension" read as a
+// green "all good" state).
+const METHOD_CHIP: Record<'nip07' | 'nsec' | 'remote-signer', string> = {
+  nip07: 'Browser extension',
   nsec: 'nsec',
   'remote-signer': 'Remote signer',
 }
-// One-word gloss for each star value, shown next to the chosen rating ("5: works great").
-const RATING_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
-  1: 'steer clear',
-  2: 'rough',
-  3: 'does the job',
-  4: 'solid',
-  5: 'works great',
+
+/** An outline star (RV1: the empty star was a filled dark shape that read as switched off). */
+function StarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="38" height="38" aria-hidden="true">
+      <path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z" strokeLinejoin="round" />
+    </svg>
+  )
 }
 
 /** The form state lives in MintDetail (its close paths reset it and ask before discarding a typed comment). */
@@ -49,11 +50,11 @@ export function ReviewModal({ url, displayName, profile, authMethod, form, dialo
   const { rating, setRating, hoverRating, setHoverRating, comment, setComment, submitting, setSubmitting, error, setError, success, setSuccess } = form
   return (
     <div className="rv-modal-overlay" onClick={onRequestClose}>
-      <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Write a review" ref={dialogRef} {...sheetSwipe}>
+      <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="rv-modal-title" ref={dialogRef} {...sheetSwipe}>
         <div className="rv-modal-head">
           <div className="rv-modal-heading">
-            <div className="rv-modal-title">Write a review for {displayName}</div>
-            <div className="rv-modal-sub">Share your experience with this mint.</div>
+            <h2 className="rv-modal-title" id="rv-modal-title">Review {displayName}</h2>
+            <div className="rv-modal-sub">How did this mint work for you?</div>
           </div>
           <button className="rv-modal-close" onClick={onRequestClose} aria-label="Close"><IcClose /></button>
         </div>
@@ -67,8 +68,10 @@ export function ReviewModal({ url, displayName, profile, authMethod, form, dialo
                 key={star}
                 type="button"
                 className="rv-star"
-                data-filled={star <= (hoverRating || rating)}
-                aria-label={`${star} star${star > 1 ? 's' : ''}${RATING_LABELS[star as 1 | 2 | 3 | 4 | 5] ? ` — ${RATING_LABELS[star as 1 | 2 | 3 | 4 | 5]}` : ''}`}
+                // filled: chosen; preview: under the pointer / focus (half-filled), until a click fills it
+                data-filled={hoverRating === 0 ? star <= rating : hoverRating === rating && star <= rating}
+                data-preview={hoverRating > 0 && hoverRating !== rating && star <= hoverRating}
+                aria-label={`${star} star${star > 1 ? 's' : ''}, ${RATING_WORDS[star as 1 | 2 | 3 | 4 | 5]}`}
                 aria-pressed={rating === star}
                 onMouseEnter={() => setHoverRating(star)}
                 // Keyboard focus previews like hover; the focus the dialog moves here on open does not
@@ -77,15 +80,18 @@ export function ReviewModal({ url, displayName, profile, authMethod, form, dialo
                 onBlur={() => setHoverRating(0)}
                 onClick={() => setRating(star)}
               >
-                ★
+                <StarIcon />
               </button>
             ))}
           </div>
-          <span className="rv-rate-label" data-chosen={rating > 0}>
-            {rating > 0
-              ? `${rating}: ${RATING_LABELS[rating as 1 | 2 | 3 | 4 | 5]}`
-              : 'Choose a rating'}
-          </span>
+          {(() => {
+            const line = ratingLine(rating, hoverRating)
+            return (
+              <span className="rv-rate-label" data-chosen={rating > 0} data-testid="rv-rate-label">
+                {line.n !== null ? <><b>{line.n}</b> · {line.text}</> : line.text}
+              </span>
+            )
+          })()}
         </div>
 
         {rating > 0 && (
@@ -97,31 +103,35 @@ export function ReviewModal({ url, displayName, profile, authMethod, form, dialo
                     {avatarInitial(profile?.name) ?? <User size={15} strokeWidth={2.4} aria-hidden="true" />}
                   </div>}
               <div className="rv-signer-text">
-                <span className="rv-signer-label">Signing with</span>
+                <span className="rv-signer-label">Signed by</span>
                 <span className="rv-signer-id">
                   <span className="rv-signer-name">{profile?.name ?? (profile ? shortNpub(profile.npub) : 'Nostr account')}</span>
                 </span>
               </div>
-              {authMethod !== null && <span className="rv-signer-badge">{METHOD_BADGE[authMethod]}</span>}
+              {authMethod !== null && <span className="rv-signer-badge">{METHOD_CHIP[authMethod]}</span>}
             </div>
 
             <div className="rv-field">
-              <label className="rv-field-label" htmlFor="rv-comment">Your review (optional)</label>
+              <label className="rv-field-label" htmlFor="rv-comment">What should others know? <span className="rv-field-opt">(optional)</span></label>
               <textarea
                 id="rv-comment"
                 aria-describedby="rv-charcount"
                 className="rv-textarea"
                 value={comment}
                 onChange={e => setComment(e.target.value)}
-                placeholder="What should other people know?"
+                placeholder="Deposits, withdrawals, fees, outages…"
                 maxLength={500}
                 rows={3}
               />
-              <div className="rv-charcount" id="rv-charcount">{comment.length} / 500 characters</div>
+              <div className="rv-charcount" id="rv-charcount">{comment.length} / 500<span className="sr-only"> characters</span></div>
             </div>
 
             {error !== null && <div className="rv-msg rv-msg-error">{error}</div>}
             {success && <div className="rv-msg rv-msg-success">✓ Review published!</div>}
+
+            {/* RV1: what publishing means, before the choice (it was under the buttons and said "permanently", which is not
+                true: a review is a replaceable kind 38000 event, one per author and mint, d = the mint URL). */}
+            <p className="rv-permanence-note" data-testid="rv-public-note">Your review is public on Nostr. If you review this mint again, the new review replaces this one.</p>
 
             <div className="rv-actions">
               <button type="button" className="rv-btn-cancel" onClick={onRequestClose}>
@@ -147,10 +157,9 @@ export function ReviewModal({ url, displayName, profile, authMethod, form, dialo
                   })()
                 }}
               >
-                {submitting ? 'Publishing...' : 'Sign and publish'}
+                {submitting ? 'Publishing…' : 'Publish review'}
               </button>
             </div>
-            <p className="rv-permanence-note">Published permanently to public Nostr relays.</p>
           </div>
         )}
       </div>

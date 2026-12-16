@@ -18,10 +18,9 @@ test.describe('Dashboard', () => {
   test('loads and lists the known mints', async ({ page }) => {
     await expect(page.locator('.card-name', { hasText: 'Alpha Mint' })).toBeVisible()
     await expect(page.locator('.card-name', { hasText: 'Delta Mint' })).toBeVisible()
-    // The compact ".dash-status" line reflects the mocked data: 3 of the 4
-    // mocked mints are online (Alpha, Bravo, Delta; Charlie is offline).
-    const status = page.locator('.dash-status')
-    await expect(status.locator('.dash-status-item')).toContainText('3 of 4 mints online')
+    // The line above the grid (DH1, 2026-12-16) reflects the mocked data: 3 of the 4
+    // mocked mints are online (Alpha, Bravo, Delta; Charlie is offline), all four shown.
+    await expect(page.getByTestId('dash-showing')).toContainText('Showing 4 mints (3 online, 1 offline)')
   })
 
   test('search filters the mint list', async ({ page }) => {
@@ -50,7 +49,7 @@ test.describe('Dashboard', () => {
 
   test('status filter narrows the list to offline / online mints', async ({ page }) => {
     const filterBtn = page.locator('.filter-btn')
-    const apply = page.getByRole('button', { name: /^Show \d+ of \d+ mints$/ })
+    const apply = page.getByRole('button', { name: /^Show \d+ mints?$/ })
 
     // Offline → only Charlie Mint (the single offline mock mint).
     await filterBtn.click()

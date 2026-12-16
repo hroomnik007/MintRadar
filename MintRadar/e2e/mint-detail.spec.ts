@@ -20,7 +20,7 @@ test.describe('Mint Detail', () => {
     const summary = page.locator('.md-summary')
     await expect(summary).toContainText('50 ms')            // latency from known-mints
     await expect(summary).toContainText('99%')              // uptime 24h from history
-    await expect(summary).toContainText('Nutshell/0.16.0')  // version
+    await expect(summary).toContainText('Nutshell 0.16.0')  // version (MH2, headers report v3: a space, not the slash)
     // NUTs count = the tracked NUTs the probe's info.nuts declares as supported (Alpha declares 12 keys, one of them, 13, is not tracked: 11).
     await expect(summary.locator('.md-sc-nut-count')).toHaveText('11')
   })

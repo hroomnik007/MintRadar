@@ -18,15 +18,15 @@ const TOLERANCE = 12 // a reservation may differ from the loaded height by at mo
 // `boardMin`: at 768px the movers card shares its row with the taller Geography card, so the note makes the board no taller
 // than this (the loaded board is the larger of board + note and boardMin).
 const LOADED: Record<number, { head: number; board: number; nhi: number; stack: number; boardMin?: number }> = {
-  // Re-measured 2026-12-16 on the five bands of ST1 (owner-approved review): 1 px sweep with the reservations off.
-  // `board` = the loaded board without the movers note; `stack` = Most reliable (band 2; the stack wrapper is gone).
-  // From 1280 the movers card is shorter than Most reliable beside it, so the note adds nothing (NOTE_FREE_FROM).
-  1440: { head: 93.6, board: 2338.7, nhi: 345.8, stack: 427.6 },
+  // Re-measured 2026-12-16 after report 1216c (movers top 4, Software rows with a freshness bar): 1 px sweep with the
+  // reservations off. `board` = the loaded board without the movers note; `stack` = Most reliable (band 2).
+  // From 1280 the movers card is as tall as Most reliable, so the note adds nothing (NOTE_FREE_FROM).
+  1440: { head: 93.6, board: 2361.8, nhi: 345.8, stack: 427.6 },
   // 768-1279: Most reliable shares its row with the movers card, so it is that card's height without the note (+ the note).
-  1024: { head: 93.6, board: 2550, nhi: 410, stack: 582.7 },
-  768: { head: 93.6, board: 2231.2, nhi: 492.4, stack: 531.9 },
-  390: { head: 104.8, board: 3388.7, nhi: 418.3, stack: 376.8 },
-  320: { head: 104.8, board: 3598.2, nhi: 442.3, stack: 393.6 },
+  1024: { head: 93.6, board: 2689.9, nhi: 410, stack: 719.1 },
+  768: { head: 93.6, board: 2419.9, nhi: 492.4, stack: 656.3 },
+  390: { head: 104.8, board: 3695.4, nhi: 418.3, stack: 376.8 },
+  320: { head: 104.8, board: 3905.6, nhi: 442.3, stack: 393.6 },
 }
 /** From this width the movers note sits in spare space of its band (no reservation, the board is not taller). */
 const NOTE_FREE_FROM = 1280
@@ -277,7 +277,7 @@ for (const width of [1440, 1024, 768, 390, 320]) {
         if (c.note) expect(Math.abs(reserve - (width >= NOTE_FREE_FROM ? 0 : await noteActual())), `reserved (${reserve}px) against the real height of the ${c.period} note`).toBeLessThanOrEqual(1)
         else expect(reserve, 'no note, no reserved space').toBe(0)
         // Phones reserve the loaded movers card (it stands before the chart since ST6, 2026-12-16).
-        const baseMovers = width >= 769 ? 280 : width === 768 ? 240 : width <= 330 ? 548.7 : 531.9
+        const baseMovers = width >= 769 ? 280 : width === 768 ? 240 : width <= 330 ? 673.1 : 656.3
         expect(await reserveOf('.stats-movers-panel'), 'movers card reservation').toBeCloseTo(baseMovers + reserve, 1)
       })
     }

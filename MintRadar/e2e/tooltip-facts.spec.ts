@@ -50,6 +50,7 @@ test('Mint Detail Latency tile: the caption names the probe location and the but
   expect(label).toBe(CLIENT_LATENCY_BUTTON_LABEL)
   expect(label).toBe('Show my latency')
   const tile = page.locator('.md-sc').filter({ has: page.locator('.latency-test-btn') })
-  await expect(tile.locator('.md-sc-sub')).toContainText(latencyCaption())
-  await expect(tile.locator('.md-sc-sub')).toContainText('From Nuremberg')
+  // MH3 (headers report v3, 2026-12-16): the place is beside the word, "Latency From Nuremberg".
+  await expect(tile.locator('.md-sc-label')).toContainText(latencyCaption())
+  await expect(tile.locator('.md-sc-label')).toContainText('From Nuremberg')
 })

@@ -322,6 +322,30 @@ describe('GET /api/stats', () => {
       .mockResolvedValueOnce({ rows: [{ avg_latency: 100 }] })
     const res = await request(app).get('/api/stats')
     expect(res.status).toBe(200)
-    expect(res.body.concentration.sharedNodes[0].info).toEqual({ inGraph: true, alias: 'minibits.cash', capacitySat: 297713563, channels: 28 })
+    expect(res.body.concentration.sharedNodes[0].info).toEqual({ inGraph: true, alias: 'minibits.cash', capacitySat: 297713563, channels: 28, asNumber: null, asOrg: null, country: null })
+  })
+
+  // ST3 (report 1216c, 2026-12-16): "Lightning node hosting" counts mints by the network of their public node.
+  it('concentration: Lightning node hosting by mints, AS number from a BIGINT string; a node without a network is Tor only', async () => {
+    const at = new Date().toISOString()
+    const n = (c: string) => '03' + c.repeat(32)
+    const row = (url: string, node: string, as: string | null, inGraph = true) => mintRow({ url, name: url.slice(8, 9).toUpperCase(), ln_payee: node, ln_hint_nodes: [], ln_checked_at: at,
+      ln_in_graph: inGraph, ln_alias: null, ln_capacity_sat: null, ln_channels: null, ln_as_number: as, ln_as_org: as === '24940' ? 'Hetzner Online GmbH' : as ? 'OVH SAS' : null, ln_country: as === '24940' ? 'DE' : as ? 'FR' : null })
+    query
+      .mockResolvedValueOnce({ rows: [row('https://a.example', n('a1'), '24940'), row('https://b.example', n('b1'), '24940'), row('https://c.example', n('c1'), '16276'),
+        row('https://d.example', n('d1'), null), row('https://e.example', n('e1'), null, false)] })
+      .mockResolvedValueOnce({ rows: [{ avg_latency: 100 }] })
+    const res = await request(app).get('/api/stats')
+    expect(res.status).toBe(200)
+    expect(res.body.concentration.lnHosts).toEqual({
+      mints: 3,
+      top: [
+        { asn: 24940, org: 'Hetzner Online GmbH', country: 'DE', mints: 2, percent: 67 },
+        { asn: 16276, org: 'OVH SAS', country: 'FR', mints: 1, percent: 33 },
+      ],
+      other: { mints: 0, networks: 0 },
+      torOnly: 1,
+    })
+    expect(String(query.mock.calls[0]?.[0])).toContain('lnn.as_number AS ln_as_number')
   })
 })

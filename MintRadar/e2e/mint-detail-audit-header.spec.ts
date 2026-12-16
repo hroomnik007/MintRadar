@@ -22,19 +22,19 @@ async function gotoAudit(page: Page, opts: { noAudit?: boolean } = {}) {
 
 // ── With audit data ─────────────────────────────────────────────
 test.describe('Audit stats heading — with data', () => {
-  test('desktop: static heading + ⓘ, collapse toggle hidden', async ({ page }) => {
+  test('desktop: static heading + ⓘ', async ({ page }) => {
     await gotoAudit(page)
 
     const header = page.locator('.md-audit-header-main')
     await expect(header).toBeVisible()
     await expect(header).toContainText('Audit stats')
     await expect(header).toContainText('via cashu.info')
-    await expect(page.locator('.md-audit-toggle')).toBeHidden()
+    await expect(page.locator('.md-audit-toggle')).toHaveCount(0) // AU1 (2026-12-16): one heading on every width
 
     await header.locator('.md-audit-info').hover()
     await expect(page.getByText(TOOLTIP_RE)).toBeVisible()
 
-    await page.locator('.md-audit-collapsible').screenshot({ path: 'test-results/audit-header-desktop.png' })
+    await page.getByTestId('audit-panel').screenshot({ path: 'test-results/audit-header-desktop.png' })
   })
 
   test.describe('mobile', () => {
@@ -43,8 +43,8 @@ test.describe('Audit stats heading — with data', () => {
     test('mobile heading carries the heading text + ⓘ', async ({ page }) => {
       await gotoAudit(page)
 
-      await expect(page.locator('.md-audit-header-main')).toBeHidden()
-      const toggle = page.locator('.md-audit-toggle')
+      // AU1 (2026-12-16): the same heading as on desktop (there was a separate phone toggle row).
+      const toggle = page.locator('.md-audit-header-main')
       await expect(toggle).toBeVisible()
       await expect(toggle).toContainText('Audit stats')
       await expect(toggle).toContainText('via cashu.info')
@@ -58,7 +58,7 @@ test.describe('Audit stats heading — with data', () => {
       // The figures are always visible; there is no collapsible body.
       await expect(page.locator('.au-figures')).toBeVisible()
 
-      await page.locator('.md-audit-collapsible').screenshot({ path: 'test-results/audit-header-mobile.png' })
+      await page.getByTestId('audit-panel').screenshot({ path: 'test-results/audit-header-mobile.png' })
     })
   })
 })

@@ -87,7 +87,7 @@ for (const pg of PAGES) {
         await expect.poll(slow.arrived, { message: 'the slow request is waiting at the mock' }).toBe(true)
         await expect(alert).toHaveCount(0)
         if (pg.id === 'Home') {
-          await expect(page.locator('.dash-status')).toBeVisible()
+          await expect(page.getByTestId('dash-showing')).toBeVisible()
           await expectNoMintState(page)
         }
         slow.letThrough()
@@ -144,14 +144,14 @@ test('Home: while the list is pending the header strip shows dashes (never "0 on
   })
   await page.goto('/')
   await expect.poll(() => arrived, { message: 'the request is waiting at the mock' }).toBe(true)
-  const strip = page.locator('.dash-status')
-  await expect(strip).toHaveText(/^\s*—\s*of\s*—\s*mints online\s*Last check\s*—\s*from Nuremberg\s*$/)
+  // The line above the grid (DH1, 2026-12-16) replaced the status box.
+  const strip = page.getByTestId('dash-showing')
+  await expect(strip).toHaveText(/^\s*Showing — mints\s*Last check\s*—\s*from Nuremberg\s*$/)
   await expect(page.locator('body')).not.toContainText(/\b0 (online|tracked) mints/i)
   letThrough()
   await expect(page.locator('.mint-grid .mint-card').first()).toBeVisible({ timeout: 15_000 })
   await expect(strip).not.toContainText('—')
-  // "<b>N of M</b> mints online", then "Last check … from Nuremberg" (two lines since 2026-11-22).
-  await expect(strip.locator('b').first()).toHaveText(new RegExp(`^[1-9]\\d* of ${MOCK_KNOWN_MINTS.length}$`))
+  await expect(strip.locator('b').first()).toHaveText(`Showing ${MOCK_KNOWN_MINTS.length} mints`)
 })
 
 test('Mint Detail: a slow successful list shows a quiet Loading… (not an error) and then the page', async ({ page }) => {

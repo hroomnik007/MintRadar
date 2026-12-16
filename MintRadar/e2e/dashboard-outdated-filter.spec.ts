@@ -40,7 +40,7 @@ test('hides the outdated mints, keeps unknown versions with their count, URL onl
   await openPanel(page)
   await expect(page.getByTestId('filter-outdated-kept')).toHaveCount(0)
   await box(page).check()
-  await expect(page.locator('.filter-apply-btn')).toHaveText('Show 4 of 6')
+  await expect(page.locator('.filter-apply-btn')).toHaveText('Show 4 mints')
   await expect(page.getByTestId('filter-outdated-kept')).toHaveText('2 mints with unknown software are kept.')
   await page.locator('.filter-apply-btn').click()
   await expect(page).toHaveURL(/[?&]outdated=hide(&|$)/)
@@ -63,19 +63,14 @@ test('?outdated=hide restores the filter; AND with Software', async ({ page }) =
   expect(await names(page)).toEqual(['Alpha Mint', 'Bravo Mint', 'Charlie Mint'])
 })
 
-test('touch: the checkbox row is 36px with a 44px hit area, like "Hide test mints"', async ({ browser }) => {
+test('touch: the checkbox row in the phone sheet is 44px, like "Test mints" (Filters v3)', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const page = await ctx.newPage()
   await setup(page)
   await openPanel(page)
   const label = page.locator('.filter-outdated-check')
-  expect((await label.boundingBox())!.height).toBe(36)
-  const hit = await label.evaluate(el => {
-    const b = el.getBoundingClientRect()
-    const x = b.left + 10
-    return [b.top - 3, b.bottom + 3].every(y => el.contains(document.elementFromPoint(x, y)))
-  })
-  expect(hit).toBe(true)
+  expect((await label.boundingBox())!.height).toBe(44)
+  expect((await page.locator('.filter-test-check').boundingBox())!.height).toBe(44)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   await ctx.close()
 })

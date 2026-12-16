@@ -12,7 +12,8 @@
 import { isTestMint } from './testMints.js'
 
 export const RELIABILITY_MOVER_THRESHOLD = 3
-export const RELIABILITY_MOVER_TOP_N = 3
+// 4 since 2026-12-16 (report 1216c ST1, owner: the panel then matches "Most reliable" beside it in height).
+export const RELIABILITY_MOVER_TOP_N = 4
 
 export interface MintScoreSnapshot {
   url: string

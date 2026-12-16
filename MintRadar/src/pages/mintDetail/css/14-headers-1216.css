@@ -1,0 +1,26 @@
+/* ── Headers report v3 (owner-approved 2026-12-16, ~/Claude/refs/mintradar-headers-1216) ─────────────────────────────
+   MH1 Mint QR is the one filled copper button of the header (Open in Cashu.me and Compare stay grey outlines), same
+   36 px size as before. MH2 the figures in three rows (number, name, detail) with the units smaller than the number.
+   MH3 "Latency From Nuremberg" on one line ("Latency Nuremberg" on phones). E1 the "Last 30 days" row is the bottom row
+   of the figure card (one frame, a rule between). */
+.mint-detail .md-quick-btn.md-qr-btn {
+  background: var(--action); border-color: var(--action); color: var(--btn-primary-ink); font-weight: 600;
+}
+.mint-detail .md-quick-btn.md-qr-btn:hover {
+  background: color-mix(in srgb, var(--action) 88%, #fff); border-color: var(--action); color: var(--btn-primary-ink);
+}
+.mint-detail .md-quick-btn.md-qr-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+
+.mint-detail .md-strip .md-sc-value:not(.md-strip-readout) .md-strip-unit {
+  font-size: var(--fs-md); font-weight: 500; font-stretch: 100%; color: var(--text2); letter-spacing: 0;
+}
+.mint-detail .md-strip .md-sc-label-aside { font-size: var(--fs-xs); font-weight: 400; color: var(--text2); margin-left: 4px; }
+.mint-detail .md-strip .md-sc-latency .md-sc-label { flex-wrap: wrap; align-items: baseline; }
+.mint-detail .md-strip .md-sc-latency .md-sc-label-aside { margin-left: 0; }
+@media (max-width: 768px) {
+  .mint-detail .md-strip .md-sc-from { display: none; }
+}
+
+/* E1: one card. The strip keeps its frame; the 30-day row joins it below with the strip's bottom rule between them. */
+.mint-detail .md-summary.md-strip:has(+ .md-trace) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.mint-detail .md-summary.md-strip + .md-trace { margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }

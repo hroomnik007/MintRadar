@@ -1,4 +1,4 @@
-import { HIDE_TEST_MINTS_TEXT, hiddenMintsText } from '@/utils/tooltipTexts'
+import { hiddenMintsText } from '@/utils/tooltipTexts'
 import { DEGRADED_AFTER_HOURS } from '@/utils/networkHealthIndex'
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -27,17 +27,17 @@ import { parseCompareParam, buildCompareParam, resolveComparedMints } from '@/ut
 import { listReliabilityScore } from '@/utils/reliabilitySort'
 import { compareMintsForSort, DEFAULT_SORT_DIRS } from '@/utils/mintSort'
 import { isNotRecommendedMint, partitionNotRecommended } from '@/utils/notRecommended'
-import { trackedCount, onlineCount as countOnline, hiddenByDefaultCount, poolForStatus } from '@/utils/mintCounts'
+import { trackedCount, onlineCount as countOnline, hiddenByDefaultCount, poolForStatus, showingHeadParts } from '@/utils/mintCounts'
 import { collapseOnline, showingNoteText, mobileCollapseApplies, showLessApplies, MOBILE_COLLAPSED_ONLINE, MOBILE_COLLAPSE_QUERY, MOBILE_EXPANDED_KEY, scrollPageTopAfterCollapse } from '@/utils/mobileCollapse'
 import { useMediaQuery } from '@/hooks/useIsMobile'
 import { TRACKED_NUT_KEYS } from '@/constants/nuts'
 import { hasRequiredNuts } from '@/utils/nutFilters'
-import { parseMethodParam, mintMatchesMethod, methodOptions, methodDisplayText } from '@/utils/methodFilter'
+import { parseMethodParam, mintMatchesMethod, methodOptions } from '@/utils/methodFilter'
 import { parseSoftwareParam, buildSoftwareParam, mintMatchesSoftware, softwareGroups, SOFTWARE_UNKNOWN } from '@/utils/softwareFilter'
-import { OUTDATED_PARAM, parseOutdatedParam, buildOutdatedParam, mintMatchesOutdated, hasUnknownVersion, unknownKeptNote } from '@/utils/outdatedFilter'
-import { UNIT_FILTER_OPTIONS, parseUnitParam, buildUnitParam, mintMatchesUnits, countUnitHidden, unitHiddenNote, type UnitFilterValue } from '@/utils/unitFilter'
-import { InfoTooltip } from '@/components/InfoTooltip'
+import { OUTDATED_PARAM, parseOutdatedParam, buildOutdatedParam, mintMatchesOutdated, hasUnknownVersion } from '@/utils/outdatedFilter'
+import { parseUnitParam, buildUnitParam, mintMatchesUnits, countUnitHidden, unitHiddenNote, type UnitFilterValue } from '@/utils/unitFilter'
 import { SubmitMintModal, type QueuedBanner } from './dashboard/SubmitMintModal'
+import { FiltersPanel } from './dashboard/FiltersPanel'
 import { getHostname } from './dashboard/hostname'
 import './Dashboard.css'
 
@@ -142,7 +142,9 @@ interface FilterState {
 // mints (they still carry a "Test mint" badge). An earlier pass defaulted this
 // ON — that is deliberately lifted here. ?testmints=hide is emitted only when
 // the user turns the checkbox on; the default never emits a param.
-const DEFAULT_FILTERS: FilterState = { status: 'online', minReliabilityScore: 0, requiredNuts: [], hideTestMints: false, units: [], method: null, software: [], hideOutdated: false }
+// DH1 (headers report v3, owner 2026-12-16): Status All by default, every mint is shown and the line above the grid
+// counts them ("Showing 61 mints (47 online, 14 offline)"); ?status=online keeps the old online-only view.
+const DEFAULT_FILTERS: FilterState = { status: 'all', minReliabilityScore: 0, requiredNuts: [], hideTestMints: false, units: [], method: null, software: [], hideOutdated: false }
 
 const EMPTY_FAMILIES: ReadonlySet<string> = new Set()
 
@@ -177,9 +179,8 @@ function applyFilters(
 
 function countActiveFilters(f: FilterState): number {
   return [
-    // 'all' widens the view (no status filter) so it isn't "active"; only an
-    // explicit Offline filter counts.
-    f.status === 'offline' ? 1 : 0,
+    // 'all' is the default (DH1); Online or Offline is a filter.
+    f.status !== 'all' ? 1 : 0,
     f.minReliabilityScore > 0 ? 1 : 0,
     f.requiredNuts.length > 0 ? 1 : 0,
     f.hideTestMints !== DEFAULT_FILTERS.hideTestMints ? 1 : 0,
@@ -211,7 +212,7 @@ function parseFilterParams(params: URLSearchParams): {
   const dirRaw = params.get('dir')
   const sortDir: 'asc' | 'desc' = dirRaw === 'asc' || dirRaw === 'desc' ? dirRaw : DEFAULT_SORT_DIRS[sortBy]
   const statusRaw = params.get('status')
-  const status: FilterState['status'] = statusRaw === 'all' || statusRaw === 'offline' ? statusRaw : 'online'
+  const status: FilterState['status'] = statusRaw === 'online' || statusRaw === 'offline' ? statusRaw : 'all'
   const reliabilityRaw = params.get('reliability')
   const reliabilityParsed = reliabilityRaw !== null ? Number(reliabilityRaw) : 0
   const minReliabilityScore = Number.isFinite(reliabilityParsed) ? Math.min(100, Math.max(0, reliabilityParsed)) : 0
@@ -247,7 +248,7 @@ function buildFilterParams(search: string, sortBy: SortByValue, sortDir: 'asc' |
   if (search) params.set('q', search)
   if (sortBy !== 'reliability') params.set('sort', sortBy)
   if (sortDir !== DEFAULT_SORT_DIRS[sortBy]) params.set('dir', sortDir)
-  if (filters.status !== 'online') params.set('status', filters.status)
+  if (filters.status !== 'all') params.set('status', filters.status)
   if (filters.minReliabilityScore > 0) params.set('reliability', String(filters.minReliabilityScore))
   if (filters.requiredNuts.length > 0) params.set('nuts', filters.requiredNuts.join(','))
   if (filters.hideTestMints) params.set('testmints', 'hide')
@@ -335,6 +336,37 @@ function NoMintsMatch({
   )
 }
 
+// DH1 (headers report v3, owner 2026-12-16): "Showing 61 mints (● 47 online, ● 14 offline)" above the grid, counted from
+// what the grid shows (before the phone cut), and "Last check 2 min ago from Nuremberg". Height kept while loading.
+function ShowingHead({ mints, total, lastCheck }: { mints: KnownMint[] | null; total: number; lastCheck: Date | null }) {
+  const p = mints ? showingHeadParts(mints, total) : null
+  return (
+    <div className="dash-showing" data-testid="dash-showing" aria-live="polite">
+      <p className="dash-showing-count">
+        {p === null ? 'Showing — mints' : (
+          <>
+            <b>{p.lead}</b>
+            {p.allOnline ? ' (all online)'
+              : p.online !== null || p.offline !== null ? (
+                <>
+                  {' ('}
+                  {p.online !== null && <span className="dash-showing-on">{p.online} online</span>}
+                  {p.online !== null && p.offline !== null && ', '}
+                  {p.offline !== null && <span className="dash-showing-off">{p.offline} offline</span>}
+                  {')'}
+                </>
+              ) : null}
+          </>
+        )}
+      </p>
+      <p className="dash-showing-check">
+        Last check <span className="dash-status-time">{formatTimeAgo(lastCheck)}</span>{' '}
+        <span className="dash-status-note" data-testid="dash-latency-note">from {PROBE_LOCATION}</span>
+      </p>
+    </div>
+  )
+}
+
 function ShowAllButton({ total, onClick }: { total: number; onClick: () => void }) {
   return (
     <button type="button" className="show-all-mints-btn" data-testid="show-all-mints" onClick={onClick}>
@@ -409,7 +441,7 @@ function MintListView({
     return <NoMintsMatch search={search} filtersActive={filtersActive} onClearSearch={onClearSearch} onResetFilters={onResetFilters} onAddMint={onAddMint} />
   }
 
-  const { shown, onlineTotal, collapsed } = collapseOnline(sortedFiltered, collapseOnlineTo)
+  const { shown, total: collapseTotal, collapsed } = collapseOnline(sortedFiltered, collapseOnlineTo)
 
   // 2026-11-19 redesign (phase 3): desktop only (phones show the cards); the same facts as a card, one row per mint.
   return (
@@ -474,11 +506,11 @@ function MintListView({
           </tbody>
         </table>
       </div>
-      {collapsed && onShowAll && <ShowAllButton total={onlineTotal} onClick={onShowAll} />}
-      {!collapsed && onShowLess && onlineTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
+      {collapsed && onShowAll && <ShowAllButton total={collapseTotal} onClick={onShowAll} />}
+      {!collapsed && onShowLess && collapseTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
       <div className="grid-foot-line">
         <div className="grid-showing-note" style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-          {showingNoteText(shown, totalAll || sortedFiltered.length, { collapsed, onlineTotal })}
+          {showingNoteText(shown, totalAll || sortedFiltered.length)}
           <UnitHiddenNote excluded={unitExcluded} selected={unitSelected} search={search} />
         </div>
         <CsvDownload mints={sortedFiltered} />
@@ -553,7 +585,7 @@ function MintGrid({
     return <NoMintsMatch search={search} filtersActive={filtersActive} onClearSearch={onClearSearch} onResetFilters={onResetFilters} onAddMint={onAddMint} />
   }
 
-  const { shown, onlineTotal, collapsed } = collapseOnline(sortedFiltered, collapseOnlineTo)
+  const { shown, total: collapseTotal, collapsed } = collapseOnline(sortedFiltered, collapseOnlineTo)
 
   return (
     <>
@@ -568,11 +600,11 @@ function MintGrid({
           />
         ))}
       </div>
-      {collapsed && onShowAll && <ShowAllButton total={onlineTotal} onClick={onShowAll} />}
-      {!collapsed && onShowLess && onlineTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
+      {collapsed && onShowAll && <ShowAllButton total={collapseTotal} onClick={onShowAll} />}
+      {!collapsed && onShowLess && collapseTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
       <div className="grid-foot-line">
         <div className="grid-showing-note" style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-          {showingNoteText(shown, totalAll || sortedFiltered.length, { collapsed, onlineTotal })}
+          {showingNoteText(shown, totalAll || sortedFiltered.length)}
           <UnitHiddenNote excluded={unitExcluded} selected={unitSelected} search={search} />
         </div>
         <CsvDownload mints={sortedFiltered} />
@@ -700,6 +732,8 @@ export default function Dashboard() {
   // /api/stats `totalMints` (see utils/mintCounts.ts).
   const trackedMints = useMemo(() => knownMintsData ?? [], [knownMintsData])
   const knownTotal = trackedCount(trackedMints)
+  const onlineTotal = countOnline(trackedMints)
+  const closeFilters = useCallback(() => setShowFilters(false), [])
 
   // An explicit "Offline" or "All" status must surface degraded (offline 24h+) and
   // archived mints even when the default hidden-mints toggle is off — otherwise
@@ -807,7 +841,6 @@ export default function Dashboard() {
     return { draftCount: shown.length, draftUnknownKept: pendingFilters.hideOutdated ? shown.filter(hasUnknownVersion).length : 0 }
   }, [showFilters, trackedMints, pendingFilters, showDegraded, search, softwareFamilies])
 
-  const onlineCount = countOnline(trackedMints)
 
   // Resolved against the full known-mints set (not the filtered/degraded-hidden
   // allMints) so a shared compare link still works for an offline/degraded
@@ -924,21 +957,7 @@ export default function Dashboard() {
       {/* 2026-11-19 redesign (phase 3): the network state is one sentence in a box framed like the Filters button
           (owner, 2026-11-18), the two start actions sit beside it (stacked under it on phones). */}
       <div className="dash-intro">
-        {!search && !knownError && (
-          <div className="dash-status">
-            <p className="dash-status-btn">
-              <span className="dash-status-live" aria-hidden="true" />
-              {/* Two lines since 2026-11-22 (owner): the count on its own, then when and from where, smaller and muted. */}
-              <span className="dash-status-item">
-                <span className="dash-status-main"><b>{knownLoading ? '—' : onlineCount} of {knownLoading ? '—' : knownTotal}</b> mints online</span>
-                <span className="dash-status-sub">
-                  Last check <span className="dash-status-time">{formatTimeAgo(lastCheckTime)}</span>{' '}
-                  <span className="dash-status-note" data-testid="dash-latency-note">from {PROBE_LOCATION}</span>
-                </span>
-              </span>
-            </p>
-          </div>
-        )}
+        {/* DH1 (headers report v3): the "N of M mints online" box went; the line above the grid counts what it shows. */}
         <div className="dash-actions" role="group" aria-label="Get started">
           {/* P2 (UI/UX review 2026-12-16): they go to another page, so they are links (open in a new tab, copy the address). */}
           <Link className="dash-action dash-action-primary" to="/tools#pick">
@@ -1031,200 +1050,19 @@ export default function Dashboard() {
       </div>
 
       {showFilters && (
-        <div className="filter-panel">
-          {/* Active filter tags */}
-          {activeFilterCount > 0 && (
-            <div className="filter-active-tags">
-              {activeFilters.status === 'offline' && (
-                <span className="filter-tag">
-                  Offline
-                  <button type="button" onClick={() => { const f = { ...activeFilters, status: 'online' as const }; commitFilters({ filters: f }); setPendingFilters(f) }}><IcClose /></button>
-                </span>
-              )}
-              {activeFilters.hideTestMints && (
-                <span className="filter-tag">
-                  <InfoTooltip text={HIDE_TEST_MINTS_TEXT} width={240}>Test mints hidden</InfoTooltip>
-                  <button type="button" onClick={() => { const f = { ...activeFilters, hideTestMints: false }; commitFilters({ filters: f }); setPendingFilters(f) }}><IcClose /></button>
-                </span>
-              )}
-              {activeFilters.minReliabilityScore > 0 && (
-                <span className="filter-tag">
-                  Reliability ≥ {activeFilters.minReliabilityScore}
-                  <button type="button" onClick={() => { const f = { ...activeFilters, minReliabilityScore: 0 }; commitFilters({ filters: f }); setPendingFilters(f) }}><IcClose /></button>
-                </span>
-              )}
-              {activeFilters.units.length > 0 && (
-                <span className="filter-tag">
-                  Unit: {activeFilters.units.map(u => u.toUpperCase()).join(', ')}
-                  <button type="button" aria-label="Clear unit filter" onClick={() => { const f = { ...activeFilters, units: [] }; commitFilters({ filters: f }); setPendingFilters(f) }}><IcClose /></button>
-                </span>
-              )}
-              {activeFilters.method !== null && (
-                <span className="filter-tag">
-                  Method: {methodDisplayText(activeFilters.method)}
-                  <button type="button" aria-label="Clear method filter" onClick={() => { const f = { ...activeFilters, method: null }; commitFilters({ filters: f }); setPendingFilters(f) }}><IcClose /></button>
-                </span>
-              )}
-              {activeFilters.software.length > 0 && (
-                <span className="filter-tag">
-                  Software: {activeFilters.software.map(k => softwareChoices.options.find(o => o.key === k)?.name ?? k).join(', ')}
-                  <button type="button" aria-label="Clear software filter" onClick={() => { const f = { ...activeFilters, software: [] }; commitFilters({ filters: f }); setPendingFilters(f) }}><IcClose /></button>
-                </span>
-              )}
-              {activeFilters.hideOutdated && (
-                <span className="filter-tag">
-                  Outdated software hidden
-                  <button type="button" aria-label="Clear outdated software filter" onClick={() => { const f = { ...activeFilters, hideOutdated: false }; commitFilters({ filters: f }); setPendingFilters(f) }}><IcClose /></button>
-                </span>
-              )}
-              {activeFilters.requiredNuts.map(nut => (
-                <span key={nut} className="filter-tag">
-                  NUT-{nut.padStart(2, '0')}
-                  <button type="button" onClick={() => { const f = { ...activeFilters, requiredNuts: activeFilters.requiredNuts.filter(n => n !== nut) }; commitFilters({ filters: f }); setPendingFilters(f) }}><IcClose /></button>
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Two rows on desktop, one column on phones (F2): .filter-main = the four segmented groups (Status, Unit,
-              Method, Software), .filter-footer = Hide outdated software, Hide test mints, Reliability, Reset, Show N of M. The DOM order is
-              the phone order. See .filter-bar in Dashboard.css. */}
-          <div className="filter-bar">
-            <div className="filter-main">
-            <div className="filter-field">
-              <span className="filter-field-label" id="filter-status-label">Status</span>
-              <div className="filter-seg" role="radiogroup" aria-labelledby="filter-status-label">
-                {(['all', 'online', 'offline'] as const).map(s => (
-                  <label key={s} className={`filter-seg-opt${pendingFilters.status === s ? ' active' : ''}`}>
-                    <input type="radio" name="filter-status" checked={pendingFilters.status === s} onChange={() => setPendingFilters(p => ({ ...p, status: s }))} />
-                    <span>{s === 'all' ? 'All' : s === 'online' ? 'Online' : 'Offline'}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="filter-field">
-              <span className="filter-field-label" id="filter-unit-label">Unit</span>
-              <div className="filter-seg" role="group" aria-labelledby="filter-unit-label">
-                {UNIT_FILTER_OPTIONS.map(u => {
-                  const on = pendingFilters.units.includes(u)
-                  return (
-                    <button
-                      key={u}
-                      type="button"
-                      className={`filter-seg-opt filter-unit-chip${on ? ' active' : ''}`}
-                      aria-pressed={on}
-                      data-unit={u}
-                      onClick={() => setPendingFilters(p => ({ ...p, units: UNIT_FILTER_OPTIONS.filter(x => x === u ? !on : p.units.includes(x)) }))}
-                    >
-                      {u.toUpperCase()}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {methodChoices.length > 0 && (
-              <div className="filter-field">
-                <span className="filter-field-label" id="filter-method-label">Method</span>
-                <div className="filter-seg" role="group" aria-labelledby="filter-method-label">
-                  {methodChoices.map(m => {
-                    const on = pendingFilters.method === m
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        className={`filter-seg-opt filter-method-chip${on ? ' active' : ''}`}
-                        aria-pressed={on}
-                        data-method={m}
-                        onClick={() => setPendingFilters(p => ({ ...p, method: on ? null : m }))}
-                      >
-                        {methodDisplayText(m)}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {softwareChoices.options.length > 0 && (
-              <div className="filter-field filter-software">
-                <span className="filter-field-label" id="filter-software-label">Software</span>
-                <div className="filter-seg" role="group" aria-labelledby="filter-software-label">
-                  {softwareChoices.options.map(o => {
-                    const on = pendingFilters.software.includes(o.key)
-                    return (
-                      <button
-                        key={o.key}
-                        type="button"
-                        className={`filter-seg-opt filter-software-chip${on ? ' active' : ''}`}
-                        aria-pressed={on}
-                        data-software={o.key}
-                        onClick={() => setPendingFilters(p => ({ ...p, software: softwareChoices.options.map(x => x.key).filter(k => k === o.key ? !on : p.software.includes(k)) }))}
-                      >
-                        {o.name}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            </div>
-
-            <div className="filter-footer">
-              {/* "Hide outdated software" comes right after Software in the DOM (and on phones): the first control of row 2,
-                  so row 1 keeps the four segmented groups. "Hide test mints" follows it directly, then Reliability. */}
-              <div className="filter-outdated">
-                <label className="filter-outdated-check">
-                  <input
-                    type="checkbox"
-                    checked={pendingFilters.hideOutdated}
-                    onChange={e => setPendingFilters(p => ({ ...p, hideOutdated: e.target.checked }))}
-                  />
-                  Hide outdated software
-                </label>
-                {pendingFilters.hideOutdated && (
-                  <span className="filter-hint" data-testid="filter-outdated-kept" aria-live="polite">{unknownKeptNote(draftUnknownKept)}</span>
-                )}
-              </div>
-              <label className="filter-check">
-                <input
-                  type="checkbox"
-                  checked={pendingFilters.hideTestMints}
-                  onChange={e => setPendingFilters(p => ({ ...p, hideTestMints: e.target.checked }))}
-                />
-                Hide test mints
-              </label>
-              <div className="filter-rel">
-                {/* The two hidden sizers share the grid cell with the text and hold the label at its widest form, so the
-                    slider next to it never moves under the finger when the value changes (0 → "Any score" vs "≥ 80"). */}
-                <span className="filter-group-label filter-rel-label">
-                  <span className="filter-rel-text">{pendingFilters.minReliabilityScore > 0 ? <>Reliability ≥ <strong>{pendingFilters.minReliabilityScore}</strong></> : <>Reliability: <strong>Any score</strong></>}</span>
-                  <span className="filter-rel-sizer" aria-hidden="true">Reliability ≥ <b>100</b></span>
-                  <span className="filter-rel-sizer" aria-hidden="true">Reliability: <b>Any score</b></span>
-                </span>
-                <input
-                  type="range" min={0} max={100} step={5}
-                  value={pendingFilters.minReliabilityScore}
-                  onChange={e => setPendingFilters(p => ({ ...p, minReliabilityScore: parseInt(e.target.value) }))}
-                  className="filter-slider"
-                  aria-label="Minimum Reliability Score"
-                />
-              </div>
-              <div className="filter-actions-row">
-                <button type="button" className="filter-reset-btn" onClick={resetFilters}>Reset</button>
-                <button
-                  type="button"
-                  className="filter-apply-btn"
-                  aria-label={`Show ${draftCount} of ${knownTotal} mints`}
-                  onClick={() => { commitFilters({ filters: pendingFilters }); setShowFilters(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-                >
-                  Show {draftCount} of {knownTotal}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <FiltersPanel
+          draft={pendingFilters}
+          setDraft={setPendingFilters}
+          counts={{ all: knownTotal, online: onlineTotal, offline: knownTotal - onlineTotal }}
+          methodChoices={methodChoices}
+          softwareOptions={softwareChoices.options}
+          draftCount={draftCount}
+          draftUnknownKept={draftUnknownKept}
+          sheet={isPhone}
+          onReset={resetFilters}
+          onApply={() => { commitFilters({ filters: pendingFilters }); setShowFilters(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+          onClose={closeFilters}
+        />
       )}
 
       {!showFilters && activeFilters.requiredNuts.length > 0 && (
@@ -1246,6 +1084,10 @@ export default function Dashboard() {
             </span>
           ))}
         </div>
+      )}
+
+      {!knownError && (
+        <ShowingHead mints={knownLoading ? null : filteredMints} total={knownTotal} lastCheck={lastCheckTime} />
       )}
 
       {knownError ? (

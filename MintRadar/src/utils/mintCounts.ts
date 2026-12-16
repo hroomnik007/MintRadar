@@ -43,3 +43,30 @@ export function hiddenByDefaultCount(mints: readonly CountableMint[], status: St
   if (status !== 'online') return 0
   return mints.filter(m => m.online !== true).length
 }
+
+/**
+ * DH1 (headers report v3, 2026-12-16): the line above the Mints grid, counted from what the grid shows right now.
+ *   all shown      : "Showing 61 mints" + " (47 online, 14 offline)" / " (all online)"
+ *   some shown     : "Showing 12 of 61 mints" + " (10 online, 2 offline)" / " (47 online)" / " (3 offline)"
+ * `online`/`offline` are null when that part is not said; `allOnline` marks "(all online)".
+ */
+export function showingHeadParts(shown: readonly { online?: boolean | null }[], total: number): { lead: string; online: number | null; offline: number | null; allOnline: boolean } {
+  const n = shown.length
+  const on = shown.filter(m => m.online === true).length
+  const off = n - on
+  const lead = n === total ? `Showing ${n} ${n === 1 ? 'mint' : 'mints'}` : `Showing ${n} of ${total} mints`
+  if (n === 0) return { lead, online: null, offline: null, allOnline: false }
+  if (off === 0) return n === total ? { lead, online: null, offline: null, allOnline: true } : { lead, online: on, offline: null, allOnline: false }
+  if (on === 0) return { lead, online: null, offline: off, allOnline: false }
+  return { lead, online: on, offline: off, allOnline: false }
+}
+
+/** The same line as plain text (tests, aria). */
+export function showingHeadText(shown: readonly { online?: boolean | null }[], total: number): string {
+  const p = showingHeadParts(shown, total)
+  const tail = p.allOnline ? ' (all online)'
+    : p.online !== null && p.offline !== null ? ` (${p.online} online, ${p.offline} offline)`
+    : p.online !== null ? ` (${p.online} online)`
+    : p.offline !== null ? ` (${p.offline} offline)` : ''
+  return p.lead + tail
+}

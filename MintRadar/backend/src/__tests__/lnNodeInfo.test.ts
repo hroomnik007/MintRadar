@@ -29,10 +29,23 @@ describe('cleanAlias', () => {
 describe('parseNodeResponse', () => {
   it('reads alias, capacity (string or number) and active channels; a body for another key fails', () => {
     expect(parseNodeResponse(K('a'), { public_key: K('a'), alias: 'minibits.cash', capacity: '297713563', active_channel_count: 28 }))
-      .toEqual({ kind: 'found', alias: 'minibits.cash', capacitySat: 297713563, channels: 28 })
+      .toEqual({ kind: 'found', alias: 'minibits.cash', capacitySat: 297713563, channels: 28, asNumber: null, asOrg: null, country: null })
     expect(parseNodeResponse(K('a'), { public_key: K('a'), alias: '', capacity: -1, active_channel_count: 'x' }))
-      .toEqual({ kind: 'found', alias: null, capacitySat: null, channels: null })
+      .toEqual({ kind: 'found', alias: null, capacitySat: null, channels: null, asNumber: null, asOrg: null, country: null })
     expect(parseNodeResponse(K('a'), { public_key: K('b') })).toEqual({ kind: 'failed' })
+  })
+
+  // ST3 (report 1216c, 2026-12-16): the hosting network from the same answer (verified on the ACINQ node: as_number 16509,
+  // as_organization "Amazon.com", iso_code "US").
+  it('reads the hosting network: AS number, cleaned AS name, country code; none for a Tor-only node', () => {
+    expect(parseNodeResponse(K('a'), { public_key: K('a'), alias: 'ACINQ', as_number: 16509, as_organization: 'Amazon.com', iso_code: 'us' }))
+      .toMatchObject({ kind: 'found', asNumber: 16509, asOrg: 'Amazon.com', country: 'US' })
+    expect(parseNodeResponse(K('a'), { public_key: K('a'), as_number: '24940', as_organization: 'Hetzner\u202eOnline', iso_code: 'DEU' }))
+      .toMatchObject({ asNumber: 24940, asOrg: 'HetznerOnline', country: null })
+    for (const as of [0, null, undefined, -5, 4294967295, 'AS1', 1.5]) {
+      expect(parseNodeResponse(K('a'), { public_key: K('a'), as_number: as, as_organization: 'X', iso_code: 'DE' }))
+        .toMatchObject({ asNumber: null, asOrg: null, country: null })
+    }
     expect(parseNodeResponse(K('a'), [])).toEqual({ kind: 'failed' })
   })
 })
@@ -56,7 +69,7 @@ describe('runLnNodeLookups', () => {
     expect(stats).toEqual({ skipped: null, nodes: 4, found: 1, notInGraph: 1, failed: 2 })
     expect(getJson).toHaveBeenCalledWith(`https://mempool.example/api/v1/lightning/nodes/${K('a')}`)
     expect(store.mock.calls).toEqual([
-      [K('a'), { kind: 'found', alias: 'A', capacitySat: 5, channels: 2 }],
+      [K('a'), { kind: 'found', alias: 'A', capacitySat: 5, channels: 2, asNumber: null, asOrg: null, country: null }],
       [K('b'), { kind: 'not-in-graph' }],
     ])
     expect(sleep).toHaveBeenCalledTimes(3)

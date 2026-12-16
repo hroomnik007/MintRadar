@@ -27,26 +27,32 @@ const footer = (page: Page) => page.locator('.grid-showing-note')
 const banner = (page: Page) => page.locator('.degraded-note')
 
 test.describe('Mint counts agree everywhere', () => {
-  test('default view: 49 online, 90 tracked, footer 49 of 90, banner 41, Show → 90 of 90', async ({ page }) => {
+  // Since 2026-12-16 (DH1) the default view is Status All (90 shown, no banner); the Online view keeps the banner.
+  test('default view shows all 90; Online: 49 of 90, banner 41, Show → 90 of 90', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
     await setup(page)
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
+    const status = page.getByTestId('dash-showing')
+    await expect(status).toContainText('Showing 90 mints (49 online, 41 offline)')
+    await expect(banner(page)).toHaveCount(0)
 
-    const status = page.locator('.dash-status')
-    await expect(status).toContainText('49 of 90 mints online')
+    await page.goto('/?status=online')
+    await expect(page.locator('.mint-card').first()).toBeVisible()
+    await expect(status).toContainText('Showing 49 of 90 mints (49 online)')
     await expect(footer(page)).toHaveText('Showing 49 of 90')
     await expect(banner(page)).toContainText('41 mints hidden: offline for 24 h or gone quiet.')
 
-    await page.getByRole('button', { name: 'Filters', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Show 49 of 90 mints' })).toBeVisible()
+    // The button's name carries the badge: Online is an active filter since 2026-12-16.
+    await page.locator('.filter-btn').click()
+    await expect(page.locator('.fp-apply')).toHaveText('Show 49 mints')
 
     await banner(page).click()
     await expect(footer(page)).toHaveText('Showing 90 of 90')
     await expect(page.locator('.mint-card')).toHaveCount(90)
-    await expect(status).toContainText('49 of 90 mints online')
+    await expect(status).toContainText('Showing 90 mints (49 online, 41 offline)')
     // Archived cards render without NaN/undefined and without console errors, and say they are archived.
     for (const n of ['Mint 91', 'Mint 92']) {
       const card = page.locator('.mint-card', { hasText: n })
@@ -59,12 +65,12 @@ test.describe('Mint counts agree everywhere', () => {
 
   test('user filters do not inflate the banner; footer follows the current result', async ({ page }) => {
     await setup(page)
-    await page.goto('/?testmints=hide')
+    await page.goto('/?testmints=hide&status=online')
     await expect(page.locator('.mint-card').first()).toBeVisible()
     await expect(footer(page)).toHaveText('Showing 47 of 90')
     await expect(banner(page)).toContainText('41 mints hidden')
 
-    await page.goto('/?reliability=80')
+    await page.goto('/?reliability=80&status=online')
     await expect(page.locator('.mint-card').first()).toBeVisible()
     await expect(banner(page)).toContainText('41 mints hidden')
 

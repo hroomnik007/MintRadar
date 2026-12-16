@@ -43,7 +43,7 @@ test('method filter: bolt11, bolt12 and On-chain; ?method= stays the protocol na
   await page.locator('.filter-apply-btn').click()
   await expect(page).toHaveURL(/[?&]method=onchain(&|$)/)
   await page.locator('.filter-btn').click()
-  await expect(page.locator('.filter-tag', { hasText: 'Method:' })).toHaveText(/Method:\s*On-chain$/)
+  await expect(page.getByTestId('filters-on')).toHaveText('1 filter on: On-chain')
 })
 
 test('390px: method chips are bolt11, bolt12 and On-chain, with no protocol note', async ({ page }) => {

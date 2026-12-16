@@ -187,9 +187,9 @@ export const TOOLTIP_STATES: TooltipState[] = [
       await installTooltipMocks(page)
       await page.goto('/?status=all&testmints=hide')
       await expect(page.locator('.mint-card').first()).toBeVisible()
-      // the "Test mints hidden" tag lives in the open filter panel
+      // Filters v3 (2026-12-16): no tags in the panel; the "Test mints" checkbox carries the panel's one ⓘ.
       await page.locator('.filter-btn').click()
-      await expect(page.locator('.filter-active-tags .filter-tag', { hasText: 'Test mints hidden' })).toBeVisible()
+      await expect(page.locator('.filter-test-check input')).toBeChecked()
       await settle(page)
       return true
     },

@@ -328,6 +328,9 @@ export function auditTooOldDetail(days: number = AUDIT_WINDOW_DAYS): string {
 export function outagesCountLabel(count: number | null, days: number = OUTAGES_WINDOW_DAYS): string {
   return `${count === 1 ? 'Outage' : 'Outages'} in ${days} days`
 }
+/** H1 (report 1216c, 2026-12-16): the second line of the "No outages" row in History > What happened. */
+export const NO_OUTAGES_ROW_TEXT = 'The mint answered every 5-minute check that counts as an outage.'
+
 export function noOutagesText(days: number = OUTAGES_WINDOW_DAYS): string {
   return `No outages in the last ${days} days.`
 }

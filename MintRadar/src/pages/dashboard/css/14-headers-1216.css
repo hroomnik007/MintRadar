@@ -1,0 +1,91 @@
+/* ── Headers report v3 (owner-approved 2026-12-16, ~/Claude/refs/mintradar-headers-1216): Mints page head ───────────
+   DH1 the "N of M mints online" box is gone; one line above the grid counts what it shows ("Showing 61 mints (● 47 online,
+   ● 14 offline)") with the last check on the right (under it on phones). DH2 the search is at most 380 px wide on
+   desktop, "+ Add a mint" stays the copper-outlined button at the end of the toolbar. */
+@media (min-width: 769px) {
+  .dashboard-controls .search-wrap { flex: 0 1 380px; max-width: 380px; }
+  .dashboard-controls .submit-btn { margin-left: auto; }
+}
+.dash-showing {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 2px 18px; flex-wrap: wrap;
+  margin: 14px auto; max-width: var(--dash-chrome-max); padding-inline: var(--page-pad); width: 100%; box-sizing: border-box; font-size: var(--fs-sm); color: var(--text2); min-height: 22px;
+}
+.dash-showing p { margin: 0; }
+.dash-showing-count b { color: var(--text); font-weight: 600; }
+.dash-showing-on::before, .dash-showing-off::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 6px 0 2px; vertical-align: 0;
+}
+.dash-showing-on::before { background: var(--green-bright); }
+.dash-showing-off::before { background: var(--red); }
+.dash-showing-check { color: var(--text3); font-size: var(--fs-xs); }
+@media (max-width: 768px) {
+  .dash-showing { display: grid; gap: 2px; margin-block: 12px; }
+}
+
+/* ── Filters panel v3 (FiltersPanel.tsx; FI1–FI4, E3–E5) ─────────────────────────────────────────────────────────────
+   One choice = the segmented control (.filter-seg, S3); many choices = drawn checkboxes (.filter-check, S10); counts on
+   Status only. Desktop: two columns of groups, the label left of the control; then the "N filters on" sentence, Reset
+   filters and Show N mints. Phones: a bottom sheet with a sticky foot. */
+.filter-panel.fp { padding: 18px 20px; display: grid; gap: 16px; }
+.fp-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 40px; }
+.fp-col { display: grid; gap: 14px; align-content: start; }
+.fp-group { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 10px; align-items: center; min-width: 0; }
+.fp-label { font-size: var(--fs-sm); color: var(--text2); }
+.fp .fp-seg { justify-self: start; grid-auto-columns: auto; }
+.fp .fp-seg .filter-seg-opt { padding: 0 14px; gap: 6px; }
+.fp-count { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); }
+.fp-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; min-width: 0; }
+.fp .fp-check { height: 36px; font-size: var(--fs-sm); color: var(--text); }
+.fp .fp-hint { flex: 1 1 100%; max-width: none; font-size: var(--fs-xs); }
+.fp-rel { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.fp-rel .filter-slider { width: 160px; flex: 0 1 160px; min-width: 0; margin: 0; }
+.fp-rel-text { font-size: var(--fs-sm); color: var(--text2); white-space: nowrap; }
+.fp-rel-text b { color: var(--text); font-weight: 600; }
+.fp-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px 20px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 14px; }
+.fp-on { margin: 0 auto 0 0; font-size: var(--fs-sm); color: var(--text2); min-width: 0; }
+.fp-buttons { display: flex; align-items: center; gap: 16px; }
+.fp .fp-reset {
+  height: auto; padding: 4px 0; border: 0; background: none; color: var(--text2);
+  font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 3px;
+}
+.fp .fp-reset:hover { color: var(--text); border: 0; }
+.fp .filter-apply-btn.fp-apply { height: 40px; min-height: 40px; min-width: 132px; padding: 0 18px; font-size: var(--fs-sm); }
+@media (max-width: 900px) {
+  .fp-cols { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Phones (E5): bottom sheet. */
+.fp-overlay {
+  position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, .55);
+  backdrop-filter: blur(var(--overlay-blur, 4px)); display: flex; align-items: flex-end;
+}
+.filter-panel.fp.fp-sheet {
+  position: relative; width: 100%; max-width: none; margin: 0; max-height: 88dvh; display: flex; flex-direction: column; gap: 0;
+  padding: 6px var(--page-pad) 0; border-radius: 16px 16px 0 0; border-bottom: 0; background: var(--surface);
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, .45);
+}
+.fp-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border-strong); margin: 4px auto 8px; flex: none; }
+.fp-sheet-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; flex: none; }
+.fp-sheet-title { margin: 0; font-size: 17px; font-weight: 600; }
+.fp-close {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; color: var(--text2); cursor: pointer;
+}
+.fp-close::before { content: ''; position: absolute; inset: -4px; }
+.fp-sheet-body { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; padding-bottom: 8px; }
+.fp-sheet .fp-group { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
+.fp-sheet .fp-label { font-size: 13px; }
+.fp-sheet .fp-seg { justify-self: stretch; grid-auto-columns: 1fr; height: 40px; }
+.fp-sheet .fp-seg .filter-seg-opt { padding: 0 6px; }
+.fp-sheet .fp-checks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; }
+.fp-sheet .fp-check { height: 44px; }
+.fp-sheet .fp-hint { grid-column: 1 / -1; }
+.fp-sheet .fp-rel .filter-slider { flex: 1 1 auto; width: auto; }
+.fp-sheet .fp-on { margin: 4px 0 0; font-size: 13px; }
+.fp-sheet .fp-foot {
+  flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center;
+  padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--surface);
+}
+.fp-sheet .fp-buttons { display: contents; }
+.fp-sheet .filter-apply-btn.fp-apply { width: 100%; height: 44px; min-height: 44px; }
+.fp-sheet .fp-seg .filter-seg-opt, .fp .fp-seg .filter-seg-opt { font-size: var(--fs-sm); font-weight: 500; }

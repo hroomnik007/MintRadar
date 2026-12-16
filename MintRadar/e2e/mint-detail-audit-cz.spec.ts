@@ -48,7 +48,7 @@ const expandFrom = async (page: Page) => {
 }
 /** The State cell's visible text: the visually hidden failure text is left out. */
 const visibleState = (page: Page, host: string) =>
-  row(page, host).locator('td').last().evaluate(td => {
+  row(page, host).locator('td.au-col-res').evaluate(td => {
     const copy = td.cloneNode(true) as HTMLElement
     copy.querySelectorAll('.sr-only').forEach(e => e.remove())
     return (copy.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -76,7 +76,7 @@ test('only cz has data: header, verdict, bar, directions, one swap list with a f
 
   const header = page.locator('.md-audit-header-main')
   await expect(header).toBeVisible()
-  await expect(header).toHaveText(/^Audit stats\s*·\s*via cashu\.info/, { useInnerText: true })
+  await expect(header).toHaveText(/^Audit stats\s*via cashu\.info/, { useInnerText: true })
 
   // The verdict is the score's 7-day window: 126 swaps, 0 caused by this mint. Success rate is raw (107/126), not the score.
   // The big number names the whole headline; the words beside it (2026-11-19 redesign) say the rest.
@@ -110,9 +110,9 @@ test('only cz has data: header, verdict, bar, directions, one swap list with a f
   // One list with a filter; "All" first and pressed.
   await expect(swapList(page).getByRole('group', { name: 'Filter swaps' }).getByRole('button')).toHaveText(['All 12', 'Deposits 2', 'Withdrawals 10', 'Failed 2'])
   await expect(chip(page, 'All')).toHaveAttribute('aria-pressed', 'true')
-  await expect(swapList(page).locator('th')).toHaveText(['When', 'Direction', 'Other mint', 'Amount', 'Fee', 'Duration', 'Result'])
+  await expect(swapList(page).locator('th')).toHaveText(['When', 'Result', 'Swap', 'Amount', 'Fee', 'Time'])
   await expect(swapList(page).locator('tbody tr')).toHaveCount(8)
-  await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show all (12)')
+  await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show all 12 swaps')
   await swapList(page).locator('.audit-swaps-show-all-btn').click()
   await expect(swapList(page).locator('tbody tr')).toHaveCount(12)
   await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show fewer')
@@ -121,15 +121,14 @@ test('only cz has data: header, verdict, bar, directions, one swap list with a f
   await expect(chip(page, 'All')).toHaveAttribute('aria-pressed', 'false')
   await expect(swapList(page).locator('tbody tr')).toHaveCount(2)
   await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveCount(0)
-  await expect(swapList(page).locator('tbody tr').first().locator('td').nth(1)).toHaveText('Deposit')
-  await expect(swapList(page).locator('tbody tr').first().locator('td').nth(2)).toHaveText('src0.example')
+  await expect(swapList(page).locator('tbody tr').first().locator('td.au-col-swap')).toHaveText('Deposit from src0.example')
   // "Failed" leaves out the grey below-minimum row: it is not counted against the mint.
   await chip(page, 'Failed').click()
   await expect(swapList(page).locator('tbody tr')).toHaveCount(2)
   await expect(swapList(page).locator('tbody tr .au-res-fail')).toHaveCount(2)
   await chip(page, 'Withdrawals').click()
   await expect(swapList(page).locator('tbody tr')).toHaveCount(8) // a filter change folds the list again
-  await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show all (10)')
+  await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show all 10 swaps')
 
   const link = czLink(page)
   await expect(link).toHaveCount(1)
@@ -467,9 +466,9 @@ test.describe('7 days / 30 days period switch', () => {
     await expect(page.getByTestId('audit-days')).toHaveCount(0)
     await expect(page.getByTestId('audit-weeks')).toBeVisible()
     await expect(page.getByTestId('audit-weeks').locator('.au-days-title')).toContainText('Swaps per week')
-    // Recent swaps follow the period: 30 days includes the older stored swaps (8 rows + Show all (N)).
+    // Recent swaps follow the period: 30 days includes the older stored swaps (8 rows + Show all N swaps).
     await expect(swapList(page).locator('tbody tr')).toHaveCount(8)
-    await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show all (12)')
+    await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show all 12 swaps')
     await expect(chip(page, 'All')).toHaveText('All 12')
     await expect(page.getByTestId('audit-swaps-since')).toHaveText(/since \d+ \w+/)
     await sw.getByRole('button', { name: '7 days' }).click()
@@ -478,7 +477,7 @@ test.describe('7 days / 30 days period switch', () => {
     await expect(page.getByTestId('audit-days')).toBeVisible()
     await expect(page.getByTestId('audit-weeks')).toHaveCount(0)
     await expect(swapList(page).locator('tbody tr')).toHaveCount(8)
-    await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show all (9)')
+    await expect(swapList(page).locator('.audit-swaps-show-all-btn')).toHaveText('Show all 9 swaps')
     await expect(page.getByTestId('audit-swaps-since')).toHaveCount(0)
   })
 })
@@ -601,11 +600,11 @@ test('hostile text from the endpoint is shown as text: no element, no dialog, no
 
   // `stage` and the destination are displayed: literally, as text. (`error` and `otherMintName` are not shown.)
   expect(await visibleState(page, 'stage2.example')).toBe(`failed at ${XSS}`)
-  await expect(page.locator('.audit-swaps-table tbody tr').nth(3).locator('td').nth(2)).toHaveText(XSS)
+  await expect(page.locator('.audit-swaps-table tbody tr').nth(3).locator('td.au-col-swap .au-swap-host')).toHaveText(XSS)
   await expect(page.locator('.audit-swaps-table')).toContainText(XSS)
 
   // (the page has legitimate <img>s elsewhere, e.g. the mint icon: look at the audit card and for the payload itself)
-  await expect(page.locator('.md-audit-collapsible img')).toHaveCount(0)
+  await expect(page.locator('.md-audit img')).toHaveCount(0)
   await expect(page.locator('[onerror], img[src="x"]')).toHaveCount(0)
   expect(h.requests.filter(u => new URL(u).pathname === '/x')).toEqual([])
   expect(h.dialogs).toEqual([])
@@ -633,7 +632,7 @@ test('hostile values in the detail fields are shown as nothing or as plain text:
   await expect(tileValue(page, 'mints')).toHaveText('56 of 62')
   await expect(checksCard(page)).toHaveCount(0)
   await expect(page.locator('.md-audit')).not.toContainText('onerror')
-  await expect(page.locator('.md-audit-collapsible img')).toHaveCount(0)
+  await expect(page.locator('.md-audit img')).toHaveCount(0)
   await expect(page.locator('[onerror], img[src="x"]')).toHaveCount(0)
   expect(h.requests.filter(u => new URL(u).pathname === '/x')).toEqual([])
   expect(h.dialogs).toEqual([])
@@ -660,7 +659,7 @@ test.describe('the page link must be exactly https://cashu.info/mint/<id>', () =
       await expect(tileValue(page, 'melts')).toHaveText('51 of 64')
       await expect(page.locator('.audit-external-link')).toHaveCount(0)
       await expect(page.getByRole('link', { name: /cashu\.info/ })).toHaveCount(0)
-      await expect(page.locator('.md-audit-collapsible a[href]')).toHaveCount(0)
+      await expect(page.locator('[data-testid="audit-panel"] a[href]')).toHaveCount(0)
       expect(h.dialogs).toEqual([])
     })
   }
@@ -680,7 +679,7 @@ test.describe('failure reason in the State cell', () => {
   const BAL_TEXT = 'Insufficient balance: need 27 sat, have 20 sat'
   const LIMITS_WHY = "Not counted against the mint: the auditor's test was below the mint's minimum amount"
   const BALANCE_WHY = "Not counted against the mint: the auditor's wallet had too little balance"
-  const stateCell = (page: Page, host: string) => row(page, host).locator('td').last()
+  const stateCell = (page: Page, host: string) => row(page, host).locator('td.au-col-res')
   // The failure text is the State cell's tooltip (an InfoTooltip button around the state text), not a title attribute.
   const stateTip = async (page: Page, host: string) => {
     const trigger = stateCell(page, host).getByRole('button')
@@ -768,7 +767,7 @@ test.describe('failure reason in the State cell', () => {
       await expect(cellEl.locator('*:not(button):not(span)')).toHaveCount(0)
       await expect(cellEl.locator('*')).toHaveCount(host.startsWith('melt') ? 5 : 4)
     }
-    await expect(page.locator('.md-audit-collapsible img')).toHaveCount(0)
+    await expect(page.locator('.md-audit img')).toHaveCount(0)
     await expect(page.locator('[onerror], img[src="x"]')).toHaveCount(0)
     expect(h.requests.filter(u => new URL(u).pathname === '/x')).toEqual([])
     expect(h.dialogs).toEqual([])
@@ -815,7 +814,7 @@ test.describe('390px viewport', () => {
   for (const [name, setup] of cases) {
     test(`${name}: no horizontal page overflow, the table fits its box (long names are cut)`, async ({ page }) => {
       await gotoAuditTab(page, setup())
-      await expect(page.locator('.md-audit-toggle')).toContainText('via cashu.info')
+      await expect(page.locator('.md-audit-header-main')).toContainText('via cashu.info')
       await expect(page.locator('.audit-swaps-table tbody tr').first()).toBeVisible()
 
       const [card, wrap] = await measureSettled(page, ['.md-audit', '.audit-swaps-table-wrap'])
@@ -848,7 +847,7 @@ test.describe('390px viewport', () => {
       expect(wrap!.right).toBeLessThanOrEqual(390 + 1)
       expect(wrap!.x).toBeGreaterThanOrEqual(0)
       if (name !== 'cz only') {
-        const [seg] = await measureSettled(page, ['.md-audit-toggle .md-audit-seg'])
+        const [seg] = await measureSettled(page, ['.md-audit-period .md-seg'])
         expect(seg!.right).toBeLessThanOrEqual(390 + 1)
       }
     })
