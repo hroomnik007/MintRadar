@@ -398,3 +398,6 @@
   .mint-detail .md-ev-filter { width: 100%; }
   .mint-detail .md-ev-filter button { flex: 1 1 0; min-width: 0; }
 }
+
+/* "What each NUT does" scrolls to its top when opened: keep it below the sticky navbar. */
+.nut-describe { scroll-margin-top: calc(var(--nav-h) + 16px); }

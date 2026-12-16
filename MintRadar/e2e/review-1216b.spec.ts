@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { installApiMocks, mockRelays } from './fixtures/mocks'
+import { installApiMocks, mockRelays, MOCK_MINTS } from './fixtures/mocks'
 
 // Owner-approved review 2026-12-16 (second round, artifact WzgoLDRrDeVCpE7KU3zU9M).
 
@@ -69,3 +69,31 @@ for (const width of [1440, 390, 320]) {
   })
 }
 // RE1 is covered by copy-buttons.spec.ts (the ⋯ menu), mint-detail-review-filters.spec.ts (10 + Show 10 more) and review-comment-typography.spec.ts.
+
+// Owner notes 2026-12-16 evening: opening "What each NUT does" scrolls the list into view; a wallet card (one link) never
+// underlines its text on hover.
+for (const width of [1440, 390]) {
+  test(`${width}px: opening "What each NUT does" scrolls its rows into view`, async ({ page }) => {
+    await mockRelays(page)
+    await installApiMocks(page)
+    await page.setViewportSize({ width, height: width > 500 ? 900 : 844 })
+    await page.goto(`/mint/${encodeURIComponent(MOCK_MINTS[0]!.url)}`)
+    await page.locator('.md-tab', { hasText: 'NUTs' }).click()
+    const details = page.locator('.nut-describe')
+    await details.locator('summary').scrollIntoViewIfNeeded()
+    const before = await page.evaluate(() => scrollY)
+    await details.locator('summary').click()
+    await expect.poll(() => details.evaluate(e => Math.round(e.getBoundingClientRect().top))).toBeLessThan(120)
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(before)
+  })
+}
+
+test('a wallet card does not underline its text on hover', async ({ page }) => {
+  await mockRelays(page)
+  await installApiMocks(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/wallets')
+  const card = page.locator('.wallet-card').first()
+  await card.hover()
+  expect(await card.evaluate(e => getComputedStyle(e).textDecorationLine)).toBe('none')
+})

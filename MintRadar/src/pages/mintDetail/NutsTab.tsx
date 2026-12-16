@@ -88,7 +88,13 @@ export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disa
               )
             })}
           </div>
-          <details className="nut-describe">
+          {/* Opening the list scrolls it into view (owner 2026-12-16: the page stayed put, the rows opened below the fold). */}
+          <details className="nut-describe" onToggle={e => {
+            const d = e.currentTarget
+            if (!d.open) return
+            const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            requestAnimationFrame(() => d.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' }))
+          }}>
             <summary className="disclosure-row"><span>What each NUT does</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
             {NUT_GROUPS.map(g => (
               <div key={g.title} className="nut-group">
