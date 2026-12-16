@@ -695,7 +695,7 @@ a.token-action-btn:focus {
 .trc-label { font: 400 13px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--text3); }
 .trc-value { font: 560 17px/1.2 var(--font-body); letter-spacing: 0; display: flex; align-items: center; gap: 7px; }
 .trc-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.trc-sub { font: 400 12.5px var(--font-body); }
+.trc-sub { font: 400 13px var(--font-body); }
 .trc-sub.trc-host { font-family: var(--font-mono); font-size: 12px; }
 .token-details-row, .token-memo-row { font-family: var(--font-body); font-size: 13px; }
 .token-section-label { font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
@@ -705,7 +705,7 @@ a.token-action-btn:focus {
 .wizard-rec-meta .nw { white-space: nowrap; }
 @media (max-width: 767px) {
   .tvd-title { font-size: 16px; }
-  .trc-label, .token-section-label { font-size: 12.5px; }
+  .trc-label, .token-section-label { font-size: 13px; }
 }
 
 /* ── Inspectors, second pass 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-inspectors-mockup-1128) ──
@@ -734,7 +734,7 @@ a.token-action-btn:focus {
 .tdt-label { display: flex; align-items: center; gap: 2px; font: 400 14px/1.4 var(--font-body); color: var(--text3); }
 .tdt-value { margin: 0; display: grid; gap: 3px; min-width: 0; font: 400 14px/1.45 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
 .tdt-sub { display: block; font: 400 13px/1.45 var(--font-body); color: var(--text3); }
-.tdt-sub.trc-host { font-family: var(--font-mono); font-size: 12.5px; }
+.tdt-sub.trc-host { font-family: var(--font-mono); font-size: 13px; }
 .tdt .trc-mint { display: flex; align-items: center; gap: 10px; }
 .tdt .trc-name { font: 560 15px/1.3 var(--font-body); color: var(--text); }
 .tdt .trc-name-link { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
@@ -777,3 +777,48 @@ a.token-action-btn:focus {
 .pr-dl .pr-label { font: 400 14px/1.4 var(--font-body); color: var(--text3); }
 .pr-dl .pr-value { font: 400 14px/1.45 var(--font-body); color: var(--text); }
 .pr-dl .pr-label { flex-basis: 150px; }
+
+/* ── UI/UX review 2026-12-16 (approved report): S1 primary, S2 secondary, P8 wizard actions ─────────────────────────────
+   One filled button: copper, --bg text, 14px/600, 40px (44px on phones), radius 8; disabled = the same copper at .45. */
+.tool-btn-primary, .tool-act .tool-btn-primary, .tool-btn-primary.find-my-mint-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--btn-h-primary); height: auto; padding: 0 16px; border: 1px solid var(--action); border-radius: var(--btn-r);
+  background: var(--action); color: var(--btn-primary-ink); font: 600 var(--fs-sm) var(--font-body); letter-spacing: 0;
+}
+.tool-btn-primary:not(:disabled):hover { opacity: 1; background: color-mix(in srgb, var(--action) 88%, #fff); }
+.tool-btn-primary:disabled, .tool-act .tool-btn-primary:disabled { background: var(--action); color: var(--btn-primary-ink); border-color: var(--action); box-shadow: none; opacity: .45; }
+.wizard-start-over-btn { height: var(--btn-h); }
+/* P8: Back (secondary, 40px) to the left of "Find my mint", one row. */
+.wizard-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wizard-actions .wizard-back-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--btn-h); padding: 0 14px 0 10px;
+  background: transparent; border: 1px solid var(--border-strong); border-radius: var(--btn-r);
+  color: var(--text); font: 500 var(--fs-sm) var(--font-body); letter-spacing: 0;
+}
+.wizard-actions .wizard-back-btn:hover { border-color: var(--text3); color: var(--text); }
+.wizard-actions .wizard-back-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.wizard-actions .find-my-mint-btn { align-self: auto; }
+@media (max-width: 640px) { .wizard-actions .wizard-back-btn { min-height: var(--btn-h-primary); } }
+/* P8: keyboard focus on an option card is the copper ring, like every other control. */
+.wizard-opt:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+/* P8: the green frame on the first option ("Reliable") was its hover colour; hover is grey, chosen is copper. Focused
+   fields get the copper focus colour too. */
+@media (hover: hover) {
+  .wizard-opt:not(.wizard-opt-group):not(.active):hover { border-color: var(--text3); }
+}
+.token-input:focus, .pr-input:focus { border-color: var(--action); }
+.wizard-adv-badge { border-color: var(--action); background: var(--action-soft); color: var(--action-ink); font-family: var(--font-body); }
+.wizard-hint { text-align: left; margin-top: 0; }
+
+/* Owner 2026-12-16: the mint's picture before its name in the results (24 px, like the Stats rows). */
+.wizard-rec-name-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wizard-rec-name-row .wizard-rec-name { min-width: 0; }
+.wizard-rec-name:hover { text-decoration: none; } /* like the Stats rows (owner 2026-12-16): copper is the hover cue */
+
+/* FM1 (owner-approved review 2026-12-16): Mint QR and Copy URL side by side (secondary, 36 px), stacked under the facts on phones. */
+.wizard-rec-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.wizard-rec-actions .wizard-rec-wallet { gap: 8px; justify-content: center; background: none; cursor: pointer; }
+@media (max-width: 560px) {
+  .wizard-rec-actions { grid-column: 2; flex-direction: row; margin-top: 6px; }
+  .wizard-rec-actions .wizard-rec-wallet { margin-top: 0; }
+}

@@ -103,7 +103,8 @@ Dashboard and Stats. **"Tracked" = every mint in the DB, archived included** (= 
   list hides), built in the browser by `src/utils/mintsCsv.ts` (`MINTS_CSV_COLUMNS`; no request, no contact values; text cells starting
   with = + - @ get a leading apostrophe against CSV injection). File `mintradar-mints-YYYY-MM-DD.csv`. Tests: `mintsCsv.test.ts`,
   `e2e/dashboard-csv.spec.ts`.
-- Banner "N mints hidden (offline 24h or gone quiet)" (wording since 2026-12-14, owner: "gone quiet" = archived, in place of a separate "Gone quiet" section): N = mints the default view hides, computed from the Status radio
+- Banner "N mints hidden: offline for 24 h or gone quiet." + a 32px "Show them" button (sans 13px, no frame, since the
+  2026-12-16 UI/UX review, S12/P1; it was "(offline 24h or gone quiet) Show" in mono) (wording since 2026-12-14, owner: "gone quiet" = archived, in place of a separate "Gone quiet" section): N = mints the default view hides, computed from the Status radio
   only (online → every non-online mint: degraded + archived + <24h offline; all → nothing (2026-10-01: All = every tracked mint, "Show 76 of 76", no banner);
   offline → banner hidden). The wording "(offline 24h …)" is deliberately kept although the set also holds
   <24h-offline mints; the degraded rule is untouched. Reliability slider / Hide test mints / search never change N.
@@ -168,7 +169,8 @@ client-side kind:38172 query (`useNostrMints`) into its list: those URLs include
   overlapping (Reset has a border, so its band is 1px larger). **Reliability slider:** under `@media (pointer: coarse)`
   only, `.filter-slider` grows itself (a range input cannot take a `::before`) with a negative block margin that keeps its
   layout box, and `position: relative; z-index: 1`, so it wins the overlap with the neighbouring bands. The slider label
-  reads "Reliability: any" at 0.
+  reads "Reliability: Any score" at 0 (was "any" until 2026-12-16, S10). The two checkboxes are drawn (18px, `--border-strong`
+  frame, copper with a dark check when on) and the slider is copper (`accent-color: var(--action)`), S10.
 - **"Show N of M"** commits the draft (state + URL, panel closes, scroll to top). `N` = `draftCount`, a `useMemo` over the
   same pure `applyFilters` + pool chain as `filteredMints` but fed with the **draft** (`pendingFilters`); only computed
   while the panel is open. `M` = `knownTotal`. `aria-label="Show N of M mints"`, deliberately **no `aria-live`** (every
@@ -425,7 +427,7 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 - **Legacy rows** (flags on, no confirmation — the old on/on default, many with a server row created by the login sync) show as OFF, are NOT refreshed at login any more, and their server rows lapse within 30 days of the last refresh. The first toggle on is the idempotent upsert (body = exactly what the UI shows), toggle off is the DELETE.
 - **Press flow** (`setNotifyFlag` in `notificationSubscription.ts`): pill disabled + spinner (`aria-busy`) while pending, BOTH pills of the card disabled (one request per mint at a time); target computed from the confirmed state when the request runs; local flags + `notifyConfirmedAt` written only after the server said ok; both flags off → `/unsubscribe`, else `/subscribe`. A per-mint FIFO (`runExclusive`) serialises toggle / login refresh / (later) removal, and a synchronous `busy` ref drops double clicks. `refreshAllSubscriptions` joins a running refresh (React StrictMode re-runs the sync effect in dev).
 - **Failures are visible.** `postWithNip98` never throws and logs nothing (no mint URL, no error); it returns `{ok:false, reason}`: `signer-unavailable` / `signer-declined` / `signer-timeout` (60s) / `unreachable` (network or 15s) / `rate-limited` (429) / `limit` (409) / `rejected` (anything else). `.notify-strip-msg` (`role="status"`, always in the DOM, `:empty` hidden) shows "Signer declined the request." / "Couldn't reach the server. Try again." / "Too many requests. Try again later." / "Couldn't turn on|off notifications. Try again." until the next successful toggle; the pill returns to its previous state.
-- **More alerts pills:** the collapsed "More alerts" row under NOTIFY holds three more pills — "Mint/melt issues", "Version outdated", "Lost NUT04/05" — built by the same `pill()`/`press()` as Goes down/up in `NotifyStrip.tsx` (same `.notify-pill` size, spinner/check slot, 6px gap, on only after the server confirmed). Flags: Dexie `notifyOnMintMeltIssues` / `notifyOnVersionOutdated` / `notifyOnNutLoss` (optional, read via `confirmedMoreNotify`, count only while `notifyConfirmedAt` is set). `setNotifyFlag` always sends all five flags; the server unsubscribes only when all five are off, and the login refresh and `removeWatchedMint` treat any of the five as "subscribed". The server sends the DMs (see backend-api-and-data.md "More alerts" DMs). **Real limits (2026-10-12):** Goes down / Goes up at most one per mint and direction per hour; Mint/melt issues at most one per mint per 12 h; Version outdated and Lost NUT04/05 at most one per mint per 24 h, and only after the condition has been clear for 12 consecutive probes (about an hour); at most 40 DMs per day per subscriber across everything, then one summary DM and the rest dropped. A DM is a fixed text + the mint's host name + a mintradar.org link, never text from the mint. The pills carry no tooltip that states a frequency (only `aria-label`s), so nothing there needed changing; the frequency is stated in the explainer below and (for deletion) the About item; the README only says that alerts are rate-limited and gives no numbers. From 2026-10-14 an open row showed `.notify-more-note` (what triggers each alert, at most one message per 12 h for mint/melt and 24 h for the others), built by `moreAlertsNote()` in `src/utils/tooltipTexts.ts`; since 2026-12-11 the same text is behind an ⓘ after the last pill (owner: the visible line made the open card too tall). Maintenance announcements have no pill of their own: like key, fee and certificate changes they go to anyone with any alert on (the explainer above the grid says so).
+- **More alerts pills:** named "Failed deposits or withdrawals", "Outdated software" and "Deposits or withdrawals stop" since 2026-12-16 (owner-approved review WL1; they were "Mint/melt issues", "Version outdated", "Lost NUT04/05"; flag names unchanged). Since 2026-12-16 they look like the Filters checkboxes (32 px row, 8 px corner, a 14 px box that turns copper with a tick when on; they were round 26 px pills with a grey box). The collapsed "More alerts" row under NOTIFY holds three more pills — "Mint/melt issues", "Version outdated", "Lost NUT04/05" — built by the same `pill()`/`press()` as Goes down/up in `NotifyStrip.tsx` (same `.notify-pill` size, spinner/check slot, 6px gap, on only after the server confirmed). Flags: Dexie `notifyOnMintMeltIssues` / `notifyOnVersionOutdated` / `notifyOnNutLoss` (optional, read via `confirmedMoreNotify`, count only while `notifyConfirmedAt` is set). `setNotifyFlag` always sends all five flags; the server unsubscribes only when all five are off, and the login refresh and `removeWatchedMint` treat any of the five as "subscribed". The server sends the DMs (see backend-api-and-data.md "More alerts" DMs). **Real limits (2026-10-12):** Goes down / Goes up at most one per mint and direction per hour; Mint/melt issues at most one per mint per 12 h; Version outdated and Lost NUT04/05 at most one per mint per 24 h, and only after the condition has been clear for 12 consecutive probes (about an hour); at most 40 DMs per day per subscriber across everything, then one summary DM and the rest dropped. A DM is a fixed text + the mint's host name + a mintradar.org link, never text from the mint. The pills carry no tooltip that states a frequency (only `aria-label`s), so nothing there needed changing; the frequency is stated in the explainer below and (for deletion) the About item; the README only says that alerts are rate-limited and gives no numbers. From 2026-10-14 an open row showed `.notify-more-note` (what triggers each alert, at most one message per 12 h for mint/melt and 24 h for the others), built by `moreAlertsNote()` in `src/utils/tooltipTexts.ts`; since 2026-12-11 the same text is behind an ⓘ after the last pill (owner: the visible line made the open card too tall). Maintenance announcements have no pill of their own: like key, fee and certificate changes they go to anyone with any alert on (the explainer above the grid says so).
 - **Copy rule:** notifications are opt-in, so no string may promise automatic ones. Reworded: both watch-login modals (`MintCard`, `MintDetail`: "…You can then turn on an optional Nostr DM for this mint when it goes offline or comes back online."), the login gate + hint, the empty state, the explainer, the Watchlist meta description ("…optionally get a Nostr DM when one goes offline or comes back online.") and Learn Module 5. The root README (since 2026-10-20 the only README) says DMs "can arrive even with the browser tab closed … delivery is not guaranteed". `index.html` descriptions never promised notifications. `e2e/notification-copy.spec.ts` scans the Watchlist page, gate, empty state, both modals and the meta description for "you'll get / you will get … notif|message|alert", "get notified", "notifies you" and "the moment", and requires "optional" wording in the gate and modals.
 - **Notifications are sent ONLY by the server.** The browser never publishes a DM on its own: the old in-browser hook `useWatchlistNotifications` (called from `Dashboard.tsx`) was removed. It published a NIP-17 DM to the user's own identity (a) when a watched mint's Reliability Score moved 10+ points between two fetches — even with every pill off, which contradicted "optional, off by default" and caused 2–3 unrequested signer approval prompts — and (b) on down/up transitions when a pill was on, duplicating the server's DM (the server has the per-direction hourly cooldown, the browser path had none). Now the only signer use for notifications is the NIP-98 signature of a pill press / the login-time `refreshAllSubscriptions`; there is no score-change message at all. `NOTIFICATION_RELAYS` (fallback relays sent to the server when the user has no NIP-65 read relays) now lives in `notificationSubscription.ts`; the backend keeps its own copy.
 - Tests: `e2e/watchlist-notify-toggles.spec.ts`, `src/__tests__/notificationSubscription.test.ts`, `notifyState.test.ts`, `useWatchlistSync.test.ts`; `watchlist-card-action-row.spec.ts` now sweeps the strip's pills.
@@ -474,6 +476,8 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 
 ## Stats board grid
 
+**Superseded on 2026-12-16 by the five bands of ST1** ("Stats in five bands" below: `now nhi` / `top mov` / `trend` / `sw nut` / `run`; The network right now shows its five figures 5 in a row from 1280 px, 3 + 2 at 1024-1279 px, 2 + 2 + 1 below; Network health puts its number above the factors below 1024 px). The table below is the earlier layout.
+
 `.stats-board-grid` (Stats.css) is one CSS grid with named areas; only layout changed, no text, data or component behaviour.
 
 | Breakpoint | Areas |
@@ -513,7 +517,9 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/stats.html` (phone: `mobi
   Moderate / At risk) beside the five factor rows, AT EVERY WIDTH: "<label> <weight>% ⓘ … <points> of <weight>" with a
   thin bar (`.nhi-row`). The ring, the phone-only "Show details" button and its breakdown dialog are gone (the formula
   text `nhiFormulaText()` is no longer shown; the factor ⓘ say what each part counts, test mints included). The bands
-  are one line of dots under it: "Healthy from 70 · Moderate 40 to 69 · At risk below 40". The title has no ⓘ
+  are one line of dots under it: "High from 80 · Moderate 40 to 79 · Low below 40" (since the 2026-12-16 UI/UX review,
+  S14 option A, owner: the same bands and words as a mint's score, built from `SCORE_BAND_HIGH` / `SCORE_BAND_MODERATE`;
+  display only, the index itself is unchanged; it was "Healthy from 70 · Moderate 40 to 69 · At risk below 40"). The title has no ⓘ
   (`tooltips-removed-captions.spec.ts`).
 - **The network right now:** left-aligned readout numbers with the unit beside them, labels and notes in the text face; the
   boxed ochre "Tracked mints running outdated software" row is kept as it was (owner, 2026-11-18).
@@ -639,11 +645,34 @@ Owner approved every point of `~/Claude/refs/mintradar-stats-review-1201`. Super
 
 Between the page head and the board: `MonthlyReportEntry` (card on desktop, one split row up to 640 px with Read and All reports, a link 14 days after the month closed), data from `/api/stats` `latestReport`, so it arrives with the panels. The score chart draws a dotted line and an "Oct report" label (class `stats-trend-month`) on the first day of each month with a report; the list comes from `/api/reports` (no retries; every e2e mock set answers it with an empty list). The panel description is unchanged on purpose: a longer sentence wrapped on phones and changed the measured board heights. The Stats layout-shift fixture has no `latestReport`, so its reservations are unchanged. Details: `docs/claude/monthly-reports.md`.
 
-## Mints that can fail together (2026-12-14)
+## Stats in five bands (2026-12-16, ST1–ST6, owner-approved review artifact WzgoLDRrDeVCpE7KU3zU9M)
+
+- **ST1:** the board is five bands, each answering one question; DOM order = reading order at every width: The network right
+  now | Network health (7 / 5 of 12 columns); Most reliable | Score movers (6 / 6); Network score over time (12); Software in
+  use | NUT coverage (4 / 8); Where the mints run (12). Tablet (769–1279): two columns, the same bands. Phones: one column in
+  the same order. The `.stats-stack` wrapper is gone (Most reliable and Software are grid items `top` / `sw`).
+- **ST2:** Score movers get half the width (whole names); the methodology note is under the list (`footer` of
+  `ReliabilityMoversPanel`; it was above it).
+- **ST3:** the share of tracked mints on outdated software is the fifth figure of The network right now (`outdated-tile`,
+  amber number + "See which mints ›", opens the online mints whose version the rule calls outdated). The amber box with
+  the bar under the figures is gone.
+- **ST4:** NUT coverage in two columns of seven from 769 px; on phones the six NUTs with the lowest coverage, then
+  "Show all 14 NUTs".
+- **ST5:** "Where the mints run" (`WhereMintsRunPanel`, `data-testid="stats-where-run"`) replaces "Where the mints are" and
+  "Mints that can fail together": three columns (one below 1024 px) Cities | Hosting providers | Shared Lightning nodes.
+  Column heads: "16 behind a CDN, city unknown ›" (opens the CDN list), "33% on one host" (amber from 25 %), "12 mints on 5
+  nodes". Every row opens the same mint list dialog as a NUT row (`MintListModal`; a sheet on phones): a host "Cloudflare"
+  with "AS13335 · US · 14 online mints" and "If Cloudflare goes down, these mints go down with it."; a node with its
+  channels, capacity and the mempool.space link in the dialog note. No chips; names via `displayName` (duplicates get
+  the host). Phones: 5 rows per column, then "Show all N cities / providers / nodes". The sources are in the title's ⓘ;
+  one sentence under the columns. `ConcentrationPanel.tsx` was removed.
+- **ST6:** the phone order follows the bands (movers and the chart are no longer at the end).
+
+## Mints that can fail together (2026-12-14, replaced by "Where the mints run" on 2026-12-16)
 
 - Item 5b of the competitor comparison (owner-approved mockup `m5-concentration-*.png`). A panel under the board, same width (`.stats-conc`, `data-testid="stats-concentration"`, `src/components/stats/ConcentrationPanel.tsx`). Outside the board so its reserved heights (Layout shift rule) are unchanged.
-- Three figures (share of the biggest hosting network, amber from 25 %; mints on a shared Lightning node; shared nodes), then two columns (one below 769 px): "Hosting of the mint API" (top 5 networks: name without company suffix `hostLabel`, `AS<n> · country`, meter relative to the first, count and percent; "N more mints on M other providers") and "Shared Lightning nodes" (short key `shortNodeKey` "03a1…9f2c", "N mints", "Reached through a liquidity provider" when the node is a route-hint hop, chips linking to Mint Detail with the mint icon). Empty states: "No Lightning node known yet: each mint is checked once a day." / "No two of the N checked mints share a Lightning node."
-- Owner's feedback 2026-12-14: (1) every hosting row is a button (`data-testid="stats-conc-host"`, `aria-expanded`, chevron) that opens the chips of its mints (`topHosts[].mintList`, same `MintChip` as the shared nodes); an older API without `mintList` keeps the plain row. (2) "N more mints on M other providers" is a button (`stats-conc-more`) that adds the remaining networks (`otherHosts.hosts`) as rows, "Show fewer providers" closes them. (3) While the daily Lightning check has not reached every online mint, the column says "Checked N of M online mints so far. Each mint is checked once a day." (`lnProgressText`, `liveMints`; the empty text gets "so far"). Why the column was empty after the deploy: each mint has one UTC-hour slot a day, so the first day fills gradually. (4) Sub-headings `.stats-conc-sub` in sentence case (no uppercase / letter-spacing), like the panel titles.
+- Three figures (share of the biggest hosting network, amber from 25 %; mints on a shared Lightning node; shared nodes), then two columns (one below 769 px): "Hosting providers" (named "Hosting of the mint API" until 2026-12-16; top 5 networks: name without company suffix `hostLabel`, `AS<n> · country`, meter relative to the first, count and percent; "N more mints on M other providers") and "Shared Lightning nodes" (short key `shortNodeKey` "03a1…9f2c", "N mints", "Reached through a liquidity provider" when the node is a route-hint hop, chips linking to Mint Detail with the mint icon). Empty states: "No Lightning node known yet: each mint is checked once a day." / "No two of the N checked mints share a Lightning node."
+- Owner's feedback 2026-12-14: (1) every hosting row is a button (`data-testid="stats-conc-host"`, `aria-expanded`, chevron) that opens the chips of its mints (`topHosts[].mintList`, same `MintChip` as the shared nodes); an older API without `mintList` keeps the plain row. (2) "N more mints on M other providers" is a button (`stats-conc-more`) that adds the remaining networks (`otherHosts.hosts`) as rows, "Show fewer providers" closes them. Since 2026-12-16 (owner) the button exists only in one column (below 769 px): with two columns every provider is listed at once. (3) While the daily Lightning check has not reached every online mint, the column says "Checked N of M online mints so far. Each mint is checked once a day." (`lnProgressText`, `liveMints`; the empty text gets "so far"). Why the column was empty after the deploy: each mint has one UTC-hour slot a day, so the first day fills gradually. (4) Sub-headings `.stats-conc-sub` in sentence case (no uppercase / letter-spacing), like the panel titles.
 - Source: `/api/stats` `concentration` (`backend/src/concentration.ts`, online non-test mints; hosting from `mints.net_asn/net_org/net_country`; node from `mints.ln_payee/ln_hint_nodes/ln_checked_at`, written by the daily quote check `quoteCheck.ts`, used for 7 days). Node name, active channels and capacity since 2026-12-14 (owner's ask) from `sharedNodes[].info` (backend `lnNodeInfo.ts`, mempool.space's public graph, looked up about once a day): the alias heads the node with the short key beside it, a meta line "28 channels · 2.98 BTC" (sats below 0.01 BTC, `nodeSizeText`) and a `mempool.space` link to the node page (`mempoolNodeUrl`, a well-formed key only, `target=_blank rel=noopener noreferrer`, a plain link the visitor follows: no browser request is made by the panel). A node mempool does not know says "Not in the public Lightning graph (private node)". Without `info` (not looked up yet, older API) only the key shows, as before.
 - Hidden when the API has no `concentration`. The shared `MOCK_STATS` does NOT carry it (the layout specs run without the panel); `e2e/stats-concentration.spec.ts` adds it. Tests: `backend/src/__tests__/quoteCheck.test.ts` (computeConcentration), `integration/stats.test.ts`, `src/__tests__/concentration.test.ts`.
 
@@ -680,8 +709,11 @@ change 0.02).
   viewport and paints `StatsPageHead` and a "Loading…" note with the box of `.stats-loading`; it has no `.stats-*`
   classes because `Stats.css` is in the lazy chunk. Pinned by `e2e/stats-header-first.spec.ts`.
 - Network health index: its card is not rendered until `/api/mints/known` arrives.
-- Left stack (`.stats-stack`): Top by Reliability Score and Software in use show "No data yet" / "No data" while known
-  mints load.
+- Most reliable (`.stats-reliable-panel`, was the left stack `.stats-stack` until 2026-12-16): shows "No data yet" while
+  known mints load. On 768-1279 px it reserves its row with Score movers, plus the movers note.
+- Software in use (`.stats-sw-panel`): alone in its row on phones (`--stats-reserve-sw`).
+- Score movers on phones: since ST6 they stand before the chart and NUT coverage, so the card reserves its loaded height
+  (531 px, 548 px up to 330 px) plus the note.
 - Waiting block: the full-width "Loading…" block becomes the centred board (`--dash-chrome-max`).
 
 ### Reserved heights and how to re-measure
@@ -695,7 +727,8 @@ the loaded page drifted.
 | Page header | none: every state renders the same `StatsPageHead` |
 | Waiting block | `.stats-loading { min-height }` (becomes the board in place; also takes the board's max width and centring; keeps the footer below the fold) |
 | Network health index | `.stats-board-grid::before { grid-area: nhi; min-height }` (an empty box: the card does not exist before its data does; the card later sits in the same area) |
-| Left stack | `.stats-stack { min-height }` = Top by Reliability Score + Software in use + gap |
+| Most reliable | `.stats-reliable-panel { min-height: var(--stats-reserve-stack) }` (+ the note at 768-1279 px); the spec's `LOADED.stack` |
+| Software in use | `.stats-sw-panel { min-height: var(--stats-reserve-sw) }`, phones only |
 | Board | the whole board, per band (row 1 is set by The network right now below 1224 px) |
 
 Re-measure after a change to a card, a font, the header text, the breakpoints or the methodology change list:
@@ -706,7 +739,7 @@ Re-measure after a change to a card, a font, the header text, the breakpoints or
    (skip `hadRecentInput`), keep `value` and `sources` (node, previous and current rect), `takeRecords()` before reading.
 3. Per viewport (and for a width sweep 320 to 1600 in steps of 10, then 1 px steps around every change) and per held
    endpoint: hold the endpoint, wait until `gate.reached`, wait 1.5 s, release, wait for `networkQuiet` and `layoutReady`,
-   read the shift total and its sources; for the loaded heights read `.page-head`, `.stats-nhi-panel`, `.stats-stack`
+   read the shift total and its sources; for the loaded heights read `.page-head`, `.stats-nhi-panel`, `.stats-reliable-panel`
    and `.stats-board-grid`, for the waiting state `.stats-loading` with everything held.
 4. Set each `--stats-reserve-*` value to the smallest loaded height of its band (a band ends where the loaded height
    changes), update `LOADED` in the spec, and run the spec. Rects of a layout-shift source are clipped to the viewport (a
@@ -719,15 +752,18 @@ Re-measure after a change to a card, a font, the header text, the breakpoints or
 taller. Stats.tsx adds `has-movers-note` and `movers-note-n<1..5>` (number of changes in the window, capped at `n5`) to
 `.stats-page` from the SAME condition that shows the note (`moversMethodologyNote(methodologyChangesInWindow(...)) !== ''`,
 so it follows the real date). Stats.css turns that into `--stats-reserve-note`, the note's REAL height (one line 32 px,
-two 50 px, three 68 px at the 12 px text size), added to `.stats-loading` and to the movers card's `min-height` (280 / 240
-px at 768 px and below). The note is part of the first paint of the board. The edges where the line count flips are in
+two 50 px, three 68 px at the 12 px text size), added to `.stats-loading` and to the movers card's `min-height` (280 px,
+240 px at 768 px, 531 / 548 px on phones). Since 2026-12-16 the note sits under the movers list (ST2): from 1280 px the
+movers card is shorter than Most reliable beside it, so the note adds nothing there and `--stats-reserve-note` is 0
+(`NOTE_FREE_FROM` in the spec). The note is part of the first paint of the board. The edges where the line count flips are in
 the `Stats.css` comment and `NOTE_HEIGHTS` / `NOTE_CASES` (one pinned date per count) of the spec. **Rule: every new
 `METHODOLOGY_CHANGES` entry changes these texts, so it needs a new measurement** (version 6 shipped without one and the
 page shifted). Measure with a scratch spec that pins a date per count, opens `/stats` and reads `.stats-movers-note`
 height + margin-top while resizing 320 to 1600 px. The note's 8 px top margin collapses into the head's margin and a
-per-breakpoint bottom margin (-2 px up to 768 px, -8 px at 769 to 1279 px, +8 px from 1280 px) completes the sum.
+per-breakpoint bottom margin completed the sum while the note was above the list; under the list it is a plain 8 px top
+margin (`.stats-page .stats-movers-note`).
 
-Mutation-checked: removing the stack's `min-height` fails the reserved-heights test at every width and the "stack and the
+Mutation-checked (before ST1, on the stack): removing the stack's `min-height` fails the reserved-heights test at every width and the "stack and the
 cards after it already stand where they will" test at 768 px and below; doubling it fails "loaded stack". (The shift
 limit alone does not catch the stack; the height assertions do.)
 
@@ -823,7 +859,7 @@ The head / foot layout described here is superseded by "Stats click-throughs and
 
 ## Wallets
 
-the page sorts the wallets **alphabetically** (`localeCompare`, case-insensitive: an order that cannot be read as a ranking; the description says so), a platform filter (All / Android / iOS / Web, only platforms in the list; `aria-pressed`) sits over the grid, the whole card is the link with the name at 20px, the platforms as tags under it and the site in copper (the platform icons and `WalletIcons.tsx` are gone); the grid keeps a 340px card minimum (3 + 3 + 3 at 1440px). **Run your own mint** is one panel of rows (`.wallets-selfhost-row`: name | sentence + repo link): Nutshell and **cdk-mintd** (added: the Rust mint server of the Cashu Development Kit, `github.com/cashubtc/cdk`). Before: curated list, `src/constants/wallets.ts`. Main grid = 8 end-user wallets (Minibits, Nutstash, Macadamia, Sovran, Cashu.me, Agicash, Coinos, Zeus). **Nutshell** carries `selfHost: true` and renders in a separate **"Run your own mint"** subsection below the grid (2026-09-08 — it's the reference implementation, not a consumer wallet). Card head: platform icon on the left + `.wallet-platform-tag` chips on the right only (the duplicate standalone platform word was removed). `Agicash` was renamed from `Boardwalk Cash`; `eNuts` was removed. No documented inclusion criteria beyond maintainer judgment.
+the page sorts the wallets **alphabetically** (`localeCompare`, case-insensitive: an order that cannot be read as a ranking; the description says so), a platform filter (All / Android / iOS / Web, only platforms in the list; `aria-pressed`) sits over the grid, the whole card is the link with the name at 20px, the platforms as tags under it and the site in copper (the platform icons and `WalletIcons.tsx` are gone); the grid keeps a 340px card minimum (3 + 3 + 3 at 1440px). **Run your own mint** is one panel of rows (`.wallets-selfhost-row`: name | sentence + repo link): Nutshell and **cdk-mintd** (added: the Rust mint server of the Cashu Development Kit, `github.com/cashubtc/cdk`). Before: curated list, `src/constants/wallets.ts`. Main grid = 8 end-user wallets (Minibits, Nutstash, Macadamia, Sovran, Cashu.me, Agicash, Coinos, Zeus). **Nutshell** carries `selfHost: true` and renders in a separate **"Run your own mint"** subsection below the grid (2026-09-08 — it's the reference implementation, not a consumer wallet). Card head: platform icon on the left + `.wallet-platform-tag` chips on the right only (the duplicate standalone platform word was removed). `Agicash` was renamed from `Boardwalk Cash`; `eNuts` was removed. No documented inclusion criteria beyond maintainer judgment. **2026-12-16 (owner-approved review, sources cashu.space/wallets, awesome-cashu, cashumints.space, Cashu Q1 2026 report):** Cashu.me is Web + Android + iOS (native apps on cashu.me) and the card links `https://cashu.me` (Learn Module 4 still links the browser wallet `wallet.cashu.me`); **0xChat** added (Nostr messenger with a wallet, Android/iOS); **Numo** (`merchant: true`, Android point-of-sale) renders in a **"For merchants"** panel (`.wallets-merchants`, same look as Run your own mint) and not in the grid or the filter; one sentence under the grid names Nostr apps with a NIP-60 wallet (`data-testid="wallets-nostr-note"`). eNuts stays out (enuts.cash still did not resolve on 2026-12-16).
 
 **Mockup alignment:** `wallets.html`: four columns from 300 px (4 + 4 + 1 at 1440 px, as the mockup), platform tags as outlined code tags, the
 filter as the shared segmented control, the link arrow ↗ (lucide ArrowUpRight); "Run your own mint" is one panel
@@ -845,3 +881,7 @@ The synced watchlist is **kind 30078** (NIP-78 app data) with tag `['d', 'mintra
 - **Fetch:** per relay two queries (30078 with `#d`, and legacy 10003). A 30078 event wins whenever one exists. The legacy list is used only when EVERY relay answered the 30078 query with nothing (so a slow relay never lets an old 10003 list win over a newer 30078) AND it is MintRadar's own shape: no tags and content that decrypts to an array of strings. Anything else (public bookmark tags, NIP-51 private items = array of tag arrays, nip04 content that nip44 cannot decrypt) is the user's bookmarks: ignored and reported as "no remote list" (`failed: false`), not as a sync error. The first change after login then writes the migrated list as 30078.
 - **Grace window:** only a 30078 event starts the 1.2 s grace period; with none, the fetch waits for all relays (hard cap 3 s) as before.
 - Tests: `src/__tests__/watchlistSync.test.ts` ("kind 30078 watchlist, kind 10003 bookmarks untouched"); e2e relay mocks still serve the legacy 10003 shape and so cover the migration path.
+
+## Stats link rows: no underline on hover (2026-12-16)
+
+Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, version and software rows, concentration chips, the NUT dialog rows) never underlines its name or score on hover; the row background and the copper name are the hover cue. The global `a:hover { text-decoration: underline }` sits on the `<a>` itself, so the rule at the end of `Stats.css` removes it there (a child cannot take back an ancestor's decoration). The Find my mint result names follow the same rule (`Tools.css`).

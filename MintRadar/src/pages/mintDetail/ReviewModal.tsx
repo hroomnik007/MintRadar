@@ -6,6 +6,7 @@ import { submitMintReview } from '@/hooks/useSubmitReview'
 import { avatarInitial } from '@/utils/npub'
 import { reviewAvatarColor, avatarTextColor } from '@/utils/avatarColors'
 import { shortNpub } from './reviewFormat'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 // Short label for the "Signing with" row — mirrors AppShell's navbar profile
 // METHOD_BADGE so the two read identically (Extension / nsec / Remote signer).
@@ -44,10 +45,11 @@ export function ReviewModal({ url, displayName, profile, authMethod, form, dialo
   onRequestClose: () => void
   onClose: () => void
 }) {
+  const sheetSwipe = useSheetSwipe(onRequestClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   const { rating, setRating, hoverRating, setHoverRating, comment, setComment, submitting, setSubmitting, error, setError, success, setSuccess } = form
   return (
     <div className="rv-modal-overlay" onClick={onRequestClose}>
-      <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Write a review" ref={dialogRef}>
+      <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Write a review" ref={dialogRef} {...sheetSwipe}>
         <div className="rv-modal-head">
           <div className="rv-modal-heading">
             <div className="rv-modal-title">Write a review for {displayName}</div>

@@ -85,7 +85,17 @@ export function trendMarkersSummary(markers: readonly TrendMarker[]): string {
 /** The muted line under the movers; '' when the window holds no change. */
 export function moversMethodologyNote(changes: readonly MethodologyChange[]): string {
   if (changes.length === 0) return ''
-  const list = changes.map(c => `${shortDate(c.date)} (v${c.version})`).join(', ')
+  // S12 (UI/UX review 2026-12-16): versions of the same day share their date ("14 Dec (v12, v13)"), and the last two
+  // days are joined with "and" ("on 11 Dec (v11) and 14 Dec (v12, v13)").
+  const days: Array<{ date: string; versions: number[] }> = []
+  for (const c of changes) {
+    const day = shortDate(c.date)
+    const last = days[days.length - 1]
+    if (last && last.date === day) last.versions.push(c.version)
+    else days.push({ date: day, versions: [c.version] })
+  }
+  const parts = days.map(d => `${d.date} (${d.versions.map(v => `v${v}`).join(', ')})`)
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0]!
   return `Includes ${changes.length === 1 ? 'a methodology change' : 'methodology changes'} on ${list}.`
 }
 

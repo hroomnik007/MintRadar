@@ -70,7 +70,7 @@ for (const width of [1440, 390]) {
     await expect(card.locator('.review-author-npub')).toHaveCount(0)
     expect(await px('.review-date')).toBe(SMALL_TEXT[width]!.date)
     expect(await px('.review-stars')).toBe('12px')
-    await expect(card.locator('.review-action-btn').first()).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Review actions' })).toHaveCount(1) // RE1 (2026-12-16): one ⋯ menu
   })
 }
 

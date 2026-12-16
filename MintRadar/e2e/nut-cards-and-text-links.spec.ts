@@ -20,6 +20,7 @@ test.beforeEach(async ({ page }) => {
 async function openNuts(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 })
   await page.goto(DETAIL)
+  await page.locator('.nut-describe summary').click() // NU1 (2026-12-16): the rows live behind "What each NUT does"
   await expect(page.locator('.nut-card.unsupported').first()).toBeVisible()
   await page.addStyleTag({ content: '.nut-card, .nut-card * { transition: none !important; }' })
 }

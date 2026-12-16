@@ -71,12 +71,14 @@ several of these exist because the same logic had drifted across components.
   can differ substantially. Since 2026-12-15 (review F3) a mint whose `discovered_at` falls in the tracking start month
   (`TRACKING_START_YEAR` / `TRACKING_START_MONTH`, June 2026) or earlier reads "Tracked since MintRadar started (June
   2026)": those 47 of 61 mints were indexed when MintRadar started, so the month said nothing about the mint.
+- **"Shared keys" row (owner 2026-12-15, review N5, "factual wording")** under "Found through" in the Overview's Mint info, only when another mint shares a key: `relatedMints()` (`utils/relatedMints.ts`) from `/api/mints/known` alone — the same NUT-06 `pubkey` ("Reports the same mint key as <link> (host)") and/or the same NIP-87 announcer `nostrAnnouncePubkey` ("Announced on Nostr by the same key as …"; both: "Reports the same mint key and the same Nostr announcer as …"), both compared case-insensitively, only while BOTH mints answered within 7 days and neither is archived. Never "same operator" and never the contact list: either side can declare these facts alone (a copied key, an announcement by anyone). Live on 2026-12-15: mint.hashu.io ↔ mine.hashu.io (key + announcer), mint.nostrodomo.net ↔ mint.sharegap.net (key). Tests: `relatedMints.test.ts`.
 - **NIP-87 announcement row** ("Nostr announcement" row of the Overview's "Mint info", `.md-info-nip87`, built in
   `MintDetail.tsx` as `nip87Line` and passed to `OverviewTab`; `data-testid="md-nip87"`; the link is underlined, axe
   `link-in-text-block`). Facts from `nip87AnnouncementOf()` (`src/utils/nip87Announcement.ts`, byte-identical to
   `backend/src/shared/nip87Announcement.ts`, pinned by `sharedModules.test.ts`) over the stored `nostrAnnouncedAt` /
   `nostrAnnounceD` and the /v1/info `pubkey`; texts in `src/utils/nip87Texts.ts`.
-  - Found: "NIP-87 announcement (kind:38172) · event dated 14 Mar 2026"; the label links to njump as an `nevent` with up
+  - Found: "Nostr announcement (NIP-87) · event dated 14 Mar 2026" (since 2026-12-16, S12; the kind number 38172 moved into
+    the ⓘ beside the line, `NIP87_KIND_TEXT`); the label links to njump as an `nevent` with up
     to 3 `DISCOVERY_RELAYS` hints, the announcing pubkey and kind 38172 (`njumpEventUrl(id, hints)` in
     `utils/nostrLinks.ts`, so njump finds events that are not on its default relays; review links get
     `REVIEW_READ_RELAYS` + the review author the same way; tests `nostrLinksHints.test.ts`,
@@ -85,7 +87,7 @@ several of these exist because the same logic had drifted across components.
     `nip87StoredSuffix()`).
   - Not seen: "No NIP-87 announcement seen on our relays", never "does not exist" or "verified".
   - Key sentence (`.md-announce-key`, own line) only when the `d` tag is pubkey-shaped (66 hex, 02/03 prefix) and the
-    mint's pubkey is stored: "Announcement key matches / differs from the mint's /v1/info pubkey". NIP-87 says `d` SHOULD
+    mint's pubkey is stored: "Announcement key differs from the mint's /v1/info pubkey" (since 2026-12-16 only the warning: the owner removed the "matches" sentence as saying nothing). NIP-87 says `d` SHOULD
     be the mint pubkey and anyone can publish an announcement, so a missing or other-shaped `d` shows nothing (live
     2026-10-30: 17 of 19 stored `d` tags were not pubkey-shaped).
   - `nostrCheckedAt` (the last discovery run in which a relay completed the kind:38172 query; `app_state`
@@ -154,7 +156,7 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   right (`e2e/watchlist-card-action-row.spec.ts`). The foot is 43px high with or without Compare (offline cards have none).
 - **Badges** sit in the foot, so a badge never makes one card taller than the next: (`.card-hdr-badge` each) **Archived** first (`.card-hdr-archived`,
   `--text2` on `--bg3`; instead of New), **New** (`.card-hdr-new`, `isNewMint()`), **Test mint** (`.card-hdr-test-mint`, `isTestMint()`; the Stats "Most Reliable"
-  and Best Mint wizard exclusions are separate), **Same op**. Same operator: flags cards whose `/v1/info` `pubkey` matches
+  and Best Mint wizard exclusions are separate), **Shared key** (was "Same op" until 2026-12-16, S12; ⓘ "Same public key as …", never "same operator", owner 2026-12-15): flags cards whose `/v1/info` `pubkey` matches
   another tracked mint's; `groupMintsByPubkey()` / `sameOperatorUrls()` group **every known mint** (not just the filtered
   set) by non-null `pubkey`; Dashboard and Watchlist compute it once from their own `useKnownMints()` and pass the sibling
   URLs as `sameOperatorUrls`. Cards are never merged or hidden, only labelled; the badge's `title` lists the sibling
@@ -726,8 +728,9 @@ Styles in the "phase 4f" block.
 
 ## Mint QR dialog
 
-Approved mockup `~/Claude/refs/mintradar-compare-mockup-1128`. The trigger stays "Mint QR" (owner). The dialog
-(`.qr-modal`, 400 px), desktop order: header (icon, "Add to wallet", mint name, close; the title wraps), then, only for a
+Approved mockup `~/Claude/refs/mintradar-compare-mockup-1128`. The trigger stays "Mint QR" (owner; the 2026-12-16 review proposed
+"Add to wallet", the owner kept "Mint QR" the same day). The dialog
+(`.qr-modal`, 440 px like every dialog since 2026-12-16; a bottom sheet on phones), desktop order: header (icon, "Add to wallet", mint name, close; the title wraps), then, only for a
 test mint or a mint that did not answer its last check, one amber sentence (`.qr-modal-warn`,
 `data-testid="qr-modal-warn"`: "Test mint: its ecash has no value." / "This mint did not answer its last check."), the
 240 px code, "Scan with any Cashu wallet app", the URL as plain text in a box and under it one full-width copper button
@@ -759,3 +762,21 @@ dialog"), `e2e/copy-buttons.spec.ts`, `e2e/mint-detail-qr-warn.spec.ts`.
   `src/__tests__/learnReadingTime.test.tsx` renders every module and fails when a constant differs, printing the
   expected value. **To refresh a number:** run that test, copy the `Set readingMinutes: N` value into `learnModules.ts`.
   A new module needs a component in that test's `MODULE_COMPONENTS` map as well as its registry entry.
+
+
+## Overview rows after the 2026-12-16 review (OV1, OV2)
+
+- **Nostr contact that is not a key** (e.g. Minibits' placeholder "npub…"): the value as published plus "(not a Nostr key, as published by the mint)" (was "· format not recognised", which read like a page error). No copy button, no link.
+- **Signed health record** is one label / value line like the other rows: label + ⓘ (`HEALTH_RECORD_TEXT` in `utils/healthRecord.ts`), value "Last published 2h ago · View on Nostr ↗" (`.md-hr-view` is a copper inline link now, 44 px tap band on touch via `::before`; it was a 32 px outlined button). "About signed health records" moved to the top of the For developers body; an archived mint shows "No current record" and the ⓘ only.
+
+## Mint Detail tabs after the 2026-12-16 review (HI1, HI2, NU1, NU2, AU1–AU3, RE1)
+
+Owner-approved second review (artifact WzgoLDRrDeVCpE7KU3zU9M); specs in `e2e/review-1216b.spec.ts`.
+- **History (HI1):** the period switch and the metric switch (Latency · Uptime · Score) share one control row above the four figures; the chart stays its own panel ("Latency, 7 days"). The outage figure follows the period (`outageFigureForPeriod` in `utils/historyTimeline.ts`): 24 hours / 7 days count the outages that overlap that span, with "N in 30 days" (or "None in 30 days") under it; 30 / 90 days show the 30-day count and the recovery sentence as before (the outage list holds 30 days).
+- **History (HI2):** the "Outage" / "Software" word ends a row only in the All view, and only when the list holds both kinds; then an All · Outages · Software switch sits in the "What happened" head.
+- **NUTs (NU1):** "What works with this mint" first (left column), then "Supported NUTs": the count line ("All 14 NUTs we track" when none is missing) and the 14 NUTs as chips in number order (copper-green supported, amber switched off, red missing; each opens the NUT modal; touch band 44 px). The grouped rows with one sentence each are behind "What each NUT does", closed at every width (owner, 2026-12-16). Fees and limits alone on the right.
+- **NUTs (NU2):** the ⓘ of Fees and limits sits right after its title.
+- **Audit (AU1):** the success tile is "Success, this mint · 7 days" = (total − failures attributed to the mint) / total, so it agrees with the verdict sentence; the plain rate goes under it ("87.5% counting failures elsewhere") when it differs (`auditSuccessTile`). The sync time is in the heading only; the footer is just "Open this mint on cashu.info".
+- **Audit (AU2):** Swaps per day / per week span the whole panel, columns 160 px tall (`BAR_MAX_PX` 150).
+- **Audit (AU3):** the filter chips keep the desktop words on phones ("Withdrawals" cut to "Withdr." at 420 px and less); each swap is a two-line card on phones ("Withdrawal · 5 sat" with the result right, then the other mint and when).
+- **Reviews (RE1):** copy npub / open on Nostr / copy link are items of one ⋯ menu ("Review actions", role menu, Escape returns focus; hidden until hover/focus with a mouse, always shown on touch); a rating without a comment starts under the name like a comment; "Hide anonymous" is the copper check box of Filters; 10 reviews at once with "Showing 1–10 of N" and "Show 10 more" (`REVIEWS_PER_PAGE` 10; a review deep link shows every review up to it).

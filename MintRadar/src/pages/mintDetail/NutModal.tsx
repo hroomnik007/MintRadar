@@ -3,6 +3,7 @@ import { IcClose } from '@/components/IcClose'
 import { NutDescription, NutSpecLink } from '@/components/NutSpec'
 import { nutOfferBreakdown } from '@/utils/nutFilters'
 import { NUT_DESCRIPTIONS, type NutConfig } from './nutCatalog'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 /** The NUT dialog of Mint Detail (moved out of MintDetail.tsx on 2026-12-10, unchanged). `rawNutConfigOf` reads the
  *  NUT's entry from the live probe, else from the mint list. */
@@ -16,6 +17,7 @@ export function NutModal({ selectedNut, supportedNuts, disabledNuts, nutsDeclare
   dialogRef: (dialog: HTMLElement | null) => void
   onClose: () => void
 }) {
+  const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   const meta = NUT_DESCRIPTIONS[selectedNut]
   const supported = supportedNuts.includes(selectedNut)
   const nutKey = parseInt(selectedNut.slice(4), 10).toString()
@@ -33,7 +35,7 @@ export function NutModal({ selectedNut, supportedNuts, disabledNuts, nutsDeclare
       <div
         className="nm"
         onClick={e => e.stopPropagation()}
-        role="dialog" aria-modal="true" aria-labelledby="nut-modal-title" ref={dialogRef}
+        role="dialog" aria-modal="true" aria-labelledby="nut-modal-title" ref={dialogRef} {...sheetSwipe}
       >
         <div className="nm-head">
           <div className="nm-heading">

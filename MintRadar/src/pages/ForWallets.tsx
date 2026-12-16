@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { DocToc } from '@/components/DocToc'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -212,7 +213,7 @@ export default function ForWallets() {
           </p>
           <FieldTable fields={WALLET_MINT_FIELDS.filter(f => KEY_MINT_FIELDS.includes(f.name))} label="Main mint object fields" mark={false} />
           <details className="doc-more">
-            <summary>All {WALLET_MINT_FIELDS.length} fields of the mint object</summary>
+            <summary><span>All {WALLET_MINT_FIELDS.length} fields of the mint object</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
             <FieldTable fields={WALLET_MINT_FIELDS} label="Mint object fields" />
           </details>
         </section>
@@ -360,7 +361,7 @@ export default function ForWallets() {
 
           {/* The format details fold (2026-11-27, owner): the section was a third of the page. */}
           <details className="doc-more">
-          <summary>Relays, query, tags and how to verify</summary>
+          <summary><span>Relays, query, tags and how to verify</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
           <h3 className="doc-h3">Relays</h3>
           <ul data-testid="health-relays">
             {ATTESTATION_RELAYS_PUBLIC.map(r => <li key={r}><code>{r}</code></li>)}

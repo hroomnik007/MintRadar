@@ -128,6 +128,7 @@ export function InfoTooltip({
 
   useEffect(() => clearTimer, [clearTimer])
 
+  // S9 (UI/UX review 2026-12-16): one ⓘ colour everywhere, --text3 (it was a fixed grey that differed from the tokens).
   const Icon = tone === 'warn' ? AlertTriangle : Info
   const chip = children !== undefined && children !== null
   const name = label ?? (chip ? undefined : about ? `More information about ${about}` : 'More information')
@@ -160,7 +161,7 @@ export function InfoTooltip({
         {chip ? children : (
           <Icon
             size={iconSize}
-            color={tone === 'warn' ? 'var(--amber)' : '#6b7280'}
+            color={tone === 'warn' ? 'var(--amber)' : 'var(--text3)'}
             style={{ flexShrink: 0, cursor: 'help', display: 'block' }}
           />
         )}

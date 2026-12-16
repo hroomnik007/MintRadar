@@ -5,9 +5,10 @@
 import { formatDate } from '@/utils/formatDate'
 import type { Nip87AnnouncementFacts } from '@/utils/nip87Announcement'
 
-export const NIP87_ANNOUNCEMENT_LABEL = 'NIP-87 announcement (kind:38172)'
+// S12 (UI/UX review 2026-12-16): the event kind is for developers, so it moved into the ⓘ beside the line.
+export const NIP87_ANNOUNCEMENT_LABEL = 'Nostr announcement (NIP-87)'
+export const NIP87_KIND_TEXT = 'A Nostr event of kind 38172 in which a mint is announced (NIP-87). Wallets and directories read it to find mints.'
 export const NIP87_NOT_SEEN_TEXT = 'No NIP-87 announcement seen on our relays'
-export const NIP87_KEY_MATCH_TEXT = "Announcement key matches the mint's /v1/info pubkey"
 export const NIP87_KEY_DIFFERS_TEXT = "Announcement key differs from the mint's /v1/info pubkey"
 
 /** The text after the linked label for a stored announcement: " · event dated 14 Mar 2026" ('' without a date). */
@@ -16,8 +17,8 @@ export function nip87StoredSuffix(eventCreatedAt: string | null): string {
   return date ? ` · event dated ${date}` : ''
 }
 
-/** The key-match sentence, or null when the `d` tag is missing, not pubkey-shaped or the /v1/info pubkey is unknown. */
+/** The warning when the announcement's key differs from the mint's /v1/info pubkey; null otherwise. A matching key is the
+ *  normal case and says nothing a reader needs (owner 2026-12-16: "Announcement key matches …" removed). */
 export function nip87KeyText(f: Pick<Nip87AnnouncementFacts, 'dMatchesInfoPubkey'>): string | null {
-  if (f.dMatchesInfoPubkey === null) return null
-  return f.dMatchesInfoPubkey ? NIP87_KEY_MATCH_TEXT : NIP87_KEY_DIFFERS_TEXT
+  return f.dMatchesInfoPubkey === false ? NIP87_KEY_DIFFERS_TEXT : null
 }

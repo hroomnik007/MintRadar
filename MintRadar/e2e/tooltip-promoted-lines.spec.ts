@@ -89,7 +89,7 @@ for (const vp of VIEWPORTS) {
       expect(i!.x).toBeGreaterThanOrEqual(c!.x - 0.5)
       expect(i!.x + i!.width).toBeLessThanOrEqual(c!.x + c!.width + 0.5)
       await info.click()
-      await expect(page.getByRole('tooltip')).toHaveText("Mint/melt: half or more of the last 7 days' swaps attributed to the mint. Version: 2+ minor versions behind. NUT: NUT-04 or NUT-05 lost. At most one message per 12 h (mint/melt) or 24 h (others).")
+      await expect(page.getByRole('tooltip')).toHaveText("Failed: half or more of the last 7 days' swaps failed because of the mint. Outdated: 2+ minor versions behind. Stop: NUT-04 or NUT-05 turned off. At most one message per 12 h (failed swaps) or 24 h (others).")
       expect(await noSideScroll(page)).toBe(true)
       await card.getByRole('button', { name: /More alerts/ }).click()
       await expect(info).toHaveCount(0)

@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# Page fragments the server puts in <noscript> of their own pages; not pages themselves.
+Disallow: /prerender/
 
 Sitemap: https://mintradar.org/sitemap.xml

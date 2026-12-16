@@ -7,7 +7,7 @@ import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
 import { usePendingAutoWatch } from '@/hooks/usePendingAutoWatch'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import './WatchLoginModal.css'
-import { Zap, ArrowLeftRight } from 'lucide-react'
+import { KeyRound, ArrowLeftRight } from 'lucide-react'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { mintHourTone, uptimeHourReadouts } from '@/utils/uptimeBars'
@@ -21,6 +21,7 @@ import { mintStatus } from '@/utils/mintStatus'
 import { isTestMint } from '@/constants/testMints'
 import { sortUnits } from '@/utils/sortUnits'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 // MintCard is on the home page, so what pulls in Dexie and the relay code (the Watchlist alerts, unwatch with its
 // subscription cancel) is loaded on use, not with the card (src/core/nostr/lazy.ts). The Watchlist page imports the
@@ -75,6 +76,7 @@ export function MintCard({
     setShowWatchLoginModal(false)
     disarmAutoWatch()
   }, [disarmAutoWatch])
+  const sheetSwipe = useSheetSwipe(closeWatchLoginModal) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   const confirmWatchLogin = useCallback(() => {
     armAutoWatch()
     setShowWatchLoginModal(false)
@@ -122,7 +124,7 @@ export function MintCard({
           width={260}
           text={sameOperatorText(sameOperatorUrls.map(getHostname))}
         >
-          <span className="card-reliability-badge card-reliability-badge-same-op">Same op</span>
+          <span className="card-reliability-badge card-reliability-badge-same-op">Shared key</span>
         </InfoTooltip>
       )}
     </>
@@ -302,7 +304,7 @@ export function MintCard({
           className="rv-modal-overlay"
           onClick={e => { e.stopPropagation(); closeWatchLoginModal() }}
         >
-          <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Watch this mint" ref={dialogRef}>
+          <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Watch this mint" ref={dialogRef} {...sheetSwipe}>
             <div className="rv-modal-head">
               <div className="rv-modal-heading">
                 <div className="rv-modal-title">Watch this mint</div>
@@ -314,7 +316,7 @@ export function MintCard({
             </div>
             <div className="rv-actions">
               <button type="button" className="rv-btn-cancel" onClick={e => { e.stopPropagation(); closeWatchLoginModal() }}>Cancel</button>
-              <button type="button" className="rv-btn-submit rv-btn-login" onClick={e => { e.stopPropagation(); confirmWatchLogin() }}><Zap size={14} strokeWidth={2.2} aria-hidden="true" /> Log in with Nostr</button>
+              <button type="button" className="rv-btn-submit rv-btn-login" onClick={e => { e.stopPropagation(); confirmWatchLogin() }}><KeyRound size={16} aria-hidden="true" /> Log in with Nostr</button>
             </div>
           </div>
         </div>

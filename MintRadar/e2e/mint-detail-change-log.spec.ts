@@ -121,7 +121,7 @@ test('a value seen once is the "seen …, not confirmed yet" tag, not a date', a
   await expect(page.getByTestId('pubkey-since')).toHaveCount(0)
 })
 
-test('"View on Nostr" keeps its compact height, padding and font size (Copy naddr now lives in "For developers")', async ({ page }) => {
+test('"View on Nostr" is an inline link in the value, in the value\'s font size (OV2, 2026-12-16; it was a 32 px button)', async ({ page }) => {
   await open(page)
   const rowEl = page.locator('.md-hr-block')
   await expect(rowEl.locator('.md-hr-view')).toBeVisible()
@@ -129,12 +129,12 @@ test('"View on Nostr" keeps its compact height, padding and font size (Copy nadd
   const m = await rowEl.evaluate(el => {
     const n = el.querySelector<HTMLElement>('.md-hr-view')!
     const cs = getComputedStyle(n)
-    return { h: n.getBoundingClientRect().height, pad: `${cs.paddingTop} ${cs.paddingRight}`, fs: cs.fontSize }
+    return { short: n.getBoundingClientRect().height < 26, pad: `${cs.paddingTop} ${cs.paddingRight}`, same: cs.fontSize === getComputedStyle(n.parentElement!).fontSize }
   })
-  expect(m).toEqual({ h: 32, pad: '6px 12px', fs: '12px' })
+  expect(m).toEqual({ short: true, pad: '0px 0px', same: true })
 })
 
-test('phone, 390 px: "View on Nostr" is a 44px button as wide as its content (no extra tap-area pseudo-element needed)', async ({ browser }) => {
+test('phone, 390 px: "View on Nostr" keeps a 44 px tap band around the inline link (OV2, 2026-12-16)', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })
   const page = await ctx.newPage()
   await open(page, answer(), 390)
@@ -143,9 +143,9 @@ test('phone, 390 px: "View on Nostr" is a 44px button as wide as its content (no
   await layoutReady(page)
   const m = await rowEl.evaluate(el => {
     const n = el.querySelector<HTMLElement>('.md-hr-view')!
-    const cs = getComputedStyle(n), after = getComputedStyle(n, '::after')
-    return { h: n.getBoundingClientRect().height, narrow: n.getBoundingClientRect().width < el.getBoundingClientRect().width * 0.6, fs: cs.fontSize, after: after.content }
+    const r = n.getBoundingClientRect(), before = getComputedStyle(n, '::before')
+    return { band: r.height + parseFloat(before.paddingTop || '0') + 24 >= 44, narrow: r.width < el.getBoundingClientRect().width * 0.6, before: before.content }
   })
-  expect(m).toEqual({ h: 44, narrow: true, fs: '12px', after: 'none' })
+  expect(m).toEqual({ band: true, narrow: true, before: '""' })
   await ctx.close()
 })

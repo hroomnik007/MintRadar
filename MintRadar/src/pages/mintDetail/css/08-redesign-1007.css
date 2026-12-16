@@ -53,7 +53,7 @@
     padding: 8px 13px;
   }
   .md-quick-btn:hover, .md-compare-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
-  .latency-test-btn { background: transparent; border-color: var(--copper-soft-strong); font-family: var(--font-body); font-size: 12.5px; }
+  .latency-test-btn { background: transparent; border-color: var(--copper-soft-strong); font-family: var(--font-body); font-size: 13px; }
   
 }
 
@@ -117,7 +117,7 @@
 }
 
 /* Table headers and mobile tile labels in the same voice (sentence case, sans). */
-.md-vh-table th { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 12.5px; font-weight: 400; }
+.md-vh-table th { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 13px; font-weight: 400; }
 
 /* Mobile contacts: label and copy button on one row, the value below at full width. */
 @media (max-width: 640px) {
@@ -135,7 +135,7 @@
   background: none;
   border: 0;
   padding: 4px 11px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-family: var(--font-body);
   color: var(--text2);
   cursor: pointer;
@@ -157,7 +157,7 @@
 /* NUT limits: two columns divided by a hairline instead of two boxes. */
 .md-limit-card { display: flex; flex-direction: column; gap: 5px; padding: 0 0 0 18px; border-left: 1px solid var(--border); }
 .md-limit-card:first-child { padding-left: 0; border-left: 0; }
-.md-limit-range-label { font-size: 12.5px; color: var(--text3); font-family: var(--font-body); }
+.md-limit-range-label { font-size: 13px; color: var(--text3); font-family: var(--font-body); }
 
 /* NUT compatibility: flat tiles, no icon wells; unsupported ones recede. */
 .nut-summary-line { font-family: var(--font-body); font-size: 13px; margin-bottom: 12px; }
@@ -168,7 +168,7 @@
 .nut-card.supported:hover { background: var(--surface-2); }
 .nut-card.nut-disabled { background: var(--amber-soft); border-color: var(--amber-soft-strong); }
 .nut-icon { display: none; }
-.nut-name { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+.nut-name { font-size: 13px; font-weight: 700; color: var(--accent); }
 .nut-card.unsupported .nut-name,
 .nut-card.unsupported .nut-desc { color: var(--text3); }
 /* Up to two lines ("Cached responses", "Batched minting" were cut with an ellipsis in narrow tiles). */
@@ -236,7 +236,7 @@
 .review-card:first-of-type { border-top: 0; }
 .review-card-hl { outline: 1px solid var(--action); outline-offset: -1px; border-radius: 8px; }
 .reviews-disclaimer { font-size: 13px; }
-.reviews-filter-chip { background: none; border-radius: 8px; font-family: var(--font-body); font-size: 12.5px; padding: 4px 11px; color: var(--text2); }
+.reviews-filter-chip { background: none; border-radius: 8px; font-family: var(--font-body); font-size: 13px; padding: 4px 11px; color: var(--text2); }
 .reviews-filter-chip.toggle { border-left: 1px solid var(--border); margin-left: 0; padding-left: 11px; }
 .reviews-write-btn { font-family: var(--font-body); font-size: 13px; letter-spacing: 0; background: transparent; border-color: var(--copper-soft-strong); }
 .reviews-write-btn:hover { background: var(--action-soft); }

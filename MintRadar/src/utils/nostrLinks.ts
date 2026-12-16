@@ -75,3 +75,12 @@ export function mintAnnounceNaddr(
     return nip19.naddrEncode({ kind: MINT_ANNOUNCE_KIND, pubkey: p.toLowerCase(), identifier: dTag })
   } catch { return null }
 }
+
+/** P4 (UI/UX review 2026-12-16): a Twitter contact links to the profile when it is a plain handle ("@name", "name") or
+ *  already a twitter.com / x.com profile URL; anything else stays text. Only a link: nothing is fetched. */
+export function twitterProfileUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const s = raw.trim()
+  const m = /^(?:https?:\/\/(?:www\.)?(?:twitter|x)\.com\/)?@?([A-Za-z0-9_]{1,15})\/?$/.exec(s)
+  return m ? `https://x.com/${m[1]}` : null
+}

@@ -40,14 +40,17 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
       await page.locator('.md-tab', { hasText: /^NUTs$/ }).click()
       await expect(page.locator('.nut-summary-line')).toHaveText(/^\d+ of the 14 NUTs we track$/)
       for (const nut of ['NUT-04', 'NUT-05']) {
-        const card = page.locator('.nut-card', { hasText: nut })
-        await expect(card).toHaveClass(/nut-disabled/)
-        await expect(card).toContainText('Disabled by operator')
+        // NU1 (2026-12-16): a chip in its own colour, the words in its name and in "What each NUT does"
+        const chip = page.locator('.nut-chip', { hasText: nut })
+        await expect(chip).toHaveClass(/nut-disabled/)
+        await expect(chip).toHaveAttribute('aria-label', /disabled by operator/)
       }
-      await expect(page.locator('.nut-card', { hasText: 'NUT-07' })).toHaveClass(/supported/)
+      await expect(page.locator('.nut-chip', { hasText: 'NUT-07' })).toHaveClass(/supported/)
+      await page.locator('.nut-describe summary').click()
+      await expect(page.locator('.nut-card', { hasText: 'NUT-04' })).toContainText('Disabled by operator')
 
       // The modal of a disabled NUT says so.
-      await page.locator('.nut-card', { hasText: 'NUT-04' }).click()
+      await page.locator('.nut-chip', { hasText: 'NUT-04' }).click()
       await expect(page.locator('.nm-status')).toHaveText('⊘ Disabled by operator')
     })
 

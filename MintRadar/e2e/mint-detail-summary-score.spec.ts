@@ -60,12 +60,13 @@ for (const width of [1440, 1200, 1024, 900, 769, 390, 320]) {
   })
 }
 
-for (const width of [1440, 390]) {
+// From 1024 px the link scrolls to the side panel instead (P5, UI/UX review 2026-12-16: e2e/uiux-review-1216.spec.ts).
+for (const width of [1000, 390]) {
   test(`${width}px: "How it is made" opens the breakdown dialog (click and keyboard)`, async ({ page }) => {
     await open(page, width, width < 769 ? 844 : 900)
     const link = page.getByTestId('md-summary-score').getByRole('button', { name: 'How it is made' })
     await link.click()
-    const dialog = page.getByRole('dialog', { name: 'Reliability Score Breakdown' })
+    const dialog = page.getByRole('dialog', { name: /^How the .* is made$/ })
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('.rb-hero-score')).toHaveText('92')
     await dialog.getByRole('button', { name: 'Close' }).click()

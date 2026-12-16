@@ -42,7 +42,7 @@
 }
 
 .audit-summary-label {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text3);
   letter-spacing: 0.02em;
   display: flex;
@@ -96,7 +96,7 @@
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-mono-data);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -144,7 +144,7 @@
 .audit-external-link {
   display: inline-block;
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text2);
   text-decoration: none;
 }

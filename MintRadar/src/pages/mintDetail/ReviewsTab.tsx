@@ -6,7 +6,9 @@
 // subscriptions and the lazy nostr-tools loading are unchanged. This component holds no state or hooks.
 import type { Dispatch, SetStateAction } from 'react'
 import { nip19 } from 'nostr-tools'
-import { Copy, Check, ExternalLink, Link2, User, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Copy, Check, ExternalLink, Link2, User, MoreHorizontal } from 'lucide-react'
+import { REVIEWS_PER_PAGE } from './useReviewsState'
 import { njumpEventUrl, npubFromPubkey } from '@/utils/nostrLinks'
 import { REVIEW_READ_RELAYS } from '@/core/nostr/relays'
 import { REVIEWS_NIP87_TEXT, OPERATOR_REVIEW_NOTE } from '@/utils/tooltipTexts'
@@ -57,6 +59,7 @@ export function ReviewsTab({
   contactListed, copiedReviewAction, setCopiedReviewAction, reviewsPage, reviewsTotalPages,
   goToReviewsPage, summary,
 }: ReviewsTabProps) {
+  const [menuFor, setMenuFor] = useState<string | null>(null)
   const maxStar = Math.max(1, ...summary.perStar)
   const writeButton = isLoggedIn ? (
     <button type="button" className="reviews-write-btn" onClick={() => setShowReviewModal(true)}>Write a review</button>
@@ -179,76 +182,94 @@ export function ReviewsTab({
                         </div>
                         {r.comment ? <p className="review-comment">{r.comment}</p>
                           : r.rating !== null ? <p className="review-no-comment">Rated without a comment.</p> : null}
-                        {/* Under the text, left (2026-11-19 mockup alignment; they sat at the right of the header). */}
-                        <span className="review-actions">
-                              <button
-                                type="button"
-                                className="review-action-btn"
-                                title="Copy reviewer npub"
-                                aria-label="Copy reviewer npub"
-                                onClick={e => {
-                                  e.preventDefault()
-                                  const np = npubFromPubkey(r.pubkey)
-                                  if (!np) return
-                                  void navigator.clipboard.writeText(np).then(() => {
-                                    setCopiedReviewAction(r.id + '-npub')
-                                    window.setTimeout(() => setCopiedReviewAction(null), 1500)
-                                  })
-                                }}
-                              >{copiedReviewAction === r.id + '-npub' ? <Check size={13} /> : <Copy size={13} />}</button>
-                              {njumpEventUrl(r.id, { relays: REVIEW_READ_RELAYS, author: r.pubkey }) && (
-                                <a
-                                  href={njumpEventUrl(r.id, { relays: REVIEW_READ_RELAYS, author: r.pubkey })!}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="review-action-btn"
-                                  title="Open this review on Nostr"
-                                  aria-label="Open this review on Nostr"
-                                ><ExternalLink size={13} /></a>
-                              )}
-                              <button
-                                type="button"
-                                className="review-action-btn"
-                                title="Copy link to this review"
-                                aria-label="Copy link to this review"
-                                onClick={e => {
-                                  e.preventDefault()
-                                  const permalink = `${window.location.origin}/mint/${encodeURIComponent(url)}#review-${r.id}`
-                                  void navigator.clipboard.writeText(permalink).then(() => {
-                                    setCopiedReviewAction(r.id + '-link')
-                                    window.setTimeout(() => setCopiedReviewAction(null), 1500)
-                                  })
-                                }}
-                              >{copiedReviewAction === r.id + '-link' ? <Check size={13} /> : <Link2 size={13} />}</button>
-                            </span>
-
+                        {/* RE1 (owner-approved review 2026-12-16): the three actions in one ⋯ menu at the end of the header line
+                            (three bare icons on every review read as noise); shown on hover / focus, always on touch. */}
+                        <ReviewMenu
+                          open={menuFor === r.id}
+                          onToggle={() => setMenuFor(v => (v === r.id ? null : r.id))}
+                          onClose={() => setMenuFor(null)}
+                          copied={copiedReviewAction?.startsWith(r.id) ? copiedReviewAction.slice(r.id.length + 1) : null}
+                          onCopyNpub={() => {
+                            const np = npubFromPubkey(r.pubkey)
+                            if (!np) return
+                            void navigator.clipboard.writeText(np).then(() => {
+                              setCopiedReviewAction(r.id + '-npub')
+                              window.setTimeout(() => setCopiedReviewAction(null), 1500)
+                            })
+                          }}
+                          nostrHref={njumpEventUrl(r.id, { relays: REVIEW_READ_RELAYS, author: r.pubkey })}
+                          onCopyLink={() => {
+                            const permalink = `${window.location.origin}/mint/${encodeURIComponent(url)}#review-${r.id}`
+                            void navigator.clipboard.writeText(permalink).then(() => {
+                              setCopiedReviewAction(r.id + '-link')
+                              window.setTimeout(() => setCopiedReviewAction(null), 1500)
+                            })
+                          }}
+                        />
                       </div>
                     )
                   })}
-                  {reviewsTotalPages > 1 && (
-                    <nav className="reviews-pagination" aria-label="Reviews pages">
-                      <button
-                        type="button"
-                        className="reviews-page-btn"
-                        disabled={reviewsPage === 1}
-                        onClick={() => goToReviewsPage(reviewsPage - 1)}
-                        aria-label="Previous page"
-                      ><ChevronLeft size={16} aria-hidden="true" /></button>
-                      <span className="reviews-page-of" aria-current="page">Page {reviewsPage} of {reviewsTotalPages}</span>
-                      <button
-                        type="button"
-                        className="reviews-page-btn"
-                        disabled={reviewsPage === reviewsTotalPages}
-                        onClick={() => goToReviewsPage(reviewsPage + 1)}
-                        aria-label="Next page"
-                      ><ChevronRight size={16} aria-hidden="true" /></button>
-                    </nav>
-                  )}
+                  {/* RE1: "Showing 1–10 of 99" and "Show 10 more" (was "Page 1 of 20" with arrows). */}
+                  <div className="reviews-more" aria-live="polite">
+                    <span className="reviews-more-count">Showing 1–{pagedReviews.length} of {filteredReviews.length}</span>
+                    {reviewsPage < reviewsTotalPages && (
+                      <button type="button" className="reviews-more-btn" onClick={() => goToReviewsPage(reviewsPage + 1)}>
+                        Show {Math.min(REVIEWS_PER_PAGE, filteredReviews.length - pagedReviews.length)} more
+                      </button>
+                    )}
+                  </div>
                     </>
                   )}
                 </div>
               )}
       </section>
+    </div>
+  )
+}
+
+/** RE1: the ⋯ menu of one review: copy the reviewer's npub, open the review on Nostr, copy a link to it. */
+function ReviewMenu({ open, onToggle, onClose, copied, onCopyNpub, nostrHref, onCopyLink }: {
+  open: boolean
+  onToggle: () => void
+  onClose: () => void
+  copied: string | null
+  onCopyNpub: () => void
+  nostrHref: string | null
+  onCopyLink: () => void
+}) {
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const btnRef = useRef<HTMLButtonElement | null>(null)
+  const closeRef = useRef(onClose)
+  useEffect(() => { closeRef.current = onClose })
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => { if (rootRef.current && e.target instanceof Node && !rootRef.current.contains(e.target)) closeRef.current() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { closeRef.current(); btnRef.current?.focus() } }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', key)
+    rootRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key) }
+  }, [open])
+  return (
+    <div className="review-menu" ref={rootRef} data-open={open || undefined}>
+      <button ref={btnRef} type="button" className="review-menu-btn" aria-label="Review actions" aria-haspopup="menu" aria-expanded={open} onClick={onToggle}>
+        <MoreHorizontal size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="review-menu-list" role="menu" aria-label="Review actions">
+          <button type="button" role="menuitem" onClick={onCopyNpub}>
+            {copied === 'npub' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{copied === 'npub' ? 'Copied' : 'Copy reviewer npub'}
+          </button>
+          {nostrHref && (
+            <a role="menuitem" href={nostrHref} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+              <ExternalLink size={14} aria-hidden="true" />Open this review on Nostr
+            </a>
+          )}
+          <button type="button" role="menuitem" onClick={onCopyLink}>
+            {copied === 'link' ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}{copied === 'link' ? 'Copied' : 'Copy link to this review'}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

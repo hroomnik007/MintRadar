@@ -118,11 +118,12 @@ describe('ReliabilityMoversPanel', () => {
       expect(link).toHaveAttribute('href', '/mint/https%3A%2F%2Friser.example.com')
     })
 
-    it('the last word and the status dot stay together (B1)', () => {
+    it('the name is one line with its full text in the title, the status dot before it (UI/UX review 2026-12-16, B1)', () => {
       const { container } = renderPanel({ getCurrent: () => ({ score: 80, online: true }) })
-      const tail = container.querySelector('.stats-name-tail')!
-      expect(tail.textContent).toBe('Mint')
-      expect(tail.querySelector('.stats-movers-dot.on')).not.toBeNull()
+      const name = container.querySelector('.stats-movers-name')!
+      expect(name.getAttribute('title')).toBe('Riser Mint')
+      expect(name.firstElementChild).toHaveClass('stats-movers-dot', 'on')
+      expect(name.querySelector('.stats-movers-nm')!.textContent).toBe('Riser Mint')
     })
 
     it('uses getDisplayName to render the row label', () => {

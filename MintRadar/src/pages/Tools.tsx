@@ -12,7 +12,7 @@ import { startTokenRun, classifyRunError, createRunGuard, type TokenRun } from '
 import { normalizeMintUrl, reliabilityColor, reliabilityScoreInfo, displayName as mintDisplayName, cardReliabilityLabel, cardLightningLabel, computeDuplicateMintNames } from '@/utils/mintFormatting'
 import { PaymentRequestInspector } from '@/components/PaymentRequestInspector'
 import { PageHead } from '@/components/layout/PageHead'
-import { Zap, Check, ShieldCheck, PlugZap, KeyRound, Lock, Satellite, ChevronDown, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
+import { QrCode, Copy, Zap, Check, ShieldCheck, PlugZap, KeyRound, Lock, Satellite, ChevronDown, ChevronLeft, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
 import { isTestMint } from '@/constants/testMints'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
 import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
@@ -26,6 +26,8 @@ import { formatDateTimeUtc } from '@/utils/formatDate'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { useModalFocus } from '@/hooks/useModalFocus'
+import { MintQrModal } from '@/pages/mintDetail/MintQrModal'
 import './Tools.css'
 
 function getHostname(url: string): string {
@@ -700,6 +702,21 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
   const [recs, setRecs] = useState<WizardRec[] | null>(null)
   const [recsUnit, setRecsUnit] = useState<string | null>(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  // FM1 (owner-approved review 2026-12-16, variant A): each result offers "Mint QR" (the Mint Detail "Add to wallet" dialog,
+  // which also has Open in Cashu.me) and "Copy URL", so the result works with any wallet, not only Cashu.me.
+  const [qrRec, setQrRec] = useState<WizardRec | null>(null)
+  const [qrCopied, setQrCopied] = useState(false)
+  const [copiedRow, setCopiedRow] = useState<string | null>(null)
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (copiedTimer.current) clearTimeout(copiedTimer.current) }, [])
+  const qrDialogRef = useModalFocus()
+  const copyRowUrl = (url: string) => {
+    void navigator.clipboard.writeText(url).then(() => {
+      setCopiedRow(url)
+      if (copiedTimer.current) clearTimeout(copiedTimer.current)
+      copiedTimer.current = setTimeout(() => { copiedTimer.current = null; setCopiedRow(null) }, 2000)
+    }, () => {})
+  }
   // Task B2: a soft software preference (a family key, null = Any) and a latency limit over the browser measurements the wizard
   // already takes (null = Any). `recsCtx` is what the shown results were computed with, so their reason lines and notes do not
   // change when an option is toggled afterwards.
@@ -972,18 +989,20 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
         </div>
       )}
 
+      {/* P8 (UI/UX review 2026-12-16): Back is a secondary button left of the filled "Find my mint", in one row. */}
       {step === 2 && (
-        <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
-          {finding ? 'Measuring latency…' : 'Find my mint'}
-        </button>
+        <div className="wizard-actions">
+          {!recs && (
+            <button type="button" className="wizard-back-btn" onClick={() => { setStep(s => s - 1); setRecs(null) }}>
+              <ChevronLeft size={16} aria-hidden="true" /> Back
+            </button>
+          )}
+          <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
+            {finding ? 'Measuring latency…' : 'Find my mint'}
+          </button>
+        </div>
       )}
       {step === 2 && checks.size === 0 && <div className="wizard-hint">Pick at least one priority</div>}
-
-      {step > 1 && !recs && (
-        <button type="button" className="wizard-back-btn" onClick={() => { setStep(s => s - 1); setRecs(null) }}>
-          ← Back
-        </button>
-      )}
 
       {recs !== null && (
         <div className="wizard-results" ref={resultsRef} data-testid="wizard-results">
@@ -1022,7 +1041,11 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
                     aria-label={cardReliabilityLabel(reliabilityNum)}
                   >{reliabilityNum ?? '–'}</span>
                   <div className="wizard-rec-info">
-                    <Link className="wizard-rec-name" to={`/mint/${encodeURIComponent(rec.url)}`}>{mintDisplayName(rec.mint, duplicateDisplayNames)}</Link>
+                    {/* Owner 2026-12-16: the mint's picture beside its name, as everywhere else a mint is listed. */}
+                    <div className="wizard-rec-name-row">
+                      <MintFavicon url={rec.url} name={mintDisplayName(rec.mint, duplicateDisplayNames)} iconUrl={rec.mint.iconUrl ?? null} size={24} radius={6} />
+                      <Link className="wizard-rec-name" to={`/mint/${encodeURIComponent(rec.url)}`}>{mintDisplayName(rec.mint, duplicateDisplayNames)}</Link>
+                    </div>
                     {idx === 0 && <div className="wizard-rec-reason" data-testid="wizard-why-best">{whyBestText(whyBestReasons(rec, recs[1] ?? null))}</div>}
                     {reason && <div className="wizard-rec-facts">{reason}</div>}
                     <div className="wizard-rec-meta">
@@ -1051,12 +1074,17 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
                       )}
                     </div>
                   </div>
-                  <a
-                    className="wizard-rec-wallet"
-                    href={`https://wallet.cashu.me/?mint=${encodeURIComponent(rec.url)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >Open in Cashu.me</a>
+                  <div className="wizard-rec-actions">
+                    <button type="button" className="wizard-rec-wallet" onClick={() => { setQrCopied(false); setQrRec(rec) }}
+                      aria-label={`Mint QR: ${mintDisplayName(rec.mint, duplicateDisplayNames)}`}>
+                      <QrCode size={16} aria-hidden="true" /> Mint QR
+                    </button>
+                    <button type="button" className="wizard-rec-wallet" onClick={() => copyRowUrl(rec.url)}
+                      aria-label={`Copy URL: ${mintDisplayName(rec.mint, duplicateDisplayNames)}`}>
+                      {copiedRow === rec.url ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                      {copiedRow === rec.url ? 'Copied' : 'Copy URL'}
+                    </button>
+                  </div>
                 </div>
               )
             })}
@@ -1077,7 +1105,13 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
             onClick={() => { setStep(1); setSize(null); setChecks(new Set()); setPreferredSoftware(null); setLatencyLimit(null); setRecs(null); setRecsCtx(null); setRecsUnit(null) }}>
             ← Start over
           </button>
+          <span className="sr-only" role="status">{copiedRow ? 'Mint URL copied' : ''}</span>
         </div>
+      )}
+      {qrRec && (
+        <MintQrModal url={qrRec.url} name={qrRec.mint.name} iconUrl={qrRec.mint.iconUrl ?? null}
+          displayName={mintDisplayName(qrRec.mint, duplicateDisplayNames)} isOnline={qrRec.mint.online !== false}
+          copiedUrl={qrCopied} setCopiedUrl={setQrCopied} dialogRef={qrDialogRef} onClose={() => setQrRec(null)} />
       )}
     </div>
   )

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { auditVerdictSentence, adaptAuditCz, auditCzNeutralKind, auditCzSyncNote, AUDIT_CZ_NOT_RECENT_TEXT, auditCzStateTitle, cleanAuditError, formatAvgSwapTime, formatSwapDuration, filterAuditSwaps, auditSwapsForPeriod, auditSwapsSinceNote, auditVerdictHeadline, auditSuccessRate, auditSuccessRateText, auditSuccessRateCaption, AUDIT_SCORE_HINT, auditLongerWindow, auditSinceLine, isLongerAuditWindow, auditVerdictFromPeriod, auditDirectionsFromPeriod, auditAvgFromPeriod, auditWeekLabel, auditWeeksForChart, type AuditCzView } from '@/utils/auditCz'
+import { auditVerdictSentence, adaptAuditCz, auditCzNeutralKind, auditCzSyncNote, AUDIT_CZ_NOT_RECENT_TEXT, auditCzStateTitle, cleanAuditError, formatAvgSwapTime, formatSwapDuration, filterAuditSwaps, auditSwapsForPeriod, auditSwapsSinceNote, auditVerdictHeadline, auditSuccessRate, auditSuccessRateText, auditSuccessRateCaption, auditSuccessTile, AUDIT_SCORE_HINT, auditLongerWindow, auditSinceLine, isLongerAuditWindow, auditVerdictFromPeriod, auditDirectionsFromPeriod, auditAvgFromPeriod, auditWeekLabel, auditWeeksForChart, type AuditCzView } from '@/utils/auditCz'
 import type { AuditCzData, AuditCzDetail } from '@/hooks/useAuditCz'
 
 type Row = AuditCzData['swaps'][number]
@@ -66,7 +66,12 @@ describe('verdict, directions and average from the stored detail (LNpay values)'
     expect(auditSuccessRate(verdict({ total: 50, success: 46, failed: 4 }, 1)!)).toBe(92) // raw 46/50, not 49/50
     expect(auditSuccessRateText(verdict({ total: 50, success: 46, failed: 4 }, 1)!)).toBe('92%')
     expect(auditSuccessRateText(verdict({ total: 0, success: 0, failed: 0 }, 0)!)).toBe('—')
-    expect(auditSuccessRateCaption()).toBe('Success rate · 7 days')
+    expect(auditSuccessRateCaption()).toBe('Success, this mint · 7 days')
+    // AU1 (2026-12-16): the tile counts only the failures put on the mint; the raw rate goes under it when it differs.
+    expect(auditSuccessTile(verdict({ total: 126, success: 107, failed: 19 }, 0)!)).toEqual({ value: '100%', sub: '84.9% counting failures elsewhere' })
+    expect(auditSuccessTile(verdict({ total: 50, success: 46, failed: 4 }, 1)!)).toEqual({ value: '98%', sub: '92% counting failures elsewhere' })
+    expect(auditSuccessTile(verdict({ total: 50, success: 50, failed: 0 }, 0)!)).toEqual({ value: '100%', sub: null })
+    expect(auditSuccessTile(verdict({ total: 0, success: 0, failed: 0 }, 0)!)).toEqual({ value: '—', sub: null })
     expect(AUDIT_SCORE_HINT).toBe('The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.')
   })
   it('verdict: fewer than 10 swaps still shows the numbers', () => {
@@ -311,7 +316,7 @@ describe('7-day and 30-day period views', () => {
     const v = auditVerdictFromPeriod(d30)
     expect(v).toEqual({ total: 46, ok: 40, failedElsewhere: 3, blamed: 3 })
     expect(auditSuccessRate(v)).toBe(87) // 40/46, same formula as the 7-day tile
-    expect(auditSuccessRateCaption(30)).toBe('Success rate · 30 days')
+    expect(auditSuccessRateCaption(30)).toBe('Success, this mint · 30 days')
     expect(auditVerdictHeadline(v, 30)).toBe('Last 30 days: 46 swaps, 3 failures caused by this mint')
     expect(auditVerdictSentence(v, 30)).toEqual({ number: '3', words: 'failures caused by this mint in 46 swaps over 30 days' })
     expect(auditAvgFromPeriod(d30)).toBe('300 ms')

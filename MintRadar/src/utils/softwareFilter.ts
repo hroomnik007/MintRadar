@@ -12,7 +12,7 @@ export const MIN_MINTS_FOR_OPTION = 1
 
 const KEY_RE = /^[a-z0-9._-]{1,32}$/
 /** Clean names for the families versionRule knows; any other family keeps the spelling mints report. */
-const DISPLAY_NAMES: Record<string, string> = { nutshell: 'Nutshell', cdk: 'CDK-Mintd' }
+const DISPLAY_NAMES: Record<string, string> = { nutshell: 'Nutshell', cdk: 'cdk-mintd' } // the project's own spelling (UI/UX review 2026-12-16, S12)
 
 type SoftwareMint = { version?: string | null }
 export interface SoftwareFamily { key: string; name: string }
@@ -77,7 +77,8 @@ export function softwareGroups(mints: readonly SoftwareMint[], selected: readonl
   for (const [key, c] of counts) {
     if (c.n >= MIN_MINTS_FOR_OPTION) { families.add(key); listed.push({ key, name: c.name, n: c.n }) } else other += c.n
   }
-  listed.sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1))
+  // Ties alphabetical, case ignored ("cdk-mintd" before "Nutshell-CF"; the lower-case spelling came with S12, 2026-12-16).
+  listed.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
   const options: SoftwareOption[] = listed.map(({ key, name }) => ({ key, name }))
   if (other > 0 || selected.includes(SOFTWARE_OTHER)) options.push({ key: SOFTWARE_OTHER, name: 'Other' })
   if (unknown > 0 || selected.includes(SOFTWARE_UNKNOWN)) options.push({ key: SOFTWARE_UNKNOWN, name: 'Unknown' })

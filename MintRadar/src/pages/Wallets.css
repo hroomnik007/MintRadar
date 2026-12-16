@@ -96,3 +96,8 @@
   .wallets-selfhost-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .wallets-selfhost-row dd { text-align: left; }
 }
+
+/* S4 (UI/UX review 2026-12-16): platforms are words, not codes, so they are label chips (sans 12px, radius 5). */
+.wallet-platform-tag { font: 500 var(--fs-xs) var(--font-body); border-radius: 5px; letter-spacing: 0; }
+/* 2026-12-16: the NIP-60 sentence under the grid and the "For merchants" panel (the same panel as "Run your own mint"). */
+.wallets-nostr-note { max-width: var(--dash-chrome-max); margin: 14px auto 0; width: 100%; padding-inline: var(--page-pad); box-sizing: border-box; font-size: var(--fs-sm); color: var(--text2); }

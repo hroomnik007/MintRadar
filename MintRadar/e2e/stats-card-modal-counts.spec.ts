@@ -62,10 +62,10 @@ test('Software in use: the mint list of a version holds the online mints the ver
   await expect(modal(page).locator('.nut-modal-foot1')).toHaveText(FOOT)
 })
 
-test('Geographic distribution: the modal of a place lists the online mints the card counts', async ({ page }) => {
+test('Where the mints run: the list of a city shows the online mints the row counts', async ({ page }) => {
   const { online } = await open(page)
-  const row = page.locator('.stats-geo-panel .dist-row-clickable', { hasText: 'Germany' })
-  await expect(row.locator('.dist-count')).toHaveText(String(online))
+  const row = page.getByTestId('stats-run-cities').locator('.stats-run-row', { hasText: 'Germany' })
+  await expect(row.locator('.stats-run-n')).toHaveText(String(online))
   await row.click()
   await expect(modal(page).locator('.nut-modal-row')).toHaveCount(online)
   await expect(modal(page).locator('.nut-modal-row', { hasText: 'Offline' })).toHaveCount(0)

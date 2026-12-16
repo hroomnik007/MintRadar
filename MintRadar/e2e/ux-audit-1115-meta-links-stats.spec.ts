@@ -68,16 +68,14 @@ async function openStats(page: Page, width: number) {
   await networkQuiet(page)
 }
 for (const width of [1440, 390]) {
-  test(`${width}px: the movers' methodology note sits under the panel head, above the Risers list`, async ({ page }) => {
+  test(`${width}px: the movers' methodology note sits under the list (ST2, 2026-12-16)`, async ({ page }) => {
     await openStats(page, width)
     const panel = page.locator('.stats-movers-panel')
     const note = panel.locator('.stats-movers-note')
     await expect(note).toBeVisible()
     await expect(note).toHaveAttribute('role', 'note')
-    const [headB, noteB, risersB] = await Promise.all([
-      panel.locator('.stats-panel-head').boundingBox(), note.boundingBox(), panel.locator('.stats-movers-section-label.up').boundingBox(),
-    ])
-    expect(noteB!.y).toBeGreaterThanOrEqual(headB!.y + headB!.height - 0.5)
-    expect(noteB!.y + noteB!.height).toBeLessThanOrEqual(risersB!.y + 0.5)
+    const noteB = (await note.boundingBox())!
+    const rowsBottom = await panel.locator('.stats-top5-row').evaluateAll(els => Math.max(...els.map(e => e.getBoundingClientRect().bottom)))
+    expect(noteB.y).toBeGreaterThanOrEqual(rowsBottom - 0.5)
   })
 }

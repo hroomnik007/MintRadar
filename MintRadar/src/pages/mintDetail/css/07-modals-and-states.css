@@ -122,14 +122,8 @@ a.review-action-btn { color: var(--text3); }
 .md-quick-btn > span[aria-hidden="true"],
 .md-compare-btn > span[aria-hidden="true"] { flex-shrink: 0; }
 
-/* History tab summary cards (Avg Latency / Uptime / Reliability): inline `repeat(3,1fr)` tracks cannot
-   shrink below the widest label word, so at 320px (258px of content) the third card stuck out by 19px.
-   Inline styles need !important here; only below 341px. */
-@media (max-width: 340px) {
-  .md-hist-summary { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  .md-hist-summary > div { min-width: 0; padding-inline: 6px !important; overflow-wrap: anywhere; }
-  .md-hist-summary > div > div:first-child { font-size: 12px !important; letter-spacing: 0.02em !important; }
-}
+/* (2026-12-16) The 340 px rules of the old three History cards are gone: they forced three columns and 12 px values on
+   the four-figure frame of the 2026-11-19 redesign, which is 2 x 2 on phones. */
 
 /* ── Audit tab, cashu.info view: auditor checks + two swap tables (same surface/border/radius as the tiles) ── */
 .audit-cz-card {
@@ -193,7 +187,7 @@ button[aria-label^="Copy"] { min-width: 24px; min-height: 24px; display: inline-
 /* Very narrow phones (320): all five tabs fit without sideways scrolling. */
 @media (max-width: 360px) {
   .md-tabs { padding: 0 12px; gap: 0; }
-  .md-tab { padding: 10px 7px; font-size: 12.5px; }
+  .md-tab { padding: 10px 7px; font-size: 13px; }
 }
 
 

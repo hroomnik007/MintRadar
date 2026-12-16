@@ -121,6 +121,7 @@ for (const width of [900, 360]) {
   test(`NUT tiles at ${width}px: descriptions are not cut`, async ({ page }) => {
     await resize(page, width, 900)
     await open(page, '#nuts')
+    await page.locator('.nut-describe summary').click() // NU1 (2026-12-16)
     await expect(page.locator('.nut-card').first()).toBeVisible()
     await layoutReady(page)
     const cut = await page.locator('.nut-desc').evaluateAll(els => els

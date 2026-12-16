@@ -4,6 +4,7 @@ import { MintFavicon } from '@/components/mint/MintFavicon'
 import { IcClose } from '@/components/IcClose'
 import { isTestMint } from '@/constants/testMints'
 import { UrlBreaks } from './UrlBreaks'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 // Mint QR: the QR standard asks for a quiet zone of 4 modules around the code (it was 1); error correction M survives a
 // scratched or glared screen better than L at the same URL length. 200px keeps each module above 5px for a typical URL.
@@ -22,9 +23,10 @@ export function MintQrModal({ url, name, iconUrl, displayName, isOnline, copiedU
   dialogRef: (dialog: HTMLElement | null) => void
   onClose: () => void
 }) {
+  const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   return (
     <div className="qr-modal-overlay" onClick={onClose}>
-      <div className="qr-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" ref={dialogRef}>
+      <div className="qr-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" ref={dialogRef} {...sheetSwipe}>
         <div className="qr-modal-header">
           <MintFavicon url={url} name={name} iconUrl={iconUrl} size={38} radius={9} />
           <div className="qr-modal-heading">

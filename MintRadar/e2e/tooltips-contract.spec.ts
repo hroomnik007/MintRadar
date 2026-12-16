@@ -327,7 +327,7 @@ async function survivesRefetch(ctx: BrowserContext, pointer: Pointer) {
   await page.clock.install()
   await page.goto('/stats')
   await expect(page.locator('.nhi-readout')).toBeVisible()
-  const uptime = page.locator('.stats-now-panel [data-tooltip-trigger]').first() // the "outdated software" ⓘ (the average-uptime one was removed)
+  const uptime = page.locator('.stats-nhi-panel [data-tooltip-trigger]').first() // the first Network health factor ⓘ (the "outdated software" one went with the amber box, ST3 2026-12-16)
   await uptime.scrollIntoViewIfNeeded()
   const box = (await uptime.boundingBox())!
   if (pointer === 'touch') await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)

@@ -1,15 +1,15 @@
 // Mint Detail "History" tab: period / metric switches, summary figures, the lazy recharts line chart and one timeline of
 // outages and software changes (2026-11-19 redesign, phase 4c). The period and metric state, the queries and all derived figures stay in MintDetail (so the chosen period
 // survives tab switches as before) and are passed in; this component holds no state.
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { outageOverlaps } from '@/utils/uptimeBars'
 import { useMediaQuery } from '@/hooks/useIsMobile'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { formatDate } from '@/utils/formatDate'
 import { reliabilityScoreInfo } from '@/utils/mintFormatting'
 import type { OutagesResponse } from '@/utils/mintDetailFacts'
-import { noOutagesText, outagesCountLabel, OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
-import { buildHistoryEvents, compareSentence, outageFigureNote, outageHeadline, PERIOD_WORDS, versionText } from '@/utils/historyTimeline'
+import { noOutagesText, OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
+import { buildHistoryEvents, compareSentence, outageFigureForPeriod, outageHeadline, PERIOD_WORDS, versionText } from '@/utils/historyTimeline'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
 import { MAINTENANCE_PANEL_SUB, MAINTENANCE_PANEL_TITLE, maintenanceRowText, type MaintenanceWindow } from '@/utils/maintenanceText'
 import type { HistoryChartPoint } from '../MintDetailHistoryChart'
@@ -75,7 +75,14 @@ export function HistoryTab({
   const events = buildHistoryEvents(outagesData?.outages, versionHistory, lastErrorText)
   const count = outagesData?.outageCount ?? null
   const ongoing = outagesData?.ongoing === true
-  const outageSub = outageFigureNote(outagesData)
+  // HI1 (2026-12-16): the outage figure follows the chosen period like the other three.
+  const outageFig = outageFigureForPeriod(outagesData, chartInterval, now, OUTAGES_WINDOW_DAYS)
+  // HI2 (2026-12-16): no "Software" word on every row; when the list holds both kinds a filter over it (All · Outages ·
+  // Software) and the word stays only in the All view, where it tells the rows apart.
+  const mixedKinds = events.some(e => e.kind === 'outage') && events.some(e => e.kind === 'software')
+  const [kindFilter, setKindFilter] = useState<'all' | 'outage' | 'software'>('all')
+  const kind = mixedKinds ? kindFilter : 'all'
+  const shownEvents = kind === 'all' ? events : events.filter(e => e.kind === kind)
   const isFocused = (ev: (typeof events)[number]) => focus !== null && ev.kind === 'outage'
     && outageOverlaps({ startedAt: ev.at, durationMs: ev.durationMs, ongoing: ev.ongoing }, focus.start, focus.end, now)
   const eventsRef = useRef<HTMLOListElement | null>(null)
@@ -101,6 +108,19 @@ export function HistoryTab({
             className={chartInterval === iv ? 'on' : ''}
             aria-pressed={chartInterval === iv}
           >{PERIOD_LABELS[iv]}</button>
+        ))}
+      </div>
+      {/* HI1 (owner-approved review 2026-12-16): the metric switch sits beside the period, one row of controls over the
+          figures and the chart (it was in the chart's head); the chart stays its own panel. */}
+      <div className="md-seg md-hist-metric" role="group" aria-label="Metric">
+        {([['latency', 'Latency'], ['uptime', 'Uptime'], ['reliability', 'Score']] as const).map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => onChartMetric(m)}
+            className={chartMetric === m ? 'on' : ''}
+            aria-pressed={chartMetric === m}
+          >{label}</button>
         ))}
       </div>
     </div>
@@ -129,9 +149,9 @@ export function HistoryTab({
         {chartAvgReliability !== null && <div className="md-hist-fig-delta">{scoreRangeSentence(histLineData) ?? reliabilityScoreInfo(chartAvgReliability).label}</div>}
       </div>
       <div className="md-hist-fig" data-testid="outage-tile-count">
-        <div className="md-hist-fig-value" style={ongoing ? { color: 'var(--red)' } : undefined}>{count !== null ? String(count) : '—'}</div>
-        <div className="md-hist-fig-label">{outagesCountLabel(count)}</div>
-        {outageSub && <div className="md-hist-fig-delta">{outageSub}</div>}
+        <div className="md-hist-fig-value" style={ongoing ? { color: 'var(--red)' } : undefined}>{outageFig.count !== null ? String(outageFig.count) : '—'}</div>
+        <div className="md-hist-fig-label">{outageFig.label}</div>
+        {outageFig.note && <div className="md-hist-fig-delta">{outageFig.note}</div>}
       </div>
     </div>
 
@@ -140,17 +160,6 @@ export function HistoryTab({
         <div>
           <h2 id="md-hist-chart-title" className="md-panel-title">{metricLabel}, {period}</h2>
           {chartMetric === 'latency' && <p className="md-panel-sub">From {PROBE_LOCATION}.</p>}
-        </div>
-        <div className="md-seg md-hist-metric" role="group" aria-label="Metric">
-          {([['latency', 'Latency'], ['uptime', 'Uptime'], ['reliability', 'Score']] as const).map(([m, label]) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => onChartMetric(m)}
-              className={chartMetric === m ? 'on' : ''}
-              aria-pressed={chartMetric === m}
-            >{label}</button>
-          ))}
         </div>
       </div>
       {histLineData.length === 0 ? (
@@ -173,13 +182,20 @@ export function HistoryTab({
           <h2 id="md-hist-events-title" className="md-panel-title">What happened</h2>
           <p className="md-panel-sub">Outages in the last {OUTAGES_WINDOW_DAYS} days and software changes, newest first.</p>
         </div>
+        {mixedKinds && (
+          <div className="md-seg md-ev-filter" role="group" aria-label="Show">
+            {([['all', 'All'], ['outage', 'Outages'], ['software', 'Software']] as const).map(([k, label]) => (
+              <button key={k} type="button" className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKindFilter(k)}>{label}</button>
+            ))}
+          </div>
+        )}
       </div>
       {count === 0 && <p className="md-hist-none">{noOutagesText()}</p>}
       {events.length === 0 ? (
         <p className="md-hist-empty">No version history available.</p>
       ) : (
         <ol className="md-events" ref={eventsRef}>
-          {events.map((ev, i) => (
+          {shownEvents.map((ev, i) => (
             // The mark tells the kind apart by colour and shape (owner, 2026-11-20; every software change was copper, the
             // colour of what you can click): an outage red, an update a grey ring, a switch of software a grey dot, the
             // first sighting a small faint dot.
@@ -203,7 +219,7 @@ export function HistoryTab({
                   <><b>Updated</b> <span className="md-ev-code">{versionText(ev.from)}</span> to <span className="md-ev-code">{ev.to.split('/').pop()}</span></>
                 )}
               </span>
-              <span className="md-ev-kind">{ev.kind === 'outage' ? 'Outage' : 'Software'}</span>
+              {kind === 'all' && mixedKinds && <span className="md-ev-kind">{ev.kind === 'outage' ? 'Outage' : 'Software'}</span>}
             </li>
           ))}
         </ol>

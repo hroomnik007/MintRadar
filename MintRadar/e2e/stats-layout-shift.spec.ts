@@ -18,29 +18,34 @@ const TOLERANCE = 12 // a reservation may differ from the loaded height by at mo
 // `boardMin`: at 768px the movers card shares its row with the taller Geography card, so the note makes the board no taller
 // than this (the loaded board is the larger of board + note and boardMin).
 const LOADED: Record<number, { head: number; board: number; nhi: number; stack: number; boardMin?: number }> = {
-  // Re-measured 2026-12-10 after the Stats type scale cleanup (six --fs-* steps): 1 px sweep with the reservations off.
-  // `board` = the loaded board minus the one-line note (32, 50 at 320).
-  1440: { head: 93.6, board: 1453.8, nhi: 334.1, stack: 746.6 },
-  // 1024: another card in the Movers card's row is taller, so the movers note (32 or 50 px) does not make the board
-  // taller: 2254.2 with and without it. `board` is that minus the tallest note (50), so board + note never exceeds boardMin.
-  1024: { head: 93.6, board: 2204.2, nhi: 377.8, stack: 746.6, boardMin: 2254.2 },
-  768: { head: 93.6, board: 1850.7, nhi: 387.2, stack: 641.8 },
-  390: { head: 104.8, board: 3420.8, nhi: 442.3, stack: 628.6 },
-  320: { head: 104.8, board: 3571.5, nhi: 442.3, stack: 662.2 },
+  // Re-measured 2026-12-16 on the five bands of ST1 (owner-approved review): 1 px sweep with the reservations off.
+  // `board` = the loaded board without the movers note; `stack` = Most reliable (band 2; the stack wrapper is gone).
+  // From 1280 the movers card is shorter than Most reliable beside it, so the note adds nothing (NOTE_FREE_FROM).
+  1440: { head: 93.6, board: 2338.7, nhi: 345.8, stack: 427.6 },
+  // 768-1279: Most reliable shares its row with the movers card, so it is that card's height without the note (+ the note).
+  1024: { head: 93.6, board: 2550, nhi: 410, stack: 582.7 },
+  768: { head: 93.6, board: 2231.2, nhi: 492.4, stack: 531.9 },
+  390: { head: 104.8, board: 3388.7, nhi: 418.3, stack: 376.8 },
+  320: { head: 104.8, board: 3598.2, nhi: 442.3, stack: 393.6 },
 }
+/** From this width the movers note sits in spare space of its band (no reservation, the board is not taller). */
+const NOTE_FREE_FROM = 1280
 
 // The REAL height of the movers note (px) by the number of changes it lists, as [from width, to width, height] ranges,
 // measured at every width 320 to 1600 (1 px steps), re-measured on 2026-11-19 with the note in the text face (it was mono). The change log can only produce one
 // text per count (a window holds the NEWEST changes): n1 `15 Nov (v9)` ... n5 `27 Oct (v5)` to `15 Nov (v9)`. A new
 // METHODOLOGY_CHANGES entry changes the texts: re-measure (docs/claude/stats-dashboard-watchlist-ui.md).
+// Re-measured 2026-12-16 (the note is under the movers list, the card is half a band wide from 1280).
 const NOTE_HEIGHTS: Record<number, ReadonlyArray<readonly [number, number, number]>> = {
   1: [[320, 331, 50], [332, 1600, 32]],
-  2: [[320, 398, 50], [399, 767, 32], [768, 817, 50], [818, 1600, 32]],
-  3: [[320, 468, 50], [469, 767, 32], [768, 957, 50], [958, 1279, 32], [1280, 1600, 50]],
-  4: [[320, 537, 50], [538, 767, 32], [768, 1095, 50], [1096, 1279, 32], [1280, 1600, 50]],
-  5: [[320, 334, 68], [335, 614, 50], [615, 767, 32], [768, 1233, 50], [1234, 1279, 32], [1280, 1600, 50]],
+  2: [[320, 420, 50], [421, 767, 32], [768, 861, 50], [862, 1600, 32]],
+  3: [[320, 490, 50], [491, 767, 32], [768, 1001, 50], [1002, 1600, 32]],
+  4: [[320, 559, 50], [560, 767, 32], [768, 1139, 50], [1140, 1600, 32]],
+  5: [[320, 343, 68], [344, 636, 50], [637, 767, 32], [768, 1277, 50], [1278, 1600, 32]],
 }
 const loadedBoard = (e: { board: number; boardMin?: number }, note: number): number => Math.max(e.board + note, e.boardMin ?? 0)
+/** What the note adds to the board (and what is reserved for it): nothing from NOTE_FREE_FROM. */
+const noteAddsAt = (width: number, count: number): number => (width >= NOTE_FREE_FROM ? 0 : noteHeightAt(width, count))
 const noteHeightAt = (width: number, count: number): number =>
   count === 0 ? 0 : NOTE_HEIGHTS[Math.min(count, 5)]!.find(([from, to]) => width >= from && width <= to)![2]
 const WIDTHS = Object.keys(LOADED).map(Number)
@@ -119,7 +124,7 @@ for (const width of WIDTHS) {
       // The same condition as the page's: the default window (7d) holds a methodology change (one, or several right after
       // changes that followed one another within a week).
       const changes7 = methodologyChangesInWindow(7)
-      const noteHeight = moversMethodologyNote(changes7) === '' ? 0 : noteHeightAt(width, changes7.length)
+      const noteHeight = moversMethodologyNote(changes7) === '' ? 0 : noteAddsAt(width, changes7.length)
       const gate = await openStats(page, width, ['stats'])
       await gate.reached('stats')
       await frames(page, 3)
@@ -133,19 +138,21 @@ for (const width of WIDTHS) {
 
       const boardBox = (await page.locator('.stats-board-grid').boundingBox())!
       const nhiReserve = px(await page.locator('.stats-board-grid').evaluate(el => getComputedStyle(el, '::before').minHeight))
-      const stackReserve = px(await page.locator('.stats-stack').evaluate(el => getComputedStyle(el).minHeight))
+      const stackReserve = px(await page.locator('.stats-reliable-panel').evaluate(el => getComputedStyle(el).minHeight))
+      // 768-1279: Most reliable also reserves the movers note of its row.
+      const stackNote = width >= 768 && width < NOTE_FREE_FROM ? noteHeight : 0
 
       // The loaded page is what the table says (a drift means: re-measure, see the docs).
       expect(await heightOf(page, '.page-head'), 'loaded page header').toBeCloseTo(expected.head, -0.6)
       expect(await heightOf(page, '.stats-nhi-panel'), 'loaded Network health index').toBeCloseTo(expected.nhi, -0.6)
-      expect(await heightOf(page, '.stats-stack'), 'loaded stack').toBeCloseTo(expected.stack, -0.6)
+      expect(await heightOf(page, '.stats-reliable-panel'), 'loaded Most reliable').toBeCloseTo(expected.stack + (width >= 768 && width < NOTE_FREE_FROM ? noteHeight : 0), -0.6)
       expect(boardBox.height, 'loaded board').toBeCloseTo(loadedBoard(expected, noteHeight), -0.6)
 
       // Each reservation is within TOLERANCE of the loaded height: not missing, not leaving a big empty space.
       for (const [name, reserve, height] of [
         ['header', headWaiting, expected.head],
         ['Network health index', nhiReserve, expected.nhi],
-        ['stack', stackReserve, expected.stack],
+        ['stack', stackReserve - stackNote, expected.stack],
       ] as const) {
         expect(reserve, `${name} reservation (${reserve}px) against the loaded ${height}px`).toBeLessThanOrEqual(height + TOLERANCE)
         expect(reserve, `${name} reservation (${reserve}px) against the loaded ${height}px`).toBeGreaterThanOrEqual(height - TOLERANCE)
@@ -169,15 +176,15 @@ for (const width of WIDTHS) {
       await gate.reached('known')
       await frames(page, 3)
       const during = {
-        stack: await heightOf(page, '.stats-stack'),
-        stackTop: await topOf(page, '.stats-stack'),
+        stack: await heightOf(page, '.stats-reliable-panel'),
+        stackTop: await topOf(page, '.stats-reliable-panel'),
         nutTop: await topOf(page, '.stats-nut-panel'),
       }
       gate.release('known')
       await loaded(page)
       const after = {
-        stack: await heightOf(page, '.stats-stack'),
-        stackTop: await topOf(page, '.stats-stack'),
+        stack: await heightOf(page, '.stats-reliable-panel'),
+        stackTop: await topOf(page, '.stats-reliable-panel'),
         nutTop: await topOf(page, '.stats-nut-panel'),
       }
       expect(during.stack, 'stack height while waiting, against the loaded height').toBeGreaterThanOrEqual(expected.stack - TOLERANCE)
@@ -248,9 +255,10 @@ for (const width of [1440, 1024, 768, 390, 320]) {
         gate.release('stats')
         await loaded(page)
         if (c.note7) {
-          expect(Math.abs(reserve7 - await noteActual()), 'reserved against the real height of the 7d note').toBeLessThanOrEqual(1)
+          const free = width >= NOTE_FREE_FROM
+          expect(Math.abs(reserve7 - (free ? 0 : await noteActual())), 'reserved against the real height of the 7d note').toBeLessThanOrEqual(1)
           const board = (await page.locator('.stats-board-grid').boundingBox())!.height
-          const note7Height = noteHeightAt(width, methodologyChangesInWindow(7, Date.parse(c.date)).length)
+          const note7Height = noteAddsAt(width, methodologyChangesInWindow(7, Date.parse(c.date)).length)
           expect(board, 'loaded board').toBeCloseTo(loadedBoard(expected, note7Height), -0.6)
           expect(waiting, 'the waiting block is not taller than the board').toBeLessThanOrEqual(board + TOLERANCE)
           if (width === 1440) expect(board - waiting, 'the waiting block is within TOLERANCE of the board').toBeLessThanOrEqual(TOLERANCE)
@@ -266,9 +274,10 @@ for (const width of [1440, 1024, 768, 390, 320]) {
         await layoutReady(page)
         await expect(page.locator('.stats-movers-note'), 'the note is shown exactly when the window holds a change').toHaveCount(c.note ? 1 : 0)
         const reserve = await noteReserve()
-        if (c.note) expect(Math.abs(reserve - await noteActual()), `reserved (${reserve}px) against the real height of the ${c.period} note`).toBeLessThanOrEqual(1)
+        if (c.note) expect(Math.abs(reserve - (width >= NOTE_FREE_FROM ? 0 : await noteActual())), `reserved (${reserve}px) against the real height of the ${c.period} note`).toBeLessThanOrEqual(1)
         else expect(reserve, 'no note, no reserved space').toBe(0)
-        const baseMovers = width >= 769 ? 280 : 240
+        // Phones reserve the loaded movers card (it stands before the chart since ST6, 2026-12-16).
+        const baseMovers = width >= 769 ? 280 : width === 768 ? 240 : width <= 330 ? 548.7 : 531.9
         expect(await reserveOf('.stats-movers-panel'), 'movers card reservation').toBeCloseTo(baseMovers + reserve, 1)
       })
     }

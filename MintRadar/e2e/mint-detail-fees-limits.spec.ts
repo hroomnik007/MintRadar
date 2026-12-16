@@ -227,15 +227,15 @@ test('the explanatory sentence is not in the card body; it is in the header tool
   await expect(btn).toBeFocused()
 })
 
-// Since the 2026-11-19 redesign the NUTs tab is "Supported NUTs" (renamed 2026-11-28) with Fees and limits first in the column beside it.
-test('it heads the side column of the NUTs tab, beside Supported NUTs, and is not on the Overview; the old "NUT limits" card is gone', async ({ page }) => {
+// Since NU1 (2026-12-16) the NUTs tab opens with "What works with this mint", then "Supported NUTs"; Fees and limits heads the column beside them.
+test('it heads the side column of the NUTs tab, beside What works and Supported NUTs, and is not on the Overview; the old "NUT limits" card is gone', async ({ page }) => {
   await open(page, { keysets: KS_FEE })
   await expect(group(page)).toBeVisible()
   const titles = await page.locator('.md-panel-title').allInnerTexts()
-  const i = titles.findIndex(t => /^Fees and limits$/i.test(t))
+  const i = titles.findIndex(t => /^Fees and limits$/i.test(t.trim()))
   const j = titles.findIndex(t => /^Supported NUTs$/i.test(t))
-  expect(j).toBe(0)
-  expect(i).toBe(1)
+  const w = titles.findIndex(t => /^What works with this mint$/i.test(t))
+  expect([w, j, i]).toEqual([0, 1, 2])
   await expect(page.locator('.md-nuts-side > *').first()).toHaveAttribute('data-testid', 'mint-fees-limits')
   expect(titles.some(t => /^NUT limits$/i.test(t))).toBe(false)
   expect(await page.locator('.md-tab').allInnerTexts()).not.toContain('Fees')

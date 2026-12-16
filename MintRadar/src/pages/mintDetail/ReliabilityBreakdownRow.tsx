@@ -7,9 +7,11 @@ import { SCORE_PENDING_TEXT } from '@/utils/mintFormatting'
 // inside the "Reliability Score Breakdown" modal; each usage has its own tooltip.
 export type BreakdownRow = Parameters<typeof ReliabilityBreakdownRow>[0]
 
-export function ReliabilityBreakdownRow({ label, display, displayLabel, score, max, color, tooltip, note, detail }: {
+export function ReliabilityBreakdownRow({ label, display, displayLabel, displayMono, score, max, color, tooltip, note, detail }: {
   label: string
   display: string
+  // P4 (UI/UX review 2026-12-16): a data value (the software version) is mono, like everywhere else.
+  displayMono?: boolean
   // aria-label of a placeholder display ("—"), so it is announced as "not available yet".
   displayLabel?: string
   note?: string
@@ -30,7 +32,7 @@ export function ReliabilityBreakdownRow({ label, display, displayLabel, score, m
         </span>
         <div className="rb-row-right">
           {note && <InfoTooltip text={tooltip} width={220}><span className="rb-row-note">{note}</span></InfoTooltip>}
-          <span className="rb-row-display" {...(displayLabel ? { role: 'img', 'aria-label': displayLabel } : {})}>{display}</span>
+          <span className={`rb-row-display${displayMono ? ' rb-row-display--mono' : ''}`} {...(displayLabel ? { role: 'img', 'aria-label': displayLabel } : {})}>{display}</span>
           <span className="rb-row-score" style={{ color }}>{score ?? SCORE_PENDING_TEXT}/{max}</span>
         </div>
       </div>

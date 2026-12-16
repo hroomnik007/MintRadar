@@ -940,12 +940,13 @@ export default function Dashboard() {
           </div>
         )}
         <div className="dash-actions" role="group" aria-label="Get started">
-          <button type="button" className="dash-action dash-action-primary" onClick={() => navigate('/tools#pick')}>
+          {/* P2 (UI/UX review 2026-12-16): they go to another page, so they are links (open in a new tab, copy the address). */}
+          <Link className="dash-action dash-action-primary" to="/tools#pick">
             Find a mint for me
-          </button>
-          <button type="button" className="dash-action" onClick={() => navigate('/tools#token')}>
+          </Link>
+          <Link className="dash-action" to="/tools#token">
             Inspect a token
-          </button>
+          </Link>
         </div>
       </div>
       {probeGapNotice && <p className="queued-banner queued-banner-info dash-probe-gap" role="status">{probeGapNotice}</p>}
@@ -1196,11 +1197,11 @@ export default function Dashboard() {
               </label>
               <div className="filter-rel">
                 {/* The two hidden sizers share the grid cell with the text and hold the label at its widest form, so the
-                    slider next to it never moves under the finger when the value changes (0 → "any" vs "≥ 80"). */}
+                    slider next to it never moves under the finger when the value changes (0 → "Any score" vs "≥ 80"). */}
                 <span className="filter-group-label filter-rel-label">
-                  <span className="filter-rel-text">{pendingFilters.minReliabilityScore > 0 ? <>Reliability ≥ <strong>{pendingFilters.minReliabilityScore}</strong></> : <>Reliability: <strong>any</strong></>}</span>
+                  <span className="filter-rel-text">{pendingFilters.minReliabilityScore > 0 ? <>Reliability ≥ <strong>{pendingFilters.minReliabilityScore}</strong></> : <>Reliability: <strong>Any score</strong></>}</span>
                   <span className="filter-rel-sizer" aria-hidden="true">Reliability ≥ <b>100</b></span>
-                  <span className="filter-rel-sizer" aria-hidden="true">Reliability: <b>any</b></span>
+                  <span className="filter-rel-sizer" aria-hidden="true">Reliability: <b>Any score</b></span>
                 </span>
                 <input
                   type="range" min={0} max={100} step={5}
@@ -1302,7 +1303,7 @@ export default function Dashboard() {
               aria-expanded={showDegraded}
             >
               {!showDegraded && <>{hiddenMintsText(hiddenCount, DEGRADED_AFTER_HOURS)}{' '}</>}
-              <span className="degraded-note-action">{showDegraded ? 'Hide' : 'Show'}</span>
+              <span className="degraded-note-action">{showDegraded ? 'Hide them' : 'Show them'}</span>
             </button>
           )}
         </>

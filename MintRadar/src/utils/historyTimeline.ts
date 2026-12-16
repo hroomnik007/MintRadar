@@ -1,6 +1,7 @@
 // Mint Detail History tab, 2026-11-19 redesign (phase 4c): the comparison sentences under the period figures and the one
 // "What happened" timeline that merges the outages of the last 30 days with the software changes. Pure helpers, no React.
 import { formatDuration, type OutageEntry, type OutagesResponse } from '@/utils/mintDetailFacts'
+import { outagesCountLabel } from '@/utils/tooltipTexts'
 
 export type HistoryPeriod = '24h' | '7d' | '30d' | '90d'
 
@@ -92,4 +93,33 @@ export function outageFigureNote(data: OutagesResponse | undefined): string | nu
   const longest = typeof data.longestOutageMs === 'number' && data.longestOutageMs > 0 && data.outageCount > 1 ? ` (longest ${formatDuration(data.longestOutageMs)})` : ''
   const since = data.sinceLastOutageMs != null ? `, the last one ${roughAgo(data.sinceLastOutageMs)} ago` : ''
   return `${formatDuration(data.avgRecoveryMs)} to recover on average${longest}${since}`
+}
+
+
+/**
+ * HI1 (owner-approved review 2026-12-16): the outage figure of the History tab follows the chosen period. The outage list
+ * covers the last 30 days, so 30 and 90 days both show the 30-day count (as before); 24 hours and 7 days count the outages
+ * that overlap that span, with the 30-day count under it.
+ */
+export function outageFigureForPeriod(
+  data: OutagesResponse | undefined, period: HistoryPeriod, now: number, windowDays: number,
+): { count: number | null; label: string; note: string | null } {
+  const fullLabel = (n: number | null) => outagesCountLabel(n, windowDays)
+  const shortSpan = period === '24h' ? '24 hours' : period === '7d' ? '7 days' : null
+  if (!data) return { count: null, label: shortSpan ? `Outages in ${shortSpan}` : fullLabel(null), note: null }
+  if (!now) now = Date.now()
+  if (period === '30d' || period === '90d') return { count: data.outageCount, label: fullLabel(data.outageCount), note: outageFigureNote(data) }
+  const spanMs = period === '24h' ? 24 * 3600_000 : 7 * 86400_000
+  const start = now - spanMs
+  const count = data.outages.filter(o => {
+    const s = Date.parse(o.startedAt)
+    if (!Number.isFinite(s)) return false
+    const e = o.ongoing ? now : s + Math.max(0, o.durationMs)
+    return Math.min(e, now) - Math.max(s, start) > 0
+  }).length
+  const label = `${count === 1 ? 'Outage' : 'Outages'} in ${period === '24h' ? '24 hours' : '7 days'}`
+  const note = data.ongoing === true
+    ? outageFigureNote(data)
+    : data.outageCount === 0 ? `None in ${windowDays} days` : `${data.outageCount} in ${windowDays} days`
+  return { count, label, note }
 }

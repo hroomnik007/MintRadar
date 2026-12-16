@@ -32,7 +32,7 @@ async function openBreakdownModal(page: Page) {
   await page.goto(`/mint/${encodeURIComponent(ALPHA)}`)
   await expect(page.locator('.md-tabs')).toBeVisible()
   await page.locator('.md-sc-score-link').click()
-  const title = page.getByText('Reliability Score Breakdown')
+  const title = page.locator('#reliability-breakdown-title')
   await expect(title).toBeVisible()
   return title
 }
@@ -73,7 +73,7 @@ test.describe('Escape and ⓘ tooltips', () => {
 
   test('modal with a tooltip inside: first Escape closes only the tooltip, second closes the modal', async ({ page }) => {
     const title = await openBreakdownModal(page)
-    const modal = page.getByRole('dialog', { name: 'Reliability Score Breakdown' })
+    const modal = page.getByRole('dialog', { name: /^How the .* is made$/ })
     await modal.locator('svg.lucide-info').first().hover()
     await expect(modal.getByRole('tooltip')).toBeVisible()
 

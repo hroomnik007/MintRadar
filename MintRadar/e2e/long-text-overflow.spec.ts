@@ -351,6 +351,8 @@ for (const width of WIDTHS) {
       await page.goto(`/mint/${encodeURIComponent(url)}`)
       await expect(page.locator('.md-tabs')).toBeVisible()
       await page.locator('.md-tab', { hasText: 'History' }).click()
+      // HI1 (2026-12-16): the outage figure follows the period; the recovery sentence is on the 30-day view.
+      await page.locator('.md-hist-bar').getByRole('button', { name: '30 days' }).click()
       const grids = page.locator('.md-hist-summary')
       await expect(grids).toHaveCount(1)
       await expect(grids.first()).toBeVisible()
@@ -421,7 +423,7 @@ for (const width of [340, 360, 375, 412, 414, 428]) {
 // Since the 2026-11-19 mockup alignment the hero buttons are 36 px outlined buttons with 16 px icons (they were recorded
 // pixel boxes of 28 px copper pills): all three equally tall, side by side without overlap, inside the action group.
 for (const width of [420, 1440]) {
-  test(`Mint Detail hero buttons are 36px, in one row, inside their group @ ${width}px`, async ({ page }) => {
+  test(`Mint Detail hero buttons are 40px (S2, 2026-12-16; 36px before), in one row, inside their group @ ${width}px`, async ({ page }) => {
     const { url } = await mount(page, {}, { width })
     await page.goto(`/mint/${encodeURIComponent(url)}`)
     await expect(page.locator('.md-tabs')).toBeVisible()
@@ -429,7 +431,7 @@ for (const width of [420, 1440]) {
     const btns = await heroButtons(page)
     expect(btns).toHaveLength(3)
     for (const b of btns) {
-      expect(Math.abs(b.height - 36), `${b.label} height ${b.height}`).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(b.height - 40), `${b.label} height ${b.height}`).toBeLessThanOrEqual(0.5)
       expect(b.outsideContainer, `${b.label} outside its group`).toBeLessThanOrEqual(0.5)
       expect(b.clippedBy, `${b.label} text clipped`).toBeLessThanOrEqual(0.5)
     }
@@ -595,7 +597,7 @@ for (const [width, minHit] of [[360, 43.5], [390, 43.5], [768, 43.5], [1440, 43.
     await mouse.ctx.close()
     expect(t.layout).toEqual(m.layout)
     expect(t.pageHeight).toBe(m.pageHeight)
-    for (const h of m.hit) expect(h.height).toBeLessThan(37) // no extension without a coarse pointer (36 px buttons)
+    for (const h of m.hit) expect(h.height).toBeLessThan(41) // no extension without a coarse pointer (40 px buttons since 2026-12-16)
   })
 }
 

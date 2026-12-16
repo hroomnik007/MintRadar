@@ -107,9 +107,10 @@ export function WatchAlerts({ mintUrl, name }: { mintUrl: string; name: string }
       </div>
       {moreOpen && (
         <div className="notify-more-pills">
-          {pill('notifyOnMintMeltIssues', 'Mint/melt issues', `Notify when ${name} has mint or melt issues`)}
-          {pill('notifyOnVersionOutdated', 'Version outdated', `Notify when ${name} runs an outdated version`)}
-          {pill('notifyOnNutLoss', 'Lost NUT04/05', `Notify when ${name} loses NUT-04 or NUT-05 support`)}
+          {/* Owner-approved review 2026-12-16 (WL1): what happens, in the words of Mint Detail; the NUT numbers are in the ⓘ. */}
+          {pill('notifyOnMintMeltIssues', 'Failed deposits or withdrawals', `Notify when deposits or withdrawals at ${name} keep failing`)}
+          {pill('notifyOnVersionOutdated', 'Outdated software', `Notify when ${name} runs outdated software`)}
+          {pill('notifyOnNutLoss', 'Deposits or withdrawals stop', `Notify when ${name} stops deposits or withdrawals (NUT-04 or NUT-05)`)}
           {/* What triggers each pill and how often: behind an ⓘ after the pills (owner 2026-12-11; a visible line
               from 2026-10-14 made the open card much taller). */}
           <InfoTooltip text={moreAlertsNote()} label="When these alerts are sent" width={300} className="notify-more-info" />

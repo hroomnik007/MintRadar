@@ -42,7 +42,7 @@ test.describe('Dashboard software filter', () => {
     await expect(cards(page)).toHaveCount(7)
     await openPanel(page)
     await expect(page.locator('#filter-software-label')).toHaveText('Software')
-    await expect(page.locator('.filter-software-chip')).toHaveText(['Nutshell', 'CDK-Mintd', 'LekMint'])
+    await expect(page.locator('.filter-software-chip')).toHaveText(['Nutshell', 'cdk-mintd', 'LekMint'])
   })
 
   test('selecting an option changes the count and the cards; Apply puts it in the URL and the badge', async ({ page }) => {

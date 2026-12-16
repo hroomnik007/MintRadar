@@ -18,7 +18,8 @@ import { type MintTab } from './mintTabs'
 // docs/claude/reviews-and-nostr.md's "Reviews Feature" section) — keep both in sync by hand.
 const NOSTR_REVIEWS_STALE_TIME_MS = 2 * 60 * 1000 // 2 minutes
 
-const REVIEWS_PER_PAGE = 5
+// RE1 (owner-approved review 2026-12-16): 10 at a time, "Show 10 more" adds the next 10 (it was 5 per page, "Page 1 of 20").
+export const REVIEWS_PER_PAGE = 10
 
 interface ReviewsStateArgs {
   url: string
@@ -149,7 +150,8 @@ export function useReviewsState({ url, activeTab, setActiveTab, showReviewModal,
     reviewsPageState.key === url ? reviewsPageState.page : 1,
     reviewsTotalPages,
   )
-  const pagedReviews = listReviews.slice((reviewsPage - 1) * REVIEWS_PER_PAGE, reviewsPage * REVIEWS_PER_PAGE)
+  // "page" N = the first N x 10 reviews are shown (a deep link to review 34 shows the first 40).
+  const pagedReviews = listReviews.slice(0, reviewsPage * REVIEWS_PER_PAGE)
   // Only the page actually on screen gets its NIP-05 claim verified — see
   // useVerifiedNip05.ts for why this bounds external requests without needing
   // a separate cap.

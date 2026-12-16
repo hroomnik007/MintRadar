@@ -103,7 +103,7 @@ for (const size of [[1440, 900], [390, 844]] as [number, number][]) {
     await page.getByRole('button', { name: /Start over/ }).click()
     await toStep2(page)
     await check(page, 'Reliable')
-    await pick(page, 'Preferred software', 'CDK-Mintd')
+    await pick(page, 'Preferred software', 'cdk-mintd')
     await find(page)
     await expect(rows(page)).toHaveCount(3, { timeout: 15_000 })
     // Delta (CDK, 2 points behind Alpha) moves up; Alpha is still shown right behind it; Foxtrot (CDK, 10 points behind Echo) does not jump ahead.
@@ -148,7 +148,7 @@ test('the options are in the order priorities, advanced options, preferred softw
   const q = await page.locator('#wizard-advanced .wizard-opt-label').allInnerTexts()
   expect(q).toEqual(['Restore from seed', 'Locked payments', 'Live updates', 'Preferred software', 'Max latency'])
   const soft = page.getByRole('radiogroup', { name: 'Preferred software' }).getByRole('radio')
-  await expect(soft).toHaveText(['Any', 'CDK-Mintd', 'Nutshell']) // the Dashboard order: most mints first, ties alphabetical
+  await expect(soft).toHaveText(['Any', 'cdk-mintd', 'Nutshell']) // the Dashboard order: most mints first, ties alphabetical
   await expect(soft.first()).toHaveAttribute('aria-checked', 'true')
   const lat = page.getByRole('radiogroup', { name: LAT }).getByRole('radio')
   await expect(lat).toHaveText(['Any', 'Under 300 ms', 'Under 600 ms'])
@@ -181,7 +181,7 @@ for (const w of [390, 360, 320]) {
     await toStep2(page)
     await check(page, 'Reliable')
     await check(page, 'Lightning in and out')
-    await pick(page, 'Preferred software', 'CDK-Mintd')
+    await pick(page, 'Preferred software', 'cdk-mintd')
     await pick(page, LAT, 'Under 600 ms')
     for (const g of ['Preferred software', LAT]) {
       const box = (await page.getByRole('radiogroup', { name: g }).boundingBox())!

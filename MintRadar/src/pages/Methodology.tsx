@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { DocToc } from '@/components/DocToc'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -432,7 +433,7 @@ export default function Methodology() {
           </ol>
           {CHANGES_NEWEST_FIRST.length > 1 && (
             <details className="doc-changelog-more">
-              <summary>Earlier versions ({CHANGES_NEWEST_FIRST.length - 1})</summary>
+              <summary><span>Earlier versions ({CHANGES_NEWEST_FIRST.length - 1})</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
               <ol className="doc-changelog" aria-label="Earlier methodology versions">
                 {CHANGES_NEWEST_FIRST.slice(1).map(c => <ChangeEntry key={c.version} c={c} />)}
               </ol>

@@ -44,7 +44,7 @@ describe('texts equal the literals they replaced (current values)', () => {
     expect(T.notifyLimitText()).toBe('Notification limit reached (50 mints).')
   })
   it('hidden mints note and the Network Health Index texts', () => {
-    expect(T.hiddenMintsText(3, DEGRADED_AFTER_HOURS)).toBe('3 mints hidden (offline 24h or gone quiet)')
+    expect(T.hiddenMintsText(3, DEGRADED_AFTER_HOURS)).toBe('3 mints hidden: offline for 24 h or gone quiet.')
     expect(nhiBaseSubtitle()).toBe('Five factors, weighted.')
     expect(nhiFormulaText()).toContain('Tracking history (share of mints tracked 1 month+) stands in for churn rate')
   })
@@ -70,7 +70,7 @@ describe('each text follows its constant', () => {
     expect(T.notifyStopNotice('Alpha', 7)).toContain('within 7 days.')
     expect(T.notifyLimitText(10)).toBe('Notification limit reached (10 mints).')
   })
-  it('hidden mints note', () => { expect(T.hiddenMintsText(2, 48)).toBe('2 mints hidden (offline 48h or gone quiet)') })
+  it('hidden mints note', () => { expect(T.hiddenMintsText(2, 48)).toBe('2 mints hidden: offline for 48 h or gone quiet.') })
   it('NHI subtitle counts the weights, the formula names the Fresh threshold', () => {
     const six = { ...NHI_WEIGHTS, extra: 0 } as unknown as typeof NHI_WEIGHTS
     expect(nhiBaseSubtitle(six)).toBe('Six factors, weighted.')
@@ -94,7 +94,7 @@ describe('the components use the generated texts, not typed numbers', () => {
     for (const lit of ["'Uptime (40%)'", "'Audit reliability (25%)'", "'NUT Support (15%)'", "'Version (15%)'", "'Contact (5%)'", 'last 7 days', 'last 30 days', 'Outages (30d)', '&days=30']) {
       expect(md, lit).not.toContain(lit)
     }
-    for (const call of ['UPTIME_ROW_LABEL', 'auditTooFewDetail()', 'auditTooOldDetail()', 'outagesCountLabel(count)', 'noOutagesText()', '&days=${OUTAGES_WINDOW_DAYS}', 'max: UPTIME_POINTS', 'max: CONTACT_POINTS']) {
+    for (const call of ['UPTIME_ROW_LABEL', 'auditTooFewDetail()', 'auditTooOldDetail()', 'outageFigureForPeriod(outagesData, chartInterval, now, OUTAGES_WINDOW_DAYS)', 'noOutagesText()', '&days=${OUTAGES_WINDOW_DAYS}', 'max: UPTIME_POINTS', 'max: CONTACT_POINTS']) {
       expect(md, call).toContain(call)
     }
   })

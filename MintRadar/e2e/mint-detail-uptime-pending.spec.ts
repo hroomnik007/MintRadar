@@ -105,7 +105,7 @@ test.describe('Mint Detail Uptime row with a stored score and a missing 24 h his
     await m.reached
     await expect(page.getByTestId('md-summary-score').locator('.md-sc-value')).toHaveText('88')
     await page.locator('.md-sc-score-link').click()
-    const dialog = page.getByRole('dialog', { name: 'Reliability Score Breakdown' })
+    const dialog = page.getByRole('dialog', { name: /^How the .* is made$/ })
     await expect(dialog.locator('.rb-row-display').first()).toHaveText(PLACEHOLDER)
     await expect(dialog.locator('.rb-row-display').first()).toHaveAttribute('aria-label', 'Uptime not available yet')
     await expect(dialog.locator('.rb-row-score').first()).toHaveText(`${PLACEHOLDER}/40`)
@@ -160,7 +160,7 @@ test.describe('Mint Detail Uptime row with a stored score and a missing 24 h his
       const m = await open(page, { history: 'held', uptimePct: 97, size: [...size] })
       await m.reached
       if (size[0] < 1024) await page.locator('.md-sc-score-link').click()
-      const row = size[0] >= 1024 ? display(page) : page.getByRole('dialog', { name: 'Reliability Score Breakdown' }).locator('.rb-row-display').first()
+      const row = size[0] >= 1024 ? display(page) : page.getByRole('dialog', { name: /^How the .* is made$/ }).locator('.rb-row-display').first()
       await expect(row).toHaveText(PLACEHOLDER)
       await layoutReady(page)
       const rowBox = () => row.evaluate(el => { const r = el.closest('.rb-row-top')!.getBoundingClientRect(); return [r.y, r.height].map(v => Math.round(v * 10) / 10) })

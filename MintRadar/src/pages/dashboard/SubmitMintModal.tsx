@@ -17,6 +17,7 @@ import { probeErrorMessage, probeRateLimitMessage, isProbeErrorKind, type ProbeE
 import { classifySubmitInput, submitInputReason } from '@/utils/submitInput'
 import { parseBulkInput, bulkFailureMessage, MAX_BULK_URLS } from '@/utils/bulkInput'
 import { getHostname } from './hostname'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 const IcClose = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -70,6 +71,7 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
   onQueued: (banner: QueuedBanner) => void
 }) {
   const dialogRef = useModalFocus('.submit-modal-input') // the Single field first (was autoFocus, which made the input the recorded "trigger")
+  const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   const queryClient = useQueryClient()
   const [submitTab, setSubmitTab] = useState<'single' | 'bulk'>('single')
   const [submitInput, setSubmitInput] = useState('')
@@ -456,7 +458,7 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
 
   return (
     <div className="submit-modal-overlay" onClick={() => onClose()}>
-      <div className="submit-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="submit-modal-title" ref={dialogRef}>
+      <div className="submit-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="submit-modal-title" ref={dialogRef} {...sheetSwipe}>
         <button type="button" className="submit-modal-close" onClick={() => onClose()} aria-label="Close"><IcClose /></button>
         <div className="submit-modal-title" id="submit-modal-title">Add a mint</div>
         <div className="submit-tabs" role="tablist" aria-label="Submit mode" onKeyDown={handleSubmitTabKey}>

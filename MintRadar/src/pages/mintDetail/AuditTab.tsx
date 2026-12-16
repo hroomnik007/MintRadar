@@ -67,7 +67,7 @@ export interface AuditTabProps {
 
 export function AuditTab({ auditCzLoading, czView, czSyncNote, now }: AuditTabProps) {
   if (auditCzLoading) {
-    return <div className="md-audit-loading" style={{fontSize:12.5,color:'var(--text3)',fontFamily:'var(--font-mono)'}} role="status">Loading audit data…</div>
+    return <div className="md-audit-loading" style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-mono)'}} role="status">Loading audit data…</div>
   }
   if (czView === null) {
     return (
@@ -133,10 +133,12 @@ function AuditTabBody({ czView, czSyncNote, now, infoText }: {
         {verdict && <AuditStack verdict={verdict} />}
         {/* The source under the verdict (owner, 2026-11-20: the "How the auditor tests" panel only repeated the verdict's
             own sentence, so it went). */}
-        <p className="md-audit-src">
-          Data from cashu.info{czSyncNote ? `, ${czSyncNote.text}` : ''}.
-          {czView.sourceHref && <>{' '}<a href={czView.sourceHref} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open this mint on cashu.info</a></>}
-        </p>
+        {/* AU1 (2026-12-16): the sync time is in the heading already; the footer is only the link to the source. */}
+        {czView.sourceHref && (
+          <p className="md-audit-src">
+            <a href={czView.sourceHref} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open this mint on cashu.info</a>
+          </p>
+        )}
       </section>
 
       <AuditDirections directions={directions} avgSwapTime={avgSwapTime} verdict={verdict} days={days} />

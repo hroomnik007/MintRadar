@@ -147,6 +147,8 @@ test.describe('Stats NUT coverage modal', () => {
       await page.setViewportSize({ width, height: 800 })
       await page.route('**/api/mints/known', r => r.fulfill({ json: many }))
       await page.goto('/stats')
+      // Phones list the six lowest NUTs first (ST4); the full list is one tap away.
+      if (width < 769) await page.getByRole('button', { name: 'Show all 14 NUTs' }).click()
       await page.locator('.stats-nut-row', { hasText: 'NUT-19' }).click()
       await expect(modal(page).locator('.nut-modal-header')).toContainText('26 of 49')
     }

@@ -1,8 +1,8 @@
 import { DISCOVERY_RELAYS } from '@/core/nostr/relays'
 import { njumpEventUrl } from '@/utils/nostrLinks'
 import { nip87AnnouncementOf } from '@/utils/nip87Announcement'
-import { NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
-import { useParams, useLocation, Navigate } from 'react-router-dom'
+import { NIP87_ANNOUNCEMENT_LABEL, NIP87_KIND_TEXT, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
+import { useParams, useLocation, Navigate, Link } from 'react-router-dom'
 import { useEffect, useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { UptimeBars } from '@/components/mint/UptimeBars'
@@ -19,6 +19,7 @@ import {
   auditTooFewDetail, auditTooOldDetail, AUDIT_WINDOW_DAYS,
 } from '@/utils/tooltipTexts'
 import { useKnownMints } from '@/hooks/useKnownMints'
+import { relatedMints, relatedMintPrefix } from '@/utils/relatedMints'
 import { LoadError, LoadingNote, MINT_LIST_ERROR } from '@/components/LoadError'
 import { usePendingAutoWatch } from '@/hooks/usePendingAutoWatch'
 import { useWatchlistStore } from '@/stores/watchlist.store'
@@ -469,7 +470,7 @@ function MintDetailContent({ url }: { url: string }) {
     { label: UPTIME_ROW_LABEL, display: uptimeRowPending ? SCORE_PENDING_TEXT : uptimeRowDisplay, ...(uptimeRowPending ? { displayLabel: UPTIME_PENDING_ARIA_LABEL } : {}), score: rowUScore, max: UPTIME_POINTS, color: storedBreakdown ? breakdownPointsColor(rowUScore, UPTIME_POINTS) : uptimeRowPending ? 'var(--text3)' : uptimeColor(uptimePct), tooltip: uptimeTooltip },
     { label: AUDIT_ROW_LABEL, display: breakdownAuditDisplay, ...(auditDetailText ? { detail: auditDetailText } : {}), score: rowAScore, max: AUDIT_POINTS, color: auditRowColor, tooltip: auditRowText(), ...(auditStaleNote ? { note: auditStaleNote } : {}) },
     { label: NUT_ROW_LABEL, display: `${offeredNuts.length} / ${TRACKED_NUTS.length} NUTs${disabledNuts.length > 0 ? ` · ${disabledNuts.length} disabled` : ''}`, score: rowNScore, max: NUT_POINTS, color: storedBreakdown ? breakdownPointsColor(rowNScore, NUT_POINTS) : offeredNuts.length >= 12 ? 'var(--accent)' : offeredNuts.length >= 8 ? 'var(--amber)' : 'var(--red)', tooltip: NUT_ROW_TEXT },
-    { label: VERSION_ROW_LABEL, display: version ?? 'Unknown', score: rowVScore, max: VERSION_POINTS, color: breakdownPointsColor(rowVScore, VERSION_POINTS), tooltip: versionRowText() },
+    { label: VERSION_ROW_LABEL, display: version ?? 'Unknown', displayMono: version != null, score: rowVScore, max: VERSION_POINTS, color: breakdownPointsColor(rowVScore, VERSION_POINTS), tooltip: versionRowText() },
     { label: CONTACT_ROW_LABEL, display: breakdownContactDisplay, score: rowCScore, max: CONTACT_POINTS, color: breakdownPointsColor(rowCScore, CONTACT_POINTS), tooltip: contactTooltip },
   ]
   // The stored new-mint cap correction (0 or negative): one line under the rows, so they still add up to the score.
@@ -531,8 +532,20 @@ function MintDetailContent({ url }: { url: string }) {
           <a href={nostrAnnounceHref} target="_blank" rel="noopener noreferrer">{NIP87_ANNOUNCEMENT_LABEL}</a>
         ) : NIP87_ANNOUNCEMENT_LABEL}
         {nip87StoredSuffix(nip87.eventCreatedAt)}
+        {' '}<InfoTooltip text={NIP87_KIND_TEXT} label="About Nostr announcements" />
       </>) : NIP87_NOT_SEEN_TEXT}
       {nip87Key && <span className="md-announce-key" data-testid="md-nip87-key">{nip87Key}</span>}
+    </span>
+  ) : null
+  // N5 (owner 2026-12-15): other mints that report the same mint key or share the NIP-87 announcer, as plain facts.
+  const related = knownMint ? relatedMints(knownMint, knownMintsData ?? [], now) : []
+  const relatedLine = related.length > 0 ? (
+    <span className="md-info-related" data-testid="md-related-mints">
+      {related.map(r => (
+        <span key={r.mint.url} className="md-info-related-item">
+          {relatedMintPrefix(r)} <Link to={`/mint/${encodeURIComponent(r.mint.url)}`}>{mintDisplayName(r.mint, duplicateDisplayNames)}</Link> ({mintHostname(r.mint.url)})
+        </span>
+      ))}
     </span>
   ) : null
   const isNew = isNewMint(discoveredAt)
@@ -760,6 +773,7 @@ function MintDetailContent({ url }: { url: string }) {
               descriptionDates={descriptionDates}
               nameDates={nameDates}
               nip87Line={nip87Line}
+              relatedLine={relatedLine}
               pubkeyDates={pubkeyDates}
               nut4Disabled={nut4Disabled}
               nut5Disabled={nut5Disabled}

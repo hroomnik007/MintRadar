@@ -173,3 +173,6 @@
 .md-picker-pick:hover { border-color: var(--border-strong, var(--border2)); }
 .md-picker-pick.active { color: color-mix(in srgb, var(--action) 80%, var(--text)); background: var(--action-soft); border-color: color-mix(in srgb, var(--action) 55%, transparent); }
 .md-picker-pick:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+/* S4 (UI/UX review 2026-12-16): the quick picks are label chips with a pressed state (radius 5, not a pill); copper when on
+   stays (owner, 2026-12-14). */
+.md-picker-pick { border-radius: 5px; background: transparent; border-color: var(--border-strong); font-family: var(--font-body); }

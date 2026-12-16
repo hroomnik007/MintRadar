@@ -188,7 +188,7 @@
   margin: -4px 0 10px; padding: 8px 10px; border-radius: 8px;
   background: color-mix(in srgb, var(--amber) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
-  font-size: 12.5px; line-height: 1.45; color: var(--text2);
+  font-size: 13px; line-height: 1.45; color: var(--text2);
 }
 .md-rb-excused strong { color: var(--text); font-weight: 600; }
 .md-rb-excused-ic { color: var(--amber); }
@@ -444,3 +444,9 @@
 .mint-detail .md-rv-list .review-meta { flex-direction: row; align-items: baseline; gap: 10px; }
 .mint-detail .md-rv-list .review-date { font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); }
 
+
+/* 2026-12-16: at 360 px and less the 2 x 2 figures get a smaller number so "386 ms" and its ⓘ fit a 140 px cell. */
+@media (max-width: 360px) {
+  .mint-detail .md-hist-figs .md-hist-fig { padding: 12px 12px; }
+  .mint-detail .md-hist-figs .md-hist-fig-value { font-size: 26px; }
+}

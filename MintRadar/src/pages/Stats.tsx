@@ -3,6 +3,7 @@ import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
 import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
 import { useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { clickableProps } from '@/utils/clickableProps'
@@ -19,7 +20,8 @@ import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 import { ReliabilityMoversPanel } from '@/components/stats/ReliabilityMoversPanel'
-import { ConcentrationPanel } from '@/components/stats/ConcentrationPanel'
+import { WhereMintsRunPanel, type SharedNode } from '@/components/stats/WhereMintsRunPanel'
+import { hostLabel, mempoolNodeUrl, nodeSizeText, shortNodeKey, type HostShare } from '@/utils/concentration'
 import type { StatsConcentration } from '@/utils/concentration'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { trackedCount, onlineCount as countOnline } from '@/utils/mintCounts'
@@ -31,7 +33,7 @@ import { isNotRecommendedMint } from '@/utils/notRecommended'
 import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
 import { compareMintVersionNumbers, classifyVersion } from '@/utils/versionRule'
 import { trendScoreDomain } from '@/utils/trendTicks'
-import { computeGeoDistribution, normalizeGeoLoc, CDN_BUCKET, GEO_PHONE_ROWS } from '@/utils/geoDistribution'
+import { computeGeoDistribution, normalizeGeoLoc, CDN_BUCKET } from '@/utils/geoDistribution'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { StatsPageHead } from '@/components/stats/StatsPageHead'
 import { MonthlyReportEntry, type LatestReport } from '@/components/stats/MonthlyReportEntry'
@@ -94,8 +96,11 @@ function shortenCity(city: string): string {
   return CITY_SHORT[city] ?? city
 }
 
-function geoLabel(loc: string): { display: string; flag: string; color?: string } {
-  if (loc === CDN_BUCKET || loc === 'Cloudflare CDN') return { display: CDN_BUCKET, flag: '🌐', color: 'var(--amber)' }
+// S9 (UI/UX review 2026-12-16): the CDN bucket shows the lucide globe in --text3, not the 🌐 emoji (country flags stay emoji).
+const CDN_ICON = <Globe size={16} aria-hidden="true" className="stats-cdn-icon" />
+
+function geoLabel(loc: string): { display: string; flag: ReactNode; color?: string } {
+  if (loc === CDN_BUCKET || loc === 'Cloudflare CDN') return { display: CDN_BUCKET, flag: CDN_ICON, color: 'var(--amber)' }
   if (loc === 'Unknown') return { display: 'Geolocation unavailable', flag: '' }
   const commaIdx = loc.lastIndexOf(', ')
   if (commaIdx === -1) return { display: shortenCity(loc), flag: '' }
@@ -220,7 +225,7 @@ function SoftwareVersionsView({ sw, versions, total, latest, onSelectVersion }: 
                 <span className="stats-vrow-ver">{v.ver || '—'}</span>
                 <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(v.count / max) * 100}%` }} /></span>
                 <span className="stats-vrow-count" aria-hidden="true">{v.count}</span>
-                <span className="stats-vrow-chev" aria-hidden="true">›</span>
+                <ChevronRight size={16} aria-hidden="true" className="stats-vrow-chev" />
               </button>
             ))}
           </div>
@@ -283,10 +288,10 @@ function SoftwareModal({ sw, versions, total, latest, allMints, onClose, duplica
 // the last 24 h (N1, lowest uptime first, the row ends with the 24 h uptime).
 function MintListModal({ label, flag, heading, countText, note, mints, row, foot, onClose }: {
   label: string
-  flag?: string | undefined
+  flag?: ReactNode
   heading: string
   countText: string
-  note?: string | undefined
+  note?: ReactNode
   mints: KnownMint[]
   row: (m: KnownMint) => ReactNode
   foot: string
@@ -370,7 +375,7 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, onClose, dupl
         <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         <div className="nut-modal-header nut-modal-header--full">
           <div className="nut-modal-head-row">
-            <span className="nut-modal-title">{nut}{meta ? ` · ${meta.short}` : ''}</span>
+            <span className="nut-modal-title">{nut}{meta ? `: ${meta.short}` : ''}</span>
             <span className="nut-modal-count" data-testid="nut-modal-count">{mints.length} of {onlineTotal} online mints</span>
           </div>
           <NutDescription nut={nut} />
@@ -378,20 +383,27 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, onClose, dupl
         </div>
         <div className="nut-modal-list" role="group" aria-label="Mints">
           <MintRows mints={sorted} row={row} />
-          {sortedLacking.length > 0 && (
-            <>
-              <button
-                type="button"
-                className="nut-modal-lacking-toggle"
-                aria-expanded={lackingOpen}
-                onClick={() => setLackingOpen(o => !o)}
-              >
-                <span aria-hidden="true">{lackingOpen ? '▾' : '▸'}</span> Online mints without this NUT ({sortedLacking.length})
-              </button>
-              {lackingOpen && <MintRows mints={sortedLacking} row={row} />}
-            </>
+          {lackingOpen && sortedLacking.length > 0 && (
+            <div id="nut-modal-lacking" role="group" aria-label="Online mints without this NUT" className="nut-modal-lacking">
+              <div className="nut-modal-lacking-head">Online mints without this NUT</div>
+              <MintRows mints={sortedLacking} row={row} />
+            </div>
           )}
         </div>
+        {/* UI/UX review 2026-12-16 (B2): the toggle sits under the scrolling list, not as its last row, so it is never
+            cut in half at the list's bottom edge. One disclosure look (S5): label left, chevron right. */}
+        {sortedLacking.length > 0 && (
+          <button
+            type="button"
+            className="nut-modal-lacking-toggle disclosure-row"
+            aria-expanded={lackingOpen}
+            aria-controls="nut-modal-lacking"
+            onClick={() => setLackingOpen(o => !o)}
+          >
+            <span>Online mints without this NUT ({sortedLacking.length})</span>
+            <ChevronDown size={16} aria-hidden="true" className="disclosure-chev" />
+          </button>
+        )}
         <div className="nut-modal-foot1">{SCORE_FOOT}</div>
         {noData > 0 && <div className="nut-modal-note">{noData} online mint{noData !== 1 ? 's have' : ' has'} no NUT data yet.</div>}
       </div>
@@ -425,9 +437,9 @@ function MoreLocationsModal({ locations, onClose, onSelectLocation }: {
             const { display, flag } = geoLabel(loc)
             return (
               <button key={loc} type="button" className="stats-vrow stats-locrow" onClick={() => onSelectLocation(loc)}>
-                <span className="stats-vrow-ver">{flag ? `${flag} ${display}` : display}</span>
+                <span className="stats-vrow-ver">{flag ? <>{flag} {display}</> : display}</span>
                 <span className="stats-vrow-count">{count}</span>
-                <span className="stats-vrow-chev" aria-hidden="true">›</span>
+                <ChevronRight size={16} aria-hidden="true" className="stats-vrow-chev" />
               </button>
             )
           })}
@@ -508,10 +520,6 @@ export default function Stats() {
   // duplicateDisplayNames for the full rationale (parent-domain suffix guard
   // should only collapse a title when a real sibling-name collision exists).
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMintsData ?? []), [knownMintsData])
-  const iconOf = useMemo(() => {
-    const icons = new Map((knownMintsData ?? []).map(m => [m.url, m.iconUrl]))
-    return (url: string) => icons.get(url)
-  }, [knownMintsData])
 
   // B4/N1 (review 2026-12-01): one decimal rounded down (it was Math.round of whole percentages: 100 % while mints had
   // failed checks), the mints with a failed check in 24 h and the network's 24 hourly bars, all over one population
@@ -529,6 +537,8 @@ export default function Stats() {
     }
   }, [networkHours, networkFailures, knownFetchedAt, duplicateDisplayNames])
   const [failedModal, setFailedModal] = useState(false)
+  const [nutAll, setNutAll] = useState(false)
+  const [outdatedModal, setOutdatedModal] = useState(false)
 
   // Back to top 5 (was briefly top 4, matching row-1 siblings before those
   // siblings got their own height fixes — see the row-1 height
@@ -592,12 +602,16 @@ export default function Stats() {
   const geoDist = useMemo(() => computeGeoDistribution(knownMintsData ?? [], geoTopN), [knownMintsData])
   const geoCdn = geoDist.top.find(e => e.loc === CDN_BUCKET) ?? null
   const geoCities = geoDist.top.filter(e => e.loc !== CDN_BUCKET)
-  const geoRows = Math.max(1, Math.ceil((geoCities.length + (geoCdn ? 1 : 0)) / 2))
   // Review 2026-11-28 (S3): one sentence over the list; the CDN row stays in it (owner), with its bar.
-  // S4: on a phone the first GEO_PHONE_ROWS cities, the rest behind "Show all N cities" (opens in the card).
-  const [geoAll, setGeoAll] = useState(false)
-  const geoCitiesShown = isMobile && !geoAll ? geoCities.slice(0, GEO_PHONE_ROWS) : geoCities
-  const geoMax = Math.max(1, ...geoCities.map(g => g.count), geoCdn?.count ?? 0)
+  // ST5 (2026-12-16): the cities of "Where the mints run" (the panel cuts them to 5 on phones, "Show all N cities").
+  const geoCitiesAll = useMemo(() => geoCities.map(({ loc, count }) => ({ loc, count, ...geoLabel(loc) })), [geoCities])
+  // ST5: hosting providers and shared Lightning nodes open the same mint list as a city (the chips are gone).
+  const [hostModal, setHostModal] = useState<HostShare | null>(null)
+  const [nodeModal, setNodeModal] = useState<SharedNode | null>(null)
+  const mintsOf = (list: ReadonlyArray<{ url: string }> | undefined) => {
+    const byUrl = new Map((knownMintsData ?? []).map(m => [m.url, m]))
+    return (list ?? []).flatMap(x => { const m = byUrl.get(x.url); return m ? [m] : [] }).sort(BY_SCORE)
+  }
 
   const cityMints = useMemo(() => {
     if (!cityModal || !knownMintsData) return []
@@ -721,6 +735,11 @@ export default function Stats() {
     }
     return { total, pct: total > 0 ? Math.round(outdated / total * 100) : 0 }
   }, [versionDist])
+  // ST3: the online mints whose version the rule calls outdated (the same versions the percentage counts), lowest score first.
+  const outdatedMints = useMemo(() => {
+    const outdated = new Set(versionDist.flatMap(d => d.versions.filter(v => v.badge === 'outdated').map(v => v.fullVersion)))
+    return (knownMintsData ?? []).filter(m => m.online === true && m.version && outdated.has(m.version)).sort(BY_SCORE)
+  }, [versionDist, knownMintsData])
 
   // Cashu Network Health Index: composite 0-100 score across 5 weighted
   // components. All inputs are already fetched by this page (no new backend
@@ -800,6 +819,9 @@ export default function Stats() {
   )
 
   const nutAdoptionMap = Object.fromEntries(data.nutAdoption.map(n => [n.nut, n]))
+  const nutRowsShown: readonly string[] = isMobile && !nutAll
+    ? [...TRACKED_NUTS].sort((a, b) => (nutAdoptionMap[a]?.count ?? 0) - (nutAdoptionMap[b]?.count ?? 0)).slice(0, 6)
+    : TRACKED_NUTS
 
 
   return (
@@ -811,44 +833,8 @@ export default function Stats() {
           movers, trend. Desktop: 3 rows; tablet: 2 columns; mobile: one column. Extra cards go last. */}
       <div className="stats-board-grid">
 
-        {/* Network Health Index (first card of the board). */}
-        {networkHealth && (() => {
-          const info = reliabilityScoreInfo(networkHealth.score)
-          const word = networkHealth.score >= 70 ? 'Healthy' : networkHealth.score >= 40 ? 'Moderate' : 'At risk'
-          // 2026-11-19 redesign (phase 5): the condensed number and its word (no second ring: the Mint Detail one meant
-          // something else), the five factors beside it at every width, the bands as a line of dots.
-          return (
-            <div className="stats-panel stats-nhi-panel">
-              <div className="stats-panel-head">
-                <div>
-                  <div className="stats-panel-title nhi-title-row">
-                    Network health
-                  </div>
-                  <div className="stats-panel-desc">{nhiSubtitle()}<span className="nhi-refresh"> {NHI_REFRESH_TEXT}</span></div>
-                </div>
-              </div>
-              <div className="nhi-fill">
-                <div className="nhi-health">
-                  <div className="nhi-big">
-                    <span className="nhi-gauge-num nhi-readout" style={{ color: info.color }}>{networkHealth.score}</span>
-                    <span className="nhi-word">{word}</span>
-                  </div>
-                  <div className="nhi-breakdown">
-                    {networkHealth.components.map(c => (
-                      <NetworkHealthComponentRow key={c.label} component={c} />
-                    ))}
-                  </div>
-                </div>
-                <div className="nhi-legend">
-                  <span><i className="nhi-legend-dot" style={{ background: 'var(--accent)' }} />Healthy from 70</span>
-                  <span><i className="nhi-legend-dot" style={{ background: 'var(--amber)' }} />Moderate 40 to 69</span>
-                  <span><i className="nhi-legend-dot" style={{ background: 'var(--red)' }} />At risk below 40</span>
-                </div>
-              </div>
-            </div>
-          )
-        })()}
-
+        {/* ST1 (owner-approved review 2026-12-16): five bands by the question each answers. DOM order = reading order:
+            right now | health; most reliable | score movers; score over time; software | NUT coverage; where the mints run. */}
         {/* Network right now: the headline figures, in one panel next to the Network Health Index.
             Keeps the .stats-metrics / .stat-card / .stat-note class names (specs and the 701-900px
             note rules key off them); the icon wells and the separate "Mints Tracked" tile are gone,
@@ -881,16 +867,42 @@ export default function Stats() {
               <span className="stat-note">from {PROBE_LOCATION}</span>
             </div>
             {/* N1 (review 2026-12-01): replaces "14 NUTs tracked of the Cashu spec", a constant. The number opens the list. */}
-            <div className="stat-card" data-testid="failed-check-tile">
+            {/* P6 (UI/UX review 2026-12-16): the number is a state (amber), not a copper link; "See which mints ›" beside it
+                says the tile opens the list, and the whole tile is the button (a band over it, hover background). The
+                line keeps the tile's height, so nothing moves when the data lands. */}
+            <div className={`stat-card${knownMintsData && failedCheckMints.length > 0 ? ' stat-card--opens' : ''}`} data-testid="failed-check-tile">
               <div className="stat-figure">
                 {knownMintsData
                   ? failedCheckMints.length > 0
-                    ? <button type="button" className="stat-value stat-value-link" onClick={() => setFailedModal(true)} aria-label={`${pluralize(failedCheckMints.length, 'mint')} with a failed check in the last 24 h: show them`}>{failedCheckMints.length}</button>
+                    ? (
+                      <button type="button" className="stat-tile-btn" onClick={() => setFailedModal(true)} aria-label={`${pluralize(failedCheckMints.length, 'mint')} with a failed check in the last 24 h: show them`}>
+                        <span className="stat-value stat-value--warn">{failedCheckMints.length}</span>
+                        <span className="stat-see" aria-hidden="true"><span className="stat-see-text">See which mints</span><ChevronRight size={14} /></span>
+                      </button>
+                    )
                     : <span className="stat-value">0</span>
                   : <span className="stat-value">—</span>}
               </div>
               <div className="stat-label">failed a check</div>
               <span className="stat-note">last 24 h</span>
+            </div>
+            {/* ST3 (owner-approved review 2026-12-16): the share of tracked mints on outdated software is a fifth figure that
+                opens its list (it was an amber box with a bar under the figures, which read like a warning). */}
+            <div className={`stat-card${outdatedMints.length > 0 ? ' stat-card--opens' : ''}`} data-testid="outdated-tile">
+              <div className="stat-figure">
+                {knownMintsData && swFreshnessSummary.total > 0
+                  ? outdatedMints.length > 0
+                    ? (
+                      <button type="button" className="stat-tile-btn" onClick={() => setOutdatedModal(true)} aria-label={`${swFreshnessSummary.pct}% of tracked mints run outdated software: show them`}>
+                        <span className="stat-value stat-value--warn">{swFreshnessSummary.pct}<span className="stat-unit">%</span></span>
+                        <span className="stat-see" aria-hidden="true"><span className="stat-see-text">See which mints</span><ChevronRight size={14} /></span>
+                      </button>
+                    )
+                    : <span className="stat-value">0<span className="stat-unit">%</span></span>
+                  : <span className="stat-value">—</span>}
+              </div>
+              <div className="stat-label">outdated software</div>
+              <span className="stat-note">of tracked mints</span>
             </div>
           </div>
           {/* N1: the whole network per hour, in the bars of the mint cards (the reserved height is the same while the
@@ -906,31 +918,50 @@ export default function Stats() {
                 <UptimeBars days={networkHours} unit="hour" tones={networkHourBars.tones} summary={networkHoursSummary(networkFailures)} readouts={networkHourBars.readouts} />
               )}
             </div>
-            <div className="uptime-scale" aria-hidden="true"><span>24 h ago</span><span>Now</span></div>
-          </div>
-          <div className="stats-now-behind">
-      {swFreshnessSummary.total > 0 && (
-        <div>
-          <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:4}}>
-            <span style={{fontSize:12,color:'var(--text2)',display:'inline-flex',alignItems:'center',gap:4}}>
-              Tracked mints running outdated software
-              <InfoTooltip
-                className="stats-sw-behind-info"
-                iconSize={11}
-                width={isMobile ? 210 : 250}
-                about="outdated software"
-                text={outdatedSoftwareText()}
-              />
-            </span>
-            <span style={{fontSize:14,fontWeight:swFreshnessSummary.pct >= 50 ? 700 : 600,color:'var(--amber)',fontFamily:'var(--font-mono-data)'}}>{swFreshnessSummary.pct}%</span>
-          </div>
-          <div className="dist-track"><div className="dist-fill" style={{width:`${swFreshnessSummary.pct}%`,background:'var(--amber)',opacity:swFreshnessSummary.pct >= 50 ? 0.9 : 0.6}} /></div>
-        </div>
-      )}
+            <div className="uptime-scale" aria-hidden="true"><span>24 h</span><span>Now</span></div>
           </div>
         </div>
 
-        <div className="stats-stack">
+        {/* Network Health Index (first card of the board). */}
+        {networkHealth && (() => {
+          const info = reliabilityScoreInfo(networkHealth.score)
+          // S14 (UI/UX review 2026-12-16, option A): the same bands as a mint's score (High / Moderate / Low, from
+          // SCORE_BAND_*), so the word, the colour of the number and the legend always agree. Display only.
+          const word = networkHealth.score >= SCORE_BAND_HIGH ? 'High' : networkHealth.score >= SCORE_BAND_MODERATE ? 'Moderate' : 'Low'
+          // 2026-11-19 redesign (phase 5): the condensed number and its word (no second ring: the Mint Detail one meant
+          // something else), the five factors beside it at every width, the bands as a line of dots.
+          return (
+            <div className="stats-panel stats-nhi-panel">
+              <div className="stats-panel-head">
+                <div>
+                  <div className="stats-panel-title nhi-title-row">
+                    Network health
+                  </div>
+                  <div className="stats-panel-desc">{nhiSubtitle()}<span className="nhi-refresh"> {NHI_REFRESH_TEXT}</span></div>
+                </div>
+              </div>
+              <div className="nhi-fill">
+                <div className="nhi-health">
+                  <div className="nhi-big">
+                    <span className="nhi-gauge-num nhi-readout" style={{ color: info.color }}>{networkHealth.score}</span>
+                    <span className="nhi-word">{word}</span>
+                  </div>
+                  <div className="nhi-breakdown">
+                    {networkHealth.components.map(c => (
+                      <NetworkHealthComponentRow key={c.label} component={c} />
+                    ))}
+                  </div>
+                </div>
+                <div className="nhi-legend">
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--accent)' }} />High from {SCORE_BAND_HIGH}</span>
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--amber)' }} />Moderate {SCORE_BAND_MODERATE} to {SCORE_BAND_HIGH - 1}</span>
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--red)' }} />Low below {SCORE_BAND_MODERATE}</span>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
+
         {/* Row 1, 2nd panel: Most Reliable. Mockup order is Software | Most
             Reliable on row 1, Geographic Distribution | Network Health Index
             on row 2 — see .stats-hero-grid below. City subtitle added under
@@ -952,8 +983,8 @@ export default function Stats() {
                   not Reliability Score, and sitting next to a "Reliability" tab the old
                   "Reliable"/"Reliability" pair read as near-duplicates rather than two
                   distinct metrics. */}
-              <button type="button" className={`stats-tab-btn${reliableTab === 'reliable' ? ' active' : ''}`} onClick={() => setReliableTab('reliable')}>Uptime</button>
-              <button type="button" className={`stats-tab-btn${reliableTab === 'reliability' ? ' active' : ''}`} onClick={() => setReliableTab('reliability')}>Score</button>
+              <button type="button" aria-pressed={reliableTab === 'reliable'} className={`stats-tab-btn${reliableTab === 'reliable' ? ' active' : ''}`} onClick={() => setReliableTab('reliable')}>Uptime</button>
+              <button type="button" aria-pressed={reliableTab === 'reliability'} className={`stats-tab-btn${reliableTab === 'reliability' ? ' active' : ''}`} onClick={() => setReliableTab('reliability')}>Score</button>
             </div>
           </div>
           <div className="stats-top5-list">
@@ -1001,7 +1032,64 @@ export default function Stats() {
           </div>
         </div>
 
+        {/* Row 2, col 4: Reliability Score Movers. Moved here from row 1 (was the
+            4th equal column alongside Software in Use/Geographic
+            Distribution/Most Reliable) — its row count varies with how many
+            mints actually moved this period (2 empty-state lines up to
+            6+ rows across risers+fallers), which stood out against that
+            row's other panels' comparatively stable heights. Here, next to
+            the naturally taller NUT Coverage panel, a shorter/variable
+            height reads as normal rather than as a mismatch — nothing else
+            in row 2 is uniform height either (NUT Coverage's rows vs. a
+            single narrow column). Swapped with Network Health Index, which
+            took this panel's old spot in row 1. */}
+        <ReliabilityMoversPanel
+          period={moversPeriod}
+          onPeriodChange={setMoversPeriod}
+          data={moversShown}
+          loading={moversLoading}
+          refreshing={moversRefreshing}
+          getDisplayName={m => displayName(m, duplicateDisplayNames)}
+          getIconUrl={m => knownMintsData?.find(km => km.url === m.url)?.iconUrl ?? null}
+          getCurrent={m => {
+            const km = knownMintsData?.find(k => k.url === m.url)
+            return km ? { score: km.reliabilityScore ?? null, online: km.online ?? null } : null
+          }}
+          // ST2 (owner-approved review 2026-12-16): the methodology note under the list (it took two lines above it).
+          footer={moversNote !== '' ? <div className="stats-movers-note" role="note">{moversNote}</div> : undefined}
+        />
 
+        {/* Row 3, full width: Reliability Score Trend. Chart height is unchanged
+            (height:120 below, same as before) — only the panel's width grows,
+            so the x-axis can fit more date labels instead of skipping most of
+            them (interval="preserveStartEnd" already reacts to available
+            width; it was never hardcoded to a fixed tick count). */}
+        <div className="stats-panel stats-trend-panel">
+          <div className="stats-panel-head">
+            <div>
+              <div className="stats-panel-title">Network score over time</div>
+              <div className="stats-panel-desc">Average Reliability Score of all mints. Copper lines mark methodology versions.</div>
+            </div>
+            <div className="stats-tab-toggle">
+              <button type="button" aria-pressed={trendDays === 30} className={`stats-tab-btn${trendDays === 30 ? ' active' : ''}`} onClick={() => setTrendDays(30)}>30d</button>
+              <button type="button" aria-pressed={trendDays === 90} className={`stats-tab-btn${trendDays === 90 ? ' active' : ''}`} onClick={() => setTrendDays(90)}>90d</button>
+            </div>
+          </div>
+          <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} onOpenMethodology={() => navigate('/methodology#change-log')} />
+          {trendSummary && (
+            <div className="trend-summary-row">
+              <span className="trend-summary-item"><span className="trend-summary-label">Current</span><span style={{color:'var(--accent)',fontWeight:700}}>{trendSummary.current}</span></span>
+              <span className="trend-summary-sep">·</span>
+              <span className="trend-summary-item"><span className="trend-summary-label">{trendPeriod}d high</span><span style={{color:'var(--accent)'}}>{trendSummary.high}</span></span>
+              <span className="trend-summary-sep">·</span>
+              <span className="trend-summary-item"><span className="trend-summary-label">{trendPeriod}d low</span><span style={{color:'var(--text2)'}}>{trendSummary.low}</span></span>
+              {trendSummary.axisFrom > 0 && <span className="trend-summary-axis" data-testid="trend-axis-from">Axis from {trendSummary.axisFrom}</span>}
+            </div>
+          )}
+          {trendCoverage && (
+            <div className="trend-coverage" style={{marginTop:6,fontSize:12,color:'var(--text3)',fontFamily:'var(--font-body)'}}>{trendCoverage}</div>
+          )}
+        </div>
         {/* Card 1: Software in Use — stretched to match its row's tallest
               panel via .stats-hero-grid's align-items:stretch, same
               mechanism as .stats-nhi-panel. .stats-sw-fill's flex:1 absorbs
@@ -1029,7 +1117,7 @@ export default function Stats() {
                         <span className="dist-label sw-row-name">{sw}</span>
                         <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(total / Math.max(1, ...versionDist.map(v => v.total))) * 100}%` }} /></span>
                         <span className="dist-count" style={{color:'var(--text2)'}}>{total}</span>
-                        <span className="sw-chevron" style={{color:'var(--text3)'}}>›</span>
+                        <ChevronRight size={16} aria-hidden="true" className="sw-chevron" />
                       </div>
                     )
                   })}
@@ -1037,8 +1125,6 @@ export default function Stats() {
               </div>
             </div>
           </div>
-
-        </div>
 
         {/* Row 2, cols 1-3: NUT Coverage — span 3 so its rows (14, after the
             2026-09-14 mint-side-only cut) split into 3
@@ -1055,8 +1141,10 @@ export default function Stats() {
               <div className="stats-panel-desc">How many of the {data.onlineMints} online mints support each feature.</div>
             </div>
           </div>
+          {/* ST4 (owner-approved review 2026-12-16): two columns of 7 from 769 px; on phones the 6 NUTs with the lowest
+              coverage (the interesting ones) first, then "Show all 14 NUTs". */}
           <div className="stats-nut-rows-grid">
-            {TRACKED_NUTS.map(nut => {
+            {nutRowsShown.map(nut => {
               const adoption = nutAdoptionMap[nut] ?? { count: 0, percent: 0 }
               const { count, percent } = adoption
               const meta = NUT_META[nut]
@@ -1075,142 +1163,79 @@ export default function Stats() {
               )
             })}
           </div>
+          {isMobile && !nutAll && (
+            <button type="button" className="stats-run-all stats-nut-all" onClick={() => setNutAll(true)}>Show all {TRACKED_NUTS.length} NUTs</button>
+          )}
         </div>
 
-        {/* Row 2, 1st panel: Geographic Distribution. Wrapped in .stats-geo-fill
-            (same flex:1 + space-between mechanism as .stats-sw-fill/.nhi-fill)
-            so that once .stats-hero-grid stretches this panel to match
-            Network Health Index's height, any surplus space lands between
-            the row grid and "View others" — which stays anchored to the
-            panel's own bottom edge rather than floating partway down a
-            taller box.
-
-            .stats-geo-cols renders geoDist.top as two columns (flag+name+
-            count per cell, grid-auto-flow:column so column 1 fills top to
-            bottom before column 2 — same sort order as before), with
-            geoRows (ceil(top.length/2)) as the explicit row count so both
-            columns balance evenly instead of overloading column 1. */}
-        <div className="stats-panel stats-geo-panel">
-          <div className="stats-panel-head">
-            <div>
-              {/* G1 (owner, 2026-12-01): the numbers are mints, so the title says mints; the line says where the city comes from. */}
-              <div className="stats-panel-title">Where the mints are</div>
-              <div className="stats-panel-desc">Online mints per city, from the server's IP address. Not where the operator is.</div>
-            </div>
-          </div>
-          <div className="stats-geo-fill">
-            <div className="stats-geo-cols" style={{gridTemplateRows:`repeat(${geoRows}, auto)`}}>
-              {geoCdn === null && geoCities.length === 0 ? (
-                <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)'}}>No data</div>
-              ) : geoCitiesShown.map(({loc, count}) => {
-                const {display, flag} = geoLabel(loc)
-                return (
-                  <div key={loc} className="dist-row dist-row-clickable" {...clickableProps(() => setCityModal(loc))}>
-                    <span className="stats-geo-flag" aria-hidden="true">{flag}</span>
-                    <span className="dist-label dist-label-city">{display}</span>
-                    <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(count / geoMax) * 100}%` }} /></span>
-                    <span className="dist-count">{count}</span>
-                  </div>
-                )
-              })}
-              {geoCdn && (
-                <div className="dist-row dist-row-clickable stats-geo-cdn" {...clickableProps(() => setCityModal(geoCdn.loc))}>
-                  <span className="stats-geo-flag" aria-hidden="true">🌐</span>
-                  <span className="dist-label dist-label-city">{CDN_BUCKET}</span>
-                  <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(geoCdn.count / geoMax) * 100}%` }} /></span>
-                  <span className="dist-count">{geoCdn.count}</span>
-                </div>
-              )}
-              {isMobile && !geoAll && geoCities.length > GEO_PHONE_ROWS && (
-                <button type="button" className="stats-geo-all" onClick={() => setGeoAll(true)}>Show all {geoCities.length} cities</button>
-              )}
-            </div>
-            {(geoDist.moreCount > 0 || (geoDist.unknownCount > 0 && !geoDist.unknownShownInTop)) && (
-              <div style={{fontSize:12,color:'var(--text3)',fontFamily:'var(--font-mono)',marginTop:8,lineHeight:1.5}}>
-                {geoDist.moreCount > 0 && (
-                  <div className="dist-more-row" {...clickableProps(() => setShowMoreLocations(true))}>
-                    View others →
-                  </div>
-                )}
-                {geoDist.unknownCount > 0 && !geoDist.unknownShownInTop && (
-                  <div className="dist-more-row" {...clickableProps(() => setCityModal('Unknown'))}>
-                    Geolocation unavailable: {geoDist.unknownCount} mint{geoDist.unknownCount === 1 ? '' : 's'} →
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Row 2, col 4: Reliability Score Movers. Moved here from row 1 (was the
-            4th equal column alongside Software in Use/Geographic
-            Distribution/Most Reliable) — its row count varies with how many
-            mints actually moved this period (2 empty-state lines up to
-            6+ rows across risers+fallers), which stood out against that
-            row's other panels' comparatively stable heights. Here, next to
-            the naturally taller NUT Coverage panel, a shorter/variable
-            height reads as normal rather than as a mismatch — nothing else
-            in row 2 is uniform height either (NUT Coverage's rows vs. a
-            single narrow column). Swapped with Network Health Index, which
-            took this panel's old spot in row 1. */}
-        <ReliabilityMoversPanel
-          period={moversPeriod}
-          onPeriodChange={setMoversPeriod}
-          data={moversShown}
-          loading={moversLoading}
-          refreshing={moversRefreshing}
-          getDisplayName={m => displayName(m, duplicateDisplayNames)}
-          getIconUrl={m => knownMintsData?.find(km => km.url === m.url)?.iconUrl ?? null}
-          getCurrent={m => {
-            const km = knownMintsData?.find(k => k.url === m.url)
-            return km ? { score: km.reliabilityScore ?? null, online: km.online ?? null } : null
-          }}
-          note={moversNote !== '' ? <div className="stats-movers-note" role="note">{moversNote}</div> : undefined}
+        {/* Band 5 (ST5, owner-approved review 2026-12-16): Where the mints run, cities | hosting providers | shared Lightning
+            nodes in one panel; every row opens the mint list sheet. It replaces "Where the mints are" and the
+            "Mints that can fail together" panel that stood under the board. */}
+        <WhereMintsRunPanel
+          cities={geoCitiesAll}
+          cdn={geoCdn}
+          moreLocations={geoDist.moreCount}
+          unknownCount={geoDist.unknownCount > 0 && !geoDist.unknownShownInTop ? geoDist.unknownCount : 0}
+          conc={data.concentration}
+          isMobile={isMobile}
+          onCity={setCityModal}
+          onMoreLocations={() => setShowMoreLocations(true)}
+          onHost={setHostModal}
+          onNode={setNodeModal}
         />
-
-        {/* Row 3, full width: Reliability Score Trend. Chart height is unchanged
-            (height:120 below, same as before) — only the panel's width grows,
-            so the x-axis can fit more date labels instead of skipping most of
-            them (interval="preserveStartEnd" already reacts to available
-            width; it was never hardcoded to a fixed tick count). */}
-        <div className="stats-panel stats-trend-panel">
-          <div className="stats-panel-head">
-            <div>
-              <div className="stats-panel-title">Network score over time</div>
-              <div className="stats-panel-desc">Average Reliability Score of all mints. Copper lines mark methodology versions.</div>
-            </div>
-            <div className="stats-tab-toggle">
-              <button type="button" className={`stats-tab-btn${trendDays === 30 ? ' active' : ''}`} onClick={() => setTrendDays(30)}>30d</button>
-              <button type="button" className={`stats-tab-btn${trendDays === 90 ? ' active' : ''}`} onClick={() => setTrendDays(90)}>90d</button>
-            </div>
-          </div>
-          <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} onOpenMethodology={() => navigate('/methodology#change-log')} />
-          {trendSummary && (
-            <div className="trend-summary-row">
-              <span className="trend-summary-item"><span className="trend-summary-label">Current</span><span style={{color:'var(--accent)',fontWeight:700}}>{trendSummary.current}</span></span>
-              <span className="trend-summary-sep">·</span>
-              <span className="trend-summary-item"><span className="trend-summary-label">{trendPeriod}d high</span><span style={{color:'var(--accent)'}}>{trendSummary.high}</span></span>
-              <span className="trend-summary-sep">·</span>
-              <span className="trend-summary-item"><span className="trend-summary-label">{trendPeriod}d low</span><span style={{color:'var(--text2)'}}>{trendSummary.low}</span></span>
-              {trendSummary.axisFrom > 0 && <span className="trend-summary-axis" data-testid="trend-axis-from">Axis from {trendSummary.axisFrom}</span>}
-            </div>
-          )}
-          {trendCoverage && (
-            <div className="trend-coverage" style={{marginTop:6,fontSize:12,color:'var(--text3)',fontFamily:'var(--font-body)'}}>{trendCoverage}</div>
-          )}
-        </div>
       </div>
-      {/* Under the board, outside it, so the board's reserved heights (Layout shift rule) are unchanged. The Keysets v3 row
-          that stood here (2026-12-07) was removed on 2026-12-14 (owner: not useful); /api/stats keysetsV3 stays for MCP. */}
-      {data.concentration && (
-        <ConcentrationPanel data={data.concentration} iconOf={iconOf} />
-      )}
       {cityModal !== null && (
         <CityMintsModal
           loc={cityModal}
           mints={cityMints}
           onClose={() => setCityModal(null)}
           duplicateDisplayNames={duplicateDisplayNames}
+        />
+      )}
+      {hostModal !== null && (
+        <MintListModal
+          label={hostLabel(hostModal.org, hostModal.asn)}
+          heading={hostLabel(hostModal.org, hostModal.asn)}
+          countText={`AS${hostModal.asn}${hostModal.country ? ` · ${hostModal.country}` : ''} · ${pluralize(hostModal.mints, 'online mint')}`}
+          note={`If ${hostLabel(hostModal.org, hostModal.asn)} goes down, these mints go down with it.`}
+          mints={mintsOf(hostModal.mintList)}
+          row={m => scoreRow(m, duplicateDisplayNames)}
+          foot={SCORE_FOOT}
+          onClose={() => setHostModal(null)}
+        />
+      )}
+      {nodeModal !== null && (() => {
+        const name = nodeModal.info?.inGraph && nodeModal.info.alias ? nodeModal.info.alias : shortNodeKey(nodeModal.node)
+        const size = nodeModal.info?.inGraph ? nodeSizeText(nodeModal.info) : null
+        const href = nodeModal.info?.inGraph ? mempoolNodeUrl(nodeModal.node) : null
+        return (
+          <MintListModal
+            label={`Lightning node ${name}`}
+            heading={name}
+            countText={pluralize(nodeModal.mints.length, 'online mint')}
+            note={<>
+              {nodeModal.info && !nodeModal.info.inGraph ? 'Not in the public Lightning graph (private node). ' : null}
+              {size ? `${size}. ` : null}
+              {nodeModal.via === 'hint' ? 'Reached through a liquidity provider. ' : null}
+              {href && <a href={href} target="_blank" rel="noopener noreferrer" className="stats-run-node-link">mempool.space<span className="sr-only"> (opens in a new tab)</span></a>}
+            </>}
+            mints={mintsOf(nodeModal.mints)}
+            row={m => scoreRow(m, duplicateDisplayNames)}
+            foot={SCORE_FOOT}
+            onClose={() => setNodeModal(null)}
+          />
+        )
+      })()}
+      {outdatedModal && (
+        <MintListModal
+          label="Mints running outdated software"
+          heading="Outdated software"
+          countText={pluralize(outdatedMints.length, 'online mint')}
+          note={outdatedSoftwareText()}
+          mints={outdatedMints}
+          row={m => <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={m.version?.split('/').pop() ?? '—'} valueColor="var(--amber)" />}
+          foot="Two or more minor versions behind the newest stable release of their software."
+          onClose={() => setOutdatedModal(false)}
         />
       )}
       {failedModal && (

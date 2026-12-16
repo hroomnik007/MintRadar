@@ -384,3 +384,52 @@ a {
 }
 
 a:hover { text-decoration: underline; }
+
+/* ── UI/UX review 2026-12-16 (approved report ~/Claude/refs/mintradar-uiux-1216): one look per component ──────────
+   S1 primary button: copper fill, --bg text, 14px/600, 40px high (44px on phones), radius 8, at most one per screen.
+   S2 secondary button: 40px (page actions, toolbars, dialogs) or 32px (compact), radius 8, grey --border-strong outline;
+   copper outline only for signing in and adding (Log in, Add a mint). S3 one segmented control. S4 two chip kinds:
+   data chip (mono, codes: NUT-04, SAT, v2) and label chip (sans, sentence case, tone by meaning). S5 one disclosure row.
+   S7 one dialog: 440px (940px Compare), 17px/600 title, one backdrop; on phones every dialog is a bottom sheet.
+   The tokens below are what the per-page rules use; the rules live with each page's CSS (lazy chunks load later). */
+:root {
+  --btn-h: 40px;
+  --btn-h-sm: 32px;
+  --btn-h-primary: 40px;
+  --btn-r: 8px;
+  --btn-primary-ink: var(--bg);
+  --modal-w: 440px;
+  --modal-w-lg: 940px;
+  --modal-title-fs: 17px;
+  --overlay-bg: rgba(5, 10, 8, 0.72);
+  --overlay-blur: 4px;
+}
+@media (max-width: 640px) { :root { --btn-h-primary: 44px; } }
+
+/* S5: one disclosure row: label left, chevron-down right (turns when open), 44px high. */
+.disclosure-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px;
+  padding: 10px 2px; background: none; border: 0; border-top: 1px solid var(--border); color: var(--text2);
+  font: 500 var(--fs-sm) var(--font-body); text-align: left; cursor: pointer; list-style: none;
+}
+.disclosure-row::-webkit-details-marker { display: none; }
+.disclosure-row:hover { color: var(--text); }
+.disclosure-chev { flex: none; color: var(--text3); transition: transform 150ms ease; }
+.disclosure-row[aria-expanded="true"] .disclosure-chev, details[open] > .disclosure-row .disclosure-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .disclosure-chev { transition: none; } }
+
+/* B4: a 44px touch band around a small control without changing its look (inset grows the hit area only). */
+.touch-band { position: relative; }
+.touch-band::after { content: ''; position: absolute; inset: -10px -6px; }
+
+/* S11: the way back to the parent page, above the h1: "‹ Parent", 14px --text2, a 32px row with a 44px touch band. */
+.page-back {
+  position: relative; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; margin: 0 0 4px -4px; padding: 0 4px;
+  color: var(--text2); font: 500 var(--fs-sm) var(--font-body); text-decoration: none; border-radius: 6px;
+}
+.page-back::after { content: ''; position: absolute; inset: -6px -4px; }
+.page-back:hover { color: var(--action); }
+.page-back:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+
+/* S6: an external link carries one icon, lucide arrow-up-right, after its text. */
+.ext-icon { display: inline-block; margin-left: 3px; vertical-align: -2px; flex: none; }

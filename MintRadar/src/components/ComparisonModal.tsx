@@ -1,4 +1,5 @@
 import { INPUT_FEE_TEXT, compareAuditSuccessText } from '@/utils/tooltipTexts'
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import {
@@ -33,6 +34,7 @@ import { bestFlags, BEST_MARGIN } from '@/utils/compareBest'
 import { COMPARE_UPTIME_LABEL, COMPARE_UPTIME_30D_LABEL, COMPARE_LATENCY_LABEL, COMPARE_LATENCY_TITLE, COMPARE_AUDIT_LABEL, COMPARE_BROWSER_LATENCY_LABEL, COMPARE_BROWSER_LATENCY_TITLE, COMPARE_NUT_COUNT_LABEL } from '@/utils/compareLabels'
 import { measureMintLatency } from '@/utils/browserLatency'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 // Compare, redesign of 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-compare-mockup-1127, inspired by
 // cashu.info/compare; second pass the same day, mockup ~/Claude/refs/mintradar-compare-mockup-1128 C1-C8: one card per
@@ -167,6 +169,7 @@ function useMintCompareData(mint: KnownMint) {
 
 export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClose: () => void }) {
   const dialogRef = useModalFocus()
+  const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   const now = useNow()
   const isMobile = useIsMobile()
 
@@ -538,7 +541,7 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
         data-mints={n}
         style={{ '--cx-head': `${headH}px` } as CSSProperties}
         onClick={e => e.stopPropagation()}
-        role="dialog" aria-modal="true" aria-labelledby="cmp-modal-title" ref={dialogRef}
+        role="dialog" aria-modal="true" aria-labelledby="cmp-modal-title" ref={dialogRef} {...sheetSwipe}
       >
         <div className="cmp-modal-header" ref={headerRef}>
           <div id="cmp-modal-title" className="cx-title">Compare {n} mints</div>
@@ -591,7 +594,7 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
                   {mint.uptimeDaily30 && mint.uptimeDaily30.length > 0 && (
                     <div className="cx-days" data-testid="cmp-days">
                       <UptimeBars days={mint.uptimeDaily30} className="cx-bars" />
-                      <div className="cx-days-lbl" aria-hidden="true"><span>30 days</span><span>today</span></div>
+                      <div className="cx-days-lbl" aria-hidden="true"><span>30 days</span><span>Today</span></div>
                     </div>
                   )}
                 </div>
@@ -624,7 +627,7 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
 
             {/* History first, then the score points (owner, 2026-11-28). */}
             <details className="cx-panel cx-fold" data-fold="history" onToggle={e => { const el = e.currentTarget; if (el.open) setHistoryOpened(true); revealFold(el) }}>
-              <summary>History</summary>
+              <summary><span>History</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
               <div className="cx-hist-ctl">
                 <div className="md-seg" role="group" aria-label="Metric">
                   {([['latency', 'Latency'], ['uptime', 'Uptime'], ['reliability', 'Score']] as const).map(([m, label]) => (
@@ -707,7 +710,7 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
             </details>
             {rowsOf('points').length > 0 && (
               <details className="cx-panel cx-fold" data-fold="points" onToggle={e => revealFold(e.currentTarget)}>
-                <summary>How each score is made</summary>
+                <summary><span>How each score is made</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
                 {renderRows(rowsOf('points'))}
               </details>
             )}

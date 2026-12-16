@@ -1024,7 +1024,7 @@
 .nostr-qr-wrap { margin-top: 0; background: rgba(0, 0, 0, 0.22); border-radius: 12px; padding: 16px; }
 .nostr-qr-caption { align-items: center; margin-top: 12px; font-family: var(--font-body); font-size: 13px; line-height: 1.45; color: var(--text2); }
 .nostr-qr-refresh { font-family: var(--font-body); font-size: 13px; border-color: var(--border2); border-radius: 8px; padding: 5px 11px; color: var(--text2); }
-.nostr-qr-copy { margin-top: 10px; background: rgba(0, 0, 0, 0.22); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; font-family: var(--font-mono-data); }
+.nostr-qr-copy { margin-top: 10px; background: rgba(0, 0, 0, 0.22); border-radius: 10px; padding: 10px 12px; font-size: 13px; font-family: var(--font-mono-data); }
 .nostr-qr-copy svg { width: 15px; height: 15px; }
 .nostr-remote-hint { margin-top: 10px; font-family: var(--font-body); font-size: 13px; line-height: 1.45; color: var(--text3); }
 .nostr-remote-divider { margin: 18px 0 12px; font-family: var(--font-body); font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--text3); }
@@ -1098,11 +1098,10 @@
 
 /* "New to Nostr? Get started" under the three login methods: a quiet link that opens a short text with app links. */
 .nostr-new-to-nostr { margin-top: 12px; text-align: center; }
-.nostr-new-to-nostr-toggle {
-  background: none; border: 0; padding: 4px 6px; font-family: var(--font-body); font-size: 13px;
-  color: var(--action); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 6px;
-}
-.nostr-new-to-nostr-toggle:hover { color: var(--action-ink); }
+/* P9/S5 (UI/UX review 2026-12-16): the one disclosure row (.disclosure-row in index.css): label left, chevron right,
+   44px high, no underline or frame. */
+.nostr-new-to-nostr-toggle { border-radius: 0; }
+.nostr-new-to-nostr-toggle:hover { color: var(--text); }
 .nostr-new-to-nostr-toggle:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .nostr-new-to-nostr-panel {
   margin-top: 8px; padding: 12px 14px; text-align: left; font-size: 13px; line-height: 1.5; color: var(--text2);

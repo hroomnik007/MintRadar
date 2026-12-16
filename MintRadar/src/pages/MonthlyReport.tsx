@@ -1,5 +1,6 @@
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { ArrowUpRight, Check, Link2 } from 'lucide-react'
 import { useKnownMints } from '@/hooks/useKnownMints'
 import { useMonthlyReport, ReportNotFoundError, type MonthlyReport as Report, type ReportMintRef } from '@/hooks/useMonthlyReports'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -185,8 +186,8 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
         <div className="rp-top">
           <nav className="rp-crumb" aria-label="Breadcrumb"><Link to="/stats">Stats</Link> / <Link to="/reports">Monthly reports</Link> / {monthLabel(r.month)}</nav>
           <div className="rp-actions">
-            <button type="button" className="rp-btn" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button>
-            {nostrUrl && <a className="rp-btn" href={nostrUrl} target="_blank" rel="noopener noreferrer">Read on Nostr</a>}
+            <button type="button" className="rp-btn" onClick={copy}>{copied ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}{copied ? 'Link copied' : 'Copy link'}</button>
+            {nostrUrl && <a className="rp-btn" href={nostrUrl} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={16} aria-hidden="true" />Read on Nostr</a>}
           </div>
         </div>
         <p className="rp-frozen"><i aria-hidden="true" />{r.rebuilt

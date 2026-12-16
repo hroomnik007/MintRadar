@@ -354,7 +354,7 @@
 
 /* comparison bar */
 .cmp-bar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); backdrop-filter: blur(8px); white-space: nowrap; }
-.cmp-bar-text { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.cmp-bar-text { font-size: 13px; font-weight: 600; color: var(--text); }
 .cmp-bar-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 500; color: var(--text2); cursor: pointer; transition: all var(--transition); }
 .cmp-bar-btn:hover { border-color: var(--border2); color: var(--text); }
 .cmp-bar-btn.primary { background: var(--action); border-color: var(--action); color: var(--bg); font-weight: 700; }
@@ -728,3 +728,31 @@
 .watchlist-page .wl-gate-lede { font-size: var(--fs-md); }
 .watchlist-page .wl-gate-login { min-height: 44px; padding: 0 18px; font-size: var(--fs-md); }
 @media (max-width: 860px) { .watchlist-page .wl-login-gate { padding: 20px 18px; gap: 20px; } }
+
+/* UI/UX review 2026-12-16: S9 the three point icons are decoration, --text2 (green means a state); S5 "What is Nostr?" is
+   the one disclosure row (index.css .disclosure-row: label left, chevron right, 44px). */
+.watchlist-page .wl-login-points svg { color: var(--text2); }
+.watchlist-page .wl-login-what summary.disclosure-row { min-height: 44px; color: var(--text); font-weight: 500; }
+.watchlist-page .wl-login-what summary.disclosure-row::before { content: none; }
+
+/* Watchlist check 2026-12-16 (S4 of the UI/UX review): the "More alerts" choices are checkboxes, so they look like the
+   Filters checkboxes (copper square with a tick) on a 32 px row with the button corner, not round pills with a grey box. */
+.watchlist-page .mint-card .notify-pill { height: var(--btn-h-sm); padding: 0 10px; border-radius: var(--btn-r); gap: 8px; font-size: 13px; color: var(--text2); }
+.watchlist-page .mint-card .notify-pill-icon { width: 14px; height: 14px; padding: 0; border: 1.5px solid var(--text3); border-radius: 4px; box-sizing: border-box; color: var(--btn-primary-ink); }
+.watchlist-page .mint-card .notify-pill.on { background: transparent; border-color: var(--border-strong); color: var(--text); }
+.watchlist-page .mint-card .notify-pill.on .notify-pill-icon { background: var(--action); border-color: var(--action); }
+.watchlist-page .mint-card .notify-pill:hover { border-color: var(--action); }
+.watchlist-page .mint-card .notify-pill-icon svg { width: 10px; height: 10px; }
+.watchlist-page .mint-card .notify-pill-icon .notify-spinner { color: var(--text2); }
+
+/* Owner-approved review 2026-12-16 (WL2): the Alerts switch and its words read as the card's main control after login
+   (40 x 22 switch, 13 px text in the text colour); "More alerts" is a copper disclosure like every other one (S5). */
+.watchlist-page .wl-switch { width: 40px; height: 22px; }
+.watchlist-page .wl-switch::after { width: 16px; height: 16px; }
+.watchlist-page .wl-switch[aria-checked="true"]::after { transform: translateX(18px); }
+.watchlist-page .wl-switch-label { font-size: 13px; color: var(--text); }
+.watchlist-page .mint-card .notify-more-toggle { color: var(--action); font-size: 13px; }
+.watchlist-page .mint-card .notify-more-toggle:hover { color: var(--action-ink); }
+/* WL3: the status row is the same height with or without the compare button, so every Alerts row in a grid row lines up. */
+.watchlist-page .mint-card .card-foot { height: 44px; }
+.watchlist-page .wl-switch::before { inset: -11px -6px; } /* 22 + 2 x 11 = 44 px tap band */

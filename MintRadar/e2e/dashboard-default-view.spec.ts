@@ -66,7 +66,7 @@ test.describe('Dashboard default view', () => {
 
     await expect(page.locator('.card-name', { hasText: 'Golf Mint' })).toHaveCount(0)
     const note = page.locator('.degraded-note')
-    await expect(note).toContainText('2 mints hidden (offline 24h or gone quiet)')
+    await expect(note).toContainText('2 mints hidden: offline for 24 h or gone quiet.')
 
     await note.click()
     await expect(page.locator('.card-name', { hasText: 'Golf Mint' })).toBeVisible()
@@ -76,7 +76,7 @@ test.describe('Dashboard default view', () => {
   test('hidden-mints note uses the singular for one mint and the plural for two', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
-    await expect(page.locator('.degraded-note')).toContainText('1 mint hidden (offline 24h or gone quiet)')
+    await expect(page.locator('.degraded-note')).toContainText('1 mint hidden: offline for 24 h or gone quiet.')
     await expect(page.locator('.degraded-note')).not.toContainText('1 mints')
 
     const degraded = { ...MOCK_KNOWN_MINTS[0], url: 'https://golf.mint.example', name: 'Golf Mint', online: false, degraded: true, reliabilityScore: 20 }
@@ -84,19 +84,19 @@ test.describe('Dashboard default view', () => {
     await page.route('**/api/mints/known', r => r.fulfill({ json: [...MOCK_KNOWN_MINTS, degraded] }))
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
-    await expect(page.locator('.degraded-note')).toContainText('2 mints hidden (offline 24h or gone quiet)')
+    await expect(page.locator('.degraded-note')).toContainText('2 mints hidden: offline for 24 h or gone quiet.')
   })
 
   test('action strip deep links still reach /tools#pick and #token', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
 
-    await page.getByRole('button', { name: 'Find a mint' }).click()
+    await page.getByRole('link', { name: 'Find a mint' }).click()
     await expect(page).toHaveURL(/\/tools#pick$/)
     await expect(page.locator('#pick').getByText('Find a mint for me')).toBeInViewport()
 
     await page.goBack()
-    await page.getByRole('button', { name: 'Inspect a token' }).click()
+    await page.getByRole('link', { name: 'Inspect a token' }).click()
     await expect(page).toHaveURL(/\/tools#token$/)
     await expect(page.locator('#token').getByText('Token Inspector')).toBeInViewport()
   })

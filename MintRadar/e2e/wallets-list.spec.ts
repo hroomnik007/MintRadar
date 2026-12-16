@@ -20,13 +20,16 @@ test('Nutshell lives in a "Run your own mint" subsection, not the main wallet gr
   await page.goto('/wallets')
   await page.waitForSelector('.wallet-card')
 
-  // Main grid: 9 consumer wallets, no Nutshell.
+  // Main grid: 10 consumer wallets (0xChat added 2026-12-16), no Nutshell, no point-of-sale app.
   const mainGrid = page.locator('.wallets-grid').first()
-  await expect(mainGrid.locator('.wallet-card')).toHaveCount(9)
+  await expect(mainGrid.locator('.wallet-card')).toHaveCount(10)
+  await expect(mainGrid.locator('.wallet-card', { hasText: 'Numo' })).toHaveCount(0)
+  await expect(page.locator('.wallets-merchants .wallets-selfhost-row dt')).toHaveText(['Numo'])
+  await expect(page.getByTestId('wallets-nostr-note')).toContainText('NIP-60')
   await expect(mainGrid.locator('.wallet-card', { hasText: 'Nutshell' })).toHaveCount(0)
 
   // Self-host section below the grid: one panel of rows since the 2026-11-19 redesign (Nutshell, cdk-mintd).
-  const selfHost = page.locator('.wallets-selfhost')
+  const selfHost = page.locator('.wallets-selfhost:not(.wallets-merchants)')
   await expect(selfHost.getByText('Run your own mint')).toBeVisible()
   await expect(selfHost.locator('.wallets-selfhost-row dt')).toHaveText(['Nutshell', 'cdk-mintd'])
   await expect(selfHost.locator('.wallets-selfhost-row', { hasText: 'Nutshell' }).getByRole('link')).toHaveAttribute('href', 'https://github.com/cashubtc/nutshell')
@@ -48,8 +51,9 @@ test('platform label is not duplicated (icon on the left, chips on the right onl
   await expect(card.locator('.wallet-platform-tag', { hasText: 'Android' })).toHaveCount(1)
 })
 
-// cashu.me itself is only the landing page of the native app; the browser wallet is wallet.cashu.me.
-test('the Cashu.me wallet card and Learn Module 4 link to the web wallet, wallet.cashu.me', async ({ page }) => {
+// Since 2026-12-16 Cashu.me is web + Android + iOS, so the card links cashu.me (it offers all three); Learn Module 4
+// still links the browser wallet, wallet.cashu.me.
+test('the Cashu.me card links cashu.me with three platforms; Learn Module 4 links the web wallet', async ({ page }) => {
   await mockRelays(page)
   await installApiMocks(page)
   await page.goto('/wallets')
@@ -57,8 +61,8 @@ test('the Cashu.me wallet card and Learn Module 4 link to the web wallet, wallet
 
   const card = page.locator('.wallet-card', { hasText: 'Cashu.me' })
   await expect(card).toHaveCount(1)
-  await expect(card).toHaveAttribute('href', 'https://wallet.cashu.me')
-  await expect(card.locator('.wallet-platform-tag')).toHaveText(['Web'])
+  await expect(card).toHaveAttribute('href', 'https://cashu.me')
+  await expect(card.locator('.wallet-platform-tag')).toHaveText(['Web', 'Android', 'iOS'])
 
   await page.goto('/learn/getting-started-with-a-wallet')
   const link = page.locator('.learn-content a[href*="cashu.me"]')

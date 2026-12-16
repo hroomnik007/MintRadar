@@ -75,8 +75,8 @@ test.describe('Compare picker styling — fresh session, no prior /mint/:url vis
     const modal = page.locator('.md-picker-modal')
     await expect(modal).toBeVisible()
     const modalBox = await modal.boundingBox()
-    // Must not be a bare full-viewport list — bounded card width/height.
-    expect(modalBox!.width).toBeLessThan(390)
+    // A bottom sheet on phones since 2026-12-16 (S7): full width, bounded height.
+    expect(modalBox!.width).toBeLessThanOrEqual(390)
     expect(modalBox!.height).toBeLessThan(844)
 
     const header = page.locator('.md-picker-header')

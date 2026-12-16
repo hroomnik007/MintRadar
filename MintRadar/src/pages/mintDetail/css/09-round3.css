@@ -12,7 +12,7 @@
 
 /* Mobile: figures sit in one bordered panel with hairline dividers (no boxed tiles). */
 @media (max-width: 768px) {
-  .latency-test-btn { background: transparent; font-family: var(--font-body); font-size: 12.5px !important; }
+  .latency-test-btn { background: transparent; font-family: var(--font-body); font-size: 13px !important; }
 }
 
 /* Mobile tabs: five equal tabs that fit the screen instead of scrolling off the edge. */
@@ -51,7 +51,7 @@
 .nm-heading { flex: 1; min-width: 0; }
 .nm-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); line-height: 1.3; }
 .nm-code { font-family: var(--font-mono); font-size: 12px; color: var(--text3); margin-top: 2px; }
-.nm-status { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: rgba(0, 0, 0, 0.22); color: var(--text3); }
+.nm-status { font-size: 13px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: rgba(0, 0, 0, 0.22); color: var(--text3); }
 .nm-status.ok { background: var(--green-soft); color: var(--accent); }
 .nm-status.disabled { background: var(--amber-soft); color: var(--amber); }
 .nm-desc { font-size: 14px; line-height: 1.55; color: var(--text); margin: 0 0 6px; }
@@ -146,7 +146,7 @@
 /* Tooltip hit areas next to neighbouring controls (see InfoTooltip.css: --tt-hit-t/r/b/l). */
 
 /* One-line captions that replaced tooltips (2026-10-14): the Keysets hint under its title, and "Capped at 75" under the score of a new mint. */
-.md-panel-hint { margin: -8px 0 12px; font-size: 12.5px; line-height: 1.45; color: var(--text3); }
+.md-panel-hint { margin: -8px 0 12px; font-size: 13px; line-height: 1.45; color: var(--text3); }
 .rb-scope-note,
 .rb-new-note { margin-top: 8px; text-align: center; font-size: 12px; line-height: 1.4; color: var(--text3); }
 
@@ -166,7 +166,5 @@
   .md-clock-drift,
   .md-outdated-pill { font-size: 12px !important; }
 }
-@media (max-width: 340px) {
-  .md-hist-summary > div > div:first-child { font-size: 12px !important; letter-spacing: 0 !important; }
-}
+
 

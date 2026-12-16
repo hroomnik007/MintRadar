@@ -130,7 +130,7 @@ async function openRows(browser: Browser, width: number) {
     return { ctx, page, scope: panel, dialog: null }
   }
   await page.locator('.md-sc-score-link').tap()
-  const dialog = page.getByRole('dialog', { name: 'Reliability Score Breakdown' })
+  const dialog = page.getByRole('dialog', { name: /^How the .* is made$/ })
   await expect(dialog).toBeVisible()
   await layoutReady(page)
   return { ctx, page, scope: dialog, dialog }

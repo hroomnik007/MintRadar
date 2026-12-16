@@ -30,7 +30,8 @@ function WalletCard({ w }: { w: WalletInfo }) {
 }
 
 export default function Wallets() {
-  const wallets = WALLETS.filter(w => !w.selfHost).sort(byName)
+  const wallets = WALLETS.filter(w => !w.selfHost && !w.merchant).sort(byName)
+  const merchants = WALLETS.filter(w => w.merchant)
   // The reference implementation first, as in the approved mockup (Nutshell, then cdk-mintd).
   const selfHost = WALLETS.filter(w => w.selfHost)
   const platforms = (['Android', 'iOS', 'Web', 'CLI'] as WalletPlatform[]).filter(p => wallets.some(w => w.platforms.includes(p)))
@@ -63,6 +64,27 @@ export default function Wallets() {
       <div className="wallets-grid">
         {shown.map(w => <WalletCard key={w.name} w={w} />)}
       </div>
+      {/* 2026-12-16 (owner-approved review): Nostr apps with a NIP-60 wallet are many, so they get one sentence, not cards. */}
+      <p className="wallets-nostr-note" data-testid="wallets-nostr-note">
+        Many Nostr apps keep a Cashu wallet too (NIP-60), for example Amethyst and YakiHonne.
+      </p>
+
+      {merchants.length > 0 && (
+        <section className="wallets-selfhost wallets-merchants" aria-labelledby="wallets-merchants-title">
+          <div>
+            <h2 id="wallets-merchants-title" className="wallets-selfhost-title">For merchants</h2>
+            <p className="wallets-selfhost-sub">Take ecash payments in a shop.</p>
+          </div>
+          <dl className="wallets-selfhost-rows">
+            {merchants.map(w => (
+              <div key={w.name} className="wallets-selfhost-row">
+                <dt>{w.name}</dt>
+                <dd>{w.blurb} {w.platforms.join(', ')}. <a href={w.url} target="_blank" rel="noopener noreferrer">{hostname(w.url)}</a></dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {selfHost.length > 0 && (
         <section className="wallets-selfhost" aria-labelledby="wallets-selfhost-title">

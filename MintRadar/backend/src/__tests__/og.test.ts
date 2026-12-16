@@ -45,7 +45,11 @@ describe('renderMintOgHtml', () => {
     expect(html).toContain('content="Reliability Score: 87/100 · Online"')
     expect(html).toContain(`property="og:url" content="https://mintradar.org/mint/${encodeURIComponent(mintUrl)}"`)
     expect(html).toContain('name="twitter:card" content="summary_large_image"')
-    expect(html).toContain('property="og:image" content="https://mintradar.org/og-image-mintradar.png"')
+    // Since 2026-12-15 (review N6) a tracked mint has its own preview image; the generic one is for unknown addresses.
+    expect(html).toContain(`property="og:image" content="https://mintradar.org/api/og/mint-image?url=${encodeURIComponent(mintUrl)}"`)
+    expect(html).toContain(`name="twitter:image" content="https://mintradar.org/api/og/mint-image?url=${encodeURIComponent(mintUrl)}"`)
+    // nginx serves every path ending in .png/.svg/.js/… from dist (static regex location), so the API path must not.
+    expect(html.match(/og:image" content="([^"?]+)/)?.[1]).not.toMatch(/\.(js|css|png|svg|ico|woff2|webmanifest)$/)
   })
 
   it('adds 24h uptime, NUT count and the rating to the description when known, and leaves each out when not', () => {

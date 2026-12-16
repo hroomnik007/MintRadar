@@ -163,6 +163,9 @@
    (not told apart by colour alone). */
 .md-info-nip87 { display: block; font-family: var(--font-body); font-size: 13px; line-height: 1.5; color: var(--text2); word-break: normal; overflow-wrap: anywhere; }
 .md-info-nip87 a { color: var(--action); text-decoration: underline; text-underline-offset: 2px; }
+/* N5 (2026-12-15): "Reports the same mint key as <mint>" lines, same type as the Found through row; one line per mint. */
+.md-info-related { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-body); font-size: 13px; line-height: 1.5; color: var(--text2); overflow-wrap: anywhere; }
+.md-info-related a { color: var(--action); text-decoration: underline; text-underline-offset: 2px; }
 /* Audit tab: the sentence that says which swaps count towards the score, above the tiles. */
 .audit-scored-line { margin: 2px 0 12px; font-size: 13px; color: var(--text2); max-width: 78ch; }
 

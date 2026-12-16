@@ -87,10 +87,22 @@ test.describe('Mint Detail copy buttons', () => {
   test('reviews: the reviewer npub and the link to the review', async ({ page }) => {
     await openMint(page)
     await page.locator('.md-tab', { hasText: 'Reviews' }).click()
-    const npub = page.getByRole('button', { name: 'Copy reviewer npub' })
-    await expectIconCopy(page, npub, nip19.npubEncode(reviewerPk))
-    const link = page.getByRole('button', { name: 'Copy link to this review' })
-    await expectIconCopy(page, link, `${new URL(page.url()).origin}/mint/${encodeURIComponent(ALPHA)}#review-${REVIEW_ID}`)
+    // RE1 (2026-12-16): both live in the review's ⋯ menu; the item says "Copied" with a check, then goes back.
+    const menu = page.getByRole('button', { name: 'Review actions' })
+    await menu.click()
+    const npub = page.getByRole('menuitem', { name: /Copy reviewer npub|Copied/ }).first()
+    await npub.click()
+    await expect(npub).toHaveText('Copied')
+    expect(await clipboard(page)).toBe(nip19.npubEncode(reviewerPk))
+    await expect(npub).toHaveText('Copy reviewer npub')
+    const link = page.getByRole('menu').getByRole('menuitem').last() // "Copy link to this review", then "Copied"
+    await expect(link).toHaveText('Copy link to this review')
+    await link.click()
+    await expect(link).toHaveText('Copied')
+    expect(await clipboard(page)).toBe(`${new URL(page.url()).origin}/mint/${encodeURIComponent(ALPHA)}#review-${REVIEW_ID}`)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(menu).toBeFocused()
   })
 
   test('QR dialog: the mint URL, "Copy mint URL" swaps for a check and "Copied" and goes back', async ({ page }) => {

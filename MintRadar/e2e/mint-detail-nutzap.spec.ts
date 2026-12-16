@@ -52,6 +52,7 @@ test('the four shapes of a NUT entry: supported:false is not supported in the NU
   // 7: supported:false, 10: supported:true, 11: presence-only object with settings, 12: absent, 14: null (declared as nothing)
   await open(page, { '4': {}, '5': {}, '7': { supported: false }, '10': { supported: true }, '11': { disabled: false, methods: [] }, '14': null })
   // Rows of the grouped list since the 2026-11-19 redesign: tag, name, state word.
+  await page.locator('.nut-describe summary').click() // NU1 (2026-12-16): the rows live behind "What each NUT does"
   const cardOf = (nut: number) => page.locator('.nut-card', { has: page.locator('.nut-tag', { hasText: new RegExp(`^NUT-${String(nut).padStart(2, '0')}$`) }) })
   await expect(cardOf(7)).toHaveClass(/unsupported/)
   await expect(cardOf(7).locator('.nut-row-state')).toHaveText('Not supported')

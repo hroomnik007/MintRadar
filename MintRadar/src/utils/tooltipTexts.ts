@@ -205,9 +205,9 @@ export function operatorExcludedText(n: number): string {
   return `Excludes ${n} review${n === 1 ? '' : 's'} from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists ${n === 1 ? 'it' : 'them'}, marked Operator.`
 }
 
-/** Card chip "Same op". */
+/** Card chip "Shared key" (was "Same op"; UI/UX review 2026-12-16, S4: factual, like "Shared keys" on Mint Detail). */
 export function sameOperatorText(hosts: readonly string[]): string {
-  return `Same operator as ${hosts.join(', ')} (shared public key). Kept as separate mints.`
+  return `Same public key as ${hosts.join(', ')}. Kept as separate mints.`
 }
 
 /** cashu.info tiles (Mint Detail > Audit). */
@@ -279,7 +279,7 @@ export const OPERATOR_REVIEW_NOTE = "Operator: a key that is both listed as the 
 /** Watchlist: the line under the "More alerts" pills. */
 export function moreAlertsNote(): string {
   const half = MINT_MELT_BLAMED_RATIO === 0.5 ? 'half' : `${Math.round(MINT_MELT_BLAMED_RATIO * 100)}%`
-  return `Mint/melt: ${half} or more of the last ${AUDIT_WINDOW_DAYS} days' swaps attributed to the mint. Version: ${OUTDATED_AFTER_MINORS}+ minor versions behind. NUT: NUT-04 or NUT-05 lost. At most one message per ${MINT_MELT_COOLDOWN_HOURS} h (mint/melt) or ${OTHER_ALERT_COOLDOWN_HOURS} h (others).`
+  return `Failed: ${half} or more of the last ${AUDIT_WINDOW_DAYS} days' swaps failed because of the mint. Outdated: ${OUTDATED_AFTER_MINORS}+ minor versions behind. Stop: NUT-04 or NUT-05 turned off. At most one message per ${MINT_MELT_COOLDOWN_HOURS} h (failed swaps) or ${OTHER_ALERT_COOLDOWN_HOURS} h (others).`
 }
 
 // ── Mint Detail: why the mint's info request failed (the ⓘ beside the red error badge) ───────────────────────────
@@ -353,5 +353,6 @@ export function notifyLimitText(max: number = MAX_NOTIFICATION_SUBSCRIPTIONS): s
 }
 /** Dashboard: the note that counts the mints the default view hides; archived ones are "gone quiet" (owner, 2026-12-14). */
 export function hiddenMintsText(count: number, hours: number): string {
-  return `${pluralize(count, 'mint')} hidden (offline ${hours}h or gone quiet)`
+  // S12 (UI/UX review 2026-12-16): one plain sentence, "24 h" with a space like every other duration.
+  return `${pluralize(count, 'mint')} hidden: offline for ${hours} h or gone quiet.`
 }
