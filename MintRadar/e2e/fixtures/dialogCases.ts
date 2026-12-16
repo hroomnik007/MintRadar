@@ -150,14 +150,20 @@ export const CASES: ModalCase[] = [
   },
   {
     id: 'Stats: location mints', name: /city00/i, statsMints: true,
-    prepare: p => goto(p, '/stats', '.dist-row-clickable'),
-    trigger: p => p.locator('.dist-row-clickable', { hasText: 'City00' }), open: clickTrigger,
+    prepare: p => goto(p, '/stats', '[data-testid="stats-run-cities"] .stats-run-row'),
+    trigger: p => p.locator('[data-testid="stats-run-cities"] .stats-run-row', { hasText: 'City00' }), open: clickTrigger,
     dialog: css('.nut-modal'), close: '.nut-modal-close',
   },
   {
     id: 'Stats: other locations', name: /other locations/i, statsMints: true,
-    prepare: p => goto(p, '/stats', '.dist-more-row'),
-    trigger: p => p.locator('.dist-more-row', { hasText: 'View others' }), open: clickTrigger,
+    // Phones show "N more places" once the whole city list is open (ST5, 2026-12-16).
+    prepare: async p => {
+      await goto(p, '/stats', '[data-testid="stats-run-cities"] .stats-run-row')
+      const all = p.getByRole('button', { name: /^Show all \d+ cities$/ })
+      if (await all.count()) await all.click()
+      await p.locator('.stats-run-link').first().waitFor()
+    },
+    trigger: p => p.locator('.stats-run-link', { hasText: /more place/ }), open: clickTrigger,
     dialog: css('.nut-modal'), close: '.nut-modal-close',
   },
   // (The Stats Network Health breakdown dialog went with the 2026-11-19 redesign: the factors are on the page at every width.)

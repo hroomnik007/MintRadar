@@ -98,7 +98,9 @@ test('Uptime tab (after a click) is labeled 7D and ranks by uptimePct7d, not upt
   await expect(firstRow).toContainText('99%')
 })
 
-test('Geographic Distribution buckets CDN / cloud / anycast labels into one row', async ({ page }) => {
+// ST5 (owner-approved review 2026-12-16): "Where the mints run" replaced "Where the mints are" and "Mints that can fail
+// together"; the CDN / anycast bucket is the head of the Cities column, not a city row.
+test('Where the mints run: CDN / cloud / anycast labels are one "behind a CDN" count, never a city row', async ({ page }) => {
   const base = MOCK_KNOWN_MINTS[0]!
   await knownMints(page, [
     { ...base, url: 'https://a.example', name: 'A', online: true, serverLocation: 'Cloudflare CDN' },
@@ -108,67 +110,45 @@ test('Geographic Distribution buckets CDN / cloud / anycast labels into one row'
     { ...base, url: 'https://e.example', name: 'E', online: true, serverLocation: 'Frankfurt, DE' },
   ])
   await page.goto('/stats')
-
-  const geo = page.locator('.stats-geo-panel')
-  const cdnRow = geo.locator('.dist-row', { hasText: 'CDN / anycast' })
-  await expect(cdnRow).toHaveCount(1)
-  await expect(cdnRow.locator('.dist-count')).toHaveText('3')
-  await expect(geo.locator('.dist-row', { hasText: 'Cloudflare' })).toHaveCount(0)
+  const cities = page.getByTestId('stats-run-cities')
+  await expect(page.getByTestId('stats-run-cdn')).toHaveText('3 behind a CDN, city unknown')
+  await expect(cities.locator('.stats-run-row', { hasText: 'Cloudflare' })).toHaveCount(0)
+  await expect(cities.locator('.stats-run-row', { hasText: 'Frankfurt' }).locator('.stats-run-n')).toHaveText('2')
 })
 
-test('Geographic distribution: the CDN / anycast explanation is a visible sentence in its modal, not a title', async ({ page }) => {
+test('Where the mints run: the CDN count opens its mint list with the explanation as a visible sentence', async ({ page }) => {
   const base = MOCK_KNOWN_MINTS[0]!
   await knownMints(page, ['Cloudflare CDN', 'anycast', 'Linz, AT'].map((serverLocation, i) => ({ ...base, url: `https://h${i}.example`, name: `H${i}`, online: true, serverLocation })))
   await page.goto('/stats')
-  await page.locator('.stats-geo-cdn').click()
+  await page.getByTestId('stats-run-cdn').click()
   await expect(page.locator('.nut-modal .nut-modal-note').first()).toHaveText('CDN / anycast addresses are not a city')
   await expect(page.locator('.nut-modal-count')).toHaveText('2 online mints')
   await expect(page.locator('.nut-modal-foot1')).toHaveText('Highest score first. Offline mints are not counted.')
 })
 
-test('Geographic distribution: description, CDN / anycast as the last cell of the city grid, balanced columns, rows still open the modal', async ({ page }) => {
+test('Where the mints run: title, one sentence, three columns side by side from 1024 px and stacked below, city rows open the list', async ({ page }) => {
   const base = MOCK_KNOWN_MINTS[0]!
-  const locs = ['Cloudflare CDN', 'Cloudflare CDN', 'Frankfurt am Main, DE', 'Frankfurt am Main, DE', 'Linz, AT', 'Tokyo, JP', 'Boston, US']
+  const locs = ['Cloudflare CDN', 'Frankfurt am Main, DE', 'Frankfurt am Main, DE', 'Linz, AT', 'Tokyo, JP']
   await knownMints(page, locs.map((serverLocation, i) => ({ ...base, url: `https://g${i}.example`, name: `G${i}`, online: true, serverLocation })))
   await page.goto('/stats')
-
-  const geo = page.locator('.stats-geo-panel')
-  // G1 (owner, 2026-12-01): the numbers are mints, so is the title.
-  await expect(geo.locator('.stats-panel-title')).toHaveText('Where the mints are')
-  await expect(geo.locator('.stats-panel-desc')).toHaveText("Online mints per city, from the server's IP address. Not where the operator is.")
-  const cdn = geo.locator('.stats-geo-cdn')
-  await expect(cdn).toHaveCount(1)
-  await expect(cdn.locator('.dist-label')).toHaveText('CDN / anycast')
-  await expect(cdn.locator('.dist-count')).toHaveText('2')
-  await expect(cdn, 'the explanation is not a title attribute').not.toHaveAttribute('title', /.+/)
-  // The bucket sits in the same list as the cities, in the last cell: 4 cities + the bucket.
-  const cells = geo.locator('.stats-geo-cols .dist-row')
-  await expect(cells).toHaveCount(5)
-  await expect(cells.last()).toHaveClass(/stats-geo-cdn/)
-  const lefts = () => cells.evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().left)))
-  const tops = () => cells.evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
-  // From 1280 px the card is the narrow third column of the board: ONE list, every cell under the previous one, in DOM order.
-  expect(page.viewportSize()!.width).toBeGreaterThanOrEqual(1280)
-  expect(new Set(await lefts()).size, 'one column from 1280 px').toBe(1)
-  const listTops = await tops()
-  expect(listTops, 'cells follow each other downwards').toEqual([...listTops].sort((a, b) => a - b))
-  expect(new Set(listTops).size, 'no two cells on the same row').toBe(5)
-  // Since the 2026-11-19 redesign one list at every width too (each row has a share bar; two columns broke the names).
+  const panel = page.getByTestId('stats-where-run')
+  await expect(panel.locator('.stats-panel-title')).toContainText('Where the mints run')
+  await expect(panel.locator('.stats-panel-desc')).toHaveText('Online mints by city, hosting provider and Lightning node.')
+  await expect(panel.locator('.stats-run-sub')).toHaveText(['Cities', 'Hosting providers', 'Shared Lightning nodes'])
+  const lefts = () => panel.locator('.stats-run-col').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().left)))
+  expect(new Set(await lefts()).size, 'three columns at 1280 px').toBe(3)
   await resize(page, 1000, 900)
   expect(new Set(await lefts()).size, 'one column at 1000 px').toBe(1)
   await resize(page, 1280, 720)
-  // No underline any more, the flag has its own cell, the row is still clickable.
-  const row = geo.locator('.stats-geo-cols .dist-row', { hasText: 'Frankfurt' })
+  const row = panel.locator('.stats-run-row', { hasText: 'Frankfurt' })
   await expect(row.locator('.stats-geo-flag')).toHaveText('🇩🇪')
-  expect(await row.locator('.dist-label').evaluate(e => getComputedStyle(e).textDecorationLine)).toBe('none')
   await row.click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await cdn.click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.locator('.nut-modal-row')).toHaveCount(2)
 })
 
-test('Software panel: "% of tracked mints running outdated software" + explanatory (i)', async ({ page }) => {
+// ST3: the outdated-software share is the fifth figure of "The network right now" (the amber box and its ⓘ are gone).
+test('Outdated software tile: the share of tracked mints two or more versions behind, opening those mints', async ({ page }) => {
   // Fixture latest = Nutshell 0.20: 0.20.0 current, 0.19.0 one behind (NOT outdated), 0.18.0 and 0.16.0 two or more behind.
   await knownMints(page, [
     { ...MOCK_KNOWN_MINTS[0], online: true, version: 'Nutshell/0.20.0' },
@@ -177,20 +157,15 @@ test('Software panel: "% of tracked mints running outdated software" + explanato
     { ...MOCK_KNOWN_MINTS[3], online: true, version: 'Nutshell/0.16.0' },
   ])
   await page.goto('/stats')
-
-  const sw = page.locator('.stats-now-panel')
-  await expect(sw.getByText('Tracked mints running outdated software')).toBeVisible()
-  await expect(sw.getByText('Tracked mints behind the latest release')).toHaveCount(0)
-  await expect(sw.getByText('Behind current release')).toHaveCount(0)
-  await expect(sw.getByText('Running outdated or older versions')).toHaveCount(0)
-  // 2 of the 4 classifiable mints are two or more minor versions behind
-  await expect(sw.locator('.stats-now-behind')).toContainText('50%')
-
-  await sw.locator('.stats-sw-behind-info').hover()
-  await expect(page.getByRole('tooltip').filter({ hasText: /two or more minor versions behind the newest stable release/i })).toBeVisible()
+  const tile = page.getByTestId('outdated-tile')
+  await expect(tile.locator('.stat-value')).toHaveText('50%')
+  await expect(tile.locator('.stat-label')).toHaveText('outdated software')
+  await expect(page.locator('.stats-now-behind')).toHaveCount(0)
+  await tile.getByRole('button').click()
+  await expect(page.locator('.nut-modal-row')).toHaveCount(2)
 })
 
-test('Software panel: the share counts only Nutshell / cdk-mintd mints and never a one-behind or pre-release mint', async ({ page }) => {
+test('Outdated software tile: the share counts only Nutshell / cdk-mintd mints and never a one-behind or pre-release mint', async ({ page }) => {
   await knownMints(page, [
     { ...MOCK_KNOWN_MINTS[0], online: true, version: 'cdk-mintd/0.18.0-rc.1', softwareLatest: { major: 0, minor: 18 } },
     { ...MOCK_KNOWN_MINTS[1], online: true, version: 'cdk-mintd/0.17.7', softwareLatest: { major: 0, minor: 18 } },
@@ -199,38 +174,7 @@ test('Software panel: the share counts only Nutshell / cdk-mintd mints and never
   ])
   await page.goto('/stats')
   // 1 outdated (0.15.1) of the 3 cdk-mintd mints; the unknown software is not in the denominator
-  await expect(page.locator('.stats-now-panel .stats-now-behind')).toContainText('33%')
-})
-
-// The outdated-software row is a boxed amber row at every width, with the same declarations as on desktop
-// (it used to be boxed from 1280 px only). At 320 px the label wraps and the content must stay inside the box.
-test('Software panel: the outdated-software row keeps the same box on phones as on desktop', async ({ page }) => {
-  await knownMints(page, [
-    { ...MOCK_KNOWN_MINTS[0], online: true, version: 'Nutshell/0.20.0' },
-    { ...MOCK_KNOWN_MINTS[1], online: true, version: 'Nutshell/0.19.0' },
-    { ...MOCK_KNOWN_MINTS[2], online: true, version: 'Nutshell/0.18.0' },
-    { ...MOCK_KNOWN_MINTS[3], online: true, version: 'Nutshell/0.16.0' },
-  ])
-  const box = async (width: number, height: number) => {
-    await page.setViewportSize({ width, height })
-    await page.goto('/stats')
-    const row = page.locator('.stats-now-behind > div')
-    await expect(row).toBeVisible()
-    return row.evaluate(el => {
-      const cs = getComputedStyle(el)
-      return {
-        borderWidth: cs.borderTopWidth, borderStyle: cs.borderTopStyle, borderColor: cs.borderTopColor,
-        background: cs.backgroundColor, radius: cs.borderTopLeftRadius, padding: cs.padding,
-        fits: el.scrollWidth <= el.clientWidth,
-      }
-    })
-  }
-  const desktop = await box(1440, 900)
-  expect(desktop.borderWidth).toBe('1px')
-  expect(desktop.fits).toBe(true)
-  for (const [width, height] of [[390, 844], [320, 640]] as const) {
-    expect(await box(width, height), `row box at ${width}px`).toEqual(desktop)
-  }
+  await expect(page.getByTestId('outdated-tile').locator('.stat-value')).toHaveText('33%')
 })
 
 for (const width of [901, 1024, 1140, 1280, 1440, 1920, 390]) {
@@ -252,17 +196,15 @@ for (const width of [901, 1024, 1140, 1280, 1440, 1920, 390]) {
   })
 }
 
-// 320 px: the two city columns leave the label ~54 px; "Germany" used to break as "German / y". A word never breaks
-// inside (a line break is fine at a space).
-test('Geographic distribution at 320 px: no city name breaks inside a word', async ({ page }) => {
+// 320 px: a city name never breaks inside a word (a line break is fine at a space).
+test('Where the mints run at 320 px: no city name breaks inside a word', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   const base = MOCK_KNOWN_MINTS[0]!
   const locs = ['Germany', 'Germany', 'Netherlands', 'Singapore', 'San Francisco, US', 'Kuala Lumpur, MY', 'Frankfurt am Main, DE', 'Linz, AT', 'Tokyo, JP']
   await knownMints(page, locs.map((serverLocation, i) => ({ ...base, url: `https://g${i}.example`, name: `G${i}`, online: true, serverLocation })))
   await page.goto('/stats')
-
-  const geo = page.locator('.stats-geo-panel')
-  const labels = geo.locator('.stats-geo-cols .dist-label-city')
+  await page.getByRole('button', { name: /^Show all \d+ cities$/ }).click()
+  const labels = page.getByTestId('stats-run-cities').locator('.stats-run-name')
   await expect(labels.first()).toBeVisible()
   const broken = await labels.evaluateAll(els => els.flatMap(el => {
     const text = el.firstChild as Text
@@ -277,10 +219,6 @@ test('Geographic distribution at 320 px: no city name breaks inside a word', asy
     return out
   }))
   expect(broken, 'words that wrap inside the word').toEqual([])
-  // A one-word name takes exactly one line: as tall as "Tokyo", which always fits.
-  const height = (name: RegExp) => geo.locator('.stats-geo-cols .dist-label-city', { hasText: name }).evaluate(e => e.getBoundingClientRect().height)
-  const oneLine = await height(/^Tokyo$/)
-  for (const name of [/^Germany$/, /^Netherlands$/, /^Singapore$/]) expect(await height(name), `${name} on one line`).toBe(oneLine)
 })
 
 // 2026-11-16: the Top by Reliability Score / Top uptime rows carry the mint's icon like the movers rows (MintFavicon: the

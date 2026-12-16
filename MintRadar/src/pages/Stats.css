@@ -1150,13 +1150,7 @@
      n4  50 up to 537, 32 up to 767, 50 at 768-1095, 32 at 1096-1279, 50 from 1280
      n5  68 up to 334, 50 up to 614, 32 up to 767, 50 at 768-1233, 32 at 1234-1279, 50 from 1280
    A sixth change inside one window needs a sixth measurement (Stats.tsx caps the class at n5). */
-.stats-page.has-movers-note { --stats-reserve-note: 32px; }
-@media (max-width: 331px) { .stats-page.movers-note-n1 { --stats-reserve-note: 50px; } }
-@media (max-width: 398px), (min-width: 768px) and (max-width: 817px) { .stats-page.movers-note-n2 { --stats-reserve-note: 50px; } }
-@media (max-width: 468px), (min-width: 768px) and (max-width: 957px), (min-width: 1280px) { .stats-page.movers-note-n3 { --stats-reserve-note: 50px; } }
-@media (max-width: 537px), (min-width: 768px) and (max-width: 1095px), (min-width: 1280px) { .stats-page.movers-note-n4 { --stats-reserve-note: 50px; } }
-@media (max-width: 614px), (min-width: 768px) and (max-width: 1233px), (min-width: 1280px) { .stats-page.movers-note-n5 { --stats-reserve-note: 50px; } }
-@media (max-width: 334px) { .stats-page.movers-note-n5 { --stats-reserve-note: 68px; } }
+/* (The pre-2026-12-16 note table is replaced by the one at the end of this file.) */
 /* The loading block becomes the board in place, so it has the board's width and centring as well (above 1340 px the board is
    narrower than the viewport and a full-width block moved sideways). */
 .stats-loading { min-height: calc(var(--stats-reserve-board) + var(--stats-reserve-note)); max-width: var(--dash-chrome-max); margin-inline: auto; width: 100%; }
@@ -1738,3 +1732,152 @@ button.stats-conc-more:focus-visible { outline: 2px solid var(--action); outline
 .stats-page a:is(.stats-mrow, .stats-top5-row, .stats-vrow, .sw-row, .stats-conc-chip, .dist-row-clickable):hover,
 .nut-modal a:is(.stats-mrow, .nut-modal-row, .stats-conc-chip):hover,
 a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
+
+/* ═══ ST1–ST6 (owner-approved review 2026-12-16): five bands, each answering one question ═══════════════════════════
+   right now 7 | health 5; most reliable 6 | score movers 6; score over time 12; software 4 | NUT coverage 8;
+   where the mints run 12. Panels in a band stretch to the same height. Tablet: two columns in the same bands; phones:
+   one column in the same order (the DOM order). */
+.stats-board-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    "now now now now now now now nhi nhi nhi nhi nhi"
+    "top top top top top top mov mov mov mov mov mov"
+    "trend trend trend trend trend trend trend trend trend trend trend trend"
+    "sw sw sw sw nut nut nut nut nut nut nut nut"
+    "run run run run run run run run run run run run";
+}
+.stats-reliable-panel { grid-area: top; min-width: 0; }
+.stats-sw-panel       { grid-area: sw; min-width: 0; }
+.stats-run-panel      { grid-area: run; min-width: 0; }
+@media (max-width: 1279px) {
+  .stats-board-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "now nhi" "top mov" "trend trend" "sw nut" "run run";
+  }
+}
+@media (max-width: 767px) {
+  .stats-board-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "now" "nhi" "top" "mov" "trend" "sw" "nut" "run";
+  }
+}
+/* ST3: five figures in one row on desktop; 2 + 2 + 1 where the panel is narrow. */
+.stats-now-panel .stats-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 18px; }
+/* 1024-1279: the panel is half the board (about 540 px), five figures would clip "71.5%": 3 + 2. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .stats-now-panel .stats-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 0; align-items: start; }
+  .stats-now-panel .stat-card { padding: 0 0 0 14px; }
+  .stats-now-panel .stat-card:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 1023px) {
+  .stats-now-panel .stats-metrics { grid-template-columns: 1fr 1fr; gap: 16px 0; align-items: start; }
+  .stats-now-panel .stat-card { padding: 0 0 0 14px; }
+  .stats-now-panel .stat-card:nth-child(odd) { padding-left: 0; border-left: 0; }
+}
+@media (min-width: 1280px) {
+  .stats-now-panel .stat-card { padding: 0 12px; }
+  .stats-now-panel .stat-card:first-child { padding-left: 0; }
+}
+/* ST4: NUT coverage in two columns of seven from 769 px (half the height of one column of fourteen). */
+@media (min-width: 769px) {
+  .stats-nut-rows-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(7, auto); column-gap: 32px; }
+  .stats-nut-rows-grid > .stats-nut-row:nth-child(8) { border-top: 0; }
+}
+/* ST2: the movers keep Up | Down side by side in their half of the band, the note under the list: it adds its box + 8 px
+   (the value --stats-reserve-note reserves). */
+.stats-page .stats-movers-note { margin: 8px 0 0; }
+/* ST5: Where the mints run. */
+.stats-run-title { display: inline-flex; align-items: center; gap: 6px; }
+.stats-run-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
+.stats-run-col { min-width: 0; }
+.stats-run-col + .stats-run-col { border-left: 1px solid var(--border); padding-left: 32px; }
+.stats-run-sub { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.stats-run-meta {
+  display: inline-flex; align-items: center; gap: 2px; margin: 0 0 8px; padding: 0; min-height: 24px;
+  font: 400 var(--fs-xs) var(--font-body); color: var(--text2); background: none; border: 0; text-align: left;
+}
+.stats-run-meta b { color: var(--text); font-weight: 600; margin-right: 3px; }
+.stats-run-meta b.is-warn { color: var(--amber); }
+.stats-run-meta.is-button { cursor: pointer; color: var(--action); }
+.stats-run-meta.is-button:hover { color: var(--action-ink); }
+.stats-run-meta.is-button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
+.stats-run-note { margin: 0 0 8px; font-size: var(--fs-xs); color: var(--text2); }
+.stats-run-empty { margin: 4px 0; font-size: var(--fs-sm); color: var(--text3); }
+.stats-run-list { list-style: none; margin: 0; padding: 0; }
+.stats-run-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) 64px 26px; align-items: center; gap: 10px;
+  min-height: 32px; padding: 0 6px; margin: 0 -6px; border-radius: 6px; cursor: pointer;
+}
+.stats-run-row .stats-geo-flag { width: 20px; text-align: center; }
+.stats-run-col:not([data-testid="stats-run-cities"]) .stats-run-row { grid-template-columns: minmax(0, 1fr) 64px 26px; }
+.stats-run-row:hover { background: var(--elevated); }
+.stats-run-row:focus-visible { outline: 2px solid var(--action); outline-offset: 0; }
+.stats-run-row.is-static { cursor: default; }
+.stats-run-row.is-static:hover { background: none; }
+.stats-run-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--text); }
+.stats-run-name small { margin-left: 6px; font-size: var(--fs-xs); color: var(--text3); }
+.stats-run-name small.mono, .stats-run-key { font-family: var(--font-mono); font-size: var(--fs-xs); }
+.stats-run-key { color: var(--text); }
+.stats-run-n { text-align: right; font: 600 var(--fs-sm) var(--font-mono-data); color: var(--text); }
+.stats-run-extra { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.stats-run-link, .stats-run-all {
+  padding: 0; min-height: 32px; background: none; border: 0; cursor: pointer;
+  font: 500 var(--fs-xs) var(--font-body); color: var(--action); text-align: left;
+}
+.stats-run-link:hover, .stats-run-all:hover { color: var(--action-ink); }
+.stats-run-all { display: block; margin-top: 4px; }
+.stats-run-foot { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text2); }
+.stats-run-node-link { color: var(--action); }
+@media (pointer: coarse) { .stats-run-row, .stats-run-link, .stats-run-all, .stats-run-meta.is-button { min-height: 44px; } }
+@media (max-width: 1023px) {
+  .stats-run-cols { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .stats-run-col + .stats-run-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: 14px; }
+}
+.stats-nut-all { margin-top: 6px; }
+/* The Network health placeholder (::before) keeps its area; the old stack reservation moves to Most reliable. */
+.stats-reliable-panel { min-height: 0; }
+
+/* ST1 reservations (Layout shift rule), re-measured 2026-12-16 on the five bands: 1 px sweep 1600 to 320 on one loaded page
+   (fixture e2e/fixtures/statsLayout.ts), reservations off; each value = the smallest loaded height of its band.
+   board (without the movers note): 2338.7 from 1280, 2550 at 1024-1279 (figures 3 + 2), 2819.2 at 769-1023
+   (2858.3 / 2838.8 below 850), 2231.2 at 768, 3298.1 to 3598.2 up to 767.
+   nhi: 345.8 from 1280, 410 at 1024-1279, 513.2 at 834-1023, 532.8 at 769-833, 492.4 at 768,
+   418.3 at 389-767, 442.3 up to 388.
+   stack = Most reliable (band 2; the stack wrapper is gone): 427.6 from 1280; 582.7 at 769-1279 and 531.9 at 768 (the row
+   of the movers card without its note); 376.8 at 378-767, 393.6 up to 377.
+   sw = Software in use, alone in its row on phones: 241.8 at 374-767, 258.6 up to 373 (from 768 NUT coverage sets the row).
+   note: from 1280 the movers card is shorter than Most reliable beside it, so the note adds nothing: no reservation. */
+.stats-page { --stats-reserve-board: 2338px; --stats-reserve-nhi: 345px; --stats-reserve-stack: 427px; --stats-reserve-sw: 0px; }
+@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2550px; --stats-reserve-nhi: 410px; --stats-reserve-stack: 582px; } }
+@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 2819px; --stats-reserve-nhi: 513px; } }
+@media (max-width: 833px)  { .stats-page { --stats-reserve-nhi: 532px; } }
+@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2231px; --stats-reserve-nhi: 492px; --stats-reserve-stack: 531px; } }
+@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3298px; --stats-reserve-nhi: 418px; --stats-reserve-stack: 376.8px; --stats-reserve-sw: 241.8px; } }
+@media (max-width: 388px)  { .stats-page { --stats-reserve-nhi: 442px; } }
+@media (max-width: 377px)  { .stats-page { --stats-reserve-stack: 393.6px; } }
+@media (max-width: 373px)  { .stats-page { --stats-reserve-sw: 258.6px; } }
+.stats-stack { min-height: 0; }
+.stats-reliable-panel { min-height: var(--stats-reserve-stack); }
+.stats-sw-panel { min-height: var(--stats-reserve-sw); }
+/* The note's real height by its line count (n1..n5 = changes in the 7d window), re-measured 2026-12-16 (the note is under
+   the movers list now); from 1280 it needs no space (see above). */
+.stats-page.has-movers-note { --stats-reserve-note: 32px; }
+@media (max-width: 331px) { .stats-page.movers-note-n1 { --stats-reserve-note: 50px; } }
+@media (max-width: 420px), (min-width: 768px) and (max-width: 861px) { .stats-page.movers-note-n2 { --stats-reserve-note: 50px; } }
+@media (max-width: 490px), (min-width: 768px) and (max-width: 1001px) { .stats-page.movers-note-n3 { --stats-reserve-note: 50px; } }
+@media (max-width: 559px), (min-width: 768px) and (max-width: 1139px) { .stats-page.movers-note-n4 { --stats-reserve-note: 50px; } }
+@media (max-width: 636px), (min-width: 768px) and (max-width: 1277px) { .stats-page.movers-note-n5 { --stats-reserve-note: 50px; } }
+@media (max-width: 343px) { .stats-page.movers-note-n5 { --stats-reserve-note: 68px; } }
+@media (min-width: 1280px) { .stats-page.has-movers-note.has-movers-note { --stats-reserve-note: 0px; } }
+/* ST1: on tablets (768-1023) the health card is a narrow half: the number stands above the breakdown, as on phones,
+   so the factor names keep their full width (side by side they overflowed the page at 768-800). */
+.stats-page .nhi-row { min-width: 0; }
+@media (max-width: 1023px) {
+  .stats-page .nhi-health { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+/* ST6: on phones Score movers now stand BEFORE the chart and NUT coverage, so the card reserves its loaded height (without
+   the note: 531.9 at 331-767, 548.7 up to 330; measured 2026-12-16) plus the note. On tablets it shares its row with Most
+   reliable, which reserves the same height plus the note. */
+@media (max-width: 767px) { .stats-movers-panel { min-height: calc(531.9px + var(--stats-reserve-note, 0px)); } }
+@media (max-width: 330px) { .stats-movers-panel { min-height: calc(548.7px + var(--stats-reserve-note, 0px)); } }
+@media (min-width: 768px) and (max-width: 1279px) { .stats-reliable-panel { min-height: calc(var(--stats-reserve-stack) + var(--stats-reserve-note, 0px)); } }

@@ -75,16 +75,15 @@ test.describe('avatar initials contrast', () => {
     const tiles = page.locator('.review-avatar-fallback')
     const bgs = new Set<string>()
     let measured = 0
-    for (let pageNo = 1; pageNo <= 3; pageNo++) {
-      // "Page N of M" with arrows since the 2026-11-19 redesign.
-      if (pageNo > 1) await page.getByRole('button', { name: 'Next page' }).click()
-      await expect(tiles.first()).toBeVisible()
-      for (let i = 0; i < await tiles.count(); i++) {
-        const m = await measureEffective(tiles.nth(i))
-        bgs.add(m.bg.map(Math.round).join(','))
-        measured++
-        expect(m.ratio, `review avatar ${pageNo}.${i} (bg ${m.bg.map(Math.round)})`).toBeGreaterThanOrEqual(4.5)
-      }
+    // 10 reviews, then "Show 2 more" adds the rest under them (RE1, 2026-12-16; it was "Page N of M").
+    await expect(tiles).toHaveCount(10)
+    await page.getByRole('button', { name: 'Show 2 more' }).click()
+    await expect(tiles).toHaveCount(12)
+    for (let i = 0; i < await tiles.count(); i++) {
+      const m = await measureEffective(tiles.nth(i))
+      bgs.add(m.bg.map(Math.round).join(','))
+      measured++
+      expect(m.ratio, `review avatar ${i} (bg ${m.bg.map(Math.round)})`).toBeGreaterThanOrEqual(4.5)
     }
     expect(measured).toBe(12)
     expect(bgs.size).toBe(6) // the whole palette was actually rendered

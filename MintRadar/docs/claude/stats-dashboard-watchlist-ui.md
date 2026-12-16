@@ -476,6 +476,8 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 
 ## Stats board grid
 
+**Superseded on 2026-12-16 by the five bands of ST1** ("Stats in five bands" below: `now nhi` / `top mov` / `trend` / `sw nut` / `run`; The network right now shows its five figures 5 in a row from 1280 px, 3 + 2 at 1024-1279 px, 2 + 2 + 1 below; Network health puts its number above the factors below 1024 px). The table below is the earlier layout.
+
 `.stats-board-grid` (Stats.css) is one CSS grid with named areas; only layout changed, no text, data or component behaviour.
 
 | Breakpoint | Areas |
@@ -643,7 +645,30 @@ Owner approved every point of `~/Claude/refs/mintradar-stats-review-1201`. Super
 
 Between the page head and the board: `MonthlyReportEntry` (card on desktop, one split row up to 640 px with Read and All reports, a link 14 days after the month closed), data from `/api/stats` `latestReport`, so it arrives with the panels. The score chart draws a dotted line and an "Oct report" label (class `stats-trend-month`) on the first day of each month with a report; the list comes from `/api/reports` (no retries; every e2e mock set answers it with an empty list). The panel description is unchanged on purpose: a longer sentence wrapped on phones and changed the measured board heights. The Stats layout-shift fixture has no `latestReport`, so its reservations are unchanged. Details: `docs/claude/monthly-reports.md`.
 
-## Mints that can fail together (2026-12-14)
+## Stats in five bands (2026-12-16, ST1–ST6, owner-approved review artifact WzgoLDRrDeVCpE7KU3zU9M)
+
+- **ST1:** the board is five bands, each answering one question; DOM order = reading order at every width: The network right
+  now | Network health (7 / 5 of 12 columns); Most reliable | Score movers (6 / 6); Network score over time (12); Software in
+  use | NUT coverage (4 / 8); Where the mints run (12). Tablet (769–1279): two columns, the same bands. Phones: one column in
+  the same order. The `.stats-stack` wrapper is gone (Most reliable and Software are grid items `top` / `sw`).
+- **ST2:** Score movers get half the width (whole names); the methodology note is under the list (`footer` of
+  `ReliabilityMoversPanel`; it was above it).
+- **ST3:** the share of tracked mints on outdated software is the fifth figure of The network right now (`outdated-tile`,
+  amber number + "See which mints ›", opens the online mints whose version the rule calls outdated). The amber box with
+  the bar under the figures is gone.
+- **ST4:** NUT coverage in two columns of seven from 769 px; on phones the six NUTs with the lowest coverage, then
+  "Show all 14 NUTs".
+- **ST5:** "Where the mints run" (`WhereMintsRunPanel`, `data-testid="stats-where-run"`) replaces "Where the mints are" and
+  "Mints that can fail together": three columns (one below 1024 px) Cities | Hosting providers | Shared Lightning nodes.
+  Column heads: "16 behind a CDN, city unknown ›" (opens the CDN list), "33% on one host" (amber from 25 %), "12 mints on 5
+  nodes". Every row opens the same mint list dialog as a NUT row (`MintListModal`; a sheet on phones): a host "Cloudflare"
+  with "AS13335 · US · 14 online mints" and "If Cloudflare goes down, these mints go down with it."; a node with its
+  channels, capacity and the mempool.space link in the dialog note. No chips; names via `displayName` (duplicates get
+  the host). Phones: 5 rows per column, then "Show all N cities / providers / nodes". The sources are in the title's ⓘ;
+  one sentence under the columns. `ConcentrationPanel.tsx` was removed.
+- **ST6:** the phone order follows the bands (movers and the chart are no longer at the end).
+
+## Mints that can fail together (2026-12-14, replaced by "Where the mints run" on 2026-12-16)
 
 - Item 5b of the competitor comparison (owner-approved mockup `m5-concentration-*.png`). A panel under the board, same width (`.stats-conc`, `data-testid="stats-concentration"`, `src/components/stats/ConcentrationPanel.tsx`). Outside the board so its reserved heights (Layout shift rule) are unchanged.
 - Three figures (share of the biggest hosting network, amber from 25 %; mints on a shared Lightning node; shared nodes), then two columns (one below 769 px): "Hosting providers" (named "Hosting of the mint API" until 2026-12-16; top 5 networks: name without company suffix `hostLabel`, `AS<n> · country`, meter relative to the first, count and percent; "N more mints on M other providers") and "Shared Lightning nodes" (short key `shortNodeKey` "03a1…9f2c", "N mints", "Reached through a liquidity provider" when the node is a route-hint hop, chips linking to Mint Detail with the mint icon). Empty states: "No Lightning node known yet: each mint is checked once a day." / "No two of the N checked mints share a Lightning node."
@@ -684,8 +709,11 @@ change 0.02).
   viewport and paints `StatsPageHead` and a "Loading…" note with the box of `.stats-loading`; it has no `.stats-*`
   classes because `Stats.css` is in the lazy chunk. Pinned by `e2e/stats-header-first.spec.ts`.
 - Network health index: its card is not rendered until `/api/mints/known` arrives.
-- Left stack (`.stats-stack`): Top by Reliability Score and Software in use show "No data yet" / "No data" while known
-  mints load.
+- Most reliable (`.stats-reliable-panel`, was the left stack `.stats-stack` until 2026-12-16): shows "No data yet" while
+  known mints load. On 768-1279 px it reserves its row with Score movers, plus the movers note.
+- Software in use (`.stats-sw-panel`): alone in its row on phones (`--stats-reserve-sw`).
+- Score movers on phones: since ST6 they stand before the chart and NUT coverage, so the card reserves its loaded height
+  (531 px, 548 px up to 330 px) plus the note.
 - Waiting block: the full-width "Loading…" block becomes the centred board (`--dash-chrome-max`).
 
 ### Reserved heights and how to re-measure
@@ -699,7 +727,8 @@ the loaded page drifted.
 | Page header | none: every state renders the same `StatsPageHead` |
 | Waiting block | `.stats-loading { min-height }` (becomes the board in place; also takes the board's max width and centring; keeps the footer below the fold) |
 | Network health index | `.stats-board-grid::before { grid-area: nhi; min-height }` (an empty box: the card does not exist before its data does; the card later sits in the same area) |
-| Left stack | `.stats-stack { min-height }` = Top by Reliability Score + Software in use + gap |
+| Most reliable | `.stats-reliable-panel { min-height: var(--stats-reserve-stack) }` (+ the note at 768-1279 px); the spec's `LOADED.stack` |
+| Software in use | `.stats-sw-panel { min-height: var(--stats-reserve-sw) }`, phones only |
 | Board | the whole board, per band (row 1 is set by The network right now below 1224 px) |
 
 Re-measure after a change to a card, a font, the header text, the breakpoints or the methodology change list:
@@ -710,7 +739,7 @@ Re-measure after a change to a card, a font, the header text, the breakpoints or
    (skip `hadRecentInput`), keep `value` and `sources` (node, previous and current rect), `takeRecords()` before reading.
 3. Per viewport (and for a width sweep 320 to 1600 in steps of 10, then 1 px steps around every change) and per held
    endpoint: hold the endpoint, wait until `gate.reached`, wait 1.5 s, release, wait for `networkQuiet` and `layoutReady`,
-   read the shift total and its sources; for the loaded heights read `.page-head`, `.stats-nhi-panel`, `.stats-stack`
+   read the shift total and its sources; for the loaded heights read `.page-head`, `.stats-nhi-panel`, `.stats-reliable-panel`
    and `.stats-board-grid`, for the waiting state `.stats-loading` with everything held.
 4. Set each `--stats-reserve-*` value to the smallest loaded height of its band (a band ends where the loaded height
    changes), update `LOADED` in the spec, and run the spec. Rects of a layout-shift source are clipped to the viewport (a
@@ -723,15 +752,18 @@ Re-measure after a change to a card, a font, the header text, the breakpoints or
 taller. Stats.tsx adds `has-movers-note` and `movers-note-n<1..5>` (number of changes in the window, capped at `n5`) to
 `.stats-page` from the SAME condition that shows the note (`moversMethodologyNote(methodologyChangesInWindow(...)) !== ''`,
 so it follows the real date). Stats.css turns that into `--stats-reserve-note`, the note's REAL height (one line 32 px,
-two 50 px, three 68 px at the 12 px text size), added to `.stats-loading` and to the movers card's `min-height` (280 / 240
-px at 768 px and below). The note is part of the first paint of the board. The edges where the line count flips are in
+two 50 px, three 68 px at the 12 px text size), added to `.stats-loading` and to the movers card's `min-height` (280 px,
+240 px at 768 px, 531 / 548 px on phones). Since 2026-12-16 the note sits under the movers list (ST2): from 1280 px the
+movers card is shorter than Most reliable beside it, so the note adds nothing there and `--stats-reserve-note` is 0
+(`NOTE_FREE_FROM` in the spec). The note is part of the first paint of the board. The edges where the line count flips are in
 the `Stats.css` comment and `NOTE_HEIGHTS` / `NOTE_CASES` (one pinned date per count) of the spec. **Rule: every new
 `METHODOLOGY_CHANGES` entry changes these texts, so it needs a new measurement** (version 6 shipped without one and the
 page shifted). Measure with a scratch spec that pins a date per count, opens `/stats` and reads `.stats-movers-note`
 height + margin-top while resizing 320 to 1600 px. The note's 8 px top margin collapses into the head's margin and a
-per-breakpoint bottom margin (-2 px up to 768 px, -8 px at 769 to 1279 px, +8 px from 1280 px) completes the sum.
+per-breakpoint bottom margin completed the sum while the note was above the list; under the list it is a plain 8 px top
+margin (`.stats-page .stats-movers-note`).
 
-Mutation-checked: removing the stack's `min-height` fails the reserved-heights test at every width and the "stack and the
+Mutation-checked (before ST1, on the stack): removing the stack's `min-height` fails the reserved-heights test at every width and the "stack and the
 cards after it already stand where they will" test at 768 px and below; doubling it fails "loaded stack". (The shift
 limit alone does not catch the stack; the height assertions do.)
 

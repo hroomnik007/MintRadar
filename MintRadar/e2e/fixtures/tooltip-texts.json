@@ -900,11 +900,11 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
+      "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.",
       "Echo Mint",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
-      "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
+      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet."
     ],
     "triggers": 6
   },
@@ -915,11 +915,11 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
+      "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.",
       "Echo Mint",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
-      "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
+      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet."
     ],
     "triggers": 6
   },
@@ -930,11 +930,11 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
+      "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.",
       "Echo Mint",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
-      "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
+      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet."
     ],
     "triggers": 6
   },
@@ -945,11 +945,11 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
+      "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.",
       "Echo Mint",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
-      "Share of tracked Nutshell and cdk-mintd mints that are two or more minor versions behind the newest stable release. Pre-releases of a current line are not counted. Not a security score."
+      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet."
     ],
     "triggers": 6
   },

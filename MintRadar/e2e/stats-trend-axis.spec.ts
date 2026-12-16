@@ -36,7 +36,8 @@ const dayOfLabel = (text: string): number => {
 }
 
 const EXPECTED_COUNT: Record<number, { 30: [number, number]; 90: [number, number] }> = {
-  1440: { 30: [9, 11], 90: [11, 14] },
+  // The chart spans the whole board since ST1 (2026-12-16): every second day on 30d.
+  1440: { 30: [13, 16], 90: [11, 16] },
   768: { 30: [4, 6], 90: [5, 8] },
   390: { 30: [5, 5], 90: [5, 5] }, // a phone shows 5 dates in both periods
   320: { 30: [3, 4], 90: [3, 4] },
