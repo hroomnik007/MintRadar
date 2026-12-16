@@ -156,13 +156,7 @@ export const CASES: ModalCase[] = [
   },
   {
     id: 'Stats: other locations', name: /other locations/i, statsMints: true,
-    // Phones show "N more places" once the whole city list is open (ST5, 2026-12-16).
-    prepare: async p => {
-      await goto(p, '/stats', '[data-testid="stats-run-cities"] .stats-run-row')
-      const all = p.getByRole('button', { name: /^Show all \d+ cities$/ })
-      if (await all.count()) await all.click()
-      await p.locator('.stats-run-link').first().waitFor()
-    },
+    prepare: p => goto(p, '/stats', '.stats-run-link'),
     trigger: p => p.locator('.stats-run-link', { hasText: /more place/ }), open: clickTrigger,
     dialog: css('.nut-modal'), close: '.nut-modal-close',
   },

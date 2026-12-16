@@ -83,7 +83,7 @@ export function WhereMintsRunPanel({
           {isMobile && !allCities && cities.length > PHONE_ROWS && (
             <button type="button" className="stats-run-all" onClick={() => setAllCities(true)}>Show all {cities.length} cities</button>
           )}
-          {(moreLocations > 0 || unknownCount > 0) && (!isMobile || allCities || cities.length <= PHONE_ROWS) && (
+          {(moreLocations > 0 || unknownCount > 0) && (
             <div className="stats-run-extra">
               {moreLocations > 0 && <button type="button" className="stats-run-link" onClick={onMoreLocations}>{moreLocations} more {moreLocations === 1 ? 'place' : 'places'}</button>}
               {unknownCount > 0 && <button type="button" className="stats-run-link" onClick={() => onCity('Unknown')}>Location unknown: {unknownCount}</button>}
