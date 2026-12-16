@@ -28,7 +28,7 @@ export function ScoreBreakdownPanel({ scorePending, scoreText, limitedDataLabel,
     <section className="md-panel md-reliability-panel" aria-labelledby="md-rb-title">
       <div className="md-panel-h">
         <div>
-          <h2 id="md-rb-title" className="md-panel-title">{scorePending ? 'How the score is made' : `How the ${scoreText} is made`}</h2>
+          <h2 id="md-rb-title" className="md-panel-title" tabIndex={-1}>{scorePending ? 'How the score is made' : `How the ${scoreText} is made`}</h2>
           <p className="md-panel-sub">Methodology version {METHODOLOGY_VERSION}</p>
         </div>
         <Link to="/methodology" className="md-method-ver">Methodology</Link>

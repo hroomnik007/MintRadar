@@ -12,7 +12,7 @@ import { startTokenRun, classifyRunError, createRunGuard, type TokenRun } from '
 import { normalizeMintUrl, reliabilityColor, reliabilityScoreInfo, displayName as mintDisplayName, cardReliabilityLabel, cardLightningLabel, computeDuplicateMintNames } from '@/utils/mintFormatting'
 import { PaymentRequestInspector } from '@/components/PaymentRequestInspector'
 import { PageHead } from '@/components/layout/PageHead'
-import { Zap, Check, ShieldCheck, PlugZap, KeyRound, Lock, Satellite, ChevronDown, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
+import { Zap, Check, ShieldCheck, PlugZap, KeyRound, Lock, Satellite, ChevronDown, ChevronLeft, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
 import { isTestMint } from '@/constants/testMints'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
 import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
@@ -972,18 +972,20 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
         </div>
       )}
 
+      {/* P8 (UI/UX review 2026-12-16): Back is a secondary button left of the filled "Find my mint", in one row. */}
       {step === 2 && (
-        <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
-          {finding ? 'Measuring latency…' : 'Find my mint'}
-        </button>
+        <div className="wizard-actions">
+          {!recs && (
+            <button type="button" className="wizard-back-btn" onClick={() => { setStep(s => s - 1); setRecs(null) }}>
+              <ChevronLeft size={16} aria-hidden="true" /> Back
+            </button>
+          )}
+          <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
+            {finding ? 'Measuring latency…' : 'Find my mint'}
+          </button>
+        </div>
       )}
       {step === 2 && checks.size === 0 && <div className="wizard-hint">Pick at least one priority</div>}
-
-      {step > 1 && !recs && (
-        <button type="button" className="wizard-back-btn" onClick={() => { setStep(s => s - 1); setRecs(null) }}>
-          ← Back
-        </button>
-      )}
 
       {recs !== null && (
         <div className="wizard-results" ref={resultsRef} data-testid="wizard-results">

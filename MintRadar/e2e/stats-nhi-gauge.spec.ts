@@ -25,7 +25,8 @@ for (const v of [
     expect(points).toHaveLength(5)
     // Each row's points are rounded on their own, so the sum may differ from the rounded total by the rounding of five parts.
     expect(Math.abs(points.reduce((a, b) => a + b, 0) - shown)).toBeLessThanOrEqual(3)
-    const word = shown >= 70 ? 'Healthy' : shown >= 40 ? 'Moderate' : 'At risk'
+    // S14 (UI/UX review 2026-12-16): the mint bands (High from 80, Moderate 40 to 79, Low below 40).
+    const word = shown >= 80 ? 'High' : shown >= 40 ? 'Moderate' : 'Low'
     await expect(page.locator('.nhi-word')).toHaveText(word)
   })
 }

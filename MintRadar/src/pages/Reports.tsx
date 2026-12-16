@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BackLink } from '@/components/BackLink'
 import { PageHead } from '@/components/layout/PageHead'
 import { LoadError, LoadingNote } from '@/components/LoadError'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -29,9 +30,12 @@ export default function Reports() {
   const scaleLow = data ? archiveScaleLow(data) : 90
   return (
     <div className="rp-page">
-      <PageHead title="Monthly reports" description="One page per month that has ended, frozen when it closed. For today's numbers, see Stats." />
+      <PageHead
+        title="Monthly reports"
+        description="One page per month that has ended, frozen when it closed. For today's numbers, see Stats."
+        back={<BackLink to="/stats" className="page-back" label="Stats" />}
+      />
       <div className="rp-wrap rp-archive">
-        <nav className="rp-crumb" aria-label="Breadcrumb"><Link to="/stats">Stats</Link> / Monthly reports</nav>
         {error ? <LoadError message={LIST_ERROR} onRetry={() => { void refetch() }} />
           : isPending || !data ? <LoadingNote />
             : data.length === 0 ? <p className="rp-empty">The first report appears when a month has ended.</p>

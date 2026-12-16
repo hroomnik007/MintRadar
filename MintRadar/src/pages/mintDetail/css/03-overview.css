@@ -46,7 +46,7 @@
 .md-mint-alert-icon { color: var(--amber); flex-shrink: 0; margin-top: 1px; }
 .md-mint-alert-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .md-mint-alert-title {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--amber);
   font-family: var(--font-mono);

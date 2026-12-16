@@ -113,7 +113,7 @@ test.describe('Methodology page', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`/mint/${encodeURIComponent(MOCK_MINTS[0]!.url)}`)
     await page.locator('.md-sc-score-link').click()
-    const dialog = page.getByRole('dialog', { name: 'Reliability Score Breakdown' })
+    const dialog = page.getByRole('dialog', { name: /^How the .* is made$/ })
     await expect(dialog).toBeVisible()
     const link = dialog.getByRole('link', { name: 'How the score is computed' })
     await expect(link).toHaveCount(1)

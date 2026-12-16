@@ -49,7 +49,7 @@ async function goto(page: Page, url: string, ready: string) {
 
 export const CASES: ModalCase[] = [
   {
-    id: 'Login modal', name: /connect with nostr/i,
+    id: 'Login modal', name: /log in with nostr/i,
     prepare: p => goto(p, '/', '.mint-card'),
     trigger: p => p.locator('.navbar-login-btn'), open: clickTrigger,
     dialog: css('.nostr-modal'), close: '.nostr-modal-close',
@@ -120,7 +120,7 @@ export const CASES: ModalCase[] = [
     dialog: css('.qr-modal'), close: '.qr-modal-header button',
   },
   {
-    id: 'Reliability breakdown (Mint Detail)', name: /reliability score breakdown/i,
+    id: 'Reliability breakdown (Mint Detail)', name: /^how the .* is made$/i,
     // Trigger: "How it is made" in the strip's score tile (every width since the 2026-11-19 redesign; it was the phone donut tile).
     viewport: { width: 390, height: 844 },
     prepare: p => goto(p, DETAIL, '.md-tabs'),

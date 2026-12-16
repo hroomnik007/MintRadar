@@ -5,7 +5,9 @@
 import { formatDate } from '@/utils/formatDate'
 import type { Nip87AnnouncementFacts } from '@/utils/nip87Announcement'
 
-export const NIP87_ANNOUNCEMENT_LABEL = 'NIP-87 announcement (kind:38172)'
+// S12 (UI/UX review 2026-12-16): the event kind is for developers, so it moved into the ⓘ beside the line.
+export const NIP87_ANNOUNCEMENT_LABEL = 'Nostr announcement (NIP-87)'
+export const NIP87_KIND_TEXT = 'A Nostr event of kind 38172 in which a mint is announced (NIP-87). Wallets and directories read it to find mints.'
 export const NIP87_NOT_SEEN_TEXT = 'No NIP-87 announcement seen on our relays'
 export const NIP87_KEY_MATCH_TEXT = "Announcement key matches the mint's /v1/info pubkey"
 export const NIP87_KEY_DIFFERS_TEXT = "Announcement key differs from the mint's /v1/info pubkey"

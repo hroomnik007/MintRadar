@@ -3,6 +3,7 @@ import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
 import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
 import { useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { clickableProps } from '@/utils/clickableProps'
@@ -94,8 +95,11 @@ function shortenCity(city: string): string {
   return CITY_SHORT[city] ?? city
 }
 
-function geoLabel(loc: string): { display: string; flag: string; color?: string } {
-  if (loc === CDN_BUCKET || loc === 'Cloudflare CDN') return { display: CDN_BUCKET, flag: '🌐', color: 'var(--amber)' }
+// S9 (UI/UX review 2026-12-16): the CDN bucket shows the lucide globe in --text3, not the 🌐 emoji (country flags stay emoji).
+const CDN_ICON = <Globe size={16} aria-hidden="true" className="stats-cdn-icon" />
+
+function geoLabel(loc: string): { display: string; flag: ReactNode; color?: string } {
+  if (loc === CDN_BUCKET || loc === 'Cloudflare CDN') return { display: CDN_BUCKET, flag: CDN_ICON, color: 'var(--amber)' }
   if (loc === 'Unknown') return { display: 'Geolocation unavailable', flag: '' }
   const commaIdx = loc.lastIndexOf(', ')
   if (commaIdx === -1) return { display: shortenCity(loc), flag: '' }
@@ -220,7 +224,7 @@ function SoftwareVersionsView({ sw, versions, total, latest, onSelectVersion }: 
                 <span className="stats-vrow-ver">{v.ver || '—'}</span>
                 <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(v.count / max) * 100}%` }} /></span>
                 <span className="stats-vrow-count" aria-hidden="true">{v.count}</span>
-                <span className="stats-vrow-chev" aria-hidden="true">›</span>
+                <ChevronRight size={16} aria-hidden="true" className="stats-vrow-chev" />
               </button>
             ))}
           </div>
@@ -283,7 +287,7 @@ function SoftwareModal({ sw, versions, total, latest, allMints, onClose, duplica
 // the last 24 h (N1, lowest uptime first, the row ends with the 24 h uptime).
 function MintListModal({ label, flag, heading, countText, note, mints, row, foot, onClose }: {
   label: string
-  flag?: string | undefined
+  flag?: ReactNode
   heading: string
   countText: string
   note?: string | undefined
@@ -370,7 +374,7 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, onClose, dupl
         <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         <div className="nut-modal-header nut-modal-header--full">
           <div className="nut-modal-head-row">
-            <span className="nut-modal-title">{nut}{meta ? ` · ${meta.short}` : ''}</span>
+            <span className="nut-modal-title">{nut}{meta ? `: ${meta.short}` : ''}</span>
             <span className="nut-modal-count" data-testid="nut-modal-count">{mints.length} of {onlineTotal} online mints</span>
           </div>
           <NutDescription nut={nut} />
@@ -378,20 +382,27 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, onClose, dupl
         </div>
         <div className="nut-modal-list" role="group" aria-label="Mints">
           <MintRows mints={sorted} row={row} />
-          {sortedLacking.length > 0 && (
-            <>
-              <button
-                type="button"
-                className="nut-modal-lacking-toggle"
-                aria-expanded={lackingOpen}
-                onClick={() => setLackingOpen(o => !o)}
-              >
-                <span aria-hidden="true">{lackingOpen ? '▾' : '▸'}</span> Online mints without this NUT ({sortedLacking.length})
-              </button>
-              {lackingOpen && <MintRows mints={sortedLacking} row={row} />}
-            </>
+          {lackingOpen && sortedLacking.length > 0 && (
+            <div id="nut-modal-lacking" role="group" aria-label="Online mints without this NUT" className="nut-modal-lacking">
+              <div className="nut-modal-lacking-head">Online mints without this NUT</div>
+              <MintRows mints={sortedLacking} row={row} />
+            </div>
           )}
         </div>
+        {/* UI/UX review 2026-12-16 (B2): the toggle sits under the scrolling list, not as its last row, so it is never
+            cut in half at the list's bottom edge. One disclosure look (S5): label left, chevron right. */}
+        {sortedLacking.length > 0 && (
+          <button
+            type="button"
+            className="nut-modal-lacking-toggle disclosure-row"
+            aria-expanded={lackingOpen}
+            aria-controls="nut-modal-lacking"
+            onClick={() => setLackingOpen(o => !o)}
+          >
+            <span>Online mints without this NUT ({sortedLacking.length})</span>
+            <ChevronDown size={16} aria-hidden="true" className="disclosure-chev" />
+          </button>
+        )}
         <div className="nut-modal-foot1">{SCORE_FOOT}</div>
         {noData > 0 && <div className="nut-modal-note">{noData} online mint{noData !== 1 ? 's have' : ' has'} no NUT data yet.</div>}
       </div>
@@ -425,9 +436,9 @@ function MoreLocationsModal({ locations, onClose, onSelectLocation }: {
             const { display, flag } = geoLabel(loc)
             return (
               <button key={loc} type="button" className="stats-vrow stats-locrow" onClick={() => onSelectLocation(loc)}>
-                <span className="stats-vrow-ver">{flag ? `${flag} ${display}` : display}</span>
+                <span className="stats-vrow-ver">{flag ? <>{flag} {display}</> : display}</span>
                 <span className="stats-vrow-count">{count}</span>
-                <span className="stats-vrow-chev" aria-hidden="true">›</span>
+                <ChevronRight size={16} aria-hidden="true" className="stats-vrow-chev" />
               </button>
             )
           })}
@@ -814,7 +825,9 @@ export default function Stats() {
         {/* Network Health Index (first card of the board). */}
         {networkHealth && (() => {
           const info = reliabilityScoreInfo(networkHealth.score)
-          const word = networkHealth.score >= 70 ? 'Healthy' : networkHealth.score >= 40 ? 'Moderate' : 'At risk'
+          // S14 (UI/UX review 2026-12-16, option A): the same bands as a mint's score (High / Moderate / Low, from
+          // SCORE_BAND_*), so the word, the colour of the number and the legend always agree. Display only.
+          const word = networkHealth.score >= SCORE_BAND_HIGH ? 'High' : networkHealth.score >= SCORE_BAND_MODERATE ? 'Moderate' : 'Low'
           // 2026-11-19 redesign (phase 5): the condensed number and its word (no second ring: the Mint Detail one meant
           // something else), the five factors beside it at every width, the bands as a line of dots.
           return (
@@ -840,9 +853,9 @@ export default function Stats() {
                   </div>
                 </div>
                 <div className="nhi-legend">
-                  <span><i className="nhi-legend-dot" style={{ background: 'var(--accent)' }} />Healthy from 70</span>
-                  <span><i className="nhi-legend-dot" style={{ background: 'var(--amber)' }} />Moderate 40 to 69</span>
-                  <span><i className="nhi-legend-dot" style={{ background: 'var(--red)' }} />At risk below 40</span>
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--accent)' }} />High from {SCORE_BAND_HIGH}</span>
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--amber)' }} />Moderate {SCORE_BAND_MODERATE} to {SCORE_BAND_HIGH - 1}</span>
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--red)' }} />Low below {SCORE_BAND_MODERATE}</span>
                 </div>
               </div>
             </div>
@@ -881,11 +894,19 @@ export default function Stats() {
               <span className="stat-note">from {PROBE_LOCATION}</span>
             </div>
             {/* N1 (review 2026-12-01): replaces "14 NUTs tracked of the Cashu spec", a constant. The number opens the list. */}
-            <div className="stat-card" data-testid="failed-check-tile">
+            {/* P6 (UI/UX review 2026-12-16): the number is a state (amber), not a copper link; "See which mints ›" beside it
+                says the tile opens the list, and the whole tile is the button (a band over it, hover background). The
+                line keeps the tile's height, so nothing moves when the data lands. */}
+            <div className={`stat-card${knownMintsData && failedCheckMints.length > 0 ? ' stat-card--opens' : ''}`} data-testid="failed-check-tile">
               <div className="stat-figure">
                 {knownMintsData
                   ? failedCheckMints.length > 0
-                    ? <button type="button" className="stat-value stat-value-link" onClick={() => setFailedModal(true)} aria-label={`${pluralize(failedCheckMints.length, 'mint')} with a failed check in the last 24 h: show them`}>{failedCheckMints.length}</button>
+                    ? (
+                      <button type="button" className="stat-tile-btn" onClick={() => setFailedModal(true)} aria-label={`${pluralize(failedCheckMints.length, 'mint')} with a failed check in the last 24 h: show them`}>
+                        <span className="stat-value stat-value--warn">{failedCheckMints.length}</span>
+                        <span className="stat-see" aria-hidden="true"><span className="stat-see-text">See which mints</span><ChevronRight size={14} /></span>
+                      </button>
+                    )
                     : <span className="stat-value">0</span>
                   : <span className="stat-value">—</span>}
               </div>
@@ -906,7 +927,7 @@ export default function Stats() {
                 <UptimeBars days={networkHours} unit="hour" tones={networkHourBars.tones} summary={networkHoursSummary(networkFailures)} readouts={networkHourBars.readouts} />
               )}
             </div>
-            <div className="uptime-scale" aria-hidden="true"><span>24 h ago</span><span>Now</span></div>
+            <div className="uptime-scale" aria-hidden="true"><span>24 h</span><span>Now</span></div>
           </div>
           <div className="stats-now-behind">
       {swFreshnessSummary.total > 0 && (
@@ -952,8 +973,8 @@ export default function Stats() {
                   not Reliability Score, and sitting next to a "Reliability" tab the old
                   "Reliable"/"Reliability" pair read as near-duplicates rather than two
                   distinct metrics. */}
-              <button type="button" className={`stats-tab-btn${reliableTab === 'reliable' ? ' active' : ''}`} onClick={() => setReliableTab('reliable')}>Uptime</button>
-              <button type="button" className={`stats-tab-btn${reliableTab === 'reliability' ? ' active' : ''}`} onClick={() => setReliableTab('reliability')}>Score</button>
+              <button type="button" aria-pressed={reliableTab === 'reliable'} className={`stats-tab-btn${reliableTab === 'reliable' ? ' active' : ''}`} onClick={() => setReliableTab('reliable')}>Uptime</button>
+              <button type="button" aria-pressed={reliableTab === 'reliability'} className={`stats-tab-btn${reliableTab === 'reliability' ? ' active' : ''}`} onClick={() => setReliableTab('reliability')}>Score</button>
             </div>
           </div>
           <div className="stats-top5-list">
@@ -1029,7 +1050,7 @@ export default function Stats() {
                         <span className="dist-label sw-row-name">{sw}</span>
                         <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(total / Math.max(1, ...versionDist.map(v => v.total))) * 100}%` }} /></span>
                         <span className="dist-count" style={{color:'var(--text2)'}}>{total}</span>
-                        <span className="sw-chevron" style={{color:'var(--text3)'}}>›</span>
+                        <ChevronRight size={16} aria-hidden="true" className="sw-chevron" />
                       </div>
                     )
                   })}
@@ -1115,7 +1136,7 @@ export default function Stats() {
               })}
               {geoCdn && (
                 <div className="dist-row dist-row-clickable stats-geo-cdn" {...clickableProps(() => setCityModal(geoCdn.loc))}>
-                  <span className="stats-geo-flag" aria-hidden="true">🌐</span>
+                  <span className="stats-geo-flag" aria-hidden="true">{CDN_ICON}</span>
                   <span className="dist-label dist-label-city">{CDN_BUCKET}</span>
                   <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(geoCdn.count / geoMax) * 100}%` }} /></span>
                   <span className="dist-count">{geoCdn.count}</span>
@@ -1180,8 +1201,8 @@ export default function Stats() {
               <div className="stats-panel-desc">Average Reliability Score of all mints. Copper lines mark methodology versions.</div>
             </div>
             <div className="stats-tab-toggle">
-              <button type="button" className={`stats-tab-btn${trendDays === 30 ? ' active' : ''}`} onClick={() => setTrendDays(30)}>30d</button>
-              <button type="button" className={`stats-tab-btn${trendDays === 90 ? ' active' : ''}`} onClick={() => setTrendDays(90)}>90d</button>
+              <button type="button" aria-pressed={trendDays === 30} className={`stats-tab-btn${trendDays === 30 ? ' active' : ''}`} onClick={() => setTrendDays(30)}>30d</button>
+              <button type="button" aria-pressed={trendDays === 90} className={`stats-tab-btn${trendDays === 90 ? ' active' : ''}`} onClick={() => setTrendDays(90)}>90d</button>
             </div>
           </div>
           <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} onOpenMethodology={() => navigate('/methodology#change-log')} />

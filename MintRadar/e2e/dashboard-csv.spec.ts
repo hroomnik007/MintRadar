@@ -108,10 +108,10 @@ test.describe('Failed-payouts pill on the card', () => {
   })
 })
 
-test('hidden-mints banner says "offline 24h or gone quiet"', async ({ page }) => {
+test('hidden-mints banner says "offline for 24 h or gone quiet"', async ({ page }) => {
   await mockRelays(page)
   await installApiMocks(page)
   await page.goto('/')
   const note = page.locator('.degraded-note')
-  if (await note.count()) await expect(note).toContainText(/mints? hidden \(offline 24h or gone quiet\)/)
+  if (await note.count()) await expect(note).toContainText(/mints? hidden: offline for 24 h or gone quiet\./)
 })

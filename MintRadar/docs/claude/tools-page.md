@@ -49,7 +49,7 @@ Pure logic: `src/utils/wizardScoring.ts` (tests `wizardScoring.test.ts`), `src/u
 - Segmented controls of the two cards wrap into rows (`.wizard-seg-multi`, 44 px options, nothing overflows at 320 px) on phones (<= 700 px) and whenever the card is <= 520 px wide (container query `wizard-seg` on `.wizard-opt-group`, covers the 901-1020 px two-column grid). Labels `word-break: keep-all` / `overflow-wrap: normal`.
 - Icons from `lucide-react` (`Zap`, `ShieldCheck`, `PlugZap`, `KeyRound`, `Lock`, `Satellite`); no NUT numbers in visible text.
 - Touch hover: `.wizard-opt`, `.wizard-unit-opt`, `.wizard-adv-toggle` `:hover` rules live in `@media (hover: hover)` (sticky hover looked "selected"); selected state only via `.active` / `aria-checked`.
-- Options take effect on the next "Find my mint"; "Start over" (outlined, `.wizard-start-over-btn`) resets everything. "Find my mint" is a 40 px solid button at the left (`.find-my-mint-btn`).
+- Options take effect on the next "Find my mint"; "Start over" (outlined, `.wizard-start-over-btn`) resets everything. "Find my mint" is a 40 px solid button at the left (`.find-my-mint-btn`). Since the 2026-12-16 UI/UX review (P8) step 2 ends in one row `.wizard-actions`: "‹ Back" as a 40 px secondary button, then "Find my mint", then the "Pick at least one priority" hint under them (left-aligned); a hovered option is grey, a chosen one copper (the green hover frame on "Reliable" was read as chosen).
 
 ### Results
 

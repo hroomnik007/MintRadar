@@ -410,7 +410,7 @@ colour — translucent `--*-soft` backgrounds and any opacity composited over th
 **How to fix a failing badge:** change the *text colour only*, derive it from tokens with `color-mix`, never a new
 hex literal and never a changed token value: `color: color-mix(in srgb, var(--amber) 80%, var(--text))`. Keep the
 background, border, size and layout; pick the highest tone share that still reaches ≥4.7:1 so the badge stays
-recognisable (amber stays amber). Shares used: amber 80% (Test mint / New on cards), copper 70% (Same op,
+recognisable (amber stays amber). Shares used: amber 80% (Test mint / New on cards), copper 70% (Shared key, was Same op,
 wallet platform tags), red 75–85% (up-24h chip <80%, Outdated, md-error-badge, movers delta, bulk "Failed"),
 `--text3` 85% (search `/` hint), amber 60% on the Retry button hover, `--text` for struck-through disabled
 method chips (kept at `opacity: .5`, 4.55:1). Surfaces differ: the same amber measured 4.20:1 on a card badge but
@@ -548,3 +548,45 @@ neutral outline. Home: "Find a mint for me" is filled; "+ Add a mint" and the na
 "Log in with Nostr", Reviews "Log in to write a review") and an outline elsewhere; the navbar Log in is always an outline.
 Spec: `e2e/ui-followups-1122.spec.ts` (the plus's border and text equal the fill of "Find a mint for me").
 
+
+## One look per component (UI/UX review 2026-12-16, owner approved every point)
+
+Report and before/after mockups: `~/Claude/refs/mintradar-uiux-1216/index.html`. Tokens in `src/index.css` (`--btn-*`,
+`--modal-*`, `--overlay-*`); the shared rules of the initial bundle are `src/styles/controls-1216.css` and
+`src/styles/dialogs-1216.css` (imported by `App.tsx` AFTER the page CSS, so they win over the older per-round rules); the
+lazy pages (Tools, Stats, Reports, Learn, doc pages) carry the same values at the end of their own CSS, because their
+chunk loads later and would win over a global rule.
+
+- **S1 primary button** (at most one per screen): copper fill, `--bg` text, 14px/600, 40px (44px at 640px and below),
+  radius 8, optional 16px icon on the left. Disabled = the same copper at opacity .45 (never grey). Used by: Find a mint
+  for me, Find my mint, Inspect token/request, Log in to write a review, Log in with Nostr (Watchlist, Watch prompt),
+  Copy mint URL (QR), Show N of M (filters), Add mint (Add a mint dialog; it was a grey outline even when filled).
+- **S2 secondary button:** 40px for page actions, toolbars and dialog buttons, 32px for compact rows; grey
+  `--border-strong` outline, white text 14px/500, radius 8, icon left. Copper OUTLINE only for signing in and adding
+  (navbar Log in, + Add a mint). Reports "Copy link" / "Read on Nostr" are secondary (grey) with their icons.
+- **S3 one segmented control:** outer radius 8, 36px cells, selected = `--elevated` with an inset 2px copper bottom line
+  (Add a mint Single/Bulk, Stats 7d/30d and Uptime/Score with `aria-pressed`, Tools SAT/USD and software/latency).
+- **S4 two chip kinds:** data chip (mono, grey border, radius 5) for codes (NUT-04, SAT, v2, kind); label chip (sans
+  12px, sentence case, radius 5, tone by meaning) for words (Wallets platforms, Limited data, Reports pills, the band
+  word "Moderate", Compare quick picks with a pressed state). No 999px pills for chips.
+- **S5 one disclosure:** a row with the label left and lucide `chevron-down` 16px right, turned 180° when open
+  (`.disclosure-row` / `.disclosure-chev` in `index.css`, 44px): New to Nostr?, What is Nostr?, the NUT dialog's "Online
+  mints without this NUT", For developers (compact height kept), Compare folds, doc page folds. No ▸ / › text glyphs:
+  rows that open something end in lucide `chevron-right`.
+- **S6 links:** a link inside a sentence is underlined; a standalone link (CTA under a card, "Read module 1") is copper
+  without underline; a row that opens something is a white row with a chevron and a hover background (44px); an external
+  link has ONE icon, lucide `arrow-up-right`, AFTER its text (`.ext-icon`; "View NUT spec on GitHub ↗").
+- **S7 dialogs:** see `mobile-and-tooltips.md` ("One dialog family").
+- **S8 type:** only the token sizes (12, 13, 14, 16, 20, 28, 44; 72 the NHI readout). No 11.5 / 12.5 px. Document
+  pages: body 16px, h2 20px, h3 16px/600, small text 13–14px; table headers sentence case 13px `--text2`.
+- **S9 icons:** sign-in is always `key-round` (never `zap`); decorative icons are `--text2` (green/amber/red only for a
+  state); every ⓘ is `--text3`; the CDN row uses lucide `globe` in `--text3` (no emoji).
+- **S10 filters:** drawn checkboxes and a copper slider (see `stats-dashboard-watchlist-ui.md`).
+- **S11 back navigation:** "‹ Parent" above the h1 (`BackLink`; `.page-back` in `index.css` via `PageHead`'s `back`
+  prop on /reports), 14px `--text2`, the label is shown on phones too.
+- **S12 names:** one verb per action (except "Mint QR", which opens the "Add to wallet" dialog: owner kept the button name), "Log in with Nostr" (button, dialog,
+  prompt), "How the N is made" (panel and dialog), "Methodology version N", "cdk-mintd", "Shared key".
+- **S13 time axes:** left end is a length without "ago" ("24 h", "30 days"), right end "Now" (hours) or "Today" (days).
+- **Callouts:** two kinds only: information (neutral `--surface`, ⓘ icon, no left rule; About) and warning (amber, as on
+  Mint Detail). Mint Detail shows ONE state warning at the top of the Overview when minting or melting is off (heading,
+  one sentence, the operator's message quoted under it; P3).

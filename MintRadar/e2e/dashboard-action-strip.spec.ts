@@ -16,8 +16,8 @@ test.describe('Dashboard newcomer action strip', () => {
 
     const strip = page.locator('.dash-actions')
     await expect(strip.locator('.dash-action')).toHaveCount(2)
-    await expect(strip.getByRole('button', { name: 'Find a mint' })).toBeVisible()
-    await expect(strip.getByRole('button', { name: 'Inspect a token' })).toBeVisible()
+    await expect(strip.getByRole('link', { name: 'Find a mint' })).toBeVisible()
+    await expect(strip.getByRole('link', { name: 'Inspect a token' })).toBeVisible()
     await expect(page.locator('.grid-score-explainer')).toHaveCount(0)
 
     const chipsBox = await strip.boundingBox()
@@ -39,8 +39,8 @@ test.describe('Dashboard newcomer action strip', () => {
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
 
-    const pick = page.getByRole('button', { name: 'Find a mint' })
-    const token = page.getByRole('button', { name: 'Inspect a token' })
+    const pick = page.getByRole('link', { name: 'Find a mint' })
+    const token = page.getByRole('link', { name: 'Inspect a token' })
     await expect(pick).toBeVisible()
     await expect(token).toBeVisible()
 
@@ -63,7 +63,7 @@ test.describe('Dashboard newcomer action strip', () => {
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
 
-    await page.getByRole('button', { name: 'Find a mint' }).click()
+    await page.getByRole('link', { name: 'Find a mint' }).click()
     await expect(page).toHaveURL(/\/tools#pick$/)
 
     await expect(page.locator('#pick').getByText('Find a mint for me')).toBeInViewport()
@@ -74,7 +74,7 @@ test.describe('Dashboard newcomer action strip', () => {
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
 
-    await page.getByRole('button', { name: 'Inspect a token' }).click()
+    await page.getByRole('link', { name: 'Inspect a token' }).click()
     await expect(page).toHaveURL(/\/tools#token$/)
 
     await expect(page.locator('#token').getByText('Token Inspector')).toBeInViewport()

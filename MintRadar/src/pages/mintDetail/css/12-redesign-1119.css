@@ -188,7 +188,7 @@
   margin: -4px 0 10px; padding: 8px 10px; border-radius: 8px;
   background: color-mix(in srgb, var(--amber) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
-  font-size: 12.5px; line-height: 1.45; color: var(--text2);
+  font-size: 13px; line-height: 1.45; color: var(--text2);
 }
 .md-rb-excused strong { color: var(--text); font-weight: 600; }
 .md-rb-excused-ic { color: var(--amber); }

@@ -77,12 +77,12 @@ test.describe('movers note', () => {
     await page.clock.setFixedTime(new Date('2026-10-09T12:00:00Z')) // both windows hold v2 and v3
     await open(page, 1440)
     const panel = page.locator('.stats-movers-panel')
-    await expect(note(page)).toHaveText('Includes methodology changes on 8 Oct (v2), 9 Oct (v3).')
+    await expect(note(page)).toHaveText('Includes methodology changes on 8 Oct (v2) and 9 Oct (v3).')
     await panel.getByRole('button', { name: '30d', exact: true }).click()
     await expect(panel.getByRole('button', { name: '30d', exact: true })).toHaveClass(/active/)
     await expect(note(page)).toHaveCount(0)
     await panel.getByRole('button', { name: '7d', exact: true }).click()
-    await expect(note(page)).toHaveText('Includes methodology changes on 8 Oct (v2), 9 Oct (v3).')
+    await expect(note(page)).toHaveText('Includes methodology changes on 8 Oct (v2) and 9 Oct (v3).')
   })
 
   test('a window that holds exactly one change names it in the singular', async ({ page }) => {

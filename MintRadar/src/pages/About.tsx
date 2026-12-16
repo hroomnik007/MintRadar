@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { Info } from 'lucide-react'
+import { CopyTextButton } from '@/components/mint/CopyTextButton'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
@@ -80,8 +82,10 @@ export default function About() {
             A mint can run perfectly and still lose your funds; the <Link to="/learn">Learn section</Link> explains
             how to limit that risk.
           </p>
+          {/* P13 (UI/UX review 2026-12-16): an information callout (neutral surface, ⓘ icon); amber is kept for warnings. */}
           <p className="about-note" role="note">
-            A score is a health signal, not proof that a mint is solvent or honest
+            <Info size={16} aria-hidden="true" className="about-note-icon" />
+            <span>A score is a health signal, not proof that a mint is solvent or honest</span>
           </p>
           <p>
             <strong>How we check.</strong> Every 5 minutes our server in {PROBE_LOCATION}, Germany asks each tracked
@@ -97,7 +101,7 @@ export default function About() {
           </p>
           <div className="about-card" id="contact" tabIndex={-1} role="group" aria-label="Contact">
             <dl>
-              <div><dt>Nostr</dt><dd>{NPUB}</dd></div>
+              <div><dt>Nostr</dt><dd className="about-npub"><span className="about-npub-val">{NPUB}</span><CopyTextButton label="Copy" what="MintRadar npub" value={NPUB} /></dd></div>
               <div><dt>NIP-05</dt><dd>{NIP05}</dd></div>
               <div>
                 <dt>Bugs and ideas</dt>

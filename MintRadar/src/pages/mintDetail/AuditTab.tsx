@@ -67,7 +67,7 @@ export interface AuditTabProps {
 
 export function AuditTab({ auditCzLoading, czView, czSyncNote, now }: AuditTabProps) {
   if (auditCzLoading) {
-    return <div className="md-audit-loading" style={{fontSize:12.5,color:'var(--text3)',fontFamily:'var(--font-mono)'}} role="status">Loading audit data…</div>
+    return <div className="md-audit-loading" style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-mono)'}} role="status">Loading audit data…</div>
   }
   if (czView === null) {
     return (

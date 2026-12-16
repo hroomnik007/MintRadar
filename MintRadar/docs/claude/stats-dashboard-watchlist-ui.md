@@ -103,7 +103,8 @@ Dashboard and Stats. **"Tracked" = every mint in the DB, archived included** (= 
   list hides), built in the browser by `src/utils/mintsCsv.ts` (`MINTS_CSV_COLUMNS`; no request, no contact values; text cells starting
   with = + - @ get a leading apostrophe against CSV injection). File `mintradar-mints-YYYY-MM-DD.csv`. Tests: `mintsCsv.test.ts`,
   `e2e/dashboard-csv.spec.ts`.
-- Banner "N mints hidden (offline 24h or gone quiet)" (wording since 2026-12-14, owner: "gone quiet" = archived, in place of a separate "Gone quiet" section): N = mints the default view hides, computed from the Status radio
+- Banner "N mints hidden: offline for 24 h or gone quiet." + a 32px "Show them" button (sans 13px, no frame, since the
+  2026-12-16 UI/UX review, S12/P1; it was "(offline 24h or gone quiet) Show" in mono) (wording since 2026-12-14, owner: "gone quiet" = archived, in place of a separate "Gone quiet" section): N = mints the default view hides, computed from the Status radio
   only (online → every non-online mint: degraded + archived + <24h offline; all → nothing (2026-10-01: All = every tracked mint, "Show 76 of 76", no banner);
   offline → banner hidden). The wording "(offline 24h …)" is deliberately kept although the set also holds
   <24h-offline mints; the degraded rule is untouched. Reliability slider / Hide test mints / search never change N.
@@ -168,7 +169,8 @@ client-side kind:38172 query (`useNostrMints`) into its list: those URLs include
   overlapping (Reset has a border, so its band is 1px larger). **Reliability slider:** under `@media (pointer: coarse)`
   only, `.filter-slider` grows itself (a range input cannot take a `::before`) with a negative block margin that keeps its
   layout box, and `position: relative; z-index: 1`, so it wins the overlap with the neighbouring bands. The slider label
-  reads "Reliability: any" at 0.
+  reads "Reliability: Any score" at 0 (was "any" until 2026-12-16, S10). The two checkboxes are drawn (18px, `--border-strong`
+  frame, copper with a dark check when on) and the slider is copper (`accent-color: var(--action)`), S10.
 - **"Show N of M"** commits the draft (state + URL, panel closes, scroll to top). `N` = `draftCount`, a `useMemo` over the
   same pure `applyFilters` + pool chain as `filteredMints` but fed with the **draft** (`pendingFilters`); only computed
   while the panel is open. `M` = `knownTotal`. `aria-label="Show N of M mints"`, deliberately **no `aria-live`** (every
@@ -513,7 +515,9 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/stats.html` (phone: `mobi
   Moderate / At risk) beside the five factor rows, AT EVERY WIDTH: "<label> <weight>% ⓘ … <points> of <weight>" with a
   thin bar (`.nhi-row`). The ring, the phone-only "Show details" button and its breakdown dialog are gone (the formula
   text `nhiFormulaText()` is no longer shown; the factor ⓘ say what each part counts, test mints included). The bands
-  are one line of dots under it: "Healthy from 70 · Moderate 40 to 69 · At risk below 40". The title has no ⓘ
+  are one line of dots under it: "High from 80 · Moderate 40 to 79 · Low below 40" (since the 2026-12-16 UI/UX review,
+  S14 option A, owner: the same bands and words as a mint's score, built from `SCORE_BAND_HIGH` / `SCORE_BAND_MODERATE`;
+  display only, the index itself is unchanged; it was "Healthy from 70 · Moderate 40 to 69 · At risk below 40"). The title has no ⓘ
   (`tooltips-removed-captions.spec.ts`).
 - **The network right now:** left-aligned readout numbers with the unit beside them, labels and notes in the text face; the
   boxed ochre "Tracked mints running outdated software" row is kept as it was (owner, 2026-11-18).

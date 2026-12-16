@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { prefetchStats, scheduleStatsWarmup } from '@/core/mint/prefetch'
 import { keepsScroll } from '@/utils/statsReturn'
 import { QRCodeSVG } from 'qrcode.react'
-import { KeyRound, TriangleAlert, Menu, X } from 'lucide-react'
+import { KeyRound, TriangleAlert, Menu, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useWatchlistSync } from '@/hooks/useWatchlistSync'
@@ -16,6 +16,7 @@ import { NavLogo } from './NavLogo'
 import { PairingStatus } from './PairingStatus'
 import { AccountMenu } from './AccountMenu'
 import './AppShell.css'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 const IcClose = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -234,6 +235,7 @@ export function AppShell() {
     qrCancelRef.current = null
     pairingAttemptRef.current = null
   }, [])
+  const sheetSwipe = useSheetSwipe(closeLoginModal) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
 
   // The Nostr client (nostr-tools, ~147 kB) is not in the initial bundle (src/core/nostr/lazy.ts): start loading it
   // as soon as the login modal opens, so a method picked a moment later does not wait for the download.
@@ -462,13 +464,13 @@ export function AppShell() {
       {/* Nostr login modal */}
       {showLoginModal && (
         <div className="nostr-modal-overlay" onClick={closeLoginModal}>
-          <div className="nostr-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="nostr-modal-title" ref={dialogRef}>
+          <div className="nostr-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="nostr-modal-title" ref={dialogRef} {...sheetSwipe}>
             {!methodPicked ? (
               <>
                 <div className="nostr-modal-header">
                   <div className="nostr-modal-icon"><KeyRound size={18} strokeWidth={1.75} aria-hidden="true" /></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="nostr-modal-title" id="nostr-modal-title">Connect with Nostr</div>
+                    <div className="nostr-modal-title" id="nostr-modal-title">Log in with Nostr</div>
                     <div className="nostr-modal-subtitle">MintRadar uses your Nostr identity to save watchlists and post reviews. No email, no password.</div>
                   </div>
                   <button type="button" className="nostr-modal-close" onClick={closeLoginModal} aria-label="Close">
@@ -491,7 +493,7 @@ export function AppShell() {
                         <div className="nostr-method-title">{m.title}</div>
                         <div className="nostr-method-desc">{m.desc}</div>
                       </div>
-                      <div className="nostr-method-chevron" aria-hidden="true">›</div>
+                      <div className="nostr-method-chevron" aria-hidden="true"><ChevronRight size={16} /></div>
                     </div>
                   ))}
 
@@ -507,19 +509,20 @@ export function AppShell() {
                       <div className="nostr-method-title">Nostr key (nsec)</div>
                       <div className="nostr-method-desc">Paste a private key — held in memory for this session only</div>
                     </div>
-                    <div className="nostr-method-chevron" aria-hidden="true">›</div>
+                    <div className="nostr-method-chevron" aria-hidden="true"><ChevronRight size={16} /></div>
                   </div>
                 </div>
 
                 <div className="nostr-new-to-nostr">
                   <button
                     type="button"
-                    className="nostr-new-to-nostr-toggle"
+                    className="nostr-new-to-nostr-toggle disclosure-row"
                     aria-expanded={showNewToNostr}
                     aria-controls="nostr-new-to-nostr-panel"
                     onClick={() => setShowNewToNostr(v => !v)}
                   >
-                    New to Nostr? Get started
+                    <span>New to Nostr? Get started</span>
+                    <ChevronDown size={16} aria-hidden="true" className="disclosure-chev" />
                   </button>
                   {showNewToNostr && (
                     <div className="nostr-new-to-nostr-panel" id="nostr-new-to-nostr-panel" data-testid="new-to-nostr">

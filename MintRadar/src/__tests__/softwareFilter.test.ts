@@ -6,8 +6,8 @@ const v = (version: string | null) => ({ version })
 describe('softwareFamily', () => {
   it('names the known prefixes cleanly and maps cdk-mintd onto cdk', () => {
     expect(softwareFamily('Nutshell/0.16.3')).toEqual({ key: 'nutshell', name: 'Nutshell' })
-    expect(softwareFamily('cdk-mintd/0.9.1')).toEqual({ key: 'cdk', name: 'CDK-Mintd' })
-    expect(softwareFamily('cdk/0.9.1')).toEqual({ key: 'cdk', name: 'CDK-Mintd' })
+    expect(softwareFamily('cdk-mintd/0.9.1')).toEqual({ key: 'cdk', name: 'cdk-mintd' })
+    expect(softwareFamily('cdk/0.9.1')).toEqual({ key: 'cdk', name: 'cdk-mintd' })
   })
   it('is case-insensitive for known families', () => {
     expect(softwareFamily('NUTSHELL/0.16.3')).toEqual({ key: 'nutshell', name: 'Nutshell' })
@@ -37,7 +37,7 @@ describe('softwareGroups', () => {
   ]
   it('lists every family by count (then name), then Unknown; Other stays out while no family is below the threshold', () => {
     expect(softwareGroups(mints).options).toEqual([
-      { key: 'nutshell', name: 'Nutshell' }, { key: 'cdk', name: 'CDK-Mintd' }, { key: 'nutshell-cf', name: 'Nutshell-CF' },
+      { key: 'nutshell', name: 'Nutshell' }, { key: 'cdk', name: 'cdk-mintd' }, { key: 'nutshell-cf', name: 'Nutshell-CF' },
       { key: 'lekmint', name: 'LekMint' }, { key: 'solo', name: 'Solo' }, { key: SOFTWARE_UNKNOWN, name: 'Unknown' },
     ])
     expect([...softwareGroups(mints).families].sort()).toEqual(['cdk', 'lekmint', 'nutshell', 'nutshell-cf', 'solo'])

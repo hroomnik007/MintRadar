@@ -97,7 +97,7 @@ test.describe('Learn article column', () => {
     })
   }
 
-  test('1440px: /about, /methodology and /for-wallets keep their 780px column and 15px text', async ({ page }) => {
+  test('1440px: /about, /methodology and /for-wallets keep their 780px column and 16px text (S8, 2026-12-16)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     for (const path of ['/about', '/methodology', '/for-wallets']) {
       await page.goto(path)
@@ -107,7 +107,7 @@ test.describe('Learn article column', () => {
         fs: getComputedStyle([...document.querySelectorAll('.about-text p')].sort((x, y) => y.textContent!.length - x.textContent!.length)[0]!).fontSize,
         li: getComputedStyle(document.querySelector('.about-text li')!).fontSize,
       }))
-      expect(m, path).toEqual({ w: 780, fs: '15px', li: '15px' })
+      expect(m, path).toEqual({ w: 780, fs: '16px', li: '16px' })
     }
   })
 })

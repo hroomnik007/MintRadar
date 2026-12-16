@@ -60,7 +60,7 @@ describe('wizardReasonText', () => {
 
   it('the software name only when a preference is selected and the mint matches it', () => {
     expect(reason(sel('reliable'), mint(), { preferred: 'cdk' })).toBeNull()
-    expect(reason(sel('reliable'), mint({ version: 'cdk-mintd/0.9.1' }), { preferred: 'cdk' })).toBe('CDK-Mintd')
+    expect(reason(sel('reliable'), mint({ version: 'cdk-mintd/0.9.1' }), { preferred: 'cdk' })).toBe('cdk-mintd')
     expect(reason(sel(), mint(), { preferred: 'nutshell' })).toBe('Nutshell')
   })
 
@@ -78,7 +78,7 @@ describe('softwareChoices', () => {
   const m = (version: string | null, online = true) => ({ online, version })
   it('one option per family of the online mints, the Dashboard names, the most used first', () => {
     expect(softwareChoices([m('Nutshell/0.16.0'), m('Nutshell/0.15.0'), m('cdk-mintd/0.9.1'), m('Nutshell/0.20.0')]))
-      .toEqual([{ key: 'nutshell', name: 'Nutshell' }, { key: 'cdk', name: 'CDK-Mintd' }])
+      .toEqual([{ key: 'nutshell', name: 'Nutshell' }, { key: 'cdk', name: 'cdk-mintd' }])
   })
   it('only online mints count, and Unknown is never offered', () => {
     expect(softwareChoices([m('Nutshell/0.16.0'), m('cdk-mintd/0.9.1', false), m(null), m('')])).toEqual([{ key: 'nutshell', name: 'Nutshell' }])

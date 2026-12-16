@@ -10,15 +10,15 @@ const line = (f: ReturnType<typeof nip87AnnouncementOf>) =>
 describe('Mint Detail NIP-87 line', () => {
   it('seen + key matches', () => {
     expect(line(nip87AnnouncementOf({ announcedAt: AT, announceD: PK, infoPubkey: PK })))
-      .toBe("NIP-87 announcement (kind:38172) · event dated 14 Mar 2026 | Announcement key matches the mint's /v1/info pubkey")
+      .toBe("Nostr announcement (NIP-87) · event dated 14 Mar 2026 | Announcement key matches the mint's /v1/info pubkey")
   })
   it('seen + key differs', () => {
     expect(line(nip87AnnouncementOf({ announcedAt: AT, announceD: '03' + 'cd'.repeat(32), infoPubkey: PK })))
-      .toBe("NIP-87 announcement (kind:38172) · event dated 14 Mar 2026 | Announcement key differs from the mint's /v1/info pubkey")
+      .toBe("Nostr announcement (NIP-87) · event dated 14 Mar 2026 | Announcement key differs from the mint's /v1/info pubkey")
   })
   it('seen + d missing or not pubkey-shaped: no key sentence at all', () => {
     for (const d of [null, 'f3a1-uuid', 'ab'.repeat(32)]) {
-      expect(line(nip87AnnouncementOf({ announcedAt: AT, announceD: d, infoPubkey: PK }))).toBe('NIP-87 announcement (kind:38172) · event dated 14 Mar 2026')
+      expect(line(nip87AnnouncementOf({ announcedAt: AT, announceD: d, infoPubkey: PK }))).toBe('Nostr announcement (NIP-87) · event dated 14 Mar 2026')
     }
   })
   it('found text never says "seen on our relays", "checked" or "stored when first seen"; no date: nothing after the label', () => {

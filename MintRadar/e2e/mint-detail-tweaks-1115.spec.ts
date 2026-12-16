@@ -80,7 +80,7 @@ test('an unreachable mint: "Unreachable" in the button, the reason for screen re
 test('NIP-87 found: "event dated …" without "stored when first seen"', async ({ page }) => {
   await open(page, 1440, { nostrAnnounceId: 'e'.repeat(64), nostrAnnouncePubkey: 'a'.repeat(64), nostrAnnounceD: 'alpha', nostrAnnouncedAt: '2026-11-01T10:00:00.000Z', nostrCheckedAt: '2026-11-15T10:00:00.000Z' })
   const row = page.getByTestId('md-nip87')
-  await expect(row).toContainText('NIP-87 announcement (kind:38172) · event dated 1 Nov 2026')
+  await expect(row).toContainText('Nostr announcement (NIP-87) · event dated 1 Nov 2026')
   await expect(row).not.toContainText('stored when first seen')
   await expect(row).not.toContainText('checked')
 })

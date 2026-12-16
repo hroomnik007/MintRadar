@@ -1,7 +1,7 @@
 import { DISCOVERY_RELAYS } from '@/core/nostr/relays'
 import { njumpEventUrl } from '@/utils/nostrLinks'
 import { nip87AnnouncementOf } from '@/utils/nip87Announcement'
-import { NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
+import { NIP87_ANNOUNCEMENT_LABEL, NIP87_KIND_TEXT, NIP87_NOT_SEEN_TEXT, nip87KeyText, nip87StoredSuffix } from '@/utils/nip87Texts'
 import { useParams, useLocation, Navigate, Link } from 'react-router-dom'
 import { useEffect, useState, useMemo, useCallback, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -470,7 +470,7 @@ function MintDetailContent({ url }: { url: string }) {
     { label: UPTIME_ROW_LABEL, display: uptimeRowPending ? SCORE_PENDING_TEXT : uptimeRowDisplay, ...(uptimeRowPending ? { displayLabel: UPTIME_PENDING_ARIA_LABEL } : {}), score: rowUScore, max: UPTIME_POINTS, color: storedBreakdown ? breakdownPointsColor(rowUScore, UPTIME_POINTS) : uptimeRowPending ? 'var(--text3)' : uptimeColor(uptimePct), tooltip: uptimeTooltip },
     { label: AUDIT_ROW_LABEL, display: breakdownAuditDisplay, ...(auditDetailText ? { detail: auditDetailText } : {}), score: rowAScore, max: AUDIT_POINTS, color: auditRowColor, tooltip: auditRowText(), ...(auditStaleNote ? { note: auditStaleNote } : {}) },
     { label: NUT_ROW_LABEL, display: `${offeredNuts.length} / ${TRACKED_NUTS.length} NUTs${disabledNuts.length > 0 ? ` · ${disabledNuts.length} disabled` : ''}`, score: rowNScore, max: NUT_POINTS, color: storedBreakdown ? breakdownPointsColor(rowNScore, NUT_POINTS) : offeredNuts.length >= 12 ? 'var(--accent)' : offeredNuts.length >= 8 ? 'var(--amber)' : 'var(--red)', tooltip: NUT_ROW_TEXT },
-    { label: VERSION_ROW_LABEL, display: version ?? 'Unknown', score: rowVScore, max: VERSION_POINTS, color: breakdownPointsColor(rowVScore, VERSION_POINTS), tooltip: versionRowText() },
+    { label: VERSION_ROW_LABEL, display: version ?? 'Unknown', displayMono: version != null, score: rowVScore, max: VERSION_POINTS, color: breakdownPointsColor(rowVScore, VERSION_POINTS), tooltip: versionRowText() },
     { label: CONTACT_ROW_LABEL, display: breakdownContactDisplay, score: rowCScore, max: CONTACT_POINTS, color: breakdownPointsColor(rowCScore, CONTACT_POINTS), tooltip: contactTooltip },
   ]
   // The stored new-mint cap correction (0 or negative): one line under the rows, so they still add up to the score.
@@ -532,6 +532,7 @@ function MintDetailContent({ url }: { url: string }) {
           <a href={nostrAnnounceHref} target="_blank" rel="noopener noreferrer">{NIP87_ANNOUNCEMENT_LABEL}</a>
         ) : NIP87_ANNOUNCEMENT_LABEL}
         {nip87StoredSuffix(nip87.eventCreatedAt)}
+        {' '}<InfoTooltip text={NIP87_KIND_TEXT} label="About Nostr announcements" />
       </>) : NIP87_NOT_SEEN_TEXT}
       {nip87Key && <span className="md-announce-key" data-testid="md-nip87-key">{nip87Key}</span>}
     </span>

@@ -77,7 +77,8 @@ several of these exist because the same logic had drifted across components.
   `link-in-text-block`). Facts from `nip87AnnouncementOf()` (`src/utils/nip87Announcement.ts`, byte-identical to
   `backend/src/shared/nip87Announcement.ts`, pinned by `sharedModules.test.ts`) over the stored `nostrAnnouncedAt` /
   `nostrAnnounceD` and the /v1/info `pubkey`; texts in `src/utils/nip87Texts.ts`.
-  - Found: "NIP-87 announcement (kind:38172) · event dated 14 Mar 2026"; the label links to njump as an `nevent` with up
+  - Found: "Nostr announcement (NIP-87) · event dated 14 Mar 2026" (since 2026-12-16, S12; the kind number 38172 moved into
+    the ⓘ beside the line, `NIP87_KIND_TEXT`); the label links to njump as an `nevent` with up
     to 3 `DISCOVERY_RELAYS` hints, the announcing pubkey and kind 38172 (`njumpEventUrl(id, hints)` in
     `utils/nostrLinks.ts`, so njump finds events that are not on its default relays; review links get
     `REVIEW_READ_RELAYS` + the review author the same way; tests `nostrLinksHints.test.ts`,
@@ -155,7 +156,7 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
   right (`e2e/watchlist-card-action-row.spec.ts`). The foot is 43px high with or without Compare (offline cards have none).
 - **Badges** sit in the foot, so a badge never makes one card taller than the next: (`.card-hdr-badge` each) **Archived** first (`.card-hdr-archived`,
   `--text2` on `--bg3`; instead of New), **New** (`.card-hdr-new`, `isNewMint()`), **Test mint** (`.card-hdr-test-mint`, `isTestMint()`; the Stats "Most Reliable"
-  and Best Mint wizard exclusions are separate), **Same op**. Same operator: flags cards whose `/v1/info` `pubkey` matches
+  and Best Mint wizard exclusions are separate), **Shared key** (was "Same op" until 2026-12-16, S12; ⓘ "Same public key as …", never "same operator", owner 2026-12-15): flags cards whose `/v1/info` `pubkey` matches
   another tracked mint's; `groupMintsByPubkey()` / `sameOperatorUrls()` group **every known mint** (not just the filtered
   set) by non-null `pubkey`; Dashboard and Watchlist compute it once from their own `useKnownMints()` and pass the sibling
   URLs as `sameOperatorUrls`. Cards are never merged or hidden, only labelled; the badge's `title` lists the sibling
@@ -727,8 +728,9 @@ Styles in the "phase 4f" block.
 
 ## Mint QR dialog
 
-Approved mockup `~/Claude/refs/mintradar-compare-mockup-1128`. The trigger stays "Mint QR" (owner). The dialog
-(`.qr-modal`, 400 px), desktop order: header (icon, "Add to wallet", mint name, close; the title wraps), then, only for a
+Approved mockup `~/Claude/refs/mintradar-compare-mockup-1128`. The trigger stays "Mint QR" (owner; the 2026-12-16 review proposed
+"Add to wallet", the owner kept "Mint QR" the same day). The dialog
+(`.qr-modal`, 440 px like every dialog since 2026-12-16; a bottom sheet on phones), desktop order: header (icon, "Add to wallet", mint name, close; the title wraps), then, only for a
 test mint or a mint that did not answer its last check, one amber sentence (`.qr-modal-warn`,
 `data-testid="qr-modal-warn"`: "Test mint: its ecash has no value." / "This mint did not answer its last check."), the
 240 px code, "Scan with any Cashu wallet app", the URL as plain text in a box and under it one full-width copper button

@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHead } from '@/components/layout/PageHead'
 import { cardsLatencyNote } from '@/constants/probeLocation'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, KeyRound, Star } from 'lucide-react'
+import { Bell, ChevronDown, KeyRound, Star } from 'lucide-react'
 import { nip19 } from 'nostr-tools'
 import type { NostrEvent } from 'nostr-tools'
 import { sharedPool } from '@/core/nostr/pool'
@@ -312,7 +312,7 @@ export default function Watchlist() {
               <Link className="wl-login-browse" to="/">Browse mints without logging in</Link>
             </div>
             <details className="wl-login-what">
-              <summary>What is Nostr?</summary>
+              <summary className="disclosure-row"><span>What is Nostr?</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
               <p>
                 Nostr is an open protocol in which your identity is a key pair, not an account at a company. A browser
                 extension or a signer app holds the key and approves each request; MintRadar only ever sees your public key.

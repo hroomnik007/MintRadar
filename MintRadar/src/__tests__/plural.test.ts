@@ -17,8 +17,8 @@ describe('pluralize', () => {
 
 describe('hiddenMintsText', () => {
   it('reads "1 mint hidden", "2 mints hidden", "0 mints hidden"', () => {
-    expect(hiddenMintsText(1, 24)).toBe('1 mint hidden (offline 24h or gone quiet)')
-    expect(hiddenMintsText(2, 24)).toBe('2 mints hidden (offline 24h or gone quiet)')
-    expect(hiddenMintsText(0, 24)).toBe('0 mints hidden (offline 24h or gone quiet)')
+    expect(hiddenMintsText(1, 24)).toBe('1 mint hidden: offline for 24 h or gone quiet.')
+    expect(hiddenMintsText(2, 24)).toBe('2 mints hidden: offline for 24 h or gone quiet.')
+    expect(hiddenMintsText(0, 24)).toBe('0 mints hidden: offline for 24 h or gone quiet.')
   })
 })

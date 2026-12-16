@@ -41,13 +41,14 @@ for (const width of [360, 390]) {
   test.describe(`touch, ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true })
 
-    test('Learn: the back link is 44 x 44 although only the chevron shows', async ({ page }) => {
+    // S11 (UI/UX review 2026-12-16): the label shows on phones too ("‹ All modules"), so the link is wider than the chevron.
+    test('Learn: the back link is 44 x 44 and shows its label', async ({ page }) => {
       for (const slug of ['cashu-basics', 'how-to-choose-a-mint']) {
         await page.goto(`/learn/${slug}`)
         const link = page.locator('.learn-back-link')
         await expect(link).toBeVisible()
         const r = await hitRect(page, '.learn-back-link')
-        expect(r.boxW, 'the visible link did not grow').toBeLessThanOrEqual(20)
+        await expect(link).toContainText('All modules')
         expect(r.w, `${slug} width`).toBeGreaterThanOrEqual(44)
         expect(r.h, `${slug} height`).toBeGreaterThanOrEqual(44)
         expect(r.covers).toEqual([])
@@ -128,7 +129,7 @@ test.describe('mouse, 1440px: nothing grows', () => {
     expect(info.h).toBeLessThanOrEqual(30)
     await page.goto('/learn/cashu-basics')
     const back = await hitRect(page, '.learn-back-link')
-    expect(back.h).toBeLessThanOrEqual(30)
+    expect(back.h).toBeLessThanOrEqual(32) // the 32px row of the back link (S11, 2026-12-16)
     await page.goto('/')
     await expect(page.locator('.mint-card').first()).toBeVisible()
     const star = await hitRect(page, '.mint-card .card-star')
@@ -164,7 +165,7 @@ test.describe('Learn module 3 → Tools wizard', () => {
 
       await page.goto('/')
       await expect(page.locator('.mint-card').first()).toBeVisible()
-      await page.getByRole('button', { name: 'Find a mint for me' }).click()
+      await page.getByRole('link', { name: 'Find a mint for me' }).click()
       await expect(page).toHaveURL(/\/tools#pick$/)
       await expect(page.locator('#pick')).toHaveClass(/tool-anchor-hl/)
       await expect(page.locator('#pick')).toBeFocused()

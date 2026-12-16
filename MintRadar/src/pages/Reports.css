@@ -103,7 +103,7 @@
 .rp-grp.is-end .rp-n { color: var(--amber); }
 .rp-grp.is-back .rp-n { color: var(--text3); }
 .rp-zero { font-size: var(--fs-label); color: var(--text3); margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border); }
-.rp-val small { display: block; font-size: 11.5px; font-weight: 400; color: var(--text3); }
+.rp-val small { display: block; font-size: 12px; font-weight: 400; color: var(--text3); }
 .rp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); }
 .rp-row .rp-sub { grid-column: 1; padding-left: 36px; }
 .rp-row .rp-val { grid-column: 2; grid-row: 1 / span 2; }
@@ -146,7 +146,7 @@
 .rp-insight { font-size: var(--fs-sm); color: var(--text); background: color-mix(in srgb, var(--amber) 7%, var(--surface)); border-left: 3px solid var(--amber); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 14px 0 6px; max-width: 86ch; }
 .rp-tablewrap { overflow-x: auto; }
 .rp-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.rp-table th { font-size: 12.5px; font-weight: 600; color: var(--text3); text-align: left; padding: 6px 12px 8px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.rp-table th { font-size: 13px; font-weight: 600; color: var(--text3); text-align: left; padding: 6px 12px 8px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .rp-table td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); white-space: nowrap; color: var(--text2); }
 .rp-table tr:last-child td { border-bottom: 0; }
 .rp-table td b { color: var(--text); font-weight: 650; }
@@ -230,14 +230,14 @@
 .rp-fact.is-up, .rp-fact.is-down { color: var(--text); }
 .rp-fact.is-up b { color: var(--accent); }
 .rp-fact.is-down b { color: color-mix(in srgb, var(--red) 85%, var(--text)); }
-.rp-state { font-size: 12.5px; border-radius: 999px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--text)); white-space: nowrap; }
+.rp-state { font-size: 13px; border-radius: 999px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--text)); white-space: nowrap; }
 .rp-state.is-rebuilt { border-color: color-mix(in srgb, var(--amber) 50%, transparent); color: color-mix(in srgb, var(--amber) 70%, var(--text)); }
 
 /* Stats entry (MonthlyReportEntry.tsx): desktop card, phone row, and the small link after 14 days */
 .rp-entry { max-width: var(--dash-chrome-max); margin-inline: auto; width: 100%; padding: 16px var(--page-pad) 0; box-sizing: border-box; }
 .rp-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; border: 1px solid color-mix(in srgb, var(--action) 45%, var(--border)); background: color-mix(in srgb, var(--action) 6%, var(--surface)); border-radius: 12px; padding: 14px 18px; }
 .rp-card-mo { font-size: 24px; font-weight: 700; font-stretch: 85%; line-height: 1; margin: 0; }
-.rp-card-sub { display: block; font-size: 12.5px; font-weight: 500; font-stretch: 100%; color: var(--text3); margin-top: 4px; }
+.rp-card-sub { display: block; font-size: 13px; font-weight: 500; font-stretch: 100%; color: var(--text3); margin-top: 4px; }
 .rp-card-btns { display: flex; gap: 8px; }
 /* Phone row (owner, 2026-12-01, mockup variant B): the report link takes the row, a divided end segment opens the archive */
 .rp-erow { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 48px; border: 1px solid color-mix(in srgb, var(--action) 45%, var(--border)); background: color-mix(in srgb, var(--action) 6%, var(--surface)); border-radius: 12px; box-sizing: border-box; overflow: hidden; }
@@ -303,3 +303,19 @@
   .rp-arow .rp-state { grid-column: 2; grid-row: 1; }
   .rp-arow .rp-mini-wrap { grid-column: 1 / -1; }
 }
+
+/* ── UI/UX review 2026-12-16 (approved report) ───────────────────────────────────────────────────────────────────────
+   S2: page actions are secondary buttons: grey outline, 40px, radius 8, icon on the left (an external link gets ↗).
+   S4: the pills are label chips (radius 5, sans 12px). P12: month names are white headings, not copper mono links
+   (the whole row is the link; hover shows copper). */
+.rp-btn {
+  gap: 8px; min-height: var(--btn-h); padding: 0 14px; border-radius: var(--btn-r); border: 1px solid var(--border-strong);
+  color: var(--text); font: 500 var(--fs-sm) var(--font-body);
+}
+.rp-btn:hover { background: transparent; border-color: var(--text3); color: var(--text); }
+.rp-btn svg { flex: none; color: var(--text2); }
+.rp-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.rp-frozen, .rp-fact, .rp-state { border-radius: 5px; font-size: var(--fs-xs); }
+.rp-am { color: var(--text); font-family: var(--font-body); }
+.rp-arow:hover .rp-am { color: var(--action); text-decoration: none; }
+.rp-page .page-back { margin-bottom: 6px; }

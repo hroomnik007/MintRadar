@@ -1,4 +1,4 @@
-// The "Reliability Score Breakdown" dialog of Mint Detail (moved out of MintDetail.tsx on 2026-12-15, no change).
+// The "How the N is made" dialog of Mint Detail (was "Reliability Score Breakdown") (moved out of MintDetail.tsx on 2026-12-15, no change).
 import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { IcClose } from '@/components/IcClose'
@@ -7,6 +7,7 @@ import { scoreFormulaText } from '@/utils/tooltipTexts'
 import { LAST_SCORE_CAPTION } from '@/utils/unavailableMint'
 import { reliabilityScoreColor } from '@/utils/mintFormatting'
 import { ReliabilityBreakdownRow, type BreakdownRow } from './ReliabilityBreakdownRow'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 export function ReliabilityBreakdownModal({ dialogRef, onClose, reliabilityScore, scoreTone, scoreA11y, scoreText, badgeInfo, tsInfo, badgeLastNote, limitedDataLabel, unavailable, reliabilityBreakdownRows, storedCapLine }: {
   dialogRef: (dialog: HTMLElement | null) => void
@@ -23,17 +24,22 @@ export function ReliabilityBreakdownModal({ dialogRef, onClose, reliabilityScore
   reliabilityBreakdownRows: BreakdownRow[]
   storedCapLine: ReactNode
 }) {
+  const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   return (
     <div className="rb-overlay" onClick={onClose}>
-      <div className="rb-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reliability-breakdown-title" ref={dialogRef}>
+      <div className="rb-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reliability-breakdown-title" ref={dialogRef} {...sheetSwipe}>
+        {/* S12 (UI/UX review 2026-12-16): the same name as the Overview panel ("How the 70 is made"), the methodology
+            version as the subtitle under it (S7), the band word alone in the pill ("Moderate"). */}
         <div className="rb-head">
-          <div id="reliability-breakdown-title" className="rb-title">Reliability Score Breakdown</div>
-          <Link to="/methodology" className="md-method-ver rb-method-ver">Methodology v{METHODOLOGY_VERSION}</Link>
+          <div className="rb-head-text">
+            <div id="reliability-breakdown-title" className="rb-title">{reliabilityScore === null ? 'How the score is made' : `How the ${scoreText} is made`}</div>
+            <Link to="/methodology" className="md-method-ver rb-method-ver">Methodology version {METHODOLOGY_VERSION}</Link>
+          </div>
           <button type="button" className="rb-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         </div>
         <div className="rb-hero">
           <div className="rb-hero-score" style={{color:reliabilityScore === null ? 'var(--text3)' : scoreTone(reliabilityScoreColor(reliabilityScore))}} {...scoreA11y}>{scoreText}</div>
-          <span className="rb-hero-badge" data-testid="rb-hero-badge" style={{color:badgeInfo.color,background:badgeInfo.bg,borderColor:badgeInfo.border}}>{tsInfo.label}{badgeLastNote}</span>
+          <span className="rb-hero-badge" data-testid="rb-hero-badge" style={{color:badgeInfo.color,background:badgeInfo.bg,borderColor:badgeInfo.border}}>{tsInfo.label.replace(/ Reliability$/, '')}{badgeLastNote}</span>
           {limitedDataLabel}
         </div>
         {unavailable && <div className="rb-scope-note md-ua-caption">{LAST_SCORE_CAPTION}</div>}

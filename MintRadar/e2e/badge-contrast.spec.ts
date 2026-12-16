@@ -55,7 +55,7 @@ for (const w of [1440, 390]) {
       const recs = await scan(page, true)
       assertAll(recs, 'cards')
       expectSeen(recs, [
-        ['card-reliability-badge-test-mint', 'Test mint'], ['card-reliability-badge-same-op', 'Same op'],
+        ['card-reliability-badge-test-mint', 'Test mint'], ['card-reliability-badge-same-op', 'Shared key'],
         ['card-hdr-new', 'New'],
       ], 'cards')
       if (w === 1440) expectSeen(recs, [['search-shortcut', '/']], 'cards')
@@ -87,7 +87,7 @@ for (const w of [1440, 390]) {
       }
       assertAll(all, 'detail')
       expectSeen(all, [
-        ['md-age-badge-inline', 'New'], ['md-mint-alert-title', 'Message from the operator'], ['md-error-badge', 'Connection timed out'],
+        ['md-age-badge-inline', 'New'], ['md-mint-alert-title', 'Deposits and withdrawals are off'], ['md-error-badge', 'Connection timed out'],
         // Units and methods is a table since the 2026-11-19 redesign: the methods are plain text, the unit stays a badge.
         ['unit-badge', /^SAT$/],
       ], 'detail')

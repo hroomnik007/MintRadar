@@ -49,7 +49,7 @@ export function MintSummaryStrip({
               height when it arrives). No "Operational health, not solvency." sentence since 2026-12-11 (owner): the
               word and "How it is made" share one line, so the strip is lower; the footer of every page says it. */}
           <span>{scorePending ? 'Pending' : tsInfo.label.replace(/ Reliability$/, '')}{badgeLastNote}</span>
-          <button type="button" className="md-strip-link md-sc-score-link" onClick={() => setShowReliabilityBreakdown(true)}>How it is made</button>
+          <button type="button" className="md-strip-link md-sc-score-link" onClick={() => openScoreBreakdown(setShowReliabilityBreakdown)}>How it is made</button>
         </div>
       </div>
       <div className="md-sc md-sc-latency">
@@ -136,4 +136,18 @@ export function MintSummaryStrip({
       </div>
     </div>
   )
+}
+
+// P5 (UI/UX review 2026-12-16): from 1024px the Overview shows the same breakdown in its side panel ("How the N is made"),
+// so the link scrolls there and moves focus to its heading; below 1024px (or on another tab, where the panel is not
+// rendered) it opens the dialog as before.
+function openScoreBreakdown(openDialog: (open: boolean) => void) {
+  const heading = document.getElementById('md-rb-title')
+  if (heading && window.matchMedia('(min-width: 1024px)').matches) {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    heading.closest('section')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    heading.focus({ preventScroll: true })
+    return
+  }
+  openDialog(true)
 }

@@ -941,10 +941,11 @@
 }
 
 /* Muted footnote under a modal footer ("Offline mints are not counted."). */
+.nut-modal-lacking-head { padding: 12px 6px 4px; border-top: 1px solid var(--border); font-size: var(--fs-sm); font-weight: 600; color: var(--text2); }
 .nut-modal-lacking-toggle {
   width: 100%;
   min-height: 44px;
-  margin-top: 8px;
+  flex-shrink: 0;
   padding: 10px 2px;
   background: none;
   border: 0;
@@ -1509,8 +1510,10 @@
    S2 movers: the name may wrap (no host line), the status dot right after it, "before → now" under it. S3/S4 geography:
    one sentence over the list, the CDN row with its bar, phones show the first 8 cities. S5 NUT rows in the mockup's
    type. S7 the modal lists grow to most of the window. */
-.stats-movers-name { font-size: var(--fs-sm); font-weight: 560; color: var(--text); line-height: 1.3; overflow-wrap: anywhere; }
-.stats-movers-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; background: var(--red); }
+.stats-movers-name { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 560; color: var(--text); line-height: 1.3; min-width: 0; }
+.stats-movers-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats-movers-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; background: var(--red); }
+.stats-movers-name .stats-movers-dot { margin-left: 0; }
 .stats-movers-dot.on { background: var(--accent); }
 .stats-movers-fromto { font-size: var(--fs-xs); color: var(--text3); margin-top: 1px; }
 .stats-geo-all {
@@ -1690,3 +1693,41 @@ button.stats-conc-more:focus-visible { outline: 2px solid var(--action); outline
   .stats-conc-figs { gap: 12px 24px; }
   .stats-conc-fig b { font-size: 22px; }
 }
+
+/* ── UI/UX review 2026-12-16 (approved report) ───────────────────────────────────────────────────────────────────────
+   S7: the Stats dialogs are the same family as every other dialog: 440px, title 17px/600, the one backdrop
+   (src/styles/dialogs-1216.css; the sheet on phones stays as it was). S3: the segment cells are 36px. */
+.nut-modal-overlay { background: var(--overlay-bg); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur)); }
+@media (min-width: 768px) { .nut-modal { width: var(--modal-w); } }
+.nut-modal-title { font-size: var(--modal-title-fs); font-weight: 600; }
+.stats-tab-btn { min-height: 36px; }
+/* S9: the CDN globe is a lucide icon in --text3; the row chevrons are lucide chevron-right in --text3. */
+.stats-cdn-icon { color: var(--text3); vertical-align: -3px; flex: none; }
+.stats-vrow-chev, .sw-chevron { flex: none; color: var(--text3); }
+/* P6: the failed-check tile opens its list: amber number (a state), copper "See which mints ›", the whole tile is the
+   button (a band over the card) with a hover background. */
+.stats-now-panel .stat-card--opens { position: relative; }
+.stats-page .stats-now-panel .stat-value.stat-value--warn { color: var(--amber); }
+.stat-tile-btn {
+  display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; padding: 0; background: none; border: 0;
+  color: inherit; font: inherit; cursor: pointer; text-align: left;
+}
+.stat-tile-btn::after { content: ''; position: absolute; inset: -6px 0; border-radius: 8px; }
+.stat-card--opens:hover { background: var(--elevated); border-radius: 8px; }
+.stat-tile-btn:focus-visible { outline: none; }
+.stat-tile-btn:focus-visible::after { outline: 2px solid var(--action); outline-offset: 0; }
+.stat-see { display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; font: 500 var(--fs-xs) var(--font-body); color: var(--action); letter-spacing: 0; }
+.stat-tile-btn:hover .stat-see { color: var(--action-ink); }
+/* P7 (UI/UX review 2026-12-16): one row style for rows that open something (S6 row link): white name, the count, a
+   lucide chevron-right at the end, a hover background. Software in use was a copper underlined name without the chevron. */
+.stats-page .sw-row { grid-template-columns: minmax(0, 1fr) 120px 30px 16px; column-gap: 8px; }
+@media (max-width: 767px) { .stats-page .sw-row { grid-template-columns: minmax(0, 1fr) 90px 30px 16px; } }
+.stats-page .sw-row .sw-row-name { color: var(--text); text-decoration: none; }
+.stats-page .sw-row .sw-chevron { display: block; align-self: center; }
+.stats-page .sw-row:hover { background: var(--elevated); }
+/* "Where the mints are" rows are buttons (role=button, keyboard) and 44px tall on touch screens. */
+@media (pointer: coarse) { .stats-page .dist-row-clickable { min-height: 44px; align-items: center; } }
+/* A narrow tile keeps only the chevron, so the line never runs out of the tile (320 px phones, 1024 px four-up row). */
+.stats-now-panel .stat-card--opens { container-type: inline-size; }
+.stat-tile-btn, .stat-see { min-width: 0; }
+@container (max-width: 170px) { .stat-see-text { display: none; } }

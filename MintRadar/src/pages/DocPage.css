@@ -177,3 +177,16 @@
 .doc-more > summary { cursor: pointer; color: var(--action); font-size: 14px; padding: 8px 0; width: fit-content; }
 .doc-more > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
 .doc-more[open] > summary { margin-bottom: 6px; }
+
+/* S8 (UI/UX review 2026-12-16): headings on the site scale (h3 16px/600 under the 20px h2), table headers in sentence
+   case, 13px --text2 (they were capitals 12px with tracking). */
+.doc-h3 { font-size: var(--fs-md); }
+.doc-h4 { font-size: var(--fs-sm); }
+.doc-table thead th { font-size: var(--fs-label); color: var(--text2); letter-spacing: 0; text-transform: none; }
+/* S5: the folds are the one disclosure row: label left, lucide chevron right (turned when open), 44px. */
+.doc-more > summary, .doc-changelog-more > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: auto; min-height: 44px; padding: 8px 2px;
+  list-style: none; color: var(--text); font-size: var(--fs-sm); font-weight: 500; border-top: 1px solid var(--border);
+}
+.doc-more > summary::-webkit-details-marker, .doc-changelog-more > summary::-webkit-details-marker { display: none; }
+.doc-more[open] > summary .disclosure-chev, .doc-changelog-more[open] > summary .disclosure-chev { transform: rotate(180deg); }

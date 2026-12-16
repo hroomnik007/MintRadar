@@ -193,7 +193,7 @@ button[aria-label^="Copy"] { min-width: 24px; min-height: 24px; display: inline-
 /* Very narrow phones (320): all five tabs fit without sideways scrolling. */
 @media (max-width: 360px) {
   .md-tabs { padding: 0 12px; gap: 0; }
-  .md-tab { padding: 10px 7px; font-size: 12.5px; }
+  .md-tab { padding: 10px 7px; font-size: 13px; }
 }
 
 

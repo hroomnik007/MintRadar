@@ -105,7 +105,7 @@ test.describe('Mint Detail score without a stored score', () => {
     await expect(tile).toHaveAttribute('aria-label', 'Score not available yet')
     await expect(page.getByTestId('md-summary-score').locator('.md-sc-sub > span').first()).toHaveText('Pending')
     await page.locator('.md-sc-score-link').click()
-    const dialog = page.getByRole('dialog', { name: 'Reliability Score Breakdown' })
+    const dialog = page.getByRole('dialog', { name: /^How the .* is made$/ })
     await expect(dialog.locator('.rb-hero-score')).toHaveText(PLACEHOLDER)
     await expect(dialog.locator('.rb-row-score').first()).toHaveText(`${PLACEHOLDER}/40`)
     m.release()

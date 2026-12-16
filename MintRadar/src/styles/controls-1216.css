@@ -1,0 +1,111 @@
+/* UI/UX review 2026-12-16 (approved): S1 primary and S2 secondary buttons, S3 segmented control.
+   Imported by App.tsx after the page CSS of the initial bundle (Dashboard, Mint Detail, Watchlist, AppShell, card), so equal
+   or higher specificity here wins over the older per-round rules. The lazy pages (Tools, Stats, Reports) carry the same
+   values in their own CSS (their chunk loads later and would win over this file). Tokens: src/index.css (--btn-*). */
+
+/* ── S1: the one filled button of a screen ─────────────────────────────────────────────────────────────────────────── */
+.dash-intro .dash-action-primary,
+.mint-detail .md-rv-sum .reviews-write-btn,
+.watchlist-page .wl-gate-login,
+.rv-btn-submit.rv-btn-login,
+.qr-modal-copy,
+.filter-apply-btn,
+.submit-modal .submit-ok-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--btn-h-primary); height: auto; padding: 0 16px;
+  background: var(--action); border: 1px solid var(--action); border-radius: var(--btn-r);
+  color: var(--btn-primary-ink); font: 600 var(--fs-sm) var(--font-body); letter-spacing: 0; line-height: 1.2;
+  cursor: pointer; opacity: 1;
+}
+.dash-intro .dash-action-primary:hover,
+.mint-detail .md-rv-sum .reviews-write-btn:hover,
+.watchlist-page .wl-gate-login:hover,
+.rv-btn-submit.rv-btn-login:hover,
+.qr-modal-copy:hover,
+.filter-apply-btn:hover,
+.submit-modal .submit-ok-btn:hover:not([aria-disabled="true"]):not(:disabled) {
+  background: color-mix(in srgb, var(--action) 88%, #fff); border-color: var(--action); color: var(--btn-primary-ink); opacity: 1;
+}
+/* Disabled: the same faded copper as "Find my mint" (owner decision), never grey. */
+.submit-modal .submit-ok-btn:disabled, .submit-modal .submit-ok-btn[aria-disabled="true"],
+.rv-btn-submit.rv-btn-login:disabled {
+  background: var(--action); border-color: var(--action); color: var(--btn-primary-ink); opacity: 0.45; cursor: not-allowed;
+}
+.mint-detail .md-rv-sum .reviews-write-btn { display: flex; width: 100%; }
+/* In the filter panel's toolbar "Show N of M" keeps the 36px of the segments and Reset beside it (D2, 2026-11-22): the look
+   is the primary one, the height is the toolbar's. 140px holds "Show 120 of 120" at 14px, so the width never jumps. */
+.filter-apply-btn { min-height: 36px; height: 36px; padding: 0 10px; min-width: 140px; font-variant-numeric: tabular-nums; }
+.qr-modal-copy { width: 100%; }
+.dash-intro .dash-action { text-decoration: none; white-space: nowrap; }
+.dash-intro .dash-action-primary svg, .qr-modal-copy svg, .rv-btn-login svg, .wl-gate-login svg { flex: none; }
+
+/* ── S2: secondary buttons, 40px, grey outline ─────────────────────────────────────────────────────────────────────── */
+.dash-intro .dash-action,
+.mint-detail .md-quick-btn,
+.mint-detail .md-compare-btn,
+.rv-btn-cancel,
+.submit-modal .submit-cancel-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--btn-h); height: auto; padding: 0 16px;
+  background: transparent; border: 1px solid var(--border-strong); border-radius: var(--btn-r);
+  color: var(--text); font: 500 var(--fs-sm) var(--font-body); letter-spacing: 0; line-height: 1.2;
+}
+.dash-intro .dash-action:hover,
+.mint-detail .md-quick-btn:hover,
+.mint-detail .md-compare-btn:hover,
+.rv-btn-cancel:hover,
+.submit-modal .submit-cancel-btn:hover { background: transparent; border-color: var(--text3); color: var(--text); }
+/* The filled one keeps its fill (the rule above sets the shared shape first). */
+.dash-intro .dash-action.dash-action-primary { background: var(--action); border-color: var(--action); color: var(--btn-primary-ink); font-weight: 600; }
+.dash-intro .dash-action.dash-action-primary:hover { background: color-mix(in srgb, var(--action) 88%, #fff); }
+@media (max-width: 640px) {
+  .dash-intro .dash-action { min-height: var(--btn-h-primary); }
+}
+/* Copper outline only for signing in and adding (Log in, Add a mint). */
+.navbar-login-btn { border-radius: var(--btn-r); font-weight: 500; }
+
+/* B3: the phone header's two controls (Menu, Log in) are the same 40px box with a 44px touch band. */
+@media (max-width: 640px) {
+  .navbar-login-btn { height: 40px; min-height: 40px; padding-block: 0; position: relative; }
+  .navbar-login-btn::before { content: ''; position: absolute; inset: -2px; }
+  .navbar-menu-btn::before { content: ''; position: absolute; inset: -2px; }
+  .navbar-profile { min-height: 40px; }
+}
+
+/* ── S3: one segmented control: outer radius 8, 36px cells, the selected cell raised with a copper underline ────────── */
+.submit-tabs {
+  display: inline-flex; gap: 0; padding: 0; background: transparent;
+  border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden;
+}
+.submit-tabs .submit-tab-btn {
+  height: 36px; padding: 0 16px; border: 0; border-left: 1px solid var(--border); border-radius: 0;
+  background: transparent; color: var(--text2); font: 500 var(--fs-label) var(--font-body);
+}
+.submit-tabs .submit-tab-btn:first-child { border-left: 0; }
+.submit-tabs .submit-tab-btn.active { background: var(--elevated); color: var(--text); box-shadow: inset 0 -2px 0 var(--action); border-color: var(--border); }
+.submit-tabs .submit-tab-btn:hover:not(.active) { color: var(--text); }
+.submit-tabs .submit-tab-btn:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+
+/* S11: the back link always shows its label ("‹ All modules", "‹ All mints"), on phones too (it was the chevron alone). */
+.back-link .back-link-label { display: inline; }
+
+/* S12 (UI/UX review 2026-12-16): the hidden-mints line is a plain sans sentence without a frame, with a 32px secondary
+   "Show them" at its end; the whole line stays one 44px button. */
+.degraded-note {
+  gap: 10px; flex-wrap: wrap; background: transparent; border: 0; font: 400 var(--fs-label) var(--font-body); color: var(--text2);
+}
+.degraded-note:hover { border: 0; color: var(--text); }
+.degraded-note .degraded-note-action {
+  display: inline-flex; align-items: center; min-height: var(--btn-h-sm); padding: 0 12px; margin: 0;
+  border: 1px solid var(--border-strong); border-radius: var(--btn-r); color: var(--text); font-weight: 500;
+}
+.degraded-note:hover .degraded-note-action { border-color: var(--text3); }
+.degraded-note:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 8px; }
+
+/* S4: "Limited data" is a label chip (sans, sentence case, amber tone), not a code. */
+.md-limited-data-chip { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
+/* S4/S14: the band word in the breakdown dialog ("Moderate") and the NUT dialog's state are label chips (radius 5, 12-13px). */
+.rb-hero-badge { border-radius: 5px; }
+.nm-status { font-size: var(--fs-xs); border-radius: 5px; }
+/* P1 (UI/UX review 2026-12-16): the status box's second line is 13px (--fs-label), on the site scale. */
+.dash-intro .dash-status-sub { font-size: var(--fs-label); }

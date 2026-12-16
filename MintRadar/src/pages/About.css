@@ -193,3 +193,21 @@
 @media (max-width: 480px) {
   .about-card dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* ── UI/UX review 2026-12-16 ──────────────────────────────────────────────────────────────────────────────────────────
+   P13: two callout kinds on the site, information (neutral surface, ⓘ) and warning (amber, as on Mint Detail); this one is
+   information, so no copper and no left rule. P4: the npub is a mono value with a Copy button. */
+.about-note {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--surface); border: 1px solid var(--border-strong); border-left-width: 1px;
+}
+.about-note-icon { flex: none; margin-top: 3px; color: var(--text3); }
+.about-npub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.about-npub-val { font-family: var(--font-mono); overflow-wrap: anywhere; min-width: 0; }
+
+/* S8 (UI/UX review 2026-12-16): the document pages (About, Methodology, For wallets, For operators) use the site scale:
+   body 16px like the Mints page, h2 20px, small text 13-14px; labels are sentence case (no capitals with tracking). */
+.about-page { font-size: var(--fs-md); }
+.about-h2 { font-size: var(--fs-lg); }
+.about-updated { font-size: var(--fs-label); }
+.about-toc-title { font-size: var(--fs-label); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text2); }

@@ -38,7 +38,7 @@ test.describe('Mint counts agree everywhere', () => {
     const status = page.locator('.dash-status')
     await expect(status).toContainText('49 of 90 mints online')
     await expect(footer(page)).toHaveText('Showing 49 of 90')
-    await expect(banner(page)).toContainText('41 mints hidden (offline 24h or gone quiet)')
+    await expect(banner(page)).toContainText('41 mints hidden: offline for 24 h or gone quiet.')
 
     await page.getByRole('button', { name: 'Filters', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Show 49 of 90 mints' })).toBeVisible()

@@ -244,3 +244,6 @@
   .learn-module-page .learn-content .learn-flow li:nth-child(3) { border-left: 0; }
   .learn-module-page .learn-content .learn-flow li:nth-child(n+3) { border-top: 1px solid var(--border); }
 }
+/* S11 (UI/UX review 2026-12-16): the same back link as every page: "‹ All modules" with its text on phones too, --text2. */
+.learn-module-page .learn-back-link { color: var(--text2); min-height: 32px; font-weight: 500; }
+.learn-module-page .learn-back-link:hover { color: var(--action); }

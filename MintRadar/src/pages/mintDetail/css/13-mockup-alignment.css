@@ -254,3 +254,38 @@
 
 /* N5 (2026-11-27): the archived mint's place of "Show my latency": same box, not shown, not focusable. */
 .latency-test-slot { visibility: hidden; pointer-events: none; }
+
+/* UI/UX review 2026-12-16, S7/S12: the breakdown dialog's title with the methodology version under it (the subtitle). */
+.rb-head { align-items: flex-start; }
+.rb-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rb-head .rb-method-ver { margin-left: 0; align-self: flex-start; font: 400 var(--fs-label) var(--font-body); color: var(--text3); }
+.rb-head .rb-method-ver:hover { color: var(--action); }
+
+/* P5 (UI/UX review 2026-12-16): "How it is made" scrolls to this panel from 1024px; it stops below the sticky navbar and
+   its heading takes focus without a ring (a scroll target, not a control). */
+.md-reliability-panel { scroll-margin-top: calc(var(--nav-h, 64px) + 12px); }
+.md-reliability-panel .md-panel-title[tabindex="-1"]:focus { outline: none; }
+
+/* P3 (UI/UX review 2026-12-16): the one state warning at the top of the Overview, the operator's message quoted inside. */
+.mint-detail .md-state-alert { margin: 0 0 16px; }
+.md-state-quote { margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid color-mix(in srgb, var(--amber) 30%, transparent); }
+.md-state-quote-text { margin: 0; color: var(--text); font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.md-state-quote-cap { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: var(--fs-label); color: var(--text2); }
+.md-state-quote-cap .md-motd-dates { margin: 0; }
+.mint-detail .md-state-alert .md-mint-alert-title { display: block; }
+.mint-detail .md-state-alert .md-mint-alert-title::after { content: none; }
+.mint-detail .md-state-alert .md-mint-alert-text { display: block; margin-top: 4px; color: var(--text2); }
+
+/* P4 (UI/UX review 2026-12-16): contact values are white mono data; copper and underlined only when they lead somewhere
+   (npub → njump, Twitter → profile); the copy buttons are 32px (44px band on touch, 10-sources-fees-changes.css). */
+.mint-detail .md-contact-val { font-family: var(--font-mono); color: var(--text); }
+.mint-detail .md-contact-val a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+.mint-detail .md-contact-card .md-copy-icon { width: 32px; height: 32px; padding: 0 !important; align-items: center; justify-content: center; border-radius: 8px; }
+.mint-detail .md-contact-card .md-copy-icon:hover { color: var(--text) !important; background: var(--elevated) !important; }
+.rb-row-display.rb-row-display--mono, .mint-detail .md-reliability-panel .rb-row-display--mono { font-family: var(--font-mono); }
+
+/* S5 (UI/UX review 2026-12-16): "For developers" carries the one disclosure chevron (lucide chevron-down after the label,
+   turned when open) instead of the ▸ text glyph; its compact height next to the copy buttons stays. */
+.md-hr-dev summary::before { content: none; }
+.md-hr-dev summary { font-size: var(--fs-label); }
+.md-hr-dev[open] summary .disclosure-chev { transform: rotate(180deg); }

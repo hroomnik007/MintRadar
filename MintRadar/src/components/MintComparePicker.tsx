@@ -7,6 +7,7 @@ import { isTestMint } from '@/constants/testMints'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { applyQuickPick, sharesUnits, QUICK_PICK_LABELS, type QuickPick } from '@/utils/comparePicks'
 import './MintComparePicker.css'
+import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
 // Shared "Compare with..." mint picker — opened from both Dashboard (per-card
 // ⇄ Compare button) and MintDetail (header Compare button) ahead of
@@ -48,6 +49,7 @@ export function MintComparePicker({
   // takes focus: focusing the field opened the on-screen keyboard over half of the list.
   const [coarse] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
   const dialogRef = useModalFocus(coarse ? undefined : '.md-picker-search')
+  const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
@@ -109,7 +111,7 @@ export function MintComparePicker({
 
   return (
     <div className="cmp-overlay" onClick={onClose}>
-      <div className="md-picker-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="md-picker-title" ref={dialogRef}>
+      <div className="md-picker-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="md-picker-title" ref={dialogRef} {...sheetSwipe}>
         <div className="md-picker-header">
           <div id="md-picker-title" className="md-picker-title">Compare with {baseLabel}</div>
           <button type="button" className="md-picker-close" onClick={onClose} aria-label="Close"><IcClose /></button>

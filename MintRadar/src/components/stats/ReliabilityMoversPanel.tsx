@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { FROM_STATS, rememberStatsScroll } from '../../utils/statsReturn'
-import { MintNameWithDot } from './MintNameWithDot'
 import { MintFavicon } from '../mint/MintFavicon'
 
 export interface ReliabilityMover {
@@ -92,8 +91,12 @@ export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, 
         <Link key={m.url} to={`/mint/${encodeURIComponent(m.url)}`} state={FROM_STATS} className="stats-top5-row" onClick={() => { rememberStatsScroll(); onMintClick?.(m.url) }}>
           <MintFavicon url={m.url} name={name} iconUrl={getIconUrl(m)} size={22} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="stats-movers-name">
-              <MintNameWithDot name={name} online={cur?.online ?? null} />
+            {/* UI/UX review 2026-12-16 (B1): one line with an ellipsis and the full name in the title, the status dot before
+                the name, so a long name (mint.nostrzap.me) can no longer run over the delta on the right. */}
+            <div className="stats-movers-name" title={name}>
+              {cur?.online != null && <span className={`stats-movers-dot${cur.online ? ' on' : ''}`} aria-hidden="true" />}
+              <span className="stats-movers-nm">{name}</span>
+              {cur?.online != null && <span className="sr-only">{cur.online ? 'online' : 'offline'}</span>}
             </div>
             {now !== null && <div className="stats-movers-fromto" data-testid="movers-from-to">{now - m.delta} → {now}</div>}
           </div>

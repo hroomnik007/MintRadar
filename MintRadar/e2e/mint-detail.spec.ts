@@ -76,7 +76,7 @@ test.describe('Mint Detail', () => {
   test('Reliability Score details modal opens from "How it is made" on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.locator('.md-sc-score-link').click()
-    await expect(page.getByText('Reliability Score Breakdown')).toBeVisible()
+    await expect(page.locator('#reliability-breakdown-title')).toBeVisible()
   })
 
   for (const viewport of [

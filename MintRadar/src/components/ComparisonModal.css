@@ -120,7 +120,7 @@ section.cx-panel { padding: 0; overflow: hidden; }
 .cx-count { font-size: 0.85em; color: var(--text3); font-weight: 500; }
 .cx-code { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--text2); }
 .cx-outdated { justify-self: start; font-size: 12px; font-weight: 500; color: color-mix(in srgb, var(--red) 75%, var(--text)); background: var(--red-soft); border: 0.5px solid var(--red-soft-strong); border-radius: 3px; padding: 0 4px; }
-.cx-nut-tag { font-family: var(--font-mono); font-size: 11.5px; color: var(--text3); }
+.cx-nut-tag { font-family: var(--font-mono); font-size: 12px; color: var(--text3); }
 .cx-lbl .cx-nut-tag + * { color: var(--text2); }
 .cx-yes { color: var(--accent); }
 .cx-no { color: var(--amber); }
@@ -137,12 +137,12 @@ section.cx-panel { padding: 0; overflow: hidden; }
 .cx-fold summary:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
 .cx-hist-ctl { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
 .cx-note { margin: 4px 0 10px; font-size: 13px; color: var(--text3); }
-.cx-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 10px; font-size: 12.5px; color: var(--text2); }
+.cx-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 10px; font-size: 13px; color: var(--text2); }
 .cx-legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .cx-legend-line { width: 14px; height: 3px; border-radius: 2px; }
 .cx-versions { display: grid; gap: 6px; align-content: start; font-size: 13.5px; font-weight: 500; }
 .cx-versions .cmp-vh-entry { display: grid; }
-.cx-more { justify-self: start; background: none; border: 0; padding: 2px 0; color: var(--action); font: 500 12.5px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cx-more { justify-self: start; background: none; border: 0; padding: 2px 0; color: var(--action); font: 500 13px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .cx-more:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
 
 /* Phones: the same columns, tighter. */
@@ -171,3 +171,7 @@ section.cx-panel { padding: 0; overflow: hidden; }
   .cmp-modal.cx:is([data-mints="3"], [data-mints="4"]) :is(.cx-host, .cx-days, .cx-score-lbl) { display: none; }
   .cmp-modal.cx:is([data-mints="3"], [data-mints="4"]) .cx-val .cmp-best { display: block; width: fit-content; margin: 3px 0 0; }
 }
+/* S5 (UI/UX review 2026-12-16): the folds are disclosure rows: white label left, lucide chevron right (turned when open). */
+.cx-fold summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; color: var(--text); font-weight: 500; }
+.cx-fold summary::-webkit-details-marker { display: none; }
+.cx-fold[open] summary .disclosure-chev { transform: rotate(180deg); }

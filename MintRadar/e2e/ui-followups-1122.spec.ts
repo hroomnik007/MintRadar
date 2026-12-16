@@ -53,7 +53,7 @@ for (const width of [1440, 390]) {
       await home(page, width)
       const add = page.getByRole('button', { name: 'Add a mint' })
       await expect(add).toBeVisible()
-      const find = page.getByRole('button', { name: 'Find a mint for me' })
+      const find = page.getByRole('link', { name: 'Find a mint for me' })
       const look = (e: Element) => { const cs = getComputedStyle(e); return { border: cs.borderTopColor, color: cs.color, bg: cs.backgroundColor } }
       const [a, f] = await Promise.all([add.evaluate(look), find.evaluate(look)])
       expect(a.border).toBe(f.border)
