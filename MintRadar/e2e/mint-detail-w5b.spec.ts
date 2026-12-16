@@ -198,7 +198,8 @@ test.describe('W5b D: Signed health record', () => {
     await expect(view).toHaveAttribute('target', '_blank')
     await expect(view).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(view).toHaveAttribute('aria-label', /njump\.me.*external site.*new tab/)
-    await expect(row.getByRole('link', { name: 'About signed health records' })).toHaveAttribute('href', '/for-wallets#signed-health-assertions')
+    // OV2 (2026-12-16): the About link lives in For developers (closed by default, so not in the accessibility tree yet).
+    await expect(row.locator('.md-hr-dev .md-hr-link')).toHaveAttribute('href', '/for-wallets#signed-health-assertions')
   })
 
   test('the nak command lives in a collapsed "For developers" disclosure: relay, copy button, the note with a link; keyboard opens it', async ({ page }) => {
@@ -210,7 +211,7 @@ test.describe('W5b D: Signed health record', () => {
     await expect(dev).toHaveCount(1)
     expect(await dev.evaluate(el => (el as HTMLDetailsElement).open)).toBe(false)
     await expect(nak).toBeHidden()
-    await expect(row.locator('.md-hr-actions').getByRole('button')).toHaveCount(0)
+    await expect(row.locator('.md-hr-published').getByRole('button')).toHaveCount(0)
     await expect(dev.locator('summary')).toHaveText('For developers')
     // keyboard: focus the summary, Enter opens it
     await dev.locator('summary').focus()
@@ -236,12 +237,13 @@ test.describe('W5b D: Signed health record', () => {
     const dev = row.locator('details.md-hr-dev')
     const naddrBtn = row.getByRole('button', { name: /Nostr address \(naddr\)/ })
     const nakBtn = row.getByRole('button', { name: /nak command/ })
-    // (a) outside the disclosure: exactly one control, the "View on Nostr" link; no button at all, no Copy naddr
+    // (a) outside the disclosure: the "View on Nostr" link in the value and the row's ⓘ (OV2, 2026-12-16); no Copy naddr
     const outside = row.locator(':scope > :not(details)')
-    await expect(outside.getByRole('button')).toHaveCount(0)
-    await expect(row.locator('.md-hr-actions .md-hr-view')).toHaveCount(1)
+    await expect(outside.getByRole('button')).toHaveCount(1)
+    await expect(outside.locator('[data-tooltip-trigger]')).toHaveCount(1)
+    await expect(row.locator('.md-hr-row .md-hr-view')).toHaveCount(1)
     await expect(outside.getByRole('link', { name: /View on Nostr/ })).toHaveCount(1)
-    await expect(row.locator('.md-hr-actions').getByRole('link')).toHaveCount(2) // View on Nostr + About
+    await expect(outside.getByRole('link')).toHaveCount(1)
     await expect(naddrBtn).toBeHidden()
     // (b) after opening: relay, then the two secondary buttons on one line, then the nak note
     await dev.locator('summary').click()
@@ -275,12 +277,12 @@ test.describe('W5b D: Signed health record', () => {
     const line = block.locator('.md-hr-row')
     await expect(line).toHaveClass(/md-info-row/)
     await expect(line.locator('.md-info-label')).toHaveText('Signed health record')
-    const value = line.getByTestId('hr-published')
-    await expect(value).toHaveText('Last published 2h ago')
-    await expect(value).toHaveClass(/md-info-value/)
-    // no title, no tooltip, no underline
-    await expect(line.locator('[title], [data-tooltip-trigger]')).toHaveCount(0)
-    expect(await value.getAttribute('title')).toBeNull()
+    await expect(line.getByTestId('hr-published')).toHaveText('Last published 2h ago')
+    const value = line.locator('.md-info-value')
+    // OV2 (2026-12-16): "Last published 2h ago · View on Nostr" is the one value; what the record is sits in the label's ⓘ
+    await expect(value).toHaveText('Last published 2h ago · View on Nostr')
+    await expect(line.locator('.md-info-label [data-tooltip-trigger]')).toHaveCount(1)
+    await expect(line.locator('[title]')).toHaveCount(0)
     const m = await page.evaluate(() => {
       const cs = (el: Element) => getComputedStyle(el)
       // A plain-text row: Version is code (mono) since the 2026-11-19 redesign, Found through is the text face like this row.
@@ -296,35 +298,32 @@ test.describe('W5b D: Signed health record', () => {
     expect(m.valueRight).toBe(true)
   })
 
-  test('"About signed health records" is the link in the action line, next to "View on Nostr" (no dot); the order is value line, actions, For developers', async ({ page }) => {
+  test('OV2: "View on Nostr" is a copper link on the value line; "About signed health records" opens For developers', async ({ page }) => {
     await open(page, ALPHA, { healthRecordPublishedAt: ago(2 * H) })
     const block = page.locator('.md-hr-block')
-    const about = block.locator('.md-hr-actions').getByRole('link', { name: 'About signed health records' })
+    const line = block.locator('.md-hr-row')
+    const view = line.getByRole('link', { name: /View on Nostr/ })
+    const [lb, vb] = await Promise.all([line.locator('.md-info-label').boundingBox(), view.boundingBox()])
+    expect(Math.abs((lb!.y + lb!.height / 2) - (vb!.y + vb!.height / 2))).toBeLessThan(8)
+    expect(await view.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('0px')
+    await block.locator('details summary').click()
+    const about = block.locator('.md-hr-dev').getByRole('link', { name: 'About signed health records' })
     await expect(about).toHaveAttribute('href', '/for-wallets#signed-health-assertions')
-    await expect(block.locator('.md-hr-sep')).toHaveCount(0)
-    expect(await block.evaluate(el => el.textContent)).not.toContain('·')
-    const [line, view, ab, dev] = await Promise.all([
-      block.locator('.md-hr-row').boundingBox(), block.locator('.md-hr-view').boundingBox(), about.boundingBox(), block.locator('details').boundingBox(),
-    ])
-    expect(view!.x).toBeLessThan(ab!.x)
-    expect(view!.y).toBeGreaterThanOrEqual(line!.y + line!.height - 1)
-    expect(Math.abs((ab!.y + ab!.height / 2) - (view!.y + view!.height / 2))).toBeLessThan(3)
-    expect(ab!.x).toBeGreaterThan(view!.x + view!.width) // the link is right of the button
-    expect(dev!.y).toBeGreaterThanOrEqual(Math.max(view!.y + view!.height, ab!.y + ab!.height) - 1)
-    expect(await about.evaluate(el => getComputedStyle(el).fontSize)).toBe('13px')
+    await expect(block.locator('.md-hr-actions')).toHaveCount(0)
   })
 
   test('without a publish time the value is simply missing; the action line is unchanged', async ({ page }) => {
     await open(page, ALPHA, { healthRecordPublishedAt: null })
     await expect(page.getByTestId('hr-published')).toHaveCount(0)
-    await expect(page.locator('.md-hr-actions .md-hr-view')).toBeVisible()
-    await expect(page.locator('.md-hr-actions .md-hr-link')).toHaveText('About signed health records')
+    await expect(page.locator('.md-hr-row .md-hr-view')).toBeVisible()
+    await expect(page.locator('.md-hr-dev .md-hr-link')).toHaveText('About signed health records')
   })
 
-  test('an archived mint: "No current record" as the value, the About link in the action line, no dot', async ({ page }) => {
+  test('an archived mint: "No current record" as the value; the ⓘ says what the record is, no link and no For developers', async ({ page }) => {
     await open(page, GONE, UNAVAILABLE.archived, { probeOffline: true })
     await expect(page.locator('.md-hr-row .md-info-value')).toHaveText('No current record')
-    await expect(page.locator('.md-hr-actions')).toHaveText('About signed health records')
+    await expect(page.locator('.md-hr-row .md-info-label [data-tooltip-trigger]')).toHaveCount(1)
+    await expect(page.locator('.md-hr-block details')).toHaveCount(0)
     await expect(page.locator('.md-hr-sep')).toHaveCount(0)
   })
 
@@ -332,12 +331,12 @@ test.describe('W5b D: Signed health record', () => {
     await open(page, GONE, UNAVAILABLE.archived, { probeOffline: true })
     const row = page.locator('.md-hr-block')
     await expect(row).toContainText('No current record')
-    await expect(row.getByRole('button')).toHaveCount(0)
+    await expect(row.getByRole('button')).toHaveCount(1) // the row's ⓘ (OV2, 2026-12-16)
     // no naddr, no link: no njump link and no disclosure
     await expect(row.getByRole('link', { name: /View on Nostr/ })).toHaveCount(0)
     await expect(row.locator('a[href*="njump.me"]')).toHaveCount(0)
     await expect(row.locator('details')).toHaveCount(0)
-    await expect(row.getByRole('link', { name: 'About signed health records' })).toBeVisible()
+    await expect(row.getByRole('link', { name: 'About signed health records' })).toHaveCount(0) // it lives in For developers
   })
 
   // Task H1: "Last published <relative time>" (title: the absolute UTC time) from /api/mints/known `healthRecordPublishedAt`.
@@ -406,24 +405,12 @@ test.describe('W5b D: Signed health record', () => {
         }, width)
         expect(m).toEqual([])
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-        const [line, view, about, rowBox] = await Promise.all([
-          row.locator('.md-hr-row').boundingBox(), row.locator('.md-hr-view').boundingBox(),
-          row.getByRole('link', { name: 'About signed health records' }).boundingBox(), row.boundingBox(),
-        ])
-        // value line, then the actions, in this order; the button is as wide as its content, 44px tall; the link has a 44px target
-        expect(view!.y).toBeGreaterThanOrEqual(line!.y + line!.height - 1)
-        expect(view!.width).toBeLessThan(rowBox!.width * 0.6)
-        expect(view!.height).toBe(44)
-        expect(about!.height).toBeGreaterThanOrEqual(44)
-        expect(await row.getByRole('link', { name: 'About signed health records' }).evaluate(el => getComputedStyle(el).fontSize)).toBe('13px')
-        if (width >= 390) {
-          // (b) same action line: the link right of the button, centred vertically against it
-          expect(Math.abs((about!.y + about!.height / 2) - (view!.y + view!.height / 2))).toBeLessThan(3)
-          expect(about!.x).toBeGreaterThan(view!.x + view!.width) // right of the button, in the same line
-        } else if (width === 320) {
-          // (c) too narrow: the link wraps under the button, nothing is cut off (checked above)
-          expect(about!.y).toBeGreaterThanOrEqual(view!.y + view!.height - 1)
-        }
+        // OV2 (2026-12-16): "View on Nostr" is an inline link on the value line; the About link opens For developers
+        const rowBox = await row.boundingBox()
+        const [lb, vb] = await Promise.all([row.locator('.md-hr-row .md-info-label').boundingBox(), row.locator('.md-hr-view').boundingBox()])
+        expect(vb!.y).toBeLessThan(lb!.y + lb!.height + 30)
+        expect(vb!.width).toBeLessThan(rowBox!.width * 0.6)
+        if (opened) await expect(row.locator('.md-hr-dev .md-hr-link')).toBeVisible()
         if (opened) {
           // the two copy buttons side by side, each at least 44px tall, 12px text, not full width; they wrap under each other when narrow
           const a = (await row.getByRole('button', { name: /naddr/ }).boundingBox())!
@@ -441,18 +428,6 @@ test.describe('W5b D: Signed health record', () => {
         }
       })
     }
-  }
-
-  for (const width of [1440, 390, 320]) {
-    test(`${width} px: the right edge of "About signed health records" is the right edge of the values ("Last published")`, async ({ page }) => {
-      await open(page, ALPHA, { healthRecordPublishedAt: ago(2 * H) }, { width, height: 844 })
-      await layoutReady(page)
-      const [about, value, view] = await Promise.all([
-        page.locator('.md-hr-actions .md-hr-link').boundingBox(), page.getByTestId('hr-published').boundingBox(), page.locator('.md-hr-view').boundingBox(),
-      ])
-      expect(Math.abs((about!.x + about!.width) - (value!.x + value!.width))).toBeLessThanOrEqual(1)
-      expect(view!.x).toBeLessThan(about!.x) // the button stays on the left
-    })
   }
 
   for (const width of [1440, 390]) {

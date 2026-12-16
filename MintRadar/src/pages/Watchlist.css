@@ -744,3 +744,15 @@
 .watchlist-page .mint-card .notify-pill:hover { border-color: var(--action); }
 .watchlist-page .mint-card .notify-pill-icon svg { width: 10px; height: 10px; }
 .watchlist-page .mint-card .notify-pill-icon .notify-spinner { color: var(--text2); }
+
+/* Owner-approved review 2026-12-16 (WL2): the Alerts switch and its words read as the card's main control after login
+   (40 x 22 switch, 13 px text in the text colour); "More alerts" is a copper disclosure like every other one (S5). */
+.watchlist-page .wl-switch { width: 40px; height: 22px; }
+.watchlist-page .wl-switch::after { width: 16px; height: 16px; }
+.watchlist-page .wl-switch[aria-checked="true"]::after { transform: translateX(18px); }
+.watchlist-page .wl-switch-label { font-size: 13px; color: var(--text); }
+.watchlist-page .mint-card .notify-more-toggle { color: var(--action); font-size: 13px; }
+.watchlist-page .mint-card .notify-more-toggle:hover { color: var(--action-ink); }
+/* WL3: the status row is the same height with or without the compare button, so every Alerts row in a grid row lines up. */
+.watchlist-page .mint-card .card-foot { height: 44px; }
+.watchlist-page .wl-switch::before { inset: -11px -6px; } /* 22 + 2 x 11 = 44 px tap band */

@@ -68,14 +68,14 @@ test.describe('Watchlist alerts', () => {
     await openWatchlist(page)
     await openMore(page, ALPHA)
     const more = card(page, ALPHA).locator('.notify-more-pills')
-    await expect(more.locator('.notify-pill')).toHaveText(['Mint/melt issues', 'Version outdated', 'Lost NUT04/05'])
+    await expect(more.locator('.notify-pill')).toHaveText(['Failed deposits or withdrawals', 'Outdated software', 'Deposits or withdrawals stop'])
     for (const b of await more.locator('.notify-pill').all()) {
       await expect(b).toHaveClass(/notify-pill/)
       await expect(b).toHaveAttribute('aria-pressed', 'false')
       expect((await b.boundingBox())!.height).toBeCloseTo(32, 0) // a 32 px checkbox row since 2026-12-16 (was a 26 px pill)
     }
     api.mode = 'gate'
-    const pill = more.getByRole('button', { name: /mint or melt issues/ })
+    const pill = more.getByRole('button', { name: /deposits or withdrawals at .* keep failing/ })
     await pill.click()
     await expect(pill).toBeDisabled()
     await expect(alerts(page, ALPHA)).toBeDisabled() // one request per mint at a time
@@ -286,13 +286,13 @@ test.describe('Watchlist alerts', () => {
 
   test.describe('touch', () => {
     test.use({ hasTouch: true, isMobile: true })
-    test('the switch has a 44px tall hit area (visible height 20px)', async ({ page }) => {
+    test('the switch has a 44px tall hit area (visible height 22px since 2026-12-16)', async ({ page }) => {
       await mockNotifyApi(page)
       await openWatchlist(page, { size: { width: 1100, height: 900 } })
       const sw = alerts(page, ALPHA)
       await sw.scrollIntoViewIfNeeded()
       const box = (await sw.boundingBox())!
-      expect(box.height).toBeCloseTo(20, 0)
+      expect(box.height).toBeCloseTo(22, 0)
       const hits = await sw.evaluate((el, b) => {
         const x = b.x + b.width / 2
         const at = (dy: number) => { const t = document.elementFromPoint(x, b.y + b.height / 2 + dy); return !!t && (t === el || el.contains(t)) }

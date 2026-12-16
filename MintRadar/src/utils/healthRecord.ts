@@ -28,6 +28,9 @@ export function healthIdentifier(rawUrl: string): string | null {
 /** The MintRadar relay the record is read from (the first of the public relays; the naddr and the nak command carry all of them). */
 export const HEALTH_RELAY_URL: string = ATTESTATION_RELAYS_PUBLIC[0]
 
+/** The ⓘ of the Mint Detail "Signed health record" row (OV2, 2026-12-16). */
+export const HEALTH_RECORD_TEXT = `MintRadar publishes this mint's latest health facts as a signed Nostr event (kind ${HEALTH_KIND}), so a wallet can check them without trusting our API.`
+
 export interface HealthRecord {
   naddr: string
   /** njump.me page for humans; null when it cannot be built (then no link is shown). */

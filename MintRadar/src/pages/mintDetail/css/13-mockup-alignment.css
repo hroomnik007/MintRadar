@@ -289,3 +289,15 @@
 .md-hr-dev summary::before { content: none; }
 .md-hr-dev summary { font-size: var(--fs-label); }
 .md-hr-dev[open] summary .disclosure-chev { transform: rotate(180deg); }
+
+/* OV2 (owner-approved review 2026-12-16): "View on Nostr ↗" is a copper link inside the value of the one row; the About
+   link opens the For developers body. */
+.mint-detail .md-hr-row .md-hr-published { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 0; }
+.mint-detail .md-hr-row .md-hr-view {
+  display: inline-flex; align-items: center; gap: 4px; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0;
+  background: none; color: var(--action); font-size: inherit; line-height: inherit; text-decoration: none;
+}
+.mint-detail .md-hr-row .md-hr-view:hover { color: var(--action-ink); background: none; }
+.mint-detail .md-hr-row .md-info-label { display: inline-flex; align-items: center; gap: 6px; }
+.mint-detail .md-hr-dev-body .md-hr-link { margin: 0 0 8px; display: inline-block; text-align: left; }
+@media (pointer: coarse) { .mint-detail .md-hr-row .md-hr-view { position: relative; } .mint-detail .md-hr-row .md-hr-view::before { content: ''; position: absolute; inset: -12px -6px; } }

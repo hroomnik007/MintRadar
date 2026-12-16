@@ -12,6 +12,7 @@ import { Copy, Check, AlertTriangle, Mail, AtSign, Zap, ExternalLink, ChevronDow
 import { njumpProfileUrl, twitterProfileUrl } from '@/utils/nostrLinks'
 import { ChangeDate, PendingTag } from '@/components/mint/ChangeDate'
 import { CopyTextButton } from '@/components/mint/CopyTextButton'
+import { InfoTooltip } from '@/components/InfoTooltip'
 import { LoadError, LIVE_DATA_ERROR } from '@/components/LoadError'
 import { MintNetworkCard } from '@/components/MintNetworkCard'
 import { networkRows } from '@/utils/networkInfo'
@@ -20,7 +21,7 @@ import { formatTimeAgo } from '@/utils/mintFormatting'
 import { clockDriftLabel, descriptionRepeatsMotd, isMotdAlert } from '@/utils/mintProbeDisplay'
 import { contactsNotSavedYet, CONTACTS_NOT_SAVED_TEXT } from '@/utils/mintDetailFacts'
 import { LAST_SCORE_CAPTION, KEEP_WALLET_SENTENCE, TEMPORARY_SENTENCE, contactSentence, restoreSentence, type UnavailableHeadline } from '@/utils/unavailableMint'
-import { HEALTH_RELAY_URL, healthPublishedLine, type HealthRecord } from '@/utils/healthRecord'
+import { HEALTH_RELAY_URL, HEALTH_RECORD_TEXT, healthPublishedLine, type HealthRecord } from '@/utils/healthRecord'
 import type { InfoDates } from '@/utils/changeDates'
 import type { KnownMint } from '@/hooks/useKnownMints'
 import type { MintStatus } from '@/core/mint/api'
@@ -247,30 +248,36 @@ export function OverviewTab({
             </div>
           )}
           <div className="md-hr-block">
+            {/* OV2 (owner-approved review 2026-12-16): one label / value line like the other rows: "Last published 2h ago ·
+                View on Nostr ↗", what the record is in the ⓘ; "About signed health records" moved into For developers. */}
             <div className="md-info-row md-hr-row">
-              <span className="md-info-label">Signed health record</span>
+              <span className="md-info-label">Signed health record <InfoTooltip text={HEALTH_RECORD_TEXT} about="Signed health record" /></span>
               {(() => {
                 const published = healthRecord ? healthPublishedLine(knownMint?.healthRecordPublishedAt, now) : null
                 if (!healthRecord) return <span className="md-info-value md-hr-published">No current record</span>
-                return published ? <span className="md-info-value md-hr-published" data-testid="hr-published">{published.text}</span> : null
+                const view = healthRecord.njumpUrl ? (
+                  <a
+                    href={healthRecord.njumpUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="md-hr-view"
+                    aria-label="View on Nostr (opens njump.me, an external site, in a new tab)"
+                  >View on Nostr<ExternalLink size={12} aria-hidden="true" /></a>
+                ) : null
+                return (
+                  <span className="md-info-value md-hr-published">
+                    {published && <span data-testid="hr-published">{published.text}</span>}
+                    {published && view && <span aria-hidden="true"> · </span>}
+                    {view}
+                  </span>
+                )
               })()}
-            </div>
-            <div className="md-hr-actions">
-              {healthRecord?.njumpUrl && (
-                <a
-                  href={healthRecord.njumpUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="md-hr-view"
-                  aria-label="View on Nostr (opens njump.me, an external site, in a new tab)"
-                >View on Nostr<ExternalLink size={12} aria-hidden="true" /></a>
-              )}
-              <Link to="/for-wallets#signed-health-assertions" className="md-hr-link">About signed health records</Link>
             </div>
             {healthRecord && (
               <details className="md-hr-dev">
                 <summary><span>For developers</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
                 <div className="md-hr-dev-body">
+                  <Link to="/for-wallets#signed-health-assertions" className="md-hr-link">About signed health records</Link>
                   <div className="md-hr-dev-relay">Relay <code>{HEALTH_RELAY_URL}</code></div>
                   <div className="md-hr-dev-actions">
                     <CopyTextButton label="Copy naddr" what="the Nostr address (naddr) of the signed health record" value={healthRecord.naddr} />
@@ -419,7 +426,7 @@ export function OverviewTab({
                       <div className="md-contact-val" style={{wordBreak:'break-all'}}>
                         {njumpProfileUrl(nostr) ? (
                           <a href={njumpProfileUrl(nostr)!} target="_blank" rel="noopener noreferrer">{nostr}</a>
-                        ) : <>{nostr}<span className="md-contact-unrecognised"> · format not recognised</span></>}
+                        ) : <>{nostr}<span className="md-contact-unrecognised"> (not a Nostr key, as published by the mint)</span></>}
                       </div>
                     </div>
                     {/* N6 (review 2026-11-27): a value that is not a Nostr key (Minibits lists the placeholder "npub…")

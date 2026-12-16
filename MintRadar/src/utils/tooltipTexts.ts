@@ -279,7 +279,7 @@ export const OPERATOR_REVIEW_NOTE = "Operator: a key that is both listed as the 
 /** Watchlist: the line under the "More alerts" pills. */
 export function moreAlertsNote(): string {
   const half = MINT_MELT_BLAMED_RATIO === 0.5 ? 'half' : `${Math.round(MINT_MELT_BLAMED_RATIO * 100)}%`
-  return `Mint/melt: ${half} or more of the last ${AUDIT_WINDOW_DAYS} days' swaps attributed to the mint. Version: ${OUTDATED_AFTER_MINORS}+ minor versions behind. NUT: NUT-04 or NUT-05 lost. At most one message per ${MINT_MELT_COOLDOWN_HOURS} h (mint/melt) or ${OTHER_ALERT_COOLDOWN_HOURS} h (others).`
+  return `Failed: ${half} or more of the last ${AUDIT_WINDOW_DAYS} days' swaps failed because of the mint. Outdated: ${OUTDATED_AFTER_MINORS}+ minor versions behind. Stop: NUT-04 or NUT-05 turned off. At most one message per ${MINT_MELT_COOLDOWN_HOURS} h (failed swaps) or ${OTHER_ALERT_COOLDOWN_HOURS} h (others).`
 }
 
 // ── Mint Detail: why the mint's info request failed (the ⓘ beside the red error badge) ───────────────────────────

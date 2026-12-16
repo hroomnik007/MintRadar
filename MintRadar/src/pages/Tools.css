@@ -814,3 +814,11 @@ a.token-action-btn:focus {
 .wizard-rec-name-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .wizard-rec-name-row .wizard-rec-name { min-width: 0; }
 .wizard-rec-name:hover { text-decoration: none; } /* like the Stats rows (owner 2026-12-16): copper is the hover cue */
+
+/* FM1 (owner-approved review 2026-12-16): Mint QR and Copy URL side by side (secondary, 36 px), stacked under the facts on phones. */
+.wizard-rec-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.wizard-rec-actions .wizard-rec-wallet { gap: 8px; justify-content: center; background: none; cursor: pointer; }
+@media (max-width: 560px) {
+  .wizard-rec-actions { grid-column: 2; flex-direction: row; margin-top: 6px; }
+  .wizard-rec-actions .wizard-rec-wallet { margin-top: 0; }
+}

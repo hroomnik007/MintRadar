@@ -762,3 +762,9 @@ dialog"), `e2e/copy-buttons.spec.ts`, `e2e/mint-detail-qr-warn.spec.ts`.
   `src/__tests__/learnReadingTime.test.tsx` renders every module and fails when a constant differs, printing the
   expected value. **To refresh a number:** run that test, copy the `Set readingMinutes: N` value into `learnModules.ts`.
   A new module needs a component in that test's `MODULE_COMPONENTS` map as well as its registry entry.
+
+
+## Overview rows after the 2026-12-16 review (OV1, OV2)
+
+- **Nostr contact that is not a key** (e.g. Minibits' placeholder "npub…"): the value as published plus "(not a Nostr key, as published by the mint)" (was "· format not recognised", which read like a page error). No copy button, no link.
+- **Signed health record** is one label / value line like the other rows: label + ⓘ (`HEALTH_RECORD_TEXT` in `utils/healthRecord.ts`), value "Last published 2h ago · View on Nostr ↗" (`.md-hr-view` is a copper inline link now, 44 px tap band on touch via `::before`; it was a 32 px outlined button). "About signed health records" moved to the top of the For developers body; an archived mint shows "No current record" and the ⓘ only.
