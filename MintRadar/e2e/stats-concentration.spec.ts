@@ -95,7 +95,8 @@ test('Stats: a hosting row opens its mints; the other providers open below; the 
     otherHosts: { mints: 1, networks: 1, hosts: [{ asn: 64500, org: 'Tiny Hosting', country: 'SK', mints: 1, percent: 25, mintList: [m('Delta')] }] },
     liveMints: 46, lnCheckedMints: 2, sharedNodes: [], mintsOnSharedNodes: 0, sharedNodeCount: 0,
   }
-  await openStats(page, { ...MOCK_STATS, concentration: conc })
+  // One column (below 769 px): the other providers sit behind a button.
+  await openStats(page, { ...MOCK_STATS, concentration: conc }, 390)
   const panel = page.getByTestId('stats-concentration')
   const cf = panel.getByTestId('stats-conc-host').first()
   await expect(cf).toHaveAttribute('aria-expanded', 'false')
@@ -112,6 +113,11 @@ test('Stats: a hosting row opens its mints; the other providers open below; the 
   await expect(more).toHaveText('Show fewer providers')
   await expect(panel.getByTestId('stats-conc-ln-progress')).toHaveText('Checked 2 of 46 online mints so far. Each mint is checked once a day.')
   await expect(panel).toContainText('No two of the 2 checked mints share a Lightning node so far.')
+  // Two columns (owner 2026-12-16): every provider listed at once, no button, the column titled "Hosting providers".
+  await resize(page, 1440, 900)
+  await expect(panel.getByTestId('stats-conc-more')).toHaveCount(0)
+  await expect(panel.getByTestId('stats-conc-host')).toHaveCount(3)
+  await expect(panel.locator('.stats-conc-sub').first()).toHaveText('Hosting providers')
   // Sentence-case sub-headings like the rest of Stats.
   await expect(panel.locator('.stats-conc-sub').first()).toHaveCSS('text-transform', 'none')
 })

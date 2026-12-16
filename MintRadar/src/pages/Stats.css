@@ -1731,3 +1731,10 @@ button.stats-conc-more:focus-visible { outline: 2px solid var(--action); outline
 .stats-now-panel .stat-card--opens { container-type: inline-size; }
 .stat-tile-btn, .stat-see { min-width: 0; }
 @container (max-width: 170px) { .stat-see-text { display: none; } }
+
+/* Owner 2026-12-16: a row that is a link (mint, version, software, chip) never underlines its name or score on hover; the
+   row's background and the copper name already say "this opens". The global a:hover underline sits on the <a> itself, so it
+   is removed there (a child cannot take back its ancestor's decoration). */
+.stats-page a:is(.stats-mrow, .stats-top5-row, .stats-vrow, .sw-row, .stats-conc-chip, .dist-row-clickable):hover,
+.nut-modal a:is(.stats-mrow, .nut-modal-row, .stats-conc-chip):hover,
+a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }

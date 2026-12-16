@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MintFavicon } from '../mint/MintFavicon'
+import { useMediaQuery } from '../../hooks/useIsMobile'
 import { FROM_STATS, rememberStatsScroll } from '../../utils/statsReturn'
 import { hostLabel, lnProgressText, mempoolNodeUrl, nodeSizeText, shortNodeKey, type HostShare, type StatsConcentration } from '../../utils/concentration'
 
@@ -18,7 +19,11 @@ export function ConcentrationPanel({ data, iconOf }: {
 }) {
   const top = data.topHosts[0]
   const others = data.otherHosts.hosts ?? []
-  const [showOthers, setShowOthers] = useState(false)
+  const [openOthers, setShowOthers] = useState(false)
+  // Owner 2026-12-16: from 769 px the two columns stand side by side and the Lightning column is far longer, so every
+  // provider is listed at once (no "N more mints…" button in an empty column); narrower screens keep the button.
+  const wide = useMediaQuery('(min-width: 769px)')
+  const showOthers = wide || openOthers
   const lnProgress = lnProgressText(data.lnCheckedMints, data.liveMints)
   return (
     <section className="stats-conc" aria-labelledby="stats-conc-title" data-testid="stats-concentration">
@@ -46,7 +51,7 @@ export function ConcentrationPanel({ data, iconOf }: {
       </div>
       <div className="stats-conc-cols">
         <div className="stats-conc-col">
-          <h3 className="stats-conc-sub">Hosting of the mint API</h3>
+          <h3 className="stats-conc-sub">Hosting providers</h3>
           {data.topHosts.length === 0 ? (
             <p className="stats-conc-empty">No hosting data yet.</p>
           ) : (
@@ -55,13 +60,13 @@ export function ConcentrationPanel({ data, iconOf }: {
               {showOthers && others.map(h => <HostRow key={h.asn} host={h} topMints={top?.mints ?? 1} iconOf={iconOf} />)}
             </ul>
           )}
-          {data.otherHosts.mints > 0 && (others.length > 0 ? (
+          {data.otherHosts.mints > 0 && (others.length > 0 ? (wide ? null : (
             <button type="button" className="stats-conc-more is-button" aria-expanded={showOthers} onClick={() => setShowOthers(v => !v)} data-testid="stats-conc-more">
               {showOthers
                 ? 'Show fewer providers'
                 : `${data.otherHosts.mints} more ${data.otherHosts.mints === 1 ? 'mint' : 'mints'} on ${data.otherHosts.networks} other ${data.otherHosts.networks === 1 ? 'provider' : 'providers'}`}
             </button>
-          ) : (
+          )) : (
             <p className="stats-conc-more">
               {data.otherHosts.mints} more {data.otherHosts.mints === 1 ? 'mint' : 'mints'} on {data.otherHosts.networks} other {data.otherHosts.networks === 1 ? 'provider' : 'providers'}
             </p>

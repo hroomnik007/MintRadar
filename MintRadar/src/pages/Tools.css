@@ -809,3 +809,8 @@ a.token-action-btn:focus {
 .token-input:focus, .pr-input:focus { border-color: var(--action); }
 .wizard-adv-badge { border-color: var(--action); background: var(--action-soft); color: var(--action-ink); font-family: var(--font-body); }
 .wizard-hint { text-align: left; margin-top: 0; }
+
+/* Owner 2026-12-16: the mint's picture before its name in the results (24 px, like the Stats rows). */
+.wizard-rec-name-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wizard-rec-name-row .wizard-rec-name { min-width: 0; }
+.wizard-rec-name:hover { text-decoration: none; } /* like the Stats rows (owner 2026-12-16): copper is the hover cue */

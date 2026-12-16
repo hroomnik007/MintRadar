@@ -734,3 +734,13 @@
 .watchlist-page .wl-login-points svg { color: var(--text2); }
 .watchlist-page .wl-login-what summary.disclosure-row { min-height: 44px; color: var(--text); font-weight: 500; }
 .watchlist-page .wl-login-what summary.disclosure-row::before { content: none; }
+
+/* Watchlist check 2026-12-16 (S4 of the UI/UX review): the "More alerts" choices are checkboxes, so they look like the
+   Filters checkboxes (copper square with a tick) on a 32 px row with the button corner, not round pills with a grey box. */
+.watchlist-page .mint-card .notify-pill { height: var(--btn-h-sm); padding: 0 10px; border-radius: var(--btn-r); gap: 8px; font-size: 13px; color: var(--text2); }
+.watchlist-page .mint-card .notify-pill-icon { width: 14px; height: 14px; padding: 0; border: 1.5px solid var(--text3); border-radius: 4px; box-sizing: border-box; color: var(--btn-primary-ink); }
+.watchlist-page .mint-card .notify-pill.on { background: transparent; border-color: var(--border-strong); color: var(--text); }
+.watchlist-page .mint-card .notify-pill.on .notify-pill-icon { background: var(--action); border-color: var(--action); }
+.watchlist-page .mint-card .notify-pill:hover { border-color: var(--action); }
+.watchlist-page .mint-card .notify-pill-icon svg { width: 10px; height: 10px; }
+.watchlist-page .mint-card .notify-pill-icon .notify-spinner { color: var(--text2); }

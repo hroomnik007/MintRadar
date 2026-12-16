@@ -150,3 +150,7 @@
 .filter-outdated-check input[type="checkbox"]:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .filter-check, .filter-outdated-check { gap: 8px; }
 .filter-slider { accent-color: var(--action); }
+
+/* Watchlist check 2026-12-16: on a four-up grid "No score while offline" kept one line and squeezed the name until it broke
+   inside a word ("Charli|e Mint"). The note may take two lines on the right instead; the name keeps whole words. */
+.mint-card .card-reliability-na { white-space: normal; text-align: right; max-width: 96px; line-height: 1.25; }

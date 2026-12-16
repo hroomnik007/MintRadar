@@ -8,9 +8,9 @@ const line = (f: ReturnType<typeof nip87AnnouncementOf>) =>
   (f.announcement === 'seen' ? NIP87_ANNOUNCEMENT_LABEL + nip87StoredSuffix(f.eventCreatedAt) : NIP87_NOT_SEEN_TEXT) + (nip87KeyText(f) ? ` | ${nip87KeyText(f)}` : '')
 
 describe('Mint Detail NIP-87 line', () => {
-  it('seen + key matches', () => {
+  it('seen + key matches: no key sentence (the normal case, owner 2026-12-16)', () => {
     expect(line(nip87AnnouncementOf({ announcedAt: AT, announceD: PK, infoPubkey: PK })))
-      .toBe("Nostr announcement (NIP-87) · event dated 14 Mar 2026 | Announcement key matches the mint's /v1/info pubkey")
+      .toBe('Nostr announcement (NIP-87) · event dated 14 Mar 2026')
   })
   it('seen + key differs', () => {
     expect(line(nip87AnnouncementOf({ announcedAt: AT, announceD: '03' + 'cd'.repeat(32), infoPubkey: PK })))
@@ -30,7 +30,7 @@ describe('Mint Detail NIP-87 line', () => {
     expect(t).toBe('No NIP-87 announcement seen on our relays')
   })
   it('no text says "verified" or "does not exist"', () => {
-    for (const t of [NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87StoredSuffix(AT), nip87KeyText({ dMatchesInfoPubkey: true })!, nip87KeyText({ dMatchesInfoPubkey: false })!]) {
+    for (const t of [NIP87_ANNOUNCEMENT_LABEL, NIP87_NOT_SEEN_TEXT, nip87StoredSuffix(AT), nip87KeyText({ dMatchesInfoPubkey: false })!]) {
       expect(t).not.toMatch(/verified|does not exist/i)
     }
   })

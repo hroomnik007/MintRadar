@@ -72,7 +72,7 @@ test.describe('Watchlist alerts', () => {
     for (const b of await more.locator('.notify-pill').all()) {
       await expect(b).toHaveClass(/notify-pill/)
       await expect(b).toHaveAttribute('aria-pressed', 'false')
-      expect((await b.boundingBox())!.height).toBeCloseTo(26, 0)
+      expect((await b.boundingBox())!.height).toBeCloseTo(32, 0) // a 32 px checkbox row since 2026-12-16 (was a 26 px pill)
     }
     api.mode = 'gate'
     const pill = more.getByRole('button', { name: /mint or melt issues/ })

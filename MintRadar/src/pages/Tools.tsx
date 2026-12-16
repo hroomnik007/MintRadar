@@ -1024,7 +1024,11 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
                     aria-label={cardReliabilityLabel(reliabilityNum)}
                   >{reliabilityNum ?? '–'}</span>
                   <div className="wizard-rec-info">
-                    <Link className="wizard-rec-name" to={`/mint/${encodeURIComponent(rec.url)}`}>{mintDisplayName(rec.mint, duplicateDisplayNames)}</Link>
+                    {/* Owner 2026-12-16: the mint's picture beside its name, as everywhere else a mint is listed. */}
+                    <div className="wizard-rec-name-row">
+                      <MintFavicon url={rec.url} name={mintDisplayName(rec.mint, duplicateDisplayNames)} iconUrl={rec.mint.iconUrl ?? null} size={24} radius={6} />
+                      <Link className="wizard-rec-name" to={`/mint/${encodeURIComponent(rec.url)}`}>{mintDisplayName(rec.mint, duplicateDisplayNames)}</Link>
+                    </div>
                     {idx === 0 && <div className="wizard-rec-reason" data-testid="wizard-why-best">{whyBestText(whyBestReasons(rec, recs[1] ?? null))}</div>}
                     {reason && <div className="wizard-rec-facts">{reason}</div>}
                     <div className="wizard-rec-meta">

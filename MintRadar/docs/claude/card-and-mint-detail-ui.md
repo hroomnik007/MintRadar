@@ -87,7 +87,7 @@ several of these exist because the same logic had drifted across components.
     `nip87StoredSuffix()`).
   - Not seen: "No NIP-87 announcement seen on our relays", never "does not exist" or "verified".
   - Key sentence (`.md-announce-key`, own line) only when the `d` tag is pubkey-shaped (66 hex, 02/03 prefix) and the
-    mint's pubkey is stored: "Announcement key matches / differs from the mint's /v1/info pubkey". NIP-87 says `d` SHOULD
+    mint's pubkey is stored: "Announcement key differs from the mint's /v1/info pubkey" (since 2026-12-16 only the warning: the owner removed the "matches" sentence as saying nothing). NIP-87 says `d` SHOULD
     be the mint pubkey and anyone can publish an announcement, so a missing or other-shaped `d` shows nothing (live
     2026-10-30: 17 of 19 stored `d` tags were not pubkey-shaped).
   - `nostrCheckedAt` (the last discovery run in which a relay completed the kind:38172 query; `app_state`
