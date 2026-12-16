@@ -333,7 +333,9 @@ describe('GET /api/stats', () => {
       ln_in_graph: inGraph, ln_alias: null, ln_capacity_sat: null, ln_channels: null, ln_as_number: as, ln_as_org: as === '24940' ? 'Hetzner Online GmbH' : as ? 'OVH SAS' : null, ln_country: as === '24940' ? 'DE' : as ? 'FR' : null })
     query
       .mockResolvedValueOnce({ rows: [row('https://a.example', n('a1'), '24940'), row('https://b.example', n('b1'), '24940'), row('https://c.example', n('c1'), '16276'),
-        row('https://d.example', n('d1'), null), row('https://e.example', n('e1'), null, false)] })
+        row('https://d.example', n('d1'), null), row('https://e.example', n('e1'), null, false),
+        // a row from before the hosting fields (not looked up with them yet) is not "Tor only"
+        { ...row('https://f.example', n('f1'), null), ln_as_checked: false }] })
       .mockResolvedValueOnce({ rows: [{ avg_latency: 100 }] })
     const res = await request(app).get('/api/stats')
     expect(res.status).toBe(200)

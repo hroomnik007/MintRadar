@@ -129,7 +129,7 @@ async function defaultListKeys(): Promise<string[]> {
        LEFT JOIN ln_nodes n ON n.pubkey = COALESCE(m.ln_hint_nodes[1], m.ln_payee)
       WHERE m.ln_payee IS NOT NULL
         AND m.ln_checked_at > NOW() - ($1::bigint * INTERVAL '1 millisecond')
-        AND (n.checked_at IS NULL OR n.checked_at < NOW() - ($2::bigint * INTERVAL '1 millisecond'))
+        AND (n.checked_at IS NULL OR n.checked_at < NOW() - ($2::bigint * INTERVAL '1 millisecond') OR n.as_checked = false)
       ORDER BY 1
       LIMIT $3`,
     [LN_NODE_MAX_AGE_MS, LN_NODE_REFRESH_MS, LN_NODE_MAX_PER_RUN],
@@ -140,11 +140,11 @@ async function defaultListKeys(): Promise<string[]> {
 async function defaultStore(key: string, r: Exclude<NodeLookup, { kind: 'failed' }>): Promise<void> {
   const found = r.kind === 'found'
   await pool.query(
-    `INSERT INTO ln_nodes (pubkey, in_graph, alias, capacity_sat, channels, as_number, as_org, country, checked_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+    `INSERT INTO ln_nodes (pubkey, in_graph, alias, capacity_sat, channels, as_number, as_org, country, as_checked, checked_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, NOW())
      ON CONFLICT (pubkey) DO UPDATE SET in_graph = EXCLUDED.in_graph, alias = EXCLUDED.alias,
        capacity_sat = EXCLUDED.capacity_sat, channels = EXCLUDED.channels, as_number = EXCLUDED.as_number,
-       as_org = EXCLUDED.as_org, country = EXCLUDED.country, checked_at = EXCLUDED.checked_at`,
+       as_org = EXCLUDED.as_org, country = EXCLUDED.country, as_checked = true, checked_at = EXCLUDED.checked_at`,
     [key, found, found ? r.alias : null, found ? r.capacitySat : null, found ? r.channels : null,
       found ? r.asNumber : null, found ? r.asOrg : null, found ? r.country : null],
   )

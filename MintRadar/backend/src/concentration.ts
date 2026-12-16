@@ -23,6 +23,8 @@ export interface ConcentrationRow {
   lnCheckedAt: Date | string | null
   /** The public-graph data of the node this mint is grouped by (lnNodeInfo.ts, ln_nodes); null when not looked up yet. */
   lnNode?: LnNodeInfo | null
+  /** false: the node row predates the hosting fields (not looked up with them yet): left out of lnHosts. */
+  lnAsChecked?: boolean
 }
 
 export interface LnNodeInfo {
@@ -120,7 +122,7 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
     const hint = r.lnHintNodes?.[0] ?? null
     const node = hint ?? r.lnPayee
     const info = r.lnNode ?? null
-    if (info?.inGraph) {
+    if (info?.inGraph && r.lnAsChecked !== false) {
       const asn = info.asNumber ?? null
       if (asn === null) lnTorOnly++
       else {

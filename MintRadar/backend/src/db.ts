@@ -637,6 +637,9 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE ln_nodes ADD COLUMN IF NOT EXISTS as_number BIGINT',
     'ALTER TABLE ln_nodes ADD COLUMN IF NOT EXISTS as_org TEXT',
     'ALTER TABLE ln_nodes ADD COLUMN IF NOT EXISTS country TEXT',
+    // true once a row was looked up WITH the hosting fields (rows from before 2026-12-16 have none yet: not counted as
+    // "Tor only" until the next hourly run fills them).
+    'ALTER TABLE ln_nodes ADD COLUMN IF NOT EXISTS as_checked BOOLEAN NOT NULL DEFAULT false',
     // The per-component points behind last_reliability_score, written in the same UPDATE (scoreBreakdown.ts); NULL until
     // the next probe cycle after the deploy. Nullable, no default: a metadata-only change, no table rewrite.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS score_breakdown JSONB',
