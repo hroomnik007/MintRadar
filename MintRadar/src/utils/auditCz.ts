@@ -282,6 +282,19 @@ export function auditSuccessRate(v: AuditVerdict): number | null {
   return Math.round((v.ok / v.total) * 1000) / 10
 }
 
+const pctText = (rate: number) => `${rate.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(rate) ? 0 : 1, maximumFractionDigits: 1 })}%`
+
+/**
+ * AU1 (owner-approved review 2026-12-16): the success-rate tile says the same as the verdict sentence. The headline counts
+ * only failures cashu.info attributes to this mint; the plain rate (every failure counted) goes under it when it differs.
+ */
+export function auditSuccessTile(v: AuditVerdict): { value: string; sub: string | null } {
+  if (v.total <= 0) return { value: '—', sub: null }
+  const mine = Math.round(((v.total - v.blamed) / v.total) * 1000) / 10
+  const all = auditSuccessRate(v)!
+  return { value: pctText(mine), sub: all !== mine ? `${pctText(all)} counting failures elsewhere` : null }
+}
+
 /** "92.4%" / "100%" (en-US, no trailing .0) or "—" when there were no swaps. */
 export function auditSuccessRateText(v: AuditVerdict): string {
   const rate = auditSuccessRate(v)
@@ -290,7 +303,7 @@ export function auditSuccessRateText(v: AuditVerdict): string {
 }
 
 export function auditSuccessRateCaption(days: number = AUDIT_WINDOW_DAYS): string {
-  return `Success rate · ${days} days`
+  return `Success, this mint · ${days} days`
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const

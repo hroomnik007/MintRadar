@@ -1,7 +1,7 @@
 // Mint Detail "NUTs" tab (2026-11-19 redesign, phase 4d): the tracked NUTs in groups, Fees and limits, and what works with
 // this mint. All data is computed by MintDetail and passed in; this component holds no state.
 import type { ComponentProps } from 'react'
-import { Ban, Check, Minus } from 'lucide-react'
+import { Ban, Check, ChevronDown, Minus } from 'lucide-react'
 import { MintFeesLimits } from '@/components/mint/MintFeesLimits'
 import { TRACKED_NUTS } from '@/constants/nuts'
 import { clickableProps } from '@/utils/clickableProps'
@@ -46,41 +46,13 @@ export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disa
     // Not a NUT: the /v1/info max_array_length, so a plain number and no "Yes".
     { label: 'Coins per request', tone: 'no', text: extras.maxArrayLength !== null ? `Up to ${extras.maxArrayLength.toLocaleString('en-US')}` : 'not declared' },
   ]
+  // NU1 (owner-approved review 2026-12-16): the answer for a user first ("What works with this mint"), then the tracked NUTs
+  // as one line of chips (a NUT that is missing or switched off stands out in its own colour), the one-sentence description
+  // of each NUT behind "What each NUT does" (closed at every width, owner's call). Fees and limits on the right.
+  const notOn = TRACKED_NUTS.filter(n => state(n) !== 'supported')
   return (
     <div className="md-nuts">
-      <section className="md-panel md-nuts-features" aria-labelledby="md-nuts-title">
-        <div className="md-panel-h">
-          <div>
-            <h2 id="md-nuts-title" className="md-panel-title">Supported NUTs</h2>
-            {/* Owner, 2026-11-28: only the count; the source and the switched-off rows are in the list itself. */}
-            <p className="md-panel-sub nut-summary-line">
-              <strong>{supportedNuts.length}</strong> of the {TRACKED_NUTS.length} NUTs we track
-            </p>
-          </div>
-        </div>
-        {NUT_GROUPS.map(g => (
-          <div key={g.title} className="nut-group">
-            <h3 className="nut-group-title">{g.title}</h3>
-            {g.nuts.map(({ nut, name, line }) => {
-              const s = state(nut)
-              // No aria-label (A2, review 2026-11-27): it replaced the row's text, so a screen reader never heard
-              // "Supported" / "Not supported". The name is the text: NUT, name, line and state.
-              return (
-                <div key={nut} className={`nut-card nut-row ${s}`} {...clickableProps(() => onSelectNut(nut))}>
-                  <span className="nut-tag">{nut}</span>
-                  <span className="nut-row-name"><b>{name}</b><span>{line}</span></span>
-                  <span className={`nut-row-state ${s}`}>
-                    {s === 'supported' ? <Check size={14} aria-hidden="true" /> : s === 'nut-disabled' ? <Ban size={14} aria-hidden="true" /> : <Minus size={14} aria-hidden="true" />}
-                    {s === 'supported' ? 'Supported' : s === 'nut-disabled' ? 'Disabled by operator' : 'Not supported'}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        ))}
-      </section>
-      <div className="md-nuts-side">
-        {feesLimits && <MintFeesLimits {...feesLimits} />}
+      <div className="md-nuts-main">
         <section className="md-panel md-nuts-works" aria-labelledby="md-works-title">
           <h2 id="md-works-title" className="md-panel-title">What works with this mint</h2>
           <dl className="md-works">
@@ -92,6 +64,57 @@ export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disa
             ))}
           </dl>
         </section>
+        <section className="md-panel md-nuts-features" aria-labelledby="md-nuts-title">
+          <div className="md-panel-h">
+            <div>
+              <h2 id="md-nuts-title" className="md-panel-title">Supported NUTs</h2>
+              {/* Owner, 2026-11-28: only the count; the source and the switched-off rows are in the list itself. */}
+              <p className="md-panel-sub nut-summary-line">
+                {notOn.length === 0
+                  ? <>All <strong>{TRACKED_NUTS.length}</strong> NUTs we track</>
+                  : <><strong>{supportedNuts.length}</strong> of the {TRACKED_NUTS.length} NUTs we track</>}
+              </p>
+            </div>
+          </div>
+          <div className="nut-chips" data-testid="nut-chips">
+            {NUT_GROUPS.flatMap(g => g.nuts).slice().sort((a, b) => a.nut.localeCompare(b.nut)).map(({ nut, name }) => {
+              const s = state(nut)
+              return (
+                <button key={nut} type="button" className={`nut-chip ${s}`} onClick={() => onSelectNut(nut)}
+                  aria-label={`${nut} ${name}: ${s === 'supported' ? 'supported' : s === 'nut-disabled' ? 'disabled by operator' : 'not supported'}`}>
+                  {s === 'nut-disabled' ? <Ban size={12} aria-hidden="true" /> : s === 'unsupported' ? <Minus size={12} aria-hidden="true" /> : null}
+                  {nut}
+                </button>
+              )
+            })}
+          </div>
+          <details className="nut-describe">
+            <summary className="disclosure-row"><span>What each NUT does</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
+            {NUT_GROUPS.map(g => (
+              <div key={g.title} className="nut-group">
+                <h3 className="nut-group-title">{g.title}</h3>
+                {g.nuts.map(({ nut, name, line }) => {
+                  const s = state(nut)
+                  // No aria-label (A2, review 2026-11-27): it replaced the row's text, so a screen reader never heard
+                  // "Supported" / "Not supported". The name is the text: NUT, name, line and state.
+                  return (
+                    <div key={nut} className={`nut-card nut-row ${s}`} {...clickableProps(() => onSelectNut(nut))}>
+                      <span className="nut-tag">{nut}</span>
+                      <span className="nut-row-name"><b>{name}</b><span>{line}</span></span>
+                      <span className={`nut-row-state ${s}`}>
+                        {s === 'supported' ? <Check size={14} aria-hidden="true" /> : s === 'nut-disabled' ? <Ban size={14} aria-hidden="true" /> : <Minus size={14} aria-hidden="true" />}
+                        {s === 'supported' ? 'Supported' : s === 'nut-disabled' ? 'Disabled by operator' : 'Not supported'}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
+          </details>
+        </section>
+      </div>
+      <div className="md-nuts-side">
+        {feesLimits && <MintFeesLimits {...feesLimits} />}
       </div>
     </div>
   )

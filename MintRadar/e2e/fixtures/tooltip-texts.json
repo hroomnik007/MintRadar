@@ -514,6 +514,10 @@
   "mint-alpha-audit@390": {
     "texts": [
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
+      "<DATE>",
+      "<DATE>",
+      "<DATE>",
+      "<DATE>",
       "Add Alpha Mint to watchlist",
       "Deposits into this mint (mint operations) in the last 7 days, counted by cashu.info: successful of all.",
       "Last synced from cashu.info: <DATE>.",
@@ -611,11 +615,8 @@
     "texts": [
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
       "Add Alpha Mint to watchlist",
-      "Copy link to this review",
-      "Copy reviewer npub",
       "Mint also advertises a .onion URL",
-      "MintRadar",
-      "Open this review on Nostr"
+      "MintRadar"
     ],
     "triggers": 1
   },
@@ -623,11 +624,8 @@
     "texts": [
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
       "Add Alpha Mint to watchlist",
-      "Copy link to this review",
-      "Copy reviewer npub",
       "Mint also advertises a .onion URL",
-      "MintRadar",
-      "Open this review on Nostr"
+      "MintRadar"
     ],
     "triggers": 1
   },
@@ -826,28 +824,16 @@
   "mint-operator-reviews@1440": {
     "texts": [
       "Add Operator Mint to watchlist",
-      "Copy link to this review",
-      "Copy link to this review",
-      "Copy reviewer npub",
-      "Copy reviewer npub",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
-      "MintRadar",
-      "Open this review on Nostr",
-      "Open this review on Nostr"
+      "MintRadar"
     ],
     "triggers": 1
   },
   "mint-operator-reviews@390": {
     "texts": [
       "Add Operator Mint to watchlist",
-      "Copy link to this review",
-      "Copy link to this review",
-      "Copy reviewer npub",
-      "Copy reviewer npub",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
-      "MintRadar",
-      "Open this review on Nostr",
-      "Open this review on Nostr"
+      "MintRadar"
     ],
     "triggers": 1
   },

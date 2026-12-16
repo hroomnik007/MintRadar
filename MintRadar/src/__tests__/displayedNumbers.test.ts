@@ -94,7 +94,7 @@ describe('the components use the generated texts, not typed numbers', () => {
     for (const lit of ["'Uptime (40%)'", "'Audit reliability (25%)'", "'NUT Support (15%)'", "'Version (15%)'", "'Contact (5%)'", 'last 7 days', 'last 30 days', 'Outages (30d)', '&days=30']) {
       expect(md, lit).not.toContain(lit)
     }
-    for (const call of ['UPTIME_ROW_LABEL', 'auditTooFewDetail()', 'auditTooOldDetail()', 'outagesCountLabel(count)', 'noOutagesText()', '&days=${OUTAGES_WINDOW_DAYS}', 'max: UPTIME_POINTS', 'max: CONTACT_POINTS']) {
+    for (const call of ['UPTIME_ROW_LABEL', 'auditTooFewDetail()', 'auditTooOldDetail()', 'outageFigureForPeriod(outagesData, chartInterval, now, OUTAGES_WINDOW_DAYS)', 'noOutagesText()', '&days=${OUTAGES_WINDOW_DAYS}', 'max: UPTIME_POINTS', 'max: CONTACT_POINTS']) {
       expect(md, call).toContain(call)
     }
   })

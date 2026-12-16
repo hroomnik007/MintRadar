@@ -351,6 +351,8 @@ for (const width of WIDTHS) {
       await page.goto(`/mint/${encodeURIComponent(url)}`)
       await expect(page.locator('.md-tabs')).toBeVisible()
       await page.locator('.md-tab', { hasText: 'History' }).click()
+      // HI1 (2026-12-16): the outage figure follows the period; the recovery sentence is on the 30-day view.
+      await page.locator('.md-hist-bar').getByRole('button', { name: '30 days' }).click()
       const grids = page.locator('.md-hist-summary')
       await expect(grids).toHaveCount(1)
       await expect(grids.first()).toBeVisible()

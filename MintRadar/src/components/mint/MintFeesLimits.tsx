@@ -49,10 +49,10 @@ export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, me
     <div className="md-panel md-fees-limits" data-testid="mint-fees-limits">
       <div className="md-fl-head">
         <div>
-          <div className="md-panel-title">Fees and limits</div>
+          {/* NU2 (owner-approved review 2026-12-16): the ⓘ right after the title, as on the other panels (it sat at the far right). */}
+          <div className="md-panel-title md-fl-title">Fees and limits <InfoTooltip iconSize={12} width={240} about="Fees and limits" text={LIMITS_NOTE} /></div>
           {limits.length > 0 && <p className="md-panel-sub">Limits per payment, as the mint declares them.</p>}
         </div>
-        <InfoTooltip iconSize={12} width={240} about="Fees and limits" text={LIMITS_NOTE} />
       </div>
       {/* Table B (owner, 2026-12-13): method | unit | deposit | withdrawal, units with the same limits in one row; method
           names as the mint states them (bolt11, not "Lightning"), explained by the legend under the table. */}

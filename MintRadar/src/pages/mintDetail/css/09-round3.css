@@ -166,7 +166,5 @@
   .md-clock-drift,
   .md-outdated-pill { font-size: 12px !important; }
 }
-@media (max-width: 340px) {
-  .md-hist-summary > div > div:first-child { font-size: 12px !important; letter-spacing: 0 !important; }
-}
+
 

@@ -133,7 +133,7 @@ export const CASES: ModalCase[] = [
       await goto(p, DETAIL, '.md-tabs')
       await p.locator('.md-tab', { hasText: 'NUTs' }).click()
     },
-    trigger: p => p.locator('.nut-card').first(), open: clickTrigger,
+    trigger: p => p.locator('.nut-chip').first(), open: clickTrigger,
     dialog: p => p.getByRole('dialog'), close: 'button[aria-label="Close"]',
   },
   {

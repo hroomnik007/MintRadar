@@ -1,4 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
+
+/** Reviews shown at once and added by "Show 10 more" (RE1, owner-approved review 2026-12-16; it was 5 per page). */
+const PER = 10
 import { finalizeEvent, generateSecretKey, getPublicKey, type EventTemplate } from 'nostr-tools/pure'
 import { installApiMocks, MOCK_MINTS } from './fixtures/mocks'
 
@@ -182,16 +185,12 @@ test.describe('Mint Detail — Reviews filters (large corpus)', () => {
 
     // Cross-check each chip's number against the actual rendered list count for
     // that combination (All+Hide anon, 5★+Hide anon, Critical+Hide anon).
-    const totalPagesAll = Math.ceil(NAMED_COUNT / 5)
-    await expect(page.locator('.reviews-page-of')).toContainText(`of ${totalPagesAll}`)
-    await expect(page.locator('.review-card')).toHaveCount(Math.min(NAMED_COUNT, 5))
+    await expect(page.locator('.reviews-more-count')).toHaveText(`Showing 1–${Math.min(NAMED_COUNT, PER)} of ${NAMED_COUNT}`)
+    await expect(page.locator('.review-card')).toHaveCount(Math.min(NAMED_COUNT, PER))
 
     await page.locator('.reviews-filter-chip', { hasText: '5 stars' }).click()
-    await expect(page.locator('.review-card')).toHaveCount(Math.min(FIVE_STAR_NAMED_COUNT, 5))
-    const totalPagesFive = Math.max(1, Math.ceil(FIVE_STAR_NAMED_COUNT / 5))
-    if (totalPagesFive > 1) {
-      await expect(page.locator('.reviews-page-of')).toContainText(`of ${totalPagesFive}`)
-    }
+    await expect(page.locator('.review-card')).toHaveCount(Math.min(FIVE_STAR_NAMED_COUNT, PER))
+    await expect(page.locator('.reviews-more-count')).toContainText(`of ${FIVE_STAR_NAMED_COUNT}`)
 
     await page.locator('.reviews-filter-chip', { hasText: 'Critical' }).click()
     await expect(page.locator('.review-card')).toHaveCount(CRITICAL_NAMED_COUNT) // 0, by fixture design
@@ -204,12 +203,13 @@ test.describe('Mint Detail — Reviews filters (large corpus)', () => {
     await expect(page.locator('.reviews-filter-chip', { hasText: 'Critical' })).toHaveText(`Critical ${CRITICAL_COUNT}`)
   })
 
-  test('All is active by default and shows the full paginated list', async ({ page }) => {
+  test('All is active by default: the first 10, "Show 10 more" adds the next 10 (RE1, 2026-12-16)', async ({ page }) => {
     await expect(page.locator('.reviews-filter-chip', { hasText: 'All' })).toHaveClass(/active/)
-    const totalPages = Math.ceil(TOTAL / 5)
-    await expect(page.locator('.reviews-page-of')).toContainText('Page 1 of')
-    await expect(page.locator('.review-card')).toHaveCount(5)
-    await expect(page.locator('.reviews-page-of')).toContainText(`of ${totalPages}`)
+    await expect(page.locator('.review-card')).toHaveCount(PER)
+    await expect(page.locator('.reviews-more-count')).toHaveText(`Showing 1–${PER} of ${TOTAL}`)
+    await page.getByRole('button', { name: `Show ${PER} more` }).click()
+    await expect(page.locator('.review-card')).toHaveCount(2 * PER)
+    await expect(page.locator('.reviews-more-count')).toHaveText(`Showing 1–${2 * PER} of ${TOTAL}`)
   })
 
   test('5★ filter is exclusive with All/Critical and repaginates to page 1', async ({ page }) => {
@@ -217,54 +217,46 @@ test.describe('Mint Detail — Reviews filters (large corpus)', () => {
     // numbered pager windows around the current page (see reviewPageList()), so
     // with 21 total pages only "1", "2", "…", "21" are visible from page 1 —
     // reach page 3 via "next" instead of assuming a "3" button is on screen.
-    await page.locator('.reviews-page-btn[aria-label="Next page"]').click()
-    await page.locator('.reviews-page-btn[aria-label="Next page"]').click()
-    await expect(page.locator('.reviews-page-of')).toContainText('Page 3 of')
+    await page.getByRole('button', { name: `Show ${PER} more` }).click()
+    await page.getByRole('button', { name: `Show ${PER} more` }).click()
+    await expect(page.locator('.review-card')).toHaveCount(3 * PER)
 
     await page.locator('.reviews-filter-chip', { hasText: '5 stars' }).click()
     await expect(page.locator('.reviews-filter-chip', { hasText: '5 stars' })).toHaveClass(/active/)
     await expect(page.locator('.reviews-filter-chip', { hasText: 'All' })).not.toHaveClass(/active/)
-    await expect(page.locator('.review-card')).toHaveCount(5)
-    await expect(page.locator('.reviews-page-of')).toContainText('Page 1 of')
+    await expect(page.locator('.review-card')).toHaveCount(PER)
+    await expect(page.locator('.reviews-more-count')).toContainText(`Showing 1–${PER} of`)
   })
 
   test('Critical filter shows only rating<=2 reviews, never a rating-less one', async ({ page }) => {
     await page.locator('.reviews-filter-chip', { hasText: 'Critical' }).click()
-    const totalPages = Math.max(1, Math.ceil(CRITICAL_COUNT / 5))
-    const expectedFirstPage = Math.min(CRITICAL_COUNT, 5)
+    const expectedFirstPage = Math.min(CRITICAL_COUNT, PER)
     await expect(page.locator('.review-card')).toHaveCount(expectedFirstPage)
     for (let i = 0; i < expectedFirstPage; i++) {
       await expect(page.locator('.review-card').nth(i).locator('.review-stars')).toBeVisible()
     }
-    if (totalPages > 1) {
-      await expect(page.locator('.reviews-page-of')).toContainText(`of ${totalPages}`)
-    }
+    await expect(page.locator('.reviews-more-count')).toContainText(`of ${CRITICAL_COUNT}`)
   })
 
   test('Hide anon combines with the active exclusive filter (5★ + Hide anon)', async ({ page }) => {
     await page.locator('.reviews-filter-chip', { hasText: '5 stars' }).click()
     await page.getByRole('checkbox', { name: /Hide anonymous/ }).click()
     await expect(page.getByRole('checkbox', { name: /Hide anonymous/ })).toBeChecked()
-    const totalPages = Math.max(1, Math.ceil(FIVE_STAR_NAMED_COUNT / 5))
-    await expect(page.locator('.review-card')).toHaveCount(Math.min(FIVE_STAR_NAMED_COUNT, 5))
-    if (totalPages > 1) {
-      await expect(page.locator('.reviews-page-of')).toContainText(`of ${totalPages}`)
-    }
+    await expect(page.locator('.review-card')).toHaveCount(Math.min(FIVE_STAR_NAMED_COUNT, PER))
+    await expect(page.locator('.reviews-more-count')).toContainText(`of ${FIVE_STAR_NAMED_COUNT}`)
   })
 
   test('Hide anon combines with All (no rating filter applied)', async ({ page }) => {
     await page.getByRole('checkbox', { name: /Hide anonymous/ }).click()
     await expect(page.locator('.reviews-filter-chip', { hasText: 'All' })).toHaveClass(/active/)
     await expect(page.getByRole('checkbox', { name: /Hide anonymous/ })).toBeChecked()
-    const totalPages = Math.ceil(NAMED_COUNT / 5)
-    await expect(page.locator('.reviews-page-of')).toContainText(`of ${totalPages}`)
+    await expect(page.locator('.reviews-more-count')).toContainText(`of ${NAMED_COUNT}`)
   })
 
   test('Critical + Hide anon has zero matches (all critical reviews are anonymous) and shows the filtered-empty message', async ({ page }) => {
     expect(CRITICAL_NAMED_COUNT).toBe(0) // sanity check on the fixture data itself
     await page.locator('.reviews-filter-chip', { hasText: 'Critical' }).click()
-    // CRITICAL_COUNT (6) exceeds REVIEWS_PER_PAGE (5), so only page 1's worth shows.
-    await expect(page.locator('.review-card')).toHaveCount(Math.min(CRITICAL_COUNT, 5))
+    await expect(page.locator('.review-card')).toHaveCount(Math.min(CRITICAL_COUNT, PER))
 
     await page.getByRole('checkbox', { name: /Hide anonymous/ }).click()
     await expect(page.locator('.review-card')).toHaveCount(0)

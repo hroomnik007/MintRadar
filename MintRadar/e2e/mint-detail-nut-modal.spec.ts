@@ -11,7 +11,7 @@ async function open(page: Page, nut: string) {
   await page.route('**/api/mints/known', r => r.fulfill({ json: MOCK_KNOWN_MINTS }))
   await page.goto('/mint/alpha.mint.example')
   await page.locator('.md-tab', { hasText: /^NUTs$/ }).click()
-  await page.locator('.nut-card', { hasText: nut }).click()
+  await page.locator('.nut-chip', { hasText: nut }).click()
   await expect(page.locator('.nm')).toBeVisible()
 }
 
@@ -23,7 +23,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await open(page, 'NUT-20')
       await expect(page.locator('.nm .nm-fact', { hasText: 'Offered by' })).toHaveText('Offered by 1 of 3 online mints.')
       await page.keyboard.press('Escape')
-      await page.locator('.nut-card', { hasText: 'NUT-09' }).click()
+      await page.locator('.nut-chip', { hasText: 'NUT-09' }).click()
       await expect(page.locator('.nm .nm-fact', { hasText: 'Offered by' })).toHaveText('Offered by 3 of 3 online mints.')
     })
 
@@ -49,20 +49,20 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await page.goto('/mint/alpha.mint.example')
       await page.locator('.md-tab', { hasText: /^NUTs$/ }).click()
 
-      await page.locator('.nut-card', { hasText: 'NUT-07' }).click()
+      await page.locator('.nut-chip', { hasText: 'NUT-07' }).click()
       await expect(page.locator('.nm-status')).toHaveText('– Not supported')
       await expect(page.locator('.nm .nm-fact', { hasText: 'Listed' })).toHaveText('Listed, marked unsupported by this mint')
       await expect(page.locator('.nm').getByText('Not listed by this mint')).toHaveCount(0)
       await page.keyboard.press('Escape')
 
-      await page.locator('.nut-card', { hasText: 'NUT-20' }).click()
+      await page.locator('.nut-chip', { hasText: 'NUT-20' }).click()
       await expect(page.locator('.nm-status')).toHaveText('– Not supported')
       await expect(page.locator('.nm .nm-fact', { hasText: 'Not listed' })).toHaveText('Not listed by this mint')
       await expect(page.locator('.nm').getByText(/Listed, marked unsupported/)).toHaveCount(0)
       await page.keyboard.press('Escape')
 
       // A supported NUT carries neither fact.
-      await page.locator('.nut-card', { hasText: 'NUT-09' }).click()
+      await page.locator('.nut-chip', { hasText: 'NUT-09' }).click()
       await expect(page.locator('.nm-status')).toHaveText('✓ Supported')
       await expect(page.locator('.nm').getByText(/Not listed by this mint|marked unsupported/)).toHaveCount(0)
     })

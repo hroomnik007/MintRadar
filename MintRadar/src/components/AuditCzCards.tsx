@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import {
   auditCzStateTitle, auditCzStageText, AUDIT_CZ_NEUTRAL_TEXT, AUDIT_CZ_NEUTRAL_TITLE, formatSwapDuration, filterAuditSwaps,
-  auditVerdictHeadline, auditVerdictSentence, auditSuccessRateText, auditSuccessRateCaption, AUDIT_SCORE_HINT,
+  auditVerdictHeadline, auditVerdictSentence, auditSuccessTile, auditSuccessRateCaption, AUDIT_SCORE_HINT,
   auditWeekLabel, auditWeeksForChart,
   type AuditSwapRow, type AuditSwapFilter, type AuditVerdict, type AuditDirectionFigure, type AuditDay,
 } from '@/utils/auditCz'
@@ -59,7 +59,8 @@ export function AuditDirections({ directions, avgSwapTime, verdict, days = 7 }: 
   verdict?: AuditVerdict | null
   days?: 7 | 30
 }) {
-  const rate = verdict ? auditSuccessRateText(verdict) : null
+  const tile = verdict ? auditSuccessTile(verdict) : null
+  const rate = tile?.value ?? null
   const caption = auditSuccessRateCaption(days)
   return (
     <div className="au-figures">
@@ -89,10 +90,11 @@ export function AuditDirections({ directions, avgSwapTime, verdict, days = 7 }: 
               className="au-dir au-dir-rate"
               data-testid="audit-success-rate"
               role="group"
-              aria-label={`${caption}: ${rate}`}
+              aria-label={`${caption}: ${rate}${tile?.sub ? `, ${tile.sub}` : ''}`}
             >
               <span className="au-dir-label">{caption}</span>
               <span className="au-dir-value">{rate}</span>
+              {tile?.sub && <span className="au-dir-sub" data-testid="audit-success-all">{tile.sub}</span>}
             </div>
           )}
           {avgSwapTime && (
@@ -106,6 +108,9 @@ export function AuditDirections({ directions, avgSwapTime, verdict, days = 7 }: 
     </div>
   )
 }
+
+/** AU2 (2026-12-16): the tallest column in px (the column box is 160 px, room for the count above). */
+const BAR_MAX_PX = 150
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
@@ -164,7 +169,7 @@ export function AuditDays({ daily }: { daily: AuditDay[] }) {
   const { active, rootProps, columnProps } = useColumnReadout()
   const max = Math.max(0, ...daily.map(d => d.ok + d.failed))
   if (max === 0) return null
-  const unit = 64 / max
+  const unit = BAR_MAX_PX / max
   return (
     <div className="au-days-wrap" data-testid="audit-days">
       <div className="au-days-title">Swaps per day <span>UTC, as stored by MintRadar</span></div>
@@ -219,7 +224,7 @@ export function AuditWeeks({ weeks }: { weeks: AuditCzWeek[] }) {
   const stacks = shown.map(weekStack)
   const max = Math.max(0, ...stacks.map(s => s.ok + s.elsewhere + s.blamed))
   if (shown.length === 0 || max === 0) return null
-  const unit = 64 / max
+  const unit = BAR_MAX_PX / max
   const hasSplit = stacks.some(s => s.split)
   return (
     <div className="au-days-wrap au-weeks-wrap" data-testid="audit-weeks">
@@ -319,8 +324,9 @@ export function AuditStateText({ row: s }: { row: AuditSwapRow }) {
 // accessible name "In Deposits 2" still starts with what is seen).
 const FILTERS: ReadonlyArray<{ key: AuditSwapFilter; label: string; short?: string }> = [
   { key: 'all', label: 'All' },
-  { key: 'deposits', label: 'Deposits', short: 'In' },
-  { key: 'withdrawals', label: 'Withdrawals', short: 'Out' },
+  // AU3 (owner-approved review 2026-12-16): the same words as on desktop; only "Withdrawals" is cut to "Withdr." to fit 320 px.
+  { key: 'deposits', label: 'Deposits' },
+  { key: 'withdrawals', label: 'Withdrawals', short: 'Withdr.' },
   { key: 'failed', label: 'Failed' },
 ]
 

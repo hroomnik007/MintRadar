@@ -126,7 +126,7 @@
 .mint-detail .md-audit .au-mini { display: none; }
 .mint-detail .md-audit .au-days-title { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 620; color: var(--text); margin-bottom: 14px; }
 .mint-detail .md-audit .au-days-title span { display: block; margin: 2px 0 0; font-size: var(--fs-xs); font-weight: 400; color: var(--text2); }
-.mint-detail .md-audit .au-day-col { order: 1; height: 96px; border-bottom: 0; }
+.mint-detail .md-audit .au-day-col { order: 1; height: 160px; border-bottom: 0; }
 .mint-detail .md-audit .au-day-count { order: 2; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .mint-detail .md-audit .au-day-label { order: 3; font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text3); }
 .mint-detail .md-audit .au-legend-small { font-family: var(--font-body); }
@@ -192,7 +192,8 @@
 .md-ev-outage[data-ongoing="true"] .md-ev-mark { box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 30%, transparent); }
 .md-audit-src { margin: 12px 0 0; font-size: var(--fs-xs); color: var(--text3); }
 .mint-detail .md-audit-src .audit-external-link { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
-.mint-detail .md-audit-days .au-days { max-width: 720px; }
+/* AU2 (2026-12-16): the columns span the whole panel (they stopped at 720 px). */
+.mint-detail .md-audit-days .au-days { max-width: none; }
 
 /* M3 (UI/UX report 2026-11-22): "How it is made" is a 17px line of text; on touch an invisible band makes it 44px tall. */
 @media (pointer: coarse) {
@@ -301,3 +302,99 @@
 .mint-detail .md-hr-row .md-info-label { display: inline-flex; align-items: center; gap: 6px; }
 .mint-detail .md-hr-dev-body .md-hr-link { margin: 0 0 8px; display: inline-block; text-align: left; }
 @media (pointer: coarse) { .mint-detail .md-hr-row .md-hr-view { position: relative; } .mint-detail .md-hr-row .md-hr-view::before { content: ''; position: absolute; inset: -12px -6px; } }
+
+/* NU1 (owner-approved review 2026-12-16): What works first, the tracked NUTs as chips, descriptions behind a disclosure. */
+.md-nuts-main { display: grid; gap: 20px; min-width: 0; }
+.nut-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.nut-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 5px; cursor: pointer;
+  font: 500 var(--fs-xs) var(--font-mono); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: color-mix(in srgb, var(--accent) 80%, var(--text));
+}
+.nut-chip.nut-disabled { border-color: color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 14%, transparent); color: color-mix(in srgb, var(--amber) 70%, var(--text)); }
+.nut-chip.unsupported { border-color: color-mix(in srgb, var(--red) 45%, transparent); background: color-mix(in srgb, var(--red) 14%, transparent); color: color-mix(in srgb, var(--red) 60%, var(--text)); }
+.nut-chip:hover { border-color: var(--action); }
+.nut-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@media (pointer: coarse) { .nut-chip { position: relative; } .nut-chip::before { content: ''; position: absolute; inset: -9px -3px; } .nut-chips { row-gap: 18px; column-gap: 6px; } }
+.nut-describe { margin-top: 12px; }
+.nut-describe > summary { list-style: none; cursor: pointer; }
+.nut-describe > summary::-webkit-details-marker { display: none; }
+.nut-describe .nut-group:first-of-type { border-top: 1px solid var(--border); padding-top: 12px; }
+/* NU2: the ⓘ of Fees and limits right after its title, as on the other panels. */
+.mint-detail .md-fl-title { display: inline-flex; align-items: center; gap: 6px; }
+
+/* AU3 (owner-approved review 2026-12-16): on phones a swap is a small card, two lines: "Withdrawal · 5 sat" with the
+   result on the right, then the other mint and when. Every word fits (the result wrapped to three lines in a 78 px cell). */
+@media (max-width: 767px) {
+  .mint-detail .md-audit .au-table { display: block; table-layout: auto; }
+  .mint-detail .md-audit .au-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mint-detail .md-audit .au-table tbody { display: block; }
+  .mint-detail .md-audit .au-table tr {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "dir amt res res" "host host host when";
+    gap: 3px 6px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: baseline;
+  }
+  .mint-detail .md-audit .au-table td { display: block; width: auto !important; padding: 0 !important; border: 0; font-size: var(--fs-sm); white-space: nowrap; }
+  .mint-detail .md-audit .au-table td:nth-child(1) { grid-area: when; display: block; color: var(--text2); font-size: var(--fs-xs); text-align: right; }
+  .mint-detail .md-audit .au-table td:nth-child(2) { grid-area: dir; font-weight: 600; }
+  .mint-detail .md-audit .au-table td:nth-child(3) { grid-area: host; color: var(--text2); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
+  .mint-detail .md-audit .au-table td:nth-child(4) { grid-area: amt; text-align: left; }
+  .mint-detail .md-audit .au-table td:nth-child(4)::before { content: '· '; color: var(--text3); }
+  .mint-detail .md-audit .au-table td:nth-child(5), .mint-detail .md-audit .au-table td:nth-child(6) { display: none; }
+  .mint-detail .md-audit .au-table td:nth-child(7) { grid-area: res; justify-self: end; white-space: normal; text-align: right; min-width: 0; }
+}
+
+/* RE1 (owner-approved review 2026-12-16): Reviews. The actions are one ⋯ menu at the end of the header line (shown on
+   hover or focus with a mouse, always on touch); the text always starts under the name, with or without a comment; the
+   "Hide anonymous" check box is the copper one of Filters; "Show 10 more" under the list. */
+.mint-detail .md-rv-list .review-card { position: relative; padding-bottom: 16px; }
+.mint-detail .md-rv-list .review-card-header { padding-right: 40px; }
+.mint-detail .md-rv-list .review-no-comment { margin-left: 48px; }
+.review-menu { position: absolute; top: 12px; right: 0; }
+.review-menu-btn {
+  width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; border-radius: var(--btn-r, 8px);
+  border: 1px solid transparent; background: transparent; color: var(--text2); cursor: pointer;
+}
+.review-menu-btn:hover, .review-menu[data-open] .review-menu-btn { border-color: var(--border-strong); color: var(--text); }
+.review-menu-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .mint-detail .review-card .review-menu-btn { opacity: 0; }
+  .mint-detail .review-card:hover .review-menu-btn, .mint-detail .review-card:focus-within .review-menu-btn, .review-menu[data-open] .review-menu-btn { opacity: 1; }
+}
+@media (pointer: coarse) { .review-menu-btn { width: 44px; height: 44px; } .review-menu { top: 6px; right: -6px; } }
+.review-menu-list {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 230px; padding: 6px;
+  background: var(--elevated); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  display: grid; gap: 2px;
+}
+.review-menu-list [role="menuitem"] {
+  display: flex; gap: 10px; align-items: center; min-height: 36px; padding: 0 10px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; text-decoration: none; cursor: pointer;
+}
+.review-menu-list [role="menuitem"]:hover, .review-menu-list [role="menuitem"]:focus-visible { background: color-mix(in srgb, var(--text) 8%, transparent); outline: none; text-decoration: none; }
+@media (pointer: coarse) { .review-menu-list [role="menuitem"] { min-height: 44px; } }
+.mint-detail .md-rv-toggle input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 0; box-sizing: border-box; width: 18px; height: 18px; flex: 0 0 18px;
+  border: 1.5px solid var(--border-strong); border-radius: 5px; background: transparent; cursor: pointer;
+}
+.mint-detail .md-rv-toggle input[type="checkbox"]:checked {
+  border-color: var(--action);
+  background: var(--action) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1512' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 13px 13px no-repeat;
+}
+.mint-detail .md-rv-toggle input[type="checkbox"]:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.reviews-more { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.reviews-more-count { font-size: var(--fs-sm); color: var(--text2); }
+.reviews-more-btn {
+  height: 36px; padding: 0 14px; border-radius: var(--btn-r, 8px); border: 1px solid var(--border-strong); background: transparent;
+  color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.reviews-more-btn:hover { border-color: var(--action); color: var(--action); }
+@media (pointer: coarse) { .reviews-more-btn { height: 44px; } }
+@media (max-width: 560px) { .mint-detail .md-rv-list .review-no-comment { margin-left: 0; } }
+
+/* HI2 (owner-approved review 2026-12-16): the All · Outages · Software switch sits right of "What happened"; when the head
+   is too narrow it takes its own line at full width (it pushed a 320 px page to 350 px). */
+.mint-detail .md-hist-events .md-panel-h { flex-wrap: wrap; gap: 10px 16px; }
+@media (max-width: 480px) {
+  .mint-detail .md-ev-filter { width: 100%; }
+  .mint-detail .md-ev-filter button { flex: 1 1 0; min-width: 0; }
+}

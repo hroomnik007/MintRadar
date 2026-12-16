@@ -117,7 +117,6 @@ describe('title attributes are not used for explanations', () => {
     ['components/stats/ReliabilityMoversPanel.tsx', /title=\{name\}/, 'the full name behind a one-line name cut with an ellipsis (UI/UX review 2026-12-16, B1)'],
     ['pages/Reports.tsx', /title="Monthly reports"/, 'PageHead prop (continued line)'],
     ['pages/mintDetail/OverviewTab.tsx', /^\s*title: '(Deposits and withdrawals are off|Deposits are off|Withdrawals are off)',/, 'the heading of the state warning (an object field, not an attribute)'],
-    ['pages/mintDetail/ReviewsTab.tsx', /title="(Copy reviewer npub|Open this review on Nostr|Copy link to this review)"/, 'labels of the icon-only review action buttons (moved verbatim from MintDetail.tsx)'],
   ]
 
   const TITLE_LINE = /\btitle\s*[=:]\s*[{"'`]/

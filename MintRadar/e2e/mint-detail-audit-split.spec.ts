@@ -20,7 +20,7 @@ test.describe('direction figures', () => {
   test('Deposits (mint) first, then Withdrawals (melt): successful of attempts and "N failed"', async ({ page }) => {
     await gotoAuditTab(page, czOnly(auditCzResponse()))
     // asDest (62 attempts, 56 ok, 6 failed) is the deposit side, asSource (64, 51, 13) the withdrawal side
-    await expect(page.locator('.au-dirs .au-dir-label')).toHaveText(['Deposits (mint)', 'Withdrawals (melt)', 'Success rate · 7 days', 'Average swap time'])
+    await expect(page.locator('.au-dirs .au-dir-label')).toHaveText(['Deposits (mint)', 'Withdrawals (melt)', 'Success, this mint · 7 days', 'Average swap time'])
     await expect(page.getByTestId('audit-avg-swap').locator('.au-dir-value')).toHaveText('8.3 s')
     await expect(page.getByTestId('audit-success-rate').locator('.au-dir-value')).toBeVisible()
     await expect(tile(page, 'mints').locator('.au-dir-value')).toHaveText('56 of 62')

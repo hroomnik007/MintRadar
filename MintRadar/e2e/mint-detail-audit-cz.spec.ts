@@ -84,10 +84,12 @@ test('only cz has data: header, verdict, bar, directions, one swap list with a f
   await expect(page.getByTestId('audit-verdict-n')).toHaveText('0')
   await expect(page.getByTestId('audit-verdict-headline')).toHaveText('failures caused by this mint in 126 swaps over 7 days')
   const rateTile = page.getByTestId('audit-success-rate')
-  await expect(rateTile.locator('.au-dir-value')).toHaveText('84.9%') // 107/126
-  await expect(rateTile.locator('.au-dir-label')).toHaveText('Success rate · 7 days')
+  // AU1 (2026-12-16): the tile agrees with the verdict (0 caused by the mint = 100%), the raw 107/126 under it
+  await expect(rateTile.locator('.au-dir-value')).toHaveText('100%')
+  await expect(rateTile.locator('.au-dir-label')).toHaveText('Success, this mint · 7 days')
+  await expect(rateTile.getByTestId('audit-success-all')).toHaveText('84.9% counting failures elsewhere')
   await expectNeutralRate(page)
-  await expect(rateTile).toHaveAttribute('aria-label', 'Success rate · 7 days: 84.9%')
+  await expect(rateTile).toHaveAttribute('aria-label', 'Success, this mint · 7 days: 100%, 84.9% counting failures elsewhere')
   await expect(page.getByTestId('audit-score-hint')).toHaveText('The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.')
   await expect(page.getByTestId('audit-legend').locator('span')).toHaveText(['107 succeeded', '19 failed elsewhere', '0 caused by this mint'])
   // No long window in the response: the longer-window line is hidden.
@@ -97,8 +99,8 @@ test('only cz has data: header, verdict, bar, directions, one swap list with a f
 
   // Deposits and withdrawals in one row, then success rate and average swap time in the next, sentence case.
   await expect(page.locator('.au-dirs .au-dir')).toHaveCount(4)
-  await expect(page.locator('.au-dirs .au-dir-value')).toHaveText(['56 of 62', '51 of 64', '84.9%', '8.3 s'])
-  await expect(page.locator('.au-dirs .au-dir-label')).toHaveText(['Deposits (mint)', 'Withdrawals (melt)', 'Success rate · 7 days', 'Average swap time'])
+  await expect(page.locator('.au-dirs .au-dir-value')).toHaveText(['56 of 62', '51 of 64', '100%', '8.3 s'])
+  await expect(page.locator('.au-dirs .au-dir-label')).toHaveText(['Deposits (mint)', 'Withdrawals (melt)', 'Success, this mint · 7 days', 'Average swap time'])
   await expect(tile(page, 'mints').locator('.au-dir-sub')).toHaveText('6 failed')
   await expect(tile(page, 'melts').locator('.au-dir-sub')).toHaveText('13 failed')
   expect(await tile(page, 'melts').locator('.au-dir-label').evaluate(e => getComputedStyle(e).textTransform)).toBe('none')
@@ -227,7 +229,8 @@ test.describe('verdict and directions from the stored detail', () => {
     await gotoAuditTab(page, onlyCz([], { detail: cleanCase(105, 16, 0) }))
     await expect(headline(page)).toHaveAttribute('aria-label', 'Last 7 days: 105 swaps, 0 failures caused by this mint')
     await expect(headline(page)).not.toHaveClass(/au-verdict-bad/)
-    await expect(rate(page).locator('.au-dir-value')).toHaveText('84.8%') // 89/105
+    await expect(rate(page).locator('.au-dir-value')).toHaveText('100%') // AU1: 0 caused by the mint
+    await expect(rate(page).getByTestId('audit-success-all')).toHaveText('84.8% counting failures elsewhere') // 89/105
     await expectNeutralRate(page)
     await expect(legend(page)).toHaveText(['89 succeeded', '16 failed elsewhere', '0 caused by this mint'])
     await expect(page.locator('.au-stack .au-seg-mint')).toHaveCount(0) // red only when the mint caused a failure
@@ -237,7 +240,8 @@ test.describe('verdict and directions from the stored detail', () => {
     await gotoAuditTab(page, onlyCz([], { detail: cleanCase(229, 207, 202) }))
     await expect(headline(page)).toHaveAttribute('aria-label', 'Last 7 days: 229 swaps, 202 failures caused by this mint')
     await expect(headline(page)).toHaveClass(/au-verdict-bad/)
-    await expect(rate(page).locator('.au-dir-value')).toHaveText('9.6%') // 22/229
+    await expect(rate(page).locator('.au-dir-value')).toHaveText('11.8%') // AU1: (229 - 202) / 229
+    await expect(rate(page).getByTestId('audit-success-all')).toHaveText('9.6% counting failures elsewhere') // 22/229
     await expectNeutralRate(page)
     await expect(legend(page)).toHaveText(['22 succeeded', '5 failed elsewhere', '202 caused by this mint'])
     await expect(page.locator('.au-stack .au-seg-mint')).toHaveCount(1)
@@ -279,9 +283,9 @@ test.describe('verdict and directions from the stored detail', () => {
     await expect(page.locator('.au-dirs .au-dir')).toHaveCount(4)
     await expect(headline(page)).toHaveAttribute('aria-label', 'Last 7 days: 0 swaps')
     await expect(rate(page).locator('.au-dir-value')).toHaveText('—')
-    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success rate · 7 days')
+    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success, this mint · 7 days')
     await expectNeutralRate(page)
-    await expect(rate(page)).toHaveAttribute('aria-label', 'Success rate · 7 days: —')
+    await expect(rate(page)).toHaveAttribute('aria-label', 'Success, this mint · 7 days: —')
     await expect(page.locator('.au-stack')).toHaveCount(0)
   })
 
@@ -420,7 +424,7 @@ test.describe('7 days / 30 days period switch', () => {
     await expect(sw.getByRole('button', { name: '30 days' })).toBeDisabled()
     await expect(page.getByTestId('audit-period-missing')).toHaveText('30-day swap figures are not stored yet.')
     await expect(headline(page)).toHaveAttribute('aria-label', 'Last 7 days: 126 swaps, 0 failures caused by this mint')
-    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success rate · 7 days')
+    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success, this mint · 7 days')
   })
 
   test('switching to 30 days updates the headline, bar, success rate, direction tiles, the chart and Recent swaps', async ({ page }) => {
@@ -439,8 +443,8 @@ test.describe('7 days / 30 days period switch', () => {
     const sw = page.getByTestId('audit-period-switch')
     await expect(page.getByTestId('audit-period-missing')).toHaveCount(0)
     await expect(sw.getByRole('button', { name: '30 days' })).toBeEnabled()
-    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success rate · 7 days')
-    await expect(rate(page).locator('.au-dir-value')).toHaveText('84.9%')
+    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success, this mint · 7 days')
+    await expect(rate(page).locator('.au-dir-value')).toHaveText('100%')
     await expect(tileValue(page, 'mints')).toHaveText('56 of 62')
     await expect(tileValue(page, 'melts')).toHaveText('51 of 64')
     await expect(tileValue(page, 'avg')).toHaveText('8.3 s')
@@ -453,9 +457,9 @@ test.describe('7 days / 30 days period switch', () => {
     await expect(headline(page)).toHaveAttribute('aria-label', 'Last 30 days: 400 swaps, 5 failures caused by this mint')
     await expect(page.getByTestId('audit-verdict-headline')).toHaveText('failures caused by this mint in 400 swaps over 30 days')
     await expect(page.getByTestId('audit-legend').locator('span')).toHaveText(['380 succeeded', '15 failed elsewhere', '5 caused by this mint'])
-    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success rate · 30 days')
-    await expect(rate(page).locator('.au-dir-value')).toHaveText('95%') // 380/400, same formula as the 7-day tile
-    await expect(rate(page)).toHaveAttribute('aria-label', 'Success rate · 30 days: 95%')
+    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success, this mint · 30 days')
+    await expect(rate(page).locator('.au-dir-value')).toHaveText('98.8%') // (400 - 5) / 400, same formula as the 7-day tile
+    await expect(rate(page)).toHaveAttribute('aria-label', 'Success, this mint · 30 days: 98.8%, 95% counting failures elsewhere')
     await expect(tileValue(page, 'mints')).toHaveText('180 of 190')
     await expect(tileValue(page, 'melts')).toHaveText('200 of 210')
     await expect(tileValue(page, 'avg')).toHaveText('1.2 s')
@@ -470,7 +474,7 @@ test.describe('7 days / 30 days period switch', () => {
     await expect(page.getByTestId('audit-swaps-since')).toHaveText(/since \d+ \w+/)
     await sw.getByRole('button', { name: '7 days' }).click()
     await expect(headline(page)).toHaveAttribute('aria-label', 'Last 7 days: 126 swaps, 0 failures caused by this mint')
-    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success rate · 7 days')
+    await expect(rate(page).locator('.au-dir-label')).toHaveText('Success, this mint · 7 days')
     await expect(page.getByTestId('audit-days')).toBeVisible()
     await expect(page.getByTestId('audit-weeks')).toHaveCount(0)
     await expect(swapList(page).locator('tbody tr')).toHaveCount(8)

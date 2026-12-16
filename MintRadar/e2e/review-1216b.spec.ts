@@ -30,3 +30,42 @@ test('FM1: each Find my mint result has its picture, "Mint QR" (the Add to walle
   await expect(copy).toHaveText('Copied')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
 })
+
+const ALPHA = 'https://alpha.mint.example'
+
+async function openTab(page: import('@playwright/test').Page, hash: string, width = 1440) {
+  await mockRelays(page)
+  await installApiMocks(page)
+  await page.setViewportSize({ width, height: 900 })
+  await page.goto(`/mint/${encodeURIComponent(ALPHA)}#${hash}`)
+  await expect(page.locator('.md-tabs')).toBeVisible()
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`HI1 @ ${width}: period and metric switches share one row above the figures; the chart head has no switch`, async ({ page }) => {
+    await openTab(page, 'history', width)
+    const bar = page.locator('.md-hist-bar')
+    await expect(bar.getByRole('group', { name: 'Period' })).toBeVisible()
+    await expect(bar.getByRole('group', { name: 'Metric' })).toBeVisible()
+    await expect(page.locator('.md-hist-chart').getByRole('group', { name: 'Metric' })).toHaveCount(0)
+    await bar.getByRole('button', { name: '7 days' }).click()
+    await expect(page.getByTestId('outage-tile-count').locator('.md-hist-fig-label')).toHaveText(/^Outages? in 7 days$/)
+    await bar.getByRole('button', { name: '30 days' }).click()
+    await expect(page.getByTestId('outage-tile-count').locator('.md-hist-fig-label')).toHaveText(/^Outages? in 30 days$/)
+    // HI2: the All · Outages · Software switch (shown when both kinds exist) never widens the page
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+
+  if (width === 320) continue
+  test(`NU1 @ ${width}: What works first, 14 NUT chips, descriptions closed; a chip opens the NUT modal`, async ({ page }) => {
+    await openTab(page, 'nuts', width)
+    const titles = await page.locator('.md-nuts .md-panel-title').allInnerTexts()
+    expect(titles[0]).toBe('What works with this mint')
+    await expect(page.locator('.nut-chip')).toHaveCount(14)
+    await expect(page.locator('.nut-describe')).not.toHaveAttribute('open', /.*/)
+    await expect(page.locator('.nut-card').first()).toBeHidden()
+    await page.locator('.nut-chip', { hasText: 'NUT-07' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
+}
+// RE1 is covered by copy-buttons.spec.ts (the ⋯ menu), mint-detail-review-filters.spec.ts (10 + Show 10 more) and review-comment-typography.spec.ts.

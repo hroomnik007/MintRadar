@@ -444,3 +444,9 @@
 .mint-detail .md-rv-list .review-meta { flex-direction: row; align-items: baseline; gap: 10px; }
 .mint-detail .md-rv-list .review-date { font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); }
 
+
+/* 2026-12-16: at 360 px and less the 2 x 2 figures get a smaller number so "386 ms" and its ⓘ fit a 140 px cell. */
+@media (max-width: 360px) {
+  .mint-detail .md-hist-figs .md-hist-fig { padding: 12px 12px; }
+  .mint-detail .md-hist-figs .md-hist-fig-value { font-size: 26px; }
+}
