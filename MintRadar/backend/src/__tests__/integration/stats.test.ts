@@ -342,11 +342,12 @@ describe('GET /api/stats', () => {
     expect(res.body.concentration.lnHosts).toEqual({
       mints: 3,
       top: [
-        { asn: 24940, org: 'Hetzner Online GmbH', country: 'DE', mints: 2, percent: 67 },
-        { asn: 16276, org: 'OVH SAS', country: 'FR', mints: 1, percent: 33 },
+        { asn: 24940, org: 'Hetzner Online GmbH', country: 'DE', mints: 2, percent: 67, mintList: [{ url: 'https://a.example', name: 'A' }, { url: 'https://b.example', name: 'B' }] },
+        { asn: 16276, org: 'OVH SAS', country: 'FR', mints: 1, percent: 33, mintList: [{ url: 'https://c.example', name: 'C' }] },
       ],
       other: { mints: 0, networks: 0 },
       torOnly: 1,
+      torOnlyList: [{ url: 'https://d.example', name: 'D' }],
     })
     expect(String(query.mock.calls[0]?.[0])).toContain('lnn.as_number AS ln_as_number')
   })

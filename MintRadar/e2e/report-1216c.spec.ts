@@ -176,7 +176,7 @@ test.describe('ST2 + ST3: Stats', () => {
     hostedMints: 10, topHosts: [{ asn: 24940, org: 'Hetzner Online GmbH', country: 'DE', mints: 4, percent: 40, mintList: [m('b')] }],
     otherHosts: { mints: 0, networks: 0, hosts: [] }, liveMints: 12, lnCheckedMints: 10,
     sharedNodes: [{ node: k('ab'), via: 'payee', mints: [m('a'), m('b')], info: null }], mintsOnSharedNodes: 2, sharedNodeCount: 1,
-    lnHosts: { mints: 8, top: [{ asn: 24940, org: 'Hetzner Online GmbH', country: 'DE', mints: 5, percent: 63 }, { asn: 16509, org: 'Amazon.com', country: 'US', mints: 3, percent: 38 }], other: { mints: 0, networks: 0 }, torOnly: 2 },
+    lnHosts: { mints: 8, top: [{ asn: 24940, org: 'Hetzner Online GmbH', country: 'DE', mints: 5, percent: 63, mintList: [m('a'), m('b')] }, { asn: 16509, org: 'Amazon.com', country: 'US', mints: 3, percent: 38 }], other: { mints: 0, networks: 0 }, torOnly: 2, torOnlyList: [m('a')] },
   }
   async function open(page: Page, width = 1440) {
     await page.setViewportSize({ width, height: 1200 })
@@ -208,6 +208,24 @@ test.describe('ST2 + ST3: Stats', () => {
     await expect(sec.getByTestId('stats-run-ln-tor')).toHaveText(/^Tor only, no network known\s*2$/)
     await expect(page.getByTestId('stats-conc-ln-progress')).toHaveCount(0)
     await expect(page.getByTestId('stats-run-foot')).toHaveText('When one provider or Lightning node goes down, every mint on it goes down too. Lightning nodes are checked once a day: 10 of 12 online mints so far.')
+  })
+
+  // 2026-12-17 (owner): the Lightning node hosting rows open the mint list like Hosting providers; a row without its
+  // mints (an older cached answer) stays static.
+  test('Lightning node hosting: a network row and the Tor row open the mint list', async ({ page }) => {
+    await open(page)
+    const rows = page.getByTestId('stats-run-ln-host')
+    await expect(rows.nth(0)).toHaveAttribute('role', 'button')
+    await expect(rows.nth(1)).not.toHaveAttribute('role', 'button')
+    await rows.nth(0).click()
+    const dlg = page.getByRole('dialog')
+    await expect(dlg).toBeVisible()
+    await expect(dlg).toContainText('Hetzner Online')
+    await expect(dlg).toContainText('runs on Hetzner Online')
+    await page.keyboard.press('Escape')
+    await expect(dlg).toHaveCount(0)
+    await page.getByTestId('stats-run-ln-tor').click()
+    await expect(page.getByRole('dialog')).toContainText('Tor only, no network known')
   })
 
   for (const width of [390, 768, 1440]) {
