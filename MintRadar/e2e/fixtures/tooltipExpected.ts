@@ -23,8 +23,9 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   'home-filters': [[1, 1], [1, 1], [4, 3], [4, 3], [4, 3]],
   'home-filters-hidetest': [[1, 1], [1, 1], [4, 3], [4, 3], [4, 3]],
   // 1 since 2026-12-11: the state opens the first card's More alerts, whose note is an ⓘ after the pills now (it was a
-  // visible line from 2026-10-14; tooltip-promoted-lines.spec.ts). The cards carry no other ⓘ.
-  'watchlist-3-notify': same([1, 1]),
+  // visible line from 2026-10-14; tooltip-promoted-lines.spec.ts). The cards carry no other ⓘ. 2 since 2026-12-17: the
+  // Watchlist explainer moved behind the ⓘ of "Alerts come as Nostr private messages" (owner).
+  'watchlist-3-notify': same([2, 2]),
   // The outdated-software ⓘ and the five Network health factor ⓘ, at every width since the 2026-11-19 redesign (the
   // factors were behind a phone-only dialog below 1024 px).
   stats: same([6, 6]),
