@@ -450,4 +450,16 @@ test.describe('W5b D: Signed health record', () => {
       })
     }
   }
+
+  test('"Last published …" and "View on Nostr" have a visible gap on each side of the dot, at 390 px (2026-12-17: was "ago·View")', async ({ page }) => {
+    await open(page, ALPHA, { healthRecordPublishedAt: ago(19 * H) }, { width: 390, height: 844 })
+    const row = page.locator('.md-hr-row')
+    const [a, b, c] = await Promise.all([
+      row.getByTestId('hr-published').boundingBox(),
+      row.locator('.md-hr-sep').boundingBox(),
+      row.getByRole('link', { name: /View on Nostr/ }).boundingBox(),
+    ])
+    expect(b!.x - (a!.x + a!.width)).toBeGreaterThanOrEqual(4)
+    expect(c!.x - (b!.x + b!.width)).toBeGreaterThanOrEqual(4)
+  })
 })
