@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { METHODOLOGY_CHANGES, type MethodologyChange } from '@/utils/methodology'
 import {
-  methodologyChangesInRange, methodologyChangesInWindow, trendMarkers, trendMarkersSummary, moversMethodologyNote, placeMarkerLabels,
+  methodologyChangesInRange, methodologyChangesInWindow, trendMarkers, trendMarkersSummary, placeMarkerLabels,
   SCORE_UNCHANGED_VERSIONS,
 } from '@/utils/methodologyMarkers'
 
@@ -85,14 +85,6 @@ describe('texts', () => {
     expect(trendMarkersSummary(m)).toBe('Methodology changed to v2 on 8 Oct and v3 on 9 Oct.')
     expect(trendMarkersSummary(trendMarkers(days('2026-10-09', 5), CHANGES))).toBe('Methodology changed to v3 on 9 Oct.')
     expect(trendMarkersSummary([])).toBe('')
-  })
-  it('the movers note', () => {
-    expect(moversMethodologyNote([])).toBe('')
-    expect(moversMethodologyNote([CHANGES[2]!])).toBe('Includes a methodology change on 9 Oct (v3).')
-    expect(moversMethodologyNote([CHANGES[1]!, CHANGES[2]!])).toBe('Includes methodology changes on 8 Oct (v2) and 9 Oct (v3).')
-    // the same day once, its versions together (UI/UX review 2026-12-16, S12)
-    expect(moversMethodologyNote([{ ...CHANGES[1]!, version: 11, date: '2026-12-11' }, { ...CHANGES[1]!, version: 12, date: '2026-12-14' }, { ...CHANGES[2]!, version: 13, date: '2026-12-14' }]))
-      .toBe('Includes methodology changes on 11 Dec (v11) and 14 Dec (v12, v13).')
   })
 })
 

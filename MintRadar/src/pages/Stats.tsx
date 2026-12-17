@@ -14,7 +14,6 @@ import { groupVersionsByLine, LINE_WORDS } from '@/utils/versionLines'
 import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@/utils/statsReturn'
 import { averageUptime24h, formatUptimePct, mintsWithFailedCheck, mintUptime24h, networkHourFailures, networkHourly24, networkHourReadoutText, networkHoursSummary, networkHoursText, networkHourTone } from '@/utils/networkUptime24h'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
-import { methodologyChangesInWindow, moversMethodologyNote } from '@/utils/methodologyMarkers'
 import { IcClose } from '@/components/IcClose'
 import { ReliabilityTrendView } from '@/components/stats/ReliabilityTrendChart'
 import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
@@ -303,7 +302,8 @@ function MintListModal({ label, flag, heading, countText, note, mints, row, foot
   useEscape(onClose)
   return (
     <div className="nut-modal-overlay" onClick={onClose}>
-      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={label} ref={dialogRef} {...swipe}>
+      {/* Wider than the other dialogs (owner, 2026-12-17): the row ends with a version or a percentage, not a two-digit score. */}
+      <div className="nut-modal nut-modal--list" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={label} ref={dialogRef} {...swipe}>
         <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         <div className="nut-modal-header">
           <div className="nut-modal-head-row nut-modal-head-row--plain">
@@ -650,10 +650,6 @@ export default function Stats() {
   interface ReliabilityMover { url: string; name: string | null; delta: number }
   interface ReliabilityMoversResponse { period: '7d' | '30d'; risers: ReliabilityMover[]; fallers: ReliabilityMover[] }
 
-  // The note is shown on the 7d view only (owner, 2026-11-26): on 30d it listed five changes in a long line.
-  const moversChanges = moversPeriod === '7d' ? methodologyChangesInWindow(7) : []
-  const moversNote = moversMethodologyNote(moversChanges)
-
   const { data: moversData, isPending: moversPending, isFetching: moversFetching } = useQuery({
     queryKey: ['stats-reliability-movers', moversPeriod],
     queryFn: async (): Promise<ReliabilityMoversResponse> => {
@@ -790,11 +786,6 @@ export default function Stats() {
 
   useDocumentMeta(ROUTE_META_BY_PATH['/stats'].title, ROUTE_META_BY_PATH['/stats'].description)
 
-  // The movers note changes the height of the board (Stats.css --stats-reserve-note), so the reservations follow the
-  // same condition that shows the note: the selected movers window holds a methodology change. The number of changes
-  // (the note's length: 1, 2, 3 or more) picks the line count per width band there.
-  const pageClass = moversNote === '' ? 'stats-page' : `stats-page has-movers-note movers-note-n${Math.min(moversChanges.length, 5)}`
-
   // D1 (review 2026-12-01): back from a mint opened here ("‹ Stats" on Mint Detail), the page returns to where it was
   // left. The board's heights are reserved (Layout shift rule), so the position is right as soon as the board is drawn.
   const location = useLocation()
@@ -806,14 +797,14 @@ export default function Stats() {
   }, [boardReady, location.state])
 
   if (isLoading) return (
-    <div className={pageClass}>
+    <div className="stats-page">
       <StatsPageHead />
       <div className="stats-loading">Loading…</div>
     </div>
   )
 
   if (error !== null && error !== undefined || !data) return (
-    <div className={pageClass}>
+    <div className="stats-page">
       <StatsPageHead />
       <LoadError message={STATS_ERROR} onRetry={() => { void refetch() }} />
     </div>
@@ -826,7 +817,7 @@ export default function Stats() {
 
 
   return (
-    <div className={pageClass}>
+    <div className="stats-page">
       <StatsPageHead />
       <MonthlyReportEntry report={data.latestReport} />
       {/* Board (grid areas in Stats.css). DOM order = visual reading order at every breakpoint:
@@ -1056,8 +1047,6 @@ export default function Stats() {
             const km = knownMintsData?.find(k => k.url === m.url)
             return km ? { score: km.reliabilityScore ?? null, online: km.online ?? null } : null
           }}
-          // ST2 (owner-approved review 2026-12-16): the methodology note under the list (it took two lines above it).
-          footer={moversNote !== '' ? <div className="stats-movers-note" role="note">{moversNote}</div> : undefined}
         />
 
         {/* Row 3, full width: Reliability Score Trend. Chart height is unchanged
