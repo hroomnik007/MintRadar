@@ -2,18 +2,29 @@ import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { clickableProps } from '../../utils/clickableProps'
 import { InfoTooltip } from '../InfoTooltip'
+import { keepInView } from '../../utils/keepInView'
 import { hostLabel, lnFootText, lnHostsLead, lnProgressText, shortNodeKey, type HostShare, type LnHostPick, type StatsConcentration } from '../../utils/concentration'
 
 // ST5 (owner-approved review 2026-12-16): "Where the mints are" and "Mints that can fail together" answer the same question
 // (where and on what the mints run), so they are one panel in three columns: Cities | Hosting providers | Shared Lightning
 // nodes. Every row opens the same mint list as a NUT row (a sheet on phones; the hosting chips are gone), the CDN bucket is
-// the column's first line, not its last row. Phones: 5 rows per column, then "Show all".
+// the column's first line, not its last row. Phones: 5 rows per column, then "Show all" ("Show less" once open).
 
 export type SharedNode = StatsConcentration['sharedNodes'][number]
 
 export interface CityEntry { loc: string; count: number; display: string; flag: ReactNode }
 
 const PHONE_ROWS = 5
+
+/** "Show all N …" under a phone column, "Show less" once open (2026-12-17). */
+function ShowAllToggle({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button type="button" className="stats-run-all" aria-expanded={open} onClick={e => {
+      onToggle()
+      if (open) keepInView(e.currentTarget)
+    }}>{open ? 'Show less' : label}</button>
+  )
+}
 
 export const WHERE_SOURCES_TEXT =
   "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). " +
@@ -87,9 +98,7 @@ export function WhereMintsRunPanel({
               ))}
             </ul>
           )}
-          {isMobile && !allCities && cities.length > PHONE_ROWS && (
-            <button type="button" className="stats-run-all" onClick={() => setAllCities(true)}>Show all {cities.length} cities</button>
-          )}
+          {isMobile && cities.length > PHONE_ROWS && <ShowAllToggle open={allCities} label={`Show all ${cities.length} cities`} onToggle={() => setAllCities(v => !v)} />}
           {(moreLocations > 0 || unknownCount > 0) && (
             <div className="stats-run-extra">
               {moreLocations > 0 && <button type="button" className="stats-run-link" onClick={onMoreLocations}>{moreLocations} more {moreLocations === 1 ? 'place' : 'places'}</button>}
@@ -120,9 +129,7 @@ export function WhereMintsRunPanel({
               })}
             </ul>
           )}
-          {isMobile && !allHosts && hosts.length > PHONE_ROWS && (
-            <button type="button" className="stats-run-all" onClick={() => setAllHosts(true)}>Show all {hosts.length} providers</button>
-          )}
+          {isMobile && hosts.length > PHONE_ROWS && <ShowAllToggle open={allHosts} label={`Show all ${hosts.length} providers`} onToggle={() => setAllHosts(v => !v)} />}
           {conc && conc.otherHosts.mints > 0 && (conc.otherHosts.hosts ?? []).length === 0 && (
             <p className="stats-run-note">{conc.otherHosts.mints} more {conc.otherHosts.mints === 1 ? 'mint' : 'mints'} on {conc.otherHosts.networks} other {conc.otherHosts.networks === 1 ? 'provider' : 'providers'}</p>
           )}
@@ -156,9 +163,7 @@ export function WhereMintsRunPanel({
               ))}
             </ul>
           )}
-          {isMobile && !allNodes && nodes.length > PHONE_ROWS && (
-            <button type="button" className="stats-run-all" onClick={() => setAllNodes(true)}>Show all {nodes.length} nodes</button>
-          )}
+          {isMobile && nodes.length > PHONE_ROWS && <ShowAllToggle open={allNodes} label={`Show all ${nodes.length} nodes`} onToggle={() => setAllNodes(v => !v)} />}
 
           {lnHosts && (lnHosts.mints > 0 || lnHosts.torOnly > 0) && (
             <div className="stats-run-sec" data-testid="stats-run-ln-hosts">

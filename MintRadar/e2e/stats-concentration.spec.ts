@@ -105,6 +105,11 @@ test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones l
   await expect(col.locator('.stats-run-row')).toHaveCount(5)
   await col.getByRole('button', { name: 'Show all 7 providers' }).click()
   await expect(col.locator('.stats-run-row')).toHaveCount(7)
+  // 2026-12-17: an open column offers "Show less", which cuts it back to 5.
+  await col.getByRole('button', { name: 'Show less' }).click()
+  await expect(col.locator('.stats-run-row')).toHaveCount(5)
+  await col.getByRole('button', { name: 'Show all 7 providers' }).click()
+  await expect(col.locator('.stats-run-row')).toHaveCount(7)
   await col.getByTestId('stats-run-host').first().click()
   const dialog = page.getByRole('dialog', { name: 'Cloudflare' })
   await expect(dialog).toContainText('AS13335 · US · 2 online mints')
