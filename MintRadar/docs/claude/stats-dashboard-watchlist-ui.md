@@ -692,7 +692,7 @@ Between the page head and the board: `MonthlyReportEntry` (card on desktop, one 
 
 ## Report 1216c on Stats (owner-approved 2026-12-16, ST1–ST3)
 
-- **ST1:** Score movers show the top 4 each way (`RELIABILITY_MOVER_TOP_N` 4, was 3) so the panel matches "Most reliable"
+- **ST1:** Score movers show the top 4 each way (`RELIABILITY_MOVER_TOP_N` 4, was 3; 5 since 2026-12-17) so the panel matches "Most reliable"
   in height; the ±3 threshold stays; the monthly report keeps its own top 3.
 - **ST2:** Software in use: description "Online mints by implementation. Open one for its versions."; each row = name,
   count, chevron, then a freshness bar (latest `--green-bright`, one version behind #2f6e5a, outdated `--amber`, not
@@ -750,7 +750,7 @@ change 0.02).
   classes because `Stats.css` is in the lazy chunk. Pinned by `e2e/stats-header-first.spec.ts`.
 - Network health index: its card is not rendered until `/api/mints/known` arrives.
 - Most reliable (`.stats-reliable-panel`, was the left stack `.stats-stack` until 2026-12-16): shows "No data yet" while
-  known mints load. On 768-1279 px it reserves its row with Score movers, plus the movers note.
+  known mints load. On 768-1279 px it reserves its row with Score movers (the taller card there since top 5).
 - Software in use (`.stats-sw-panel`): alone in its row on phones (`--stats-reserve-sw`).
 - Score movers on phones: since ST6 they stand before the chart and NUT coverage, so the card reserves its loaded height
   (531 px, 548 px up to 330 px) plus the note.
@@ -788,20 +788,8 @@ Re-measure after a change to a card, a font, the header text, the breakpoints or
    "No data yet" and the stack is ~175 px short) and with the reservations switched off (`min-height: 0 !important` on
    the stack and the NHI box).
 
-**Movers note reservation.** The muted methodology note of the movers (7d view only, see "Movers note") makes the board
-taller. Stats.tsx adds `has-movers-note` and `movers-note-n<1..5>` (number of changes in the window, capped at `n5`) to
-`.stats-page` from the SAME condition that shows the note (`moversMethodologyNote(methodologyChangesInWindow(...)) !== ''`,
-so it follows the real date). Stats.css turns that into `--stats-reserve-note`, the note's REAL height (one line 32 px,
-two 50 px, three 68 px at the 12 px text size), added to `.stats-loading` and to the movers card's `min-height` (280 px,
-240 px at 768 px, 531 / 548 px on phones). Since 2026-12-16 the note sits under the movers list (ST2): from 1280 px the
-movers card is shorter than Most reliable beside it, so the note adds nothing there and `--stats-reserve-note` is 0
-(`NOTE_FREE_FROM` in the spec). The note is part of the first paint of the board. The edges where the line count flips are in
-the `Stats.css` comment and `NOTE_HEIGHTS` / `NOTE_CASES` (one pinned date per count) of the spec. **Rule: every new
-`METHODOLOGY_CHANGES` entry changes these texts, so it needs a new measurement** (version 6 shipped without one and the
-page shifted). Measure with a scratch spec that pins a date per count, opens `/stats` and reads `.stats-movers-note`
-height + margin-top while resizing 320 to 1600 px. The note's 8 px top margin collapses into the head's margin and a
-per-breakpoint bottom margin completed the sum while the note was above the list; under the list it is a plain 8 px top
-margin (`.stats-page .stats-movers-note`).
+**Movers note reservation (removed 2026-12-17).** The movers no longer show a methodology note (owner), so there is no
+`--stats-reserve-note`, no `has-movers-note` class and no `NOTE_HEIGHTS` / `NOTE_CASES` in the spec any more.
 
 Mutation-checked (before ST1, on the stack): removing the stack's `min-height` fails the reserved-heights test at every width and the "stack and the
 cards after it already stand where they will" test at 768 px and below; doubling it fails "loaded stack". (The shift
@@ -820,8 +808,7 @@ limit alone does not catch the stack; the height assertions do.)
 ## Methodology markers, modal populations, hints
 
 - **Methodology marker on the Reliability Score trend.** `ReliabilityTrendChart` draws a thin dashed copper vertical line (`ReferenceLine`, class `stats-trend-marker`) with a `v<N>` label at each `METHODOLOGY_CHANGES` entry whose date lies inside the shown data (30d and 90d). Entry 0 (the initial formula, v1) is not a change and is never marked. The line sits on the first data date on or after the change date. Logic in `src/utils/methodologyMarkers.ts` (`trendMarkers`, `placeMarkerLabels`: a label goes right of its line, or left of it when a line follows closely (so the labels read in the order of their lines) or the plot edge or another label is in the way, and drops one 12 px row when both sides are taken, so two adjacent days (v2 8 Oct, v3 9 Oct) never overlap). It is plain SVG inside the existing chart: the X ticks, the reserved heights and the card layout are unchanged. Text alternative: a `.sr-only` line in `.stats-trend-body` ("Methodology changed to v3 on 9 Oct."), one sentence per marker. Specs: `src/__tests__/methodologyMarkers.test.ts`, `e2e/stats-methodology-marker.spec.ts` (1440/768/390/320 px, 30d and 90d).
-- **Movers note.** On the 7d view only (since 2026-11-26, owner: on 30d it listed five changes in one long line, so the
-  30d view never shows it and reserves no space for it). When the 7-day window (ending now, UTC dates) contains a methodology change, the panel's `note` slot (under the panel head, ABOVE the Risers list since 2026-11-15 so it is read before the deltas it explains; it was the `footer` slot under the Fallers; `role="note"`) shows one muted line (`.stats-movers-note`, 11.5 px mono `--text3`, same as `.stats-movers-empty`; both are 12 px at 767 px and below, the empty line since Task X: `e2e/mobile-polish.spec.ts` route `stats-no-movers` scans the Stats page with empty movers): "Includes a methodology change on 9 Oct (v3)." or, for several, "Includes methodology changes on 8 Oct (v2), 9 Oct (v3).".
+- **Movers note (removed 2026-12-17, owner).** The panel used to name the methodology changes inside its 7d window ("Includes methodology changes on ..."). It is gone; the trend chart's markers still show the changes. `e2e/stats-methodology-marker.spec.ts` pins that the panel names none.
 - **Cards and their modals count the same mints.** The cards count ONLINE mints (NUT coverage via `/api/stats` `nutAdoption`, Software in use and Geographic distribution from the online known mints), but the modals behind them listed offline mints too (35 vs 32, Nutshell 0.21.0 11 vs 14, CDN 16 vs 18). The NUT coverage modal (`nutModalMints`), the Software in use mint list (`drilledMints`) and the Geographic modal (`cityMints`) now filter `online === true`, and each shows the muted footnote "Offline mints are not counted." (`.nut-modal-note`). The footer still reads "N online · 0 offline". The "Other locations" modal and the version list already counted online mints. A new card/modal pair must filter the same population as its card.
 - **Hints must match the click.** The Software in use card says "Click for versions" (it said "Click to filter", but the click opens the version breakdown). The other hints on `/stats` ("Click a row to list them" on NUT coverage) were checked and are right.
 
@@ -873,7 +860,7 @@ Wording rules: no "Dashboard default grid" (the Dashboard default is online-only
   **The GeoIP lookup / backend is unchanged** — this is display/aggregation only.
 - **Movers + Most Reliable rows** — the hostname subtitle `<div>` is omitted when
   `displayName === hostname` (same rule as the mint cards).
-- **Movers exclude test mints:** `computeReliabilityMovers()` (`backend/src/reliabilityMovers.ts`) drops every mint for which `isTestMint(url)` (`backend/src/testMints.ts`, the same manual list as the `/api/stats` leaderboards) is true BEFORE the threshold and the top-4 cut (`RELIABILITY_MOVER_TOP_N`, 3 until 2026-12-16, report 1216c ST1: the panel then matches "Most reliable" in height; the monthly report keeps its own top 3), in both windows (7d, 30d), so a test mint never takes a slot from the next mint. The filter is server-side only (the panel renders what the endpoint returns); stored scores and the rollup are untouched. The panel's `.stats-panel-desc` reads "Test mints are not included." (shortened 2026-10-17; the title already says what the panel shows) The backend list is a manual mirror of `src/constants/testMints.ts`; `src/__tests__/sharedModules.test.ts` fails when the two drift.
+- **Movers exclude test mints:** `computeReliabilityMovers()` (`backend/src/reliabilityMovers.ts`) drops every mint for which `isTestMint(url)` (`backend/src/testMints.ts`, the same manual list as the `/api/stats` leaderboards) is true BEFORE the threshold and the top-5 cut (`RELIABILITY_MOVER_TOP_N`, 3 until 2026-12-16, 4 until 2026-12-17: the rows then line up with the five of "Most reliable"; the monthly report keeps its own top 3), in both windows (7d, 30d), so a test mint never takes a slot from the next mint. The filter is server-side only (the panel renders what the endpoint returns); stored scores and the rollup are untouched. The panel's `.stats-panel-desc` reads "Test mints are not included." (shortened 2026-10-17; the title already says what the panel shows) The backend list is a manual mirror of `src/constants/testMints.ts`; `src/__tests__/sharedModules.test.ts` fails when the two drift.
 - **Most reliable** opens on the score tab (`reliableTab` default `'reliability'`); the uptime tab is "Top uptime".
 - **Software in use:** "Tracked mints running outdated software" = the share (`swFreshnessSummary.pct`) of the Nutshell /
   cdk-mintd mints that are OUTDATED (two or more minor versions behind the newest stable release of their software,
@@ -925,3 +912,15 @@ The synced watchlist is **kind 30078** (NIP-78 app data) with tag `['d', 'mintra
 ## Stats link rows: no underline on hover (2026-12-16)
 
 Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, version and software rows, concentration chips, the NUT dialog rows) never underlines its name or score on hover; the row background and the copper name are the hover cue. The global `a:hover { text-decoration: underline }` sits on the `<a>` itself, so the rule at the end of `Stats.css` removes it there (a child cannot take back an ancestor's decoration). The Find my mint result names follow the same rule (`Tools.css`).
+
+### Stats panels 2026-12-17 (owner-approved mockups)
+
+- **Mint-list dialogs** (Outdated software, Failed checks, a city, a Lightning node; `MintListModal`, class
+  `nut-modal--list`) are 560 px wide on desktop (the other dialogs stay 440 px), and the value column of `.stats-mrow`
+  takes its text's width (`minmax(34px, auto)`, 30 px on phones): a version "0.20.3" or "99.6%" was cut off by the fixed
+  34 px column.
+- **Score movers:** top 5 each way (`RELIABILITY_MOVER_TOP_N` 5), no methodology note; the ±3 threshold is unchanged, so
+  a quiet week can still show fewer than five.
+- **NUT coverage:** the panel is a flex column and `.stats-nut-rows-grid` takes the rest of its height with
+  `grid-auto-rows: 1fr`, so the rows spread over the card when Software in use beside it is taller (no empty block).
+- Reservations re-measured (Stats.css comment, `LOADED` in `e2e/stats-layout-shift.spec.ts`).

@@ -4,7 +4,7 @@ import { trendPayload, trendDaysOf } from './trendSeries'
 
 // Realistic /stats data for the layout-shift specs and for re-measuring the reserved heights
 // (docs/claude/stats-dashboard-watchlist-ui.md, "Layout shift rule"): 50 online mints, 20 geography rows
-// (19 cities + the CDN bucket), 5 software families, 4 risers and 4 fallers (ST1 top 4, 2026-12-16), a 30 day trend. The endpoints can be
+// (19 cities + the CDN bucket), 5 software families, 5 risers and 5 fallers (top 5 since 2026-12-17), a 30 day trend. The endpoints can be
 // held one by one; a held response is released only after the request reached the mock.
 
 export type StatsEndpoint = 'stats' | 'known' | 'movers' | 'trend'
@@ -49,8 +49,8 @@ const statsPayload = () => ({
 
 const moversPayload = (period: '7d' | '30d') => ({
   period,
-  risers: [{ url: 'https://mint3.example', name: 'Mint C3', delta: 14 }, { url: 'https://mint9.example', name: 'Mint I9', delta: 9 }, { url: 'https://mint21.example', name: 'Mint V21', delta: 6 }, { url: 'https://mint26.example', name: 'Mint Z26', delta: 4 }],
-  fallers: [{ url: 'https://mint5.example', name: 'Mint E5', delta: -11 }, { url: 'https://mint12.example', name: 'Mint L12', delta: -8 }, { url: 'https://mint30.example', name: 'Mint E30', delta: -5 }, { url: 'https://mint33.example', name: 'Mint G33', delta: -4 }],
+  risers: [{ url: 'https://mint3.example', name: 'Mint C3', delta: 14 }, { url: 'https://mint9.example', name: 'Mint I9', delta: 9 }, { url: 'https://mint21.example', name: 'Mint V21', delta: 6 }, { url: 'https://mint26.example', name: 'Mint Z26', delta: 4 }, { url: 'https://mint28.example', name: 'Mint B28', delta: 3 }],
+  fallers: [{ url: 'https://mint5.example', name: 'Mint E5', delta: -11 }, { url: 'https://mint12.example', name: 'Mint L12', delta: -8 }, { url: 'https://mint30.example', name: 'Mint E30', delta: -5 }, { url: 'https://mint33.example', name: 'Mint G33', delta: -4 }, { url: 'https://mint36.example', name: 'Mint J36', delta: -3 }],
 })
 
 export interface StatsGate {

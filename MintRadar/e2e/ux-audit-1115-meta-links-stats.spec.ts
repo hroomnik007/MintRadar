@@ -1,11 +1,10 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import * as nip19 from 'nostr-tools/nip19'
 import { installApiMocks, mockRelays, loginAs, MOCK_KNOWN_MINTS, MOCK_MINTS, TEST_PUBKEY_HEX } from './fixtures/mocks'
-import { networkQuiet } from './fixtures/settle'
 
 // UI/UX audit fixes, meta, links and Stats (2026-11-15): the not-tracked / invalid mint pages have their own title, the
-// manifest-style mobile meta is present, the NIP-87 announcement link carries relay hints, watchlist sync logs nothing,
-// and the movers' methodology note sits above the rows.
+// manifest-style mobile meta is present, the NIP-87 announcement link carries relay hints, watchlist sync logs nothing.
+// (The movers' methodology note was removed 2026-12-17, owner; stats-methodology-marker.spec.ts pins that it is gone.)
 
 test.beforeEach(async ({ page }) => {
   await mockRelays(page)
@@ -59,23 +58,3 @@ test('watchlist sync never writes the signed-in pubkey to the console', async ({
   await expect.poll(() => logs.some(l => l.startsWith('sync: complete'))).toBe(true)
   expect(logs.filter(l => l.includes(TEST_PUBKEY_HEX.slice(0, 8)))).toEqual([])
 })
-
-async function openStats(page: Page, width: number) {
-  // The note is on the 7d view only since 2026-11-26: a date whose 7 days hold v2 and v3.
-  await page.clock.setFixedTime(new Date('2026-10-09T12:00:00Z'))
-  await page.setViewportSize({ width, height: 900 })
-  await page.goto('/stats')
-  await networkQuiet(page)
-}
-for (const width of [1440, 390]) {
-  test(`${width}px: the movers' methodology note sits under the list (ST2, 2026-12-16)`, async ({ page }) => {
-    await openStats(page, width)
-    const panel = page.locator('.stats-movers-panel')
-    const note = panel.locator('.stats-movers-note')
-    await expect(note).toBeVisible()
-    await expect(note).toHaveAttribute('role', 'note')
-    const noteB = (await note.boundingBox())!
-    const rowsBottom = await panel.locator('.stats-top5-row').evaluateAll(els => Math.max(...els.map(e => e.getBoundingClientRect().bottom)))
-    expect(noteB.y).toBeGreaterThanOrEqual(rowsBottom - 0.5)
-  })
-}
