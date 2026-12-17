@@ -267,7 +267,7 @@ export function OverviewTab({
                 return (
                   <span className="md-info-value md-hr-published">
                     {published && <span data-testid="hr-published">{published.text}</span>}
-                    {published && view && <span aria-hidden="true"> · </span>}
+                    {published && view && <span className="md-hr-sep" aria-hidden="true"> · </span>}
                     {view}
                   </span>
                 )
