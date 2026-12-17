@@ -1807,7 +1807,7 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
    again 2026-12-17 (movers top 5, no movers note, NUT coverage rows fill their card): 1 px sweep 320 to 1600 on one loaded
    page (fixture e2e/fixtures/statsLayout.ts); each value = the smallest loaded height of its band.
    board: 2361 from 1280, 2826.3 at 1024-1279, 3095.5 at 769-1023 (3115.1 / 3133.9 / 3134.7 below 882 / 834 / 813),
-   2527.5 at 768, 3713.4 to 4031 up to 767.
+   2527.5 at 768 (2544.3 in CI's Chromium 159), 3713.4 to 4031 up to 767.
    nhi: 345.8 from 1280, 410 at 1024-1279, 513.2 at 834-1023, 532.8 at 769-833, 492.4 at 768,
    418.3 at 389-767, 442.3 up to 388 (measured 2026-12-16, unchanged).
    stack = Most reliable: 427.6 from 1280 (the movers card beside it is as tall: top 5); 855.5 at 769-1279 and 780.7 at

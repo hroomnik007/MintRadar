@@ -18,7 +18,8 @@ const LOADED: Record<number, { head: number; board: number; nhi: number; stack: 
   1440: { head: 93.6, board: 2361.8, nhi: 345.8, stack: 427.6 },
   // 768-1279: Most reliable shares its row with the (taller) movers card, so it is that card's height.
   1024: { head: 93.6, board: 2826.3, nhi: 410, stack: 855.5 },
-  768: { head: 93.6, board: 2527.5, nhi: 492.4, stack: 780.7 },
+  // 768: CI's Chromium 159 lays the board out 16.8 px taller than the cloud sandbox's 158 (2527.5); the table follows CI.
+  768: { head: 93.6, board: 2544.3, nhi: 492.4, stack: 780.7 },
   390: { head: 104.8, board: 3820.8, nhi: 418.3, stack: 376.8 },
   320: { head: 104.8, board: 4031, nhi: 442.3, stack: 393.6 },
 }
