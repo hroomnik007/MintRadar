@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { clickableProps } from '../../utils/clickableProps'
 import { InfoTooltip } from '../InfoTooltip'
-import { hostLabel, lnFootText, lnHostsLead, lnProgressText, shortNodeKey, type HostShare, type StatsConcentration } from '../../utils/concentration'
+import { hostLabel, lnFootText, lnHostsLead, lnProgressText, shortNodeKey, type HostShare, type LnHostPick, type StatsConcentration } from '../../utils/concentration'
 
 // ST5 (owner-approved review 2026-12-16): "Where the mints are" and "Mints that can fail together" answer the same question
 // (where and on what the mints run), so they are one panel in three columns: Cities | Hosting providers | Shared Lightning
@@ -20,7 +20,7 @@ export const WHERE_SOURCES_TEXT =
   'Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.'
 
 export function WhereMintsRunPanel({
-  cities, cdn, moreLocations, unknownCount, conc, isMobile, onCity, onMoreLocations, onHost, onNode,
+  cities, cdn, moreLocations, unknownCount, conc, isMobile, onCity, onMoreLocations, onHost, onNode, onLnHost,
 }: {
   cities: CityEntry[]
   /** The CDN / anycast bucket (no city), null when there is none. */
@@ -35,6 +35,8 @@ export function WhereMintsRunPanel({
   onMoreLocations: () => void
   onHost: (h: HostShare) => void
   onNode: (n: SharedNode) => void
+  /** A "Lightning node hosting" row (2026-12-17: they open the mint list too). */
+  onLnHost: (p: LnHostPick) => void
 }) {
   const [allCities, setAllCities] = useState(false)
   const [allHosts, setAllHosts] = useState(false)
@@ -163,18 +165,23 @@ export function WhereMintsRunPanel({
               <h3 className="stats-run-sub">Lightning node hosting</h3>
               <p className="stats-run-meta">Network of the public Lightning node behind each mint.{lnLead && <> <b>{lnLead.n}</b> {lnLead.rest}.</>}</p>
               <ul className="stats-run-list">
-                {lnHosts.top.map(h => (
-                  <li key={h.asn}>
-                    <div className="stats-run-row is-static" data-testid="stats-run-ln-host">
-                      <span className="stats-run-name">{hostLabel(h.org, h.asn)}<small>AS{h.asn}{h.country ? ` · ${h.country}` : ''}</small></span>
-                      <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(h.mints / lnHostMax) * 100}%` }} /></span>
-                      <span className="stats-run-n">{h.mints}</span>
-                    </div>
-                  </li>
-                ))}
+                {lnHosts.top.map(h => {
+                  const opens = (h.mintList?.length ?? 0) > 0
+                  return (
+                    <li key={h.asn}>
+                      <div className={opens ? 'stats-run-row' : 'stats-run-row is-static'} data-testid="stats-run-ln-host"
+                        {...(opens ? clickableProps(() => onLnHost({ tor: false, host: h })) : {})}>
+                        <span className="stats-run-name">{hostLabel(h.org, h.asn)}<small>AS{h.asn}{h.country ? ` · ${h.country}` : ''}</small></span>
+                        <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(h.mints / lnHostMax) * 100}%` }} /></span>
+                        <span className="stats-run-n">{h.mints}</span>
+                      </div>
+                    </li>
+                  )
+                })}
                 {lnHosts.torOnly > 0 && (
                   <li>
-                    <div className="stats-run-row is-static is-muted" data-testid="stats-run-ln-tor">
+                    <div className={(lnHosts.torOnlyList?.length ?? 0) > 0 ? 'stats-run-row is-muted' : 'stats-run-row is-static is-muted'} data-testid="stats-run-ln-tor"
+                      {...((lnHosts.torOnlyList?.length ?? 0) > 0 ? clickableProps(() => onLnHost({ tor: true, mintList: lnHosts.torOnlyList ?? [] })) : {})}>
                       <span className="stats-run-name">Tor only, no network known</span>
                       <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(lnHosts.torOnly / lnHostMax) * 100}%` }} /></span>
                       <span className="stats-run-n">{lnHosts.torOnly}</span>

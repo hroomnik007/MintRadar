@@ -21,7 +21,7 @@ import { useModalFocus } from '@/hooks/useModalFocus'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 import { ReliabilityMoversPanel } from '@/components/stats/ReliabilityMoversPanel'
 import { WhereMintsRunPanel, type SharedNode } from '@/components/stats/WhereMintsRunPanel'
-import { hostLabel, mempoolNodeUrl, nodeSizeText, shortNodeKey, type HostShare } from '@/utils/concentration'
+import { hostLabel, mempoolNodeUrl, nodeSizeText, shortNodeKey, type HostShare, type LnHostPick } from '@/utils/concentration'
 import type { StatsConcentration } from '@/utils/concentration'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { trackedCount, onlineCount as countOnline } from '@/utils/mintCounts'
@@ -608,6 +608,7 @@ export default function Stats() {
   const geoCitiesAll = useMemo(() => geoCities.map(({ loc, count }) => ({ loc, count, ...geoLabel(loc) })), [geoCities])
   // ST5: hosting providers and shared Lightning nodes open the same mint list as a city (the chips are gone).
   const [hostModal, setHostModal] = useState<HostShare | null>(null)
+  const [lnHostModal, setLnHostModal] = useState<LnHostPick | null>(null)
   const [nodeModal, setNodeModal] = useState<SharedNode | null>(null)
   const mintsOf = (list: ReadonlyArray<{ url: string }> | undefined) => {
     const byUrl = new Map((knownMintsData ?? []).map(m => [m.url, m]))
@@ -1183,6 +1184,7 @@ export default function Stats() {
           onMoreLocations={() => setShowMoreLocations(true)}
           onHost={setHostModal}
           onNode={setNodeModal}
+          onLnHost={setLnHostModal}
         />
       </div>
       {cityModal !== null && (
@@ -1205,6 +1207,33 @@ export default function Stats() {
           onClose={() => setHostModal(null)}
         />
       )}
+      {lnHostModal !== null && (lnHostModal.tor ? (
+        <MintListModal
+          label="Lightning node on Tor only"
+          heading="Tor only, no network known"
+          countText={pluralize(lnHostModal.mintList.length, 'online mint')}
+          note="The public Lightning node behind these mints has no clearnet address, so its hosting network is not known."
+          mints={mintsOf(lnHostModal.mintList)}
+          row={m => scoreRow(m, duplicateDisplayNames)}
+          foot={SCORE_FOOT}
+          onClose={() => setLnHostModal(null)}
+        />
+      ) : (() => {
+        const h = lnHostModal.host
+        const name = hostLabel(h.org, h.asn)
+        return (
+          <MintListModal
+            label={`Lightning nodes on ${name}`}
+            heading={name}
+            countText={`AS${h.asn}${h.country ? ` · ${h.country}` : ''} · ${pluralize(h.mints, 'online mint')}`}
+            note={`The public Lightning node behind these mints runs on ${name}. If it goes down, their Lightning payments stop.`}
+            mints={mintsOf(h.mintList ?? [])}
+            row={m => scoreRow(m, duplicateDisplayNames)}
+            foot={SCORE_FOOT}
+            onClose={() => setLnHostModal(null)}
+          />
+        )
+      })())}
       {nodeModal !== null && (() => {
         const name = nodeModal.info?.inGraph && nodeModal.info.alias ? nodeModal.info.alias : shortNodeKey(nodeModal.node)
         const size = nodeModal.info?.inGraph ? nodeSizeText(nodeModal.info) : null

@@ -74,11 +74,14 @@ export interface Concentration {
   lnHosts: {
     /** Mints whose node is in the public graph with a known network (the percentages' denominator). */
     mints: number
-    top: Array<{ asn: number; org: string | null; country: string | null; mints: number; percent: number }>
+    /** mintList (2026-12-17, owner: the rows must open like Hosting providers): the mints on that network, by name. */
+    top: Array<{ asn: number; org: string | null; country: string | null; mints: number; percent: number; mintList: Array<{ url: string; name: string }> }>
     /** Mints and networks below the top rows. */
     other: { mints: number; networks: number }
     /** Mints whose public node has no clearnet address (or no network yet): "Tor only, no network known". */
     torOnly: number
+    /** The Tor-only mints, by name (the grey row opens them too). */
+    torOnlyList: Array<{ url: string; name: string }>
   }
 }
 
@@ -111,8 +114,8 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
   const rest = hosts.slice(CONCENTRATION_TOP_HOSTS)
 
   const byNode = new Map<string, SharedNode>()
-  const byLnAsn = new Map<number, { org: string | null; country: string | null; mints: number }>()
-  let lnTorOnly = 0
+  const byLnAsn = new Map<number, { org: string | null; country: string | null; mints: number; list: Array<{ url: string; name: string }> }>()
+  const lnTorOnly: Array<{ url: string; name: string }> = []
   let lnCheckedMints = 0
   for (const r of live) {
     if (r.lnPayee === null || r.lnCheckedAt === null) continue
@@ -124,11 +127,12 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
     const info = r.lnNode ?? null
     if (info?.inGraph && r.lnAsChecked !== false) {
       const asn = info.asNumber ?? null
-      if (asn === null) lnTorOnly++
+      const m = { url: r.url, name: r.name }
+      if (asn === null) lnTorOnly.push(m)
       else {
         const h = byLnAsn.get(asn)
-        if (h) { h.mints++; h.org ??= info.asOrg ?? null; h.country ??= info.country ?? null }
-        else byLnAsn.set(asn, { org: info.asOrg ?? null, country: info.country ?? null, mints: 1 })
+        if (h) { h.mints++; h.list.push(m); h.org ??= info.asOrg ?? null; h.country ??= info.country ?? null }
+        else byLnAsn.set(asn, { org: info.asOrg ?? null, country: info.country ?? null, mints: 1, list: [m] })
       }
     }
     const e = byNode.get(node)
@@ -148,7 +152,10 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
 
   const lnHostedMints = [...byLnAsn.values()].reduce((a, e) => a + e.mints, 0)
   const lnHosts = [...byLnAsn.entries()]
-    .map(([asn, e]) => ({ asn, org: e.org, country: e.country, mints: e.mints, percent: pct(e.mints, lnHostedMints) }))
+    .map(([asn, e]) => ({
+      asn, org: e.org, country: e.country, mints: e.mints, percent: pct(e.mints, lnHostedMints),
+      mintList: [...e.list].sort((a, b) => a.name.localeCompare(b.name)),
+    }))
     .sort((a, b) => b.mints - a.mints || a.asn - b.asn)
   const lnRest = lnHosts.slice(CONCENTRATION_TOP_LN_HOSTS)
 
@@ -165,7 +172,8 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
       mints: lnHostedMints,
       top: lnHosts.slice(0, CONCENTRATION_TOP_LN_HOSTS),
       other: { mints: lnRest.reduce((a, h) => a + h.mints, 0), networks: lnRest.length },
-      torOnly: lnTorOnly,
+      torOnly: lnTorOnly.length,
+      torOnlyList: [...lnTorOnly].sort((a, b) => a.name.localeCompare(b.name)),
     },
   }
 }

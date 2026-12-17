@@ -11,10 +11,21 @@ export interface LnNodeInfo {
 /** "Lightning node hosting" (ST3, report 1216c): the network of the public node behind each mint, by mints. */
 export interface LnHosts {
   mints: number
-  top: Array<{ asn: number; org: string | null; country: string | null; mints: number; percent: number }>
+  /** mintList since 2026-12-17 (owner: the rows must open like Hosting providers); absent from an older cached answer. */
+  top: LnHostRow[]
   other: { mints: number; networks: number }
   torOnly: number
+  /** The Tor-only mints (since 2026-12-17). */
+  torOnlyList?: Array<{ url: string; name: string }>
 }
+
+export interface LnHostRow {
+  asn: number; org: string | null; country: string | null; mints: number; percent: number
+  mintList?: Array<{ url: string; name: string }>
+}
+
+/** What a "Lightning node hosting" row opens: one network, or the grey Tor-only row. */
+export type LnHostPick = { tor: false; host: LnHostRow } | { tor: true; mintList: Array<{ url: string; name: string }> }
 
 /** A hosting network and, since 2026-12-14 (owner: the rows must show which mints), the mints on it. */
 export interface HostShare {
