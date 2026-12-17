@@ -29,11 +29,12 @@ test('sends one request and says how many relays took the test and how the newes
   const calls = await mockTest(page, { json: { relaysOk: 9, relaysTotal: 14, lastAlert: { mintUrl: ALPHA, at, relaysOk: 6, relaysTotal: 14 } } })
   await openWatchlist(page, { seed: [{ url: ALPHA, down: true, up: true, confirmed: true }] })
   await expect(button(page)).toBeVisible()
-  // Between the explainer and the cards.
+  // On the alerts line, after the "Alerts come as Nostr private messages ⓘ" text (owner 2026-12-17), above the cards.
   const e = (await page.locator('.wl-notify-explainer').boundingBox())!
   const t = (await page.locator('.wl-test-dm').boundingBox())!
   const g = (await page.locator('.wl-grid .mint-card').first().boundingBox())!
-  expect(e.y + e.height).toBeLessThanOrEqual(t.y + 1)
+  expect(Math.abs(e.y - t.y)).toBeLessThanOrEqual(4)
+  expect(e.x + e.width).toBeLessThanOrEqual(t.x + 1)
   expect(t.y + t.height).toBeLessThanOrEqual(g.y + 1)
   await button(page).click()
   await expect(result(page)).toHaveText(`Test message sent: 9 of 14 relays accepted it. Last alert (${NAME[ALPHA]}): 2h ago, 6 of 14 relays.`)
@@ -56,4 +57,13 @@ test('390px: the button has a 44px tall hit area and the line does not overflow'
   const b = (await button(page).boundingBox())!
   expect(b.height).toBeGreaterThanOrEqual(44)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('390px: the test message gets its own line under the alerts text, without a leading separator', async ({ page }) => {
+  await mockNotifyApi(page)
+  await openWatchlist(page, { seed: [{ url: ALPHA, down: true, up: true, confirmed: true }], size: { width: 390, height: 844 } })
+  const e = (await page.locator('.wl-notify-explainer').boundingBox())!
+  const t = (await page.locator('.wl-test-dm').boundingBox())!
+  expect(e.y + e.height).toBeLessThanOrEqual(t.y + 1)
+  expect(await page.locator('.wl-test-dm').evaluate(el => getComputedStyle(el, '::before').content)).toBe('none')
 })

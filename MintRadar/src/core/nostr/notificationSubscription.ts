@@ -1,6 +1,7 @@
 import { nip98 } from 'nostr-tools'
 import type { Event, EventTemplate } from 'nostr-tools'
 import { db } from '@/db'
+import { isSignerSendFailure, isTransientSignerError } from './signerErrors'
 import { confirmedNotify, confirmedMoreNotify } from '@/utils/notifyState'
 
 // Client for the server-side notification subscription store (backend:
@@ -90,11 +91,17 @@ async function buildNip98Token(url: string, method: string, body: unknown): Prom
     // includeAuthorizationScheme=true → result is ready to use as the raw
     // Authorization header value ("Nostr <base64>"). The body adds the NIP-98 `payload` tag
     // (sha256 of JSON.stringify(body), the exact string sent below), which binds the token to this body.
-    const result = await Promise.race([nip98.getToken(url, method, sign, true, body as Record<string, unknown>), timeout])
+    const getToken = () => nip98.getToken(url, method, sign, true, body as Record<string, unknown>)
+    // A remote signer (NIP-46) request that no relay took is sent once more: the signer never saw it, and the relay
+    // connections are fresh by then (typical right after Android resumed the browser).
+    const attempt = getToken().catch((err: unknown) => { if (isSignerSendFailure(err)) return getToken(); throw err })
+    const result = await Promise.race([attempt, timeout])
     if (result === 'timeout') return { reason: 'signer-timeout' }
     return { token: result }
-  } catch {
-    return { reason: 'signer-declined' }
+  } catch (err) {
+    // A remote signer that never answered (or could not be reached) did not decline anything (2026-12-17: Android +
+    // Amber showed "Signer declined the request." after nostr-tools' own request timeout).
+    return { reason: isTransientSignerError(err) ? 'signer-timeout' : 'signer-declined' }
   } finally {
     clearTimeout(timer)
   }
