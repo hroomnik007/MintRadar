@@ -17,11 +17,12 @@ import { useAuthStore } from '@/stores/auth.store'
 import { MintCard } from '@/components/mint/MintCard'
 // The alerts MintCard loads lazily show only here: preload them so the cards don't render them a beat late.
 import { TestAlertLine } from '@/components/mint/NotifyStrip'
+import { InfoTooltip } from '@/components/InfoTooltip'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames } from '@/utils/mintFormatting'
-import { watchlistNotifyExplainer } from '@/utils/tooltipTexts'
+import { watchlistNotifyExplainer, WATCHLIST_NOTIFY_LABEL } from '@/utils/tooltipTexts'
 import { showWatchlistCount } from '@/utils/watchlistCount'
 import { watchlistSummary, watchlistSummaryText } from '@/utils/watchlistSummary'
 import { useLegacyNotifyNotice, LEGACY_NOTIFY_NOTICE_TEXT } from '@/hooks/useLegacyNotifyNotice'
@@ -369,8 +370,14 @@ export default function Watchlist() {
                 </div>
               )}
               <p className="wl-summary"><span data-testid="wl-summary">{watchlistSummaryText(watchlistSummary(orderedMints, knownMintsData ?? []))}</span><span data-testid="wl-latency-note"> · {cardsLatencyNote()}</span></p>
-              <p className="wl-notify-explainer">{watchlistNotifyExplainer()}</p>
-              <TestAlertLine nameOf={url => { const m = knownMintsMap.get(url); return m ? mintDisplayName(m, duplicateDisplayNames) : url }} />
+              {/* Owner 2026-12-17: the explainer lives behind an ⓘ; one short line stays visible, the test message after it. */}
+              <div className="wl-notify-line">
+                <p className="wl-notify-explainer">
+                  {WATCHLIST_NOTIFY_LABEL}
+                  <InfoTooltip text={watchlistNotifyExplainer()} label="How alerts work" width={300} className="wl-notify-info" />
+                </p>
+                <TestAlertLine nameOf={url => { const m = knownMintsMap.get(url); return m ? mintDisplayName(m, duplicateDisplayNames) : url }} />
+              </div>
               {/* Cards like the Mints page (owner, 2026-11-19: rows did not read as clickable), each with its alerts. */}
               <div className="wl-grid">
                 {orderedMints.slice(0, visibleCount).map(url => {

@@ -22,7 +22,14 @@
   color: var(--text3);
 }
 
-.wl-summary + .wl-notify-explainer { margin-top: 6px; }
+/* The alerts line (owner 2026-12-17): "Alerts come as Nostr private messages ⓘ · Send a test message [result]".
+   The explainer itself is behind the ⓘ. Wraps as a whole on narrow screens. */
+.wl-notify-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; margin: 6px 0 0; max-width: 80ch; }
+.wl-notify-line .wl-notify-explainer { margin: 0; display: inline-flex; align-items: center; gap: 4px; }
+.wl-notify-line .wl-test-dm { margin: 0; }
+.wl-notify-line .wl-test-dm::before { content: '·'; margin-right: 8px; color: var(--text3); }
+/* Narrow screens: the test message goes on its own line, so no leading separator. */
+@media (max-width: 600px) { .wl-notify-line .wl-test-dm { flex-basis: 100%; } .wl-notify-line .wl-test-dm::before { content: none; } }
 
 /* One explainer above the card grid (not on every card). */
 .wl-notify-explainer {

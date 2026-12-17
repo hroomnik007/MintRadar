@@ -6,7 +6,7 @@ import { notifyLimitText } from '@/utils/tooltipTexts'
 export const FAILURE_TEXT: Record<NotifyFailure, string | null> = {
   'signer-unavailable': 'No signer available. Log in again.',
   'signer-declined': 'Signer declined the request.',
-  'signer-timeout': "Signer didn't respond. Try again.",
+  'signer-timeout': "Your signer didn't answer. Open your signer app, then try again.",
   unreachable: "Couldn't reach the server. Try again.",
   'rate-limited': 'Too many requests. Try again later.',
   limit: notifyLimitText(),

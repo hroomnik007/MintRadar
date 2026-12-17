@@ -25,7 +25,10 @@ test.describe('Notification copy matches the opt-in behaviour', () => {
     await mockNotifyApi(page)
     await openWatchlist(page)
     const text = await expectNoPromise(page, '.watchlist-page')
-    expect(text).toContain("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.")
+    expect(text).toContain('Alerts come as Nostr private messages')
+    // The explainer itself is behind the ⓘ (owner, 2026-12-17).
+    await page.getByRole('button', { name: 'How alerts work' }).hover()
+    await expect(page.getByRole('tooltip')).toHaveText("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.")
     const meta = await metaDescription(page)
     expect(meta).toMatch(OPTIONAL)
     expect(meta).not.toMatch(GET_NOTIFIED)

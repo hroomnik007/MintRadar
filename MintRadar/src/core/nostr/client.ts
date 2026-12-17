@@ -1,4 +1,5 @@
 import { nip19, nip44, generateSecretKey, getPublicKey as nostrGetPublicKey, finalizeEvent } from 'nostr-tools'
+import { isTransientSignerError, NIP46_REQUEST_TIMEOUT_MS } from './signerErrors'
 import { BunkerSigner, parseBunkerInput, createNostrConnectURI, toBunkerURL } from 'nostr-tools/nip46'
 import { SimplePool } from 'nostr-tools/pool'
 import { ResilientNip46Pool } from '@/core/nostr/resilientPool'
@@ -425,6 +426,7 @@ export async function loginWithBunker(bunkerInput: string): Promise<NostrProfile
   if (!bp) throw new Error('Invalid bunker URI or NIP-05 identifier')
   const signer = BunkerSigner.fromBunker(clientSecretKey, bp, {
     onauth: openRemoteSignerAuthUrl,
+    timeout: NIP46_REQUEST_TIMEOUT_MS,
   })
   try {
     await Promise.race([
@@ -461,29 +463,8 @@ export async function loginWithBunker(bunkerInput: string): Promise<NostrProfile
 // TERMINAL and ends it at once. Only get_public_key is ever re-sent here.
 export const GPK_RETRY_MS = 8_000
 
-// nostr-tools (2.25.x, nip46.js) failures after which a NEW get_public_key can still succeed:
-//  - `failed to send "<method>" to any relay: …` — no relay took the request (connection failure
-//    or publish timeout, typically right after the browser returns from the background); the
-//    next request opens fresh relay connections.
-//  - `timeout after <ms>ms waiting for "<method>"` — nostr-tools gives up on ONE request after 30 s;
-//    later requests of the schedule are independent and may still be answered.
-//  - `subscription to the remote signer was closed` — the signer's subscription closed; the signer
-//    object stays open and sendRequest() re-creates the subscription for the next request. (With
-//    ResilientNip46Pool this only surfaces when the pool is torn down, i.e. when the login ends anyway.)
-// Everything else is terminal: `this signer is not open anymore…`, `…signer was closed`, the signer's
-// own error text (incl. a user rejection; no nostr-tools prefix), `…requires auth … no onauth()`,
-// `…response has neither result nor error`, and AbortError. A signer's own error text that happened to
-// start with one of these prefixes would only cost retries until the same deadline.
-const TRANSIENT_SIGNER_ERROR_PREFIXES = [
-  'nostr-tools/nip46: failed to send ',
-  'nostr-tools/nip46: timeout after ',
-  'nostr-tools/nip46: subscription to the remote signer was closed',
-]
-export function isTransientSignerError(err: unknown): boolean {
-  return err instanceof Error
-    && err.name !== 'AbortError'
-    && TRANSIENT_SIGNER_ERROR_PREFIXES.some(prefix => err.message.startsWith(prefix))
-}
+// Which signer failures a new get_public_key can survive: signerErrors.ts (shared with the alert requests).
+export { isTransientSignerError }
 
 export function requestPubkeyWithRetry(
   signer: Pick<BunkerSigner, 'getPublicKey'>,
@@ -570,7 +551,7 @@ export function initBunkerQR(onStage?: (stage: PairingStage) => void): {
     // moves its listener there, while nostr-tools only waits 1s for that answer
     // before sending get_public_key on the OLD relays (Amber EventNotificationConsumer
     // SWITCH_RELAYS branch; nostr-tools nip46 fromURI). Stay on the URI's relays.
-    { onauth: openRemoteSignerAuthUrl, pool: pairingPool, skipSwitchRelays: true },
+    { onauth: openRemoteSignerAuthUrl, pool: pairingPool, skipSwitchRelays: true, timeout: NIP46_REQUEST_TIMEOUT_MS },
     abortCtrl.signal
   )
   // If the timeout wins the race below, fromURI still rejects on abort — keep
@@ -684,6 +665,7 @@ export async function restoreBunkerSession(): Promise<void> {
     const signer = BunkerSigner.fromBunker(clientSecretKey, bp, {
       onauth: openRemoteSignerAuthUrl,
       pool,
+      timeout: NIP46_REQUEST_TIMEOUT_MS,
     })
     // Optimistic restore: shim installed before connect() resolves to allow
     // synchronous window.nostr access on page refresh. If connect() fails,
