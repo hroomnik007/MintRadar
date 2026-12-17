@@ -34,7 +34,7 @@ describe('Node major version', () => {
       wf('deploy.yml'),
       wf('tests.yml'),
     ]
-    expect(pins).toEqual(['26.15.0', '26.15.0', '26.15.0', '26.15.0'])
+    expect(pins).toEqual(['26.15.1', '26.15.1', '26.15.1', '26.15.1'])
   })
 
   it('the backend base image is pinned by digest as well as by tag (2026-12-13 review, L6)', () => {
