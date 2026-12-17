@@ -49,6 +49,7 @@ import {
 } from '@/utils/networkHealthIndex'
 import { pluralize } from '@/utils/plural'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { keepInView } from '@/utils/keepInView'
 import './Stats.css'
 
 const STATS_ERROR = 'Could not load the statistics. Please try again.'
@@ -129,10 +130,15 @@ interface SoftwareVersionEntry {
 // Dialog parts shared by the Stats dialogs (review 2026-12-01, M1/M3): the count as plain text after the title (it was a
 // mono box), "Show all" as an outlined copper button (it was mono text), one line of footer. On phones (CSS, 767 px and
 // below) every Stats dialog is a bottom sheet like Compare.
-function ShowAllButton({ count, onClick }: { count: number; onClick: () => void }) {
+// "Show less" once open (2026-12-17): the same button collapses the list again.
+function ShowAllButton({ count, expanded, onClick }: { count: number; expanded: boolean; onClick: () => void }) {
   return (
-    <button type="button" className="stats-showall" onClick={e => { e.stopPropagation(); onClick() }}>
-      Show all {count} mints
+    <button type="button" className="stats-showall" aria-expanded={expanded} onClick={e => {
+      e.stopPropagation()
+      onClick()
+      if (expanded) keepInView(e.currentTarget)
+    }}>
+      {expanded ? 'Show less' : `Show all ${count} mints`}
     </button>
   )
 }
@@ -145,13 +151,13 @@ function scoreRow(m: KnownMint, duplicateDisplayNames: ReadonlySet<string> | und
   return <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={score !== null ? String(score) : '—'} valueColor={statsScoreColor(score)} />
 }
 
-/** Up to 10 rows, then "Show all N mints". */
+/** Up to 10 rows, then "Show all N mints" (and "Show less" once open). */
 function MintRows({ mints, row }: { mints: readonly KnownMint[]; row: (m: KnownMint) => ReactNode }) {
   const [showAll, setShowAll] = useState(false)
   return (
     <>
       {(showAll ? mints : mints.slice(0, 10)).map(row)}
-      {!showAll && mints.length > 10 && <ShowAllButton count={mints.length} onClick={() => setShowAll(true)} />}
+      {mints.length > 10 && <ShowAllButton count={mints.length} expanded={showAll} onClick={() => setShowAll(v => !v)} />}
       {mints.length === 0 && <div className="nut-modal-empty">No mints</div>}
     </>
   )
@@ -1165,8 +1171,11 @@ export default function Stats() {
               )
             })}
           </div>
-          {isMobile && !nutAll && (
-            <button type="button" className="stats-run-all stats-nut-all" onClick={() => setNutAll(true)}>Show all {TRACKED_NUTS.length} NUTs</button>
+          {isMobile && (
+            <button type="button" className="stats-run-all stats-nut-all" aria-expanded={nutAll} onClick={e => {
+              setNutAll(!nutAll)
+              if (nutAll) keepInView(e.currentTarget)
+            }}>{nutAll ? 'Show less' : `Show all ${TRACKED_NUTS.length} NUTs`}</button>
           )}
         </div>
 
