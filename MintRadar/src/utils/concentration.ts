@@ -2,7 +2,30 @@
 // (backend/src/concentration.ts) and small display helpers.
 
 /** A node's data from the public Lightning graph (backend lnNodeInfo.ts, mempool.space). */
-export interface LnNodeInfo { inGraph: boolean; alias: string | null; capacitySat: number | null; channels: number | null }
+export interface LnNodeInfo {
+  inGraph: boolean; alias: string | null; capacitySat: number | null; channels: number | null
+  /** The node's hosting network (ST3, 2026-12-16); null for a Tor-only node or one not looked up since. */
+  asNumber?: number | null; asOrg?: string | null; country?: string | null
+}
+
+/** "Lightning node hosting" (ST3, report 1216c): the network of the public node behind each mint, by mints. */
+export interface LnHosts {
+  mints: number
+  /** mintList since 2026-12-17 (owner: the rows must open like Hosting providers); absent from an older cached answer. */
+  top: LnHostRow[]
+  other: { mints: number; networks: number }
+  torOnly: number
+  /** The Tor-only mints (since 2026-12-17). */
+  torOnlyList?: Array<{ url: string; name: string }>
+}
+
+export interface LnHostRow {
+  asn: number; org: string | null; country: string | null; mints: number; percent: number
+  mintList?: Array<{ url: string; name: string }>
+}
+
+/** What a "Lightning node hosting" row opens: one network, or the grey Tor-only row. */
+export type LnHostPick = { tor: false; host: LnHostRow } | { tor: true; mintList: Array<{ url: string; name: string }> }
 
 /** A hosting network and, since 2026-12-14 (owner: the rows must show which mints), the mints on it. */
 export interface HostShare {
@@ -20,6 +43,8 @@ export interface StatsConcentration {
   sharedNodes: Array<{ node: string; via: 'hint' | 'payee'; mints: Array<{ url: string; name: string }>; info?: LnNodeInfo | null }>
   mintsOnSharedNodes: number
   sharedNodeCount: number
+  /** Since 2026-12-16 (ST3); absent from an older cached answer. */
+  lnHosts?: LnHosts
 }
 
 // Company suffixes that only make a provider name longer ("Cloudflare, Inc." → "Cloudflare").
@@ -58,4 +83,17 @@ export function nodeSizeText(info: LnNodeInfo): string | null {
 export function lnProgressText(checked: number, live: number | undefined): string | null {
   if (live === undefined || live <= 0 || checked >= live) return null
   return `Checked ${checked} of ${live} online mints so far. Each mint is checked once a day.`
+}
+
+/** ST3: the panel foot's Lightning sentence, "Lightning nodes are checked once a day: 36 of 43 online mints so far." */
+export function lnFootText(checked: number, live: number | undefined): string {
+  if (live === undefined || live <= 0 || checked >= live) return 'Lightning nodes are checked once a day.'
+  return `Lightning nodes are checked once a day: ${checked} of ${live} online mints so far.`
+}
+
+/** ST3: the line under "Lightning node hosting": "7 of 23 on Hetzner Online" (the biggest network), null without data. */
+export function lnHostsLead(h: LnHosts): { n: number; rest: string } | null {
+  const top = h.top[0]
+  if (!top || h.mints <= 0) return null
+  return { n: top.mints, rest: `of ${h.mints} on ${hostLabel(top.org, top.asn)}` }
 }

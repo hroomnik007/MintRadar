@@ -109,8 +109,8 @@ export function AuditDirections({ directions, avgSwapTime, verdict, days = 7 }: 
   )
 }
 
-/** AU2 (2026-12-16): the tallest column in px (the column box is 160 px, room for the count above). */
-const BAR_MAX_PX = 150
+/** AU1 (report 1216c, 2026-12-16): the tallest column in px; the chart sits beside the verdict, 84 px tall (it was 150). */
+const BAR_MAX_PX = 84
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
@@ -165,7 +165,7 @@ function ColumnReadout({ i, n, title, rows }: { i: number; n: number; title: str
 }
 
 /** MintRadar's own count of the stored swaps per UTC day. Nothing renders while no day has a swap. Shown on the 7-day view. */
-export function AuditDays({ daily }: { daily: AuditDay[] }) {
+export function AuditDays({ daily, today }: { daily: AuditDay[]; today?: string }) {
   const { active, rootProps, columnProps } = useColumnReadout()
   const max = Math.max(0, ...daily.map(d => d.ok + d.failed))
   if (max === 0) return null
@@ -179,7 +179,7 @@ export function AuditDays({ daily }: { daily: AuditDay[] }) {
           const label = `${WEEKDAYS[t.getUTCDay()]} ${t.getUTCDate()} ${DATE_MONTHS[t.getUTCMonth()]}`
           const count = d.ok + d.failed
           return (
-            <div className="au-day" key={d.day} role="img" aria-label={`${label}: ${d.ok} succeeded, ${d.failed} failed`} {...columnProps(i)}>
+            <div className={`au-day${d.day === today ? ' is-today' : ''}`} key={d.day} role="img" aria-label={`${label}${d.day === today ? ' (today)' : ''}: ${d.ok} succeeded, ${d.failed} failed`} {...columnProps(i)}>
               {active === i && (
                 <ColumnReadout i={i} n={daily.length} title={label} rows={[
                   { cls: 'au-seg-ok', text: `${d.ok} succeeded` },
@@ -353,8 +353,11 @@ export function AuditSwapList({ rows, now, days = 7 }: { rows: AuditSwapRow[]; n
       ) : (
         <div className="audit-swaps-table-wrap" tabIndex={0} role="group" aria-label={`Swaps of the last ${days} days (scrollable)`}>
           <table className="audit-swaps-table au-table">
+            <colgroup><col className="au-w-when" /><col className="au-w-res" /><col className="au-w-swap" /><col className="au-w-amt" /><col className="au-w-fee" /><col className="au-w-dur" /></colgroup>
             <thead>
-              <tr><th className="au-col-when">When</th><th>Direction</th><th>Other mint</th><th className="au-num">Amount</th><th className="au-num au-col-fee">Fee</th><th className="au-num au-col-dur">Duration</th><th>Result</th></tr>
+              {/* AU2 (report 1216c, 2026-12-16): fixed column shares, the result read first, "Direction" and "Other mint" one
+                  column ("Withdrawal to antifiat.cash"), the numbers last and right-aligned, the fee with its unit. */}
+              <tr><th className="au-col-when">When</th><th className="au-col-res">Result</th><th className="au-col-swap">Swap</th><th className="au-num au-col-amt">Amount</th><th className="au-num au-col-fee">Fee</th><th className="au-num au-col-dur">Time</th></tr>
             </thead>
             <tbody>
               {shown.map(s => {
@@ -362,12 +365,11 @@ export function AuditSwapList({ rows, now, days = 7 }: { rows: AuditSwapRow[]; n
                 return (
                   <tr key={s.swapId} className={s.state === 'OK' ? '' : s.neutral ? 'audit-swap-row-neutral' : 'au-row-fail'} {...(s.neutral === 'limits' || s.neutral === 'balance' ? { title: AUDIT_CZ_NEUTRAL_TITLE[s.neutral] } : {})}>
                     <td className="au-col-when">{at ? <time dateTime={at.toISOString()} title={formatDateTimeUtc(at)}>{formatTimeAgo(at, now)}</time> : '—'}</td>
-                    <td>{s.direction === 'to' ? 'Deposit' : 'Withdrawal'}</td>
-                    <td className="au-mono">{s.toUrl ? mintHostname(s.toUrl) : '—'}</td>
-                    <td className="au-num">{s.amount !== null ? `${s.amount} sat` : '—'}</td>
-                    <td className="au-num au-col-fee">{s.fee !== null ? s.fee : '—'}</td>
+                    <td className="au-col-res"><span className={`au-res ${s.state === 'OK' ? 'au-res-ok' : s.neutral ? 'au-res-neutral' : 'au-res-fail'}`}><AuditStateText row={s} /></span></td>
+                    <td className="au-col-swap"><span className="au-swap-dir">{s.direction === 'to' ? 'Deposit' : 'Withdrawal'}<span className="au-swap-prep">{s.direction === 'to' ? ' from' : ' to'}</span></span>{' '}<span className="au-mono au-swap-host">{s.toUrl ? mintHostname(s.toUrl) : '—'}</span></td>
+                    <td className="au-num au-col-amt">{s.amount !== null ? `${s.amount} sat` : '—'}</td>
+                    <td className="au-num au-col-fee">{s.fee !== null ? `${s.fee} sat` : '—'}</td>
                     <td className="au-num au-col-dur">{s.timeTakenMs !== null ? <DurationText text={formatSwapDuration(s.timeTakenMs)} /> : '—'}</td>
-                    <td><span className={`au-res ${s.state === 'OK' ? 'au-res-ok' : s.neutral ? 'au-res-neutral' : 'au-res-fail'}`}><AuditStateText row={s} /></span></td>
                   </tr>
                 )
               })}
@@ -377,7 +379,7 @@ export function AuditSwapList({ rows, now, days = 7 }: { rows: AuditSwapRow[]; n
       )}
       {filtered.length > ROWS_DEFAULT && (
         <button type="button" className="audit-swaps-show-all-btn" onClick={() => setExpanded(v => !v)}>
-          {expanded ? 'Show fewer' : `Show all (${filtered.length})`}
+          {expanded ? 'Show fewer' : `Show all ${filtered.length} swaps`}
         </button>
       )}
     </div>

@@ -5,6 +5,8 @@
 
 export const CONCENTRATION_TOP_HOSTS = 5
 export const CONCENTRATION_MAX_NODES = 10
+/** Rows of "Lightning node hosting" (ST3, 2026-12-16) before the rest is summed up. */
+export const CONCENTRATION_TOP_LN_HOSTS = 6
 /** A stored Lightning node older than this is not used (the mint has not answered a quote for a week). */
 export const LN_NODE_MAX_AGE_MS = 7 * 24 * 3600_000
 
@@ -21,6 +23,8 @@ export interface ConcentrationRow {
   lnCheckedAt: Date | string | null
   /** The public-graph data of the node this mint is grouped by (lnNodeInfo.ts, ln_nodes); null when not looked up yet. */
   lnNode?: LnNodeInfo | null
+  /** false: the node row predates the hosting fields (not looked up with them yet): left out of lnHosts. */
+  lnAsChecked?: boolean
 }
 
 export interface LnNodeInfo {
@@ -29,6 +33,10 @@ export interface LnNodeInfo {
   alias: string | null
   capacitySat: number | null
   channels: number | null
+  /** Hosting network of the node (mempool.space as_number / as_organization / iso_code); null: Tor only or not yet known. */
+  asNumber?: number | null
+  asOrg?: string | null
+  country?: string | null
 }
 
 export interface HostShare {
@@ -62,6 +70,19 @@ export interface Concentration {
   /** Mints on a shared node (all of them, also beyond CONCENTRATION_MAX_NODES). */
   mintsOnSharedNodes: number
   sharedNodeCount: number
+  /** "Lightning node hosting" (ST3): the network of the PUBLIC node behind each mint with a fresh node, by mints. */
+  lnHosts: {
+    /** Mints whose node is in the public graph with a known network (the percentages' denominator). */
+    mints: number
+    /** mintList (2026-12-17, owner: the rows must open like Hosting providers): the mints on that network, by name. */
+    top: Array<{ asn: number; org: string | null; country: string | null; mints: number; percent: number; mintList: Array<{ url: string; name: string }> }>
+    /** Mints and networks below the top rows. */
+    other: { mints: number; networks: number }
+    /** Mints whose public node has no clearnet address (or no network yet): "Tor only, no network known". */
+    torOnly: number
+    /** The Tor-only mints, by name (the grey row opens them too). */
+    torOnlyList: Array<{ url: string; name: string }>
+  }
 }
 
 const pct = (n: number, of: number): number => (of > 0 ? Math.round((n / of) * 100) : 0)
@@ -93,6 +114,8 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
   const rest = hosts.slice(CONCENTRATION_TOP_HOSTS)
 
   const byNode = new Map<string, SharedNode>()
+  const byLnAsn = new Map<number, { org: string | null; country: string | null; mints: number; list: Array<{ url: string; name: string }> }>()
+  const lnTorOnly: Array<{ url: string; name: string }> = []
   let lnCheckedMints = 0
   for (const r of live) {
     if (r.lnPayee === null || r.lnCheckedAt === null) continue
@@ -101,6 +124,17 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
     lnCheckedMints++
     const hint = r.lnHintNodes?.[0] ?? null
     const node = hint ?? r.lnPayee
+    const info = r.lnNode ?? null
+    if (info?.inGraph && r.lnAsChecked !== false) {
+      const asn = info.asNumber ?? null
+      const m = { url: r.url, name: r.name }
+      if (asn === null) lnTorOnly.push(m)
+      else {
+        const h = byLnAsn.get(asn)
+        if (h) { h.mints++; h.list.push(m); h.org ??= info.asOrg ?? null; h.country ??= info.country ?? null }
+        else byLnAsn.set(asn, { org: info.asOrg ?? null, country: info.country ?? null, mints: 1, list: [m] })
+      }
+    }
     const e = byNode.get(node)
     const mint = { url: r.url, name: r.name }
     if (e) {
@@ -116,6 +150,15 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
     .map(n => ({ ...n, mints: [...n.mints].sort((a, b) => a.name.localeCompare(b.name)) }))
     .sort((a, b) => b.mints.length - a.mints.length || a.node.localeCompare(b.node))
 
+  const lnHostedMints = [...byLnAsn.values()].reduce((a, e) => a + e.mints, 0)
+  const lnHosts = [...byLnAsn.entries()]
+    .map(([asn, e]) => ({
+      asn, org: e.org, country: e.country, mints: e.mints, percent: pct(e.mints, lnHostedMints),
+      mintList: [...e.list].sort((a, b) => a.name.localeCompare(b.name)),
+    }))
+    .sort((a, b) => b.mints - a.mints || a.asn - b.asn)
+  const lnRest = lnHosts.slice(CONCENTRATION_TOP_LN_HOSTS)
+
   return {
     hostedMints,
     topHosts,
@@ -125,5 +168,12 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
     sharedNodes: shared.slice(0, CONCENTRATION_MAX_NODES),
     mintsOnSharedNodes: shared.reduce((a, n) => a + n.mints.length, 0),
     sharedNodeCount: shared.length,
+    lnHosts: {
+      mints: lnHostedMints,
+      top: lnHosts.slice(0, CONCENTRATION_TOP_LN_HOSTS),
+      other: { mints: lnRest.reduce((a, h) => a + h.mints, 0), networks: lnRest.length },
+      torOnly: lnTorOnly.length,
+      torOnlyList: [...lnTorOnly].sort((a, b) => a.name.localeCompare(b.name)),
+    },
   }
 }

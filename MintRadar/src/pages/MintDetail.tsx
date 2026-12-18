@@ -692,7 +692,7 @@ function MintDetailContent({ url }: { url: string }) {
               <span className="md-trace-note" data-testid="md-uptime-30d">
                 <span style={{ color: uptime30dColor(uptime30dShownValue) }}>{formatUptime30d(uptime30dShownValue)}%</span> uptime
                 {uptime30dOutageNote(uptime30dShownValue, outagesData?.outageCount) && (
-                  <span className="md-uptime-30d-note">{uptime30dOutageNote(uptime30dShownValue, outagesData?.outageCount).replace(/^ · /, ', ')}</span>
+                  <span className="md-uptime-30d-note">{uptime30dOutageNote(uptime30dShownValue, outagesData?.outageCount)}</span>
                 )}
               </span>
             )}

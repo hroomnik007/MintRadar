@@ -139,6 +139,26 @@ describe('setNotifyFlag', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('a remote signer that never answered is "signer-timeout", not "declined"', async () => {
+    seed(A, false, false, false)
+    ;(window as unknown as { nostr: unknown }).nostr = { signEvent: async () => { throw new Error('nostr-tools/nip46: timeout after 60000ms waiting for "sign_event"') } }
+    expect(await setNotifyFlag(A, 'notifyOnDown', true, null)).toEqual({ ok: false, reason: 'signer-timeout' })
+    expect(calls).toHaveLength(0)
+  })
+
+  it('a sign request no relay took is sent once more', async () => {
+    seed(A, false, false, false)
+    let tries = 0
+    ;(window as unknown as { nostr: unknown }).nostr = {
+      signEvent: async (e: Record<string, unknown>) => {
+        if (++tries === 1) throw new Error('nostr-tools/nip46: failed to send "sign_event" to any relay: websocket closed')
+        return { ...e, id: 'f'.repeat(64), pubkey: 'a'.repeat(64), sig: '0'.repeat(128) }
+      },
+    }
+    expect(await setNotifyFlag(A, 'notifyOnDown', true, null)).toEqual({ ok: true })
+    expect(tries).toBe(2)
+  })
+
   it('no signer at all is "signer-unavailable"', async () => {
     seed(A, false, false, false)
     delete (window as unknown as { nostr?: unknown }).nostr

@@ -59,10 +59,10 @@ for (const width of [800, 900, 1000]) {
   })
 }
 
-test('Audit swap list at 1440px: all seven columns', async ({ page }) => {
+test('Audit swap list at 1440px: all six columns (AU2, 2026-12-16)', async ({ page }) => {
   await resize(page, 1440, 900)
   await gotoAuditTab(page, { alpha: { ...NO_8333 }, cz: auditCzResponse({ swaps: czSwapList([ok, ok, melt, ok, ok]) }) })
-  await expect(page.locator('.audit-swaps-table thead th:visible')).toHaveText(['When', 'Direction', 'Other mint', 'Amount', 'Fee', 'Duration', 'Result'])
+  await expect(page.locator('.audit-swaps-table thead th:visible')).toHaveText(['When', 'Result', 'Swap', 'Amount', 'Fee', 'Time'])
 })
 
 test('a hash-only change on the same mint page switches the tab', async ({ page }) => {

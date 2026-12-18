@@ -8,6 +8,7 @@ vi.mock('@/core/nostr/pool', () => ({
   sharedPool: { querySync: () => new Promise<never>(() => undefined), subscribeMany: () => ({ close: () => undefined }) },
 }))
 
+import { showingHeadText } from '@/utils/mintCounts'
 import { collapseOnline, showingNoteText, mobileCollapseApplies, showLessApplies, scrollPageTopAfterCollapse, MOBILE_COLLAPSED_ONLINE, MOBILE_COLLAPSE_QUERY } from '@/utils/mobileCollapse'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
 import { CopyTextButton } from '@/components/mint/CopyTextButton'
@@ -18,17 +19,22 @@ import MintNaddr, { NADDR_INVALID_TEXT } from '@/pages/MintNaddr'
 const m = (url: string, online: boolean) => ({ url, online })
 
 describe('"Showing X of Y" note (showingNoteText)', () => {
-  const on = (n: number) => Array.from({ length: n }, () => ({ online: true }))
-  it('uncollapsed: unchanged desktop copy over the tracked total', () => {
-    const shown = [...on(50), { online: false }]
-    expect(showingNoteText(shown, 62, { collapsed: false, onlineTotal: 50 })).toBe('Showing 51 of 62')
+  // Since the headers report v3 (2026-12-16) the status counts are in the line above the grid (showingHeadText).
+  it('says how many cards of the result are on screen', () => {
+    expect(showingNoteText(Array.from({ length: 51 }), 62)).toBe('Showing 51 of 62')
+    expect(showingNoteText(Array.from({ length: 10 }), 62)).toBe('Showing 10 of 62')
   })
-  it('collapsed (phone): counts online mints so it matches "Show all N"', () => {
-    expect(showingNoteText(on(10), 62, { collapsed: true, onlineTotal: 50 })).toBe('Showing 10 of 50 online')
-  })
-  it('collapsed with revealed offline rows: names them separately', () => {
-    const shown = [...on(10), { online: false }, { online: null }]
-    expect(showingNoteText(shown, 62, { collapsed: true, onlineTotal: 50 })).toBe('Showing 10 of 50 online · 2 offline')
+})
+
+describe('"Showing N mints" line above the grid (showingHeadText, DH1)', () => {
+  const ms = (on: number, off: number) => [...Array.from({ length: on }, () => ({ online: true })), ...Array.from({ length: off }, () => ({ online: false }))]
+  it('follows the approved table', () => {
+    expect(showingHeadText(ms(47, 14), 61)).toBe('Showing 61 mints (47 online, 14 offline)')
+    expect(showingHeadText(ms(47, 0), 61)).toBe('Showing 47 of 61 mints (47 online)')
+    expect(showingHeadText(ms(10, 2), 61)).toBe('Showing 12 of 61 mints (10 online, 2 offline)')
+    expect(showingHeadText(ms(61, 0), 61)).toBe('Showing 61 mints (all online)')
+    expect(showingHeadText(ms(0, 14), 61)).toBe('Showing 14 of 61 mints (14 offline)')
+    expect(showingHeadText(ms(0, 0), 61)).toBe('Showing 0 of 61 mints')
   })
 })
 
@@ -61,36 +67,36 @@ describe('"Show less" scroll target (scrollPageTopAfterCollapse)', () => {
 
 describe('phone dashboard cut (collapseOnline)', () => {
   const online = Array.from({ length: 14 }, (_, i) => m(`on${i}`, true))
-  it('keeps the first 10 online mints in the given order and reports the online total', () => {
+  it('keeps the first 10 mints in the given order and reports the total', () => {
     const r = collapseOnline(online, MOBILE_COLLAPSED_ONLINE)
     expect(r.collapsed).toBe(true)
-    expect(r.onlineTotal).toBe(14)
+    expect(r.total).toBe(14)
     expect(r.shown.map(x => x.url)).toEqual(online.slice(0, 10).map(x => x.url))
   })
-  it('never cuts offline mints revealed by the hidden-mints toggle, and keeps their place', () => {
+  it('cuts offline mints too, since the default view shows every mint (DH1, 2026-12-16)', () => {
     const list = [m('on0', true), m('off-a', false), ...online.slice(1), m('off-b', false)]
     const r = collapseOnline(list, 10)
-    expect(r.shown.filter(x => !x.online).map(x => x.url)).toEqual(['off-a', 'off-b'])
-    expect(r.shown.filter(x => x.online)).toHaveLength(10)
+    expect(r.shown).toHaveLength(10)
     expect(r.shown[1]?.url).toBe('off-a')
+    expect(r.total).toBe(16)
   })
   it('does nothing at or under the limit, or with no limit', () => {
     expect(collapseOnline(online.slice(0, 10), 10).collapsed).toBe(false)
     expect(collapseOnline(online, null).shown).toHaveLength(14)
   })
   it('applies only to the phone default view', () => {
-    const base = { isPhone: true, expanded: false, search: '', activeFilterCount: 0, status: 'online' }
+    const base = { isPhone: true, expanded: false, search: '', activeFilterCount: 0, status: 'all' }
     expect(mobileCollapseApplies(base)).toBe(true)
     expect(mobileCollapseApplies({ ...base, isPhone: false })).toBe(false)
     expect(mobileCollapseApplies({ ...base, expanded: true })).toBe(false)
     expect(mobileCollapseApplies({ ...base, search: ' x ' })).toBe(false)
     expect(mobileCollapseApplies({ ...base, search: '   ' })).toBe(true)
     expect(mobileCollapseApplies({ ...base, activeFilterCount: 1 })).toBe(false)
-    expect(mobileCollapseApplies({ ...base, status: 'all' })).toBe(false)
+    expect(mobileCollapseApplies({ ...base, status: 'online' })).toBe(false)
     expect(MOBILE_COLLAPSE_QUERY).toBe('(max-width: 640px)')
   })
   it('offers "Show less" only on an expanded phone default view', () => {
-    const expanded = { isPhone: true, expanded: true, search: '', activeFilterCount: 0, status: 'online' }
+    const expanded = { isPhone: true, expanded: true, search: '', activeFilterCount: 0, status: 'all' }
     expect(showLessApplies(expanded)).toBe(true)
     expect(showLessApplies({ ...expanded, expanded: false })).toBe(false)
     // Desktop / tablet unchanged: never a button, even with the session flag left over from a phone-width window.
@@ -98,7 +104,7 @@ describe('phone dashboard cut (collapseOnline)', () => {
     // A search or filter already shows every result, so there is nothing to collapse back to.
     expect(showLessApplies({ ...expanded, search: 'x' })).toBe(false)
     expect(showLessApplies({ ...expanded, activeFilterCount: 2 })).toBe(false)
-    expect(showLessApplies({ ...expanded, status: 'all' })).toBe(false)
+    expect(showLessApplies({ ...expanded, status: 'online' })).toBe(false)
   })
 })
 

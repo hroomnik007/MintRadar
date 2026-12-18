@@ -55,29 +55,33 @@ describe('computeReliabilityMovers', () => {
     })
   })
 
-  describe('ranking and top-3 cap', () => {
-    it('sorts risers by delta descending and caps at 3', () => {
+  describe('ranking and top-5 cap (RELIABILITY_MOVER_TOP_N; 3 until 2026-12-16, 4 until 2026-12-17)', () => {
+    it('sorts risers by delta descending and caps at 5', () => {
       const { risers } = computeReliabilityMovers([
         snap('small', 84, 80),   // +4
         snap('biggest', 95, 80), // +15
         snap('mid', 90, 80),     // +10
         snap('smallest-qualifying', 83, 80), // +3
-        snap('fifth', 88, 80),   // +8 — should be dropped, only top 3 kept
+        snap('fifth', 88, 80),   // +8
+        snap('sixth', 86, 80),   // +6
+        snap('seventh', 85, 80), // +5 — dropped, only the top 5 kept
       ])
-      expect(risers.map(r => r.url)).toEqual(['biggest', 'mid', 'fifth'])
-      expect(risers).toHaveLength(3)
+      expect(risers.map(r => r.url)).toEqual(['biggest', 'mid', 'fifth', 'sixth', 'seventh'])
+      expect(risers).toHaveLength(5)
     })
 
-    it('sorts fallers by delta ascending (most negative first) and caps at 3', () => {
+    it('sorts fallers by delta ascending (most negative first) and caps at 5', () => {
       const { fallers } = computeReliabilityMovers([
         snap('small', 76, 80),        // -4
         snap('biggest-drop', 60, 80), // -20
         snap('mid-drop', 70, 80),     // -10
         snap('smallest-qualifying', 77, 80), // -3
-        snap('fifth-drop', 72, 80),   // -8 — should be dropped, only top 3 kept
+        snap('fifth-drop', 72, 80),   // -8
+        snap('sixth-drop', 74, 80),   // -6
+        snap('seventh-drop', 75, 80), // -5 — dropped, only the top 5 kept
       ])
-      expect(fallers.map(f => f.url)).toEqual(['biggest-drop', 'mid-drop', 'fifth-drop'])
-      expect(fallers).toHaveLength(3)
+      expect(fallers.map(f => f.url)).toEqual(['biggest-drop', 'mid-drop', 'fifth-drop', 'sixth-drop', 'seventh-drop'])
+      expect(fallers).toHaveLength(5)
     })
   })
 
@@ -108,9 +112,11 @@ describe('test mints are excluded before the top-N cut', () => {
       snap('https://b.example', 74, 80),           // -6
       snap('https://c.example', 75, 80),           // -5
       snap('https://d.example', 76, 80),           // -4
+      snap('https://e.example', 77, 80),           // -3
+      snap('https://f.example', 77, 80),           // -3, only after e (equal deltas keep the input order)
     ]
     const { fallers } = computeReliabilityMovers(snaps)
-    expect(fallers.map(m => m.url)).toEqual(['https://a.example', 'https://b.example', 'https://c.example'])
+    expect(fallers.map(m => m.url)).toEqual(['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example', 'https://e.example'])
   })
   it('a test mint with the biggest rise is not shown either', () => {
     const { risers } = computeReliabilityMovers([

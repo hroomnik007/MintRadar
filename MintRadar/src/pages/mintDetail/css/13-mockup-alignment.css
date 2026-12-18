@@ -294,6 +294,8 @@
 /* OV2 (owner-approved review 2026-12-16): "View on Nostr ↗" is a copper link inside the value of the one row; the About
    link opens the For developers body. */
 .mint-detail .md-hr-row .md-hr-published { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 0; }
+/* The value is an inline-flex box, which trims the spaces of the " · " item (2026-12-17: rendered "ago·View"): the dot gets its own margin. */
+.mint-detail .md-hr-row .md-hr-sep { margin: 0 6px; color: var(--text3); }
 .mint-detail .md-hr-row .md-hr-view {
   display: inline-flex; align-items: center; gap: 4px; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0;
   background: none; color: var(--action); font-size: inherit; line-height: inherit; text-decoration: none;
@@ -398,3 +400,6 @@
   .mint-detail .md-ev-filter { width: 100%; }
   .mint-detail .md-ev-filter button { flex: 1 1 0; min-width: 0; }
 }
+
+/* "What each NUT does" scrolls to its top when opened: keep it below the sticky navbar. */
+.nut-describe { scroll-margin-top: calc(var(--nav-h) + 16px); }

@@ -51,6 +51,8 @@ for (const w of [1440, 390]) {
     test('dashboard cards: Test mint, New, Same op badges', async ({ page }) => {
       await setup(page)
       await page.goto('/?testmints=show&status=all')
+      // Phones cut the default (Status All) list to 10 since 2026-12-16: show them all.
+      if (w < 641) await page.getByTestId('show-all-mints').click()
       await expect(page.locator('.mint-card')).toHaveCount(11)
       const recs = await scan(page, true)
       assertAll(recs, 'cards')

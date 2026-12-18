@@ -95,7 +95,7 @@ const STATES: State[] = [
   // Desktop only: phones (<=768px) show the cards since the 2026-11-19 redesign.
   { name: 'Dashboard list', widths: [1920, 1536, 1440, 1280, 1100, 900], containers: [...DASH_CHROME, A('.mint-list-table-wrap')],
     setup: async p => { await boot(p, 'list'); await p.goto('/?status=all'); await expect(p.locator('.mint-list-row').first()).toBeVisible() } },
-  { name: 'Dashboard Filters panel open', containers: [...DASH_CHROME, A('.filter-panel', 'border'), A('.mint-grid')],
+  { name: 'Dashboard Filters panel open', containers: [...DASH_CHROME, A('.fp:not(.fp-sheet), .fp-sheet-body', 'border'), A('.mint-grid')], // phones (≤640 px): the sheet's content (Filters v3, 2026-12-16)
     setup: async p => { await boot(p); await p.goto('/?status=all'); await p.locator('.filter-btn').click(); await expect(p.locator('.filter-panel')).toBeVisible() } },
   { name: 'Watchlist empty (logged in)', containers: [...WATCHLIST, A('.wl-empty', 'border')],
     setup: async p => { await boot(p); await loginAs(p); await p.goto('/watchlist'); await expect(p.getByText('No mints watched yet')).toBeVisible() } },

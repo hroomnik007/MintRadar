@@ -37,7 +37,8 @@ test.describe('Download CSV', () => {
 
   test('the default view exports the filtered list only', async ({ page }) => {
     await page.goto('/')
-    // The default view hides the mints that are not online (Charlie in the fixture): 3 of 4.
+    // The default view is Status All since 2026-12-16 (4 of 4); Online hides Charlie: 3 of 4.
+    await page.goto('/?status=online')
     await expect(page.locator('.mint-card')).toHaveCount(3)
     const shown = 3
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download CSV' }).click()])

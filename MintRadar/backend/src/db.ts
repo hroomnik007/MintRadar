@@ -631,6 +631,15 @@ export async function initDb(): Promise<void> {
        channels INTEGER,
        checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
      )`,
+    // "Lightning node hosting" on Stats (report 1216c ST3, 2026-12-16): the hosting network of a public node, from the same
+    // mempool.space answer (as_number, as_organization, iso_code). NULL for a node with no clearnet address (Tor only)
+    // and until the node's next daily lookup. Nullable, no default: metadata-only changes.
+    'ALTER TABLE ln_nodes ADD COLUMN IF NOT EXISTS as_number BIGINT',
+    'ALTER TABLE ln_nodes ADD COLUMN IF NOT EXISTS as_org TEXT',
+    'ALTER TABLE ln_nodes ADD COLUMN IF NOT EXISTS country TEXT',
+    // true once a row was looked up WITH the hosting fields (rows from before 2026-12-16 have none yet: not counted as
+    // "Tor only" until the next hourly run fills them).
+    'ALTER TABLE ln_nodes ADD COLUMN IF NOT EXISTS as_checked BOOLEAN NOT NULL DEFAULT false',
     // The per-component points behind last_reliability_score, written in the same UPDATE (scoreBreakdown.ts); NULL until
     // the next probe cycle after the deploy. Nullable, no default: a metadata-only change, no table rewrite.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS score_breakdown JSONB',

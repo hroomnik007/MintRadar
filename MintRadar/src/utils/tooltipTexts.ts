@@ -328,6 +328,9 @@ export function auditTooOldDetail(days: number = AUDIT_WINDOW_DAYS): string {
 export function outagesCountLabel(count: number | null, days: number = OUTAGES_WINDOW_DAYS): string {
   return `${count === 1 ? 'Outage' : 'Outages'} in ${days} days`
 }
+/** H1 (report 1216c, 2026-12-16): the second line of the "No outages" row in History > What happened. */
+export const NO_OUTAGES_ROW_TEXT = 'The mint answered every 5-minute check that counts as an outage.'
+
 export function noOutagesText(days: number = OUTAGES_WINDOW_DAYS): string {
   return `No outages in the last ${days} days.`
 }
@@ -337,7 +340,9 @@ export function cooldownUnit(minutes: number): string {
   if (minutes === 60) return 'hour'
   return minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} minutes`
 }
-/** Explainer above the Watchlist cards. */
+/** The visible line above the Watchlist cards; the explainer below is its ⓘ (owner, 2026-12-17). */
+export const WATCHLIST_NOTIFY_LABEL = 'Alerts come as Nostr private messages'
+/** Explainer above the Watchlist cards, behind the ⓘ of WATCHLIST_NOTIFY_LABEL. */
 export function watchlistNotifyExplainer(dailyCap: number = DM_DAILY_CAP): string {
   // Short (owner, 2026-11-20: the three-sentence version was too long). Matches the server (backend
   // notificationLimits.ts): DM_DAILY_CAP per 24-hour window; key and fee change DMs go to anyone with an alert on. The

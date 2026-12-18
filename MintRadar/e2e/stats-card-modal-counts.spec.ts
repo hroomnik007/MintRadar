@@ -75,5 +75,5 @@ test('Where the mints run: the list of a city shows the online mints the row cou
 test('the Software in use hint says what a click does', async ({ page }) => {
   await open(page)
   const panel = page.locator('.stats-sw-panel')
-  await expect(panel.locator('.stats-panel-desc')).toHaveText('Mints by implementation. Open one to see its versions.')
+  await expect(panel.locator('.stats-panel-desc')).toHaveText('Online mints by implementation. Open one for its versions.') // ST2 (2026-12-16)
 })

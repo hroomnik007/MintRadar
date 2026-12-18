@@ -67,8 +67,21 @@ const nonNegInt = (v: unknown): number | null => {
   return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : null
 }
 
+/** An autonomous system number (1 to 4294967294; 0 and the reserved maximum mean "none"). */
+export function asNumber(v: unknown): number | null {
+  const n = nonNegInt(v)
+  return n !== null && n >= 1 && n < 4294967295 ? n : null
+}
+
+/** A two-letter country code in capitals, or null. */
+export function countryCode(v: unknown): string | null {
+  return typeof v === 'string' && /^[A-Za-z]{2}$/.test(v) ? v.toUpperCase() : null
+}
+
 export type NodeLookup =
-  | { kind: 'found'; alias: string | null; capacitySat: number | null; channels: number | null }
+  | { kind: 'found'; alias: string | null; capacitySat: number | null; channels: number | null
+      /** Hosting network of the node's clearnet address (ST3, 2026-12-16); null for a Tor-only node. */
+      asNumber: number | null; asOrg: string | null; country: string | null }
   | { kind: 'not-in-graph' }
   | { kind: 'failed' }
 
@@ -80,6 +93,10 @@ export function parseNodeResponse(key: string, body: unknown): NodeLookup {
     alias: cleanAlias(body['alias']),
     capacitySat: nonNegInt(body['capacity']),
     channels: nonNegInt(body['active_channel_count']),
+    asNumber: asNumber(body['as_number']),
+    // The AS name is set by whoever registered the network: shown like an alias (cleaned, capped).
+    asOrg: asNumber(body['as_number']) === null ? null : cleanAlias(body['as_organization']),
+    country: asNumber(body['as_number']) === null ? null : countryCode(body['iso_code']),
   }
 }
 
@@ -112,7 +129,7 @@ async function defaultListKeys(): Promise<string[]> {
        LEFT JOIN ln_nodes n ON n.pubkey = COALESCE(m.ln_hint_nodes[1], m.ln_payee)
       WHERE m.ln_payee IS NOT NULL
         AND m.ln_checked_at > NOW() - ($1::bigint * INTERVAL '1 millisecond')
-        AND (n.checked_at IS NULL OR n.checked_at < NOW() - ($2::bigint * INTERVAL '1 millisecond'))
+        AND (n.checked_at IS NULL OR n.checked_at < NOW() - ($2::bigint * INTERVAL '1 millisecond') OR n.as_checked = false)
       ORDER BY 1
       LIMIT $3`,
     [LN_NODE_MAX_AGE_MS, LN_NODE_REFRESH_MS, LN_NODE_MAX_PER_RUN],
@@ -123,11 +140,13 @@ async function defaultListKeys(): Promise<string[]> {
 async function defaultStore(key: string, r: Exclude<NodeLookup, { kind: 'failed' }>): Promise<void> {
   const found = r.kind === 'found'
   await pool.query(
-    `INSERT INTO ln_nodes (pubkey, in_graph, alias, capacity_sat, channels, checked_at)
-     VALUES ($1, $2, $3, $4, $5, NOW())
+    `INSERT INTO ln_nodes (pubkey, in_graph, alias, capacity_sat, channels, as_number, as_org, country, as_checked, checked_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, NOW())
      ON CONFLICT (pubkey) DO UPDATE SET in_graph = EXCLUDED.in_graph, alias = EXCLUDED.alias,
-       capacity_sat = EXCLUDED.capacity_sat, channels = EXCLUDED.channels, checked_at = EXCLUDED.checked_at`,
-    [key, found, found ? r.alias : null, found ? r.capacitySat : null, found ? r.channels : null],
+       capacity_sat = EXCLUDED.capacity_sat, channels = EXCLUDED.channels, as_number = EXCLUDED.as_number,
+       as_org = EXCLUDED.as_org, country = EXCLUDED.country, as_checked = true, checked_at = EXCLUDED.checked_at`,
+    [key, found, found ? r.alias : null, found ? r.capacitySat : null, found ? r.channels : null,
+      found ? r.asNumber : null, found ? r.asOrg : null, found ? r.country : null],
   )
 }
 

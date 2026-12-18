@@ -43,11 +43,11 @@ test.describe('Dashboard unit filter', () => {
     await expect(cards(page)).toHaveCount(8)
     await openPanel(page)
     await chip(page, 'usd').click()
-    await expect(chip(page, 'usd')).toHaveAttribute('aria-pressed', 'true')
+    await expect(chip(page, 'usd').locator('input')).toBeChecked()
     // Draft until Apply: nothing changed yet.
     await expect(cards(page)).toHaveCount(8)
     expect(page.url()).not.toContain('unit=')
-    await page.getByRole('button', { name: /^Show \d+ of \d+ mints$/ }).click()
+    await page.getByRole('button', { name: /^Show \d+ mints?$/ }).click()
     await expect(cards(page)).toHaveCount(3)
     await expect(cards(page).filter({ hasText: 'Bravo Mint' })).toHaveCount(1)
     await expect(cards(page).filter({ hasText: 'Echo Mint' })).toHaveCount(1)
@@ -61,7 +61,7 @@ test.describe('Dashboard unit filter', () => {
     await page.goto('/')
     await openPanel(page)
     for (const u of ['sat', 'usd', 'eur']) await chip(page, u).click()
-    await page.getByRole('button', { name: /^Show \d+ of \d+ mints$/ }).click()
+    await page.getByRole('button', { name: /^Show \d+ mints?$/ }).click()
     await expect(cards(page)).toHaveCount(6)
     await expect(cards(page).filter({ hasText: 'Golf Mint' })).toHaveCount(0)
     await expect(cards(page).filter({ hasText: 'India Mint' })).toHaveCount(0)
@@ -73,9 +73,9 @@ test.describe('Dashboard unit filter', () => {
     await page.goto('/?unit=usd')
     await expect(cards(page)).toHaveCount(3)
     await openPanel(page)
-    await expect(chip(page, 'usd')).toHaveAttribute('aria-pressed', 'true')
-    await expect(chip(page, 'sat')).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.getByRole('button', { name: 'Show 3 of 8 mints' })).toBeVisible()
+    await expect(chip(page, 'usd').locator('input')).toBeChecked()
+    await expect(chip(page, 'sat').locator('input')).not.toBeChecked()
+    await expect(page.getByRole('button', { name: 'Show 3 mints' })).toBeVisible()
   })
 
   test('invalid ?unit= values are ignored (no filtering)', async ({ page }) => {
@@ -94,13 +94,12 @@ test.describe('Dashboard unit filter', () => {
     await expect.poll(() => new URL(page.url()).searchParams.has('unit')).toBe(false)
   })
 
-  test('dismissing the active unit tag clears it', async ({ page }) => {
+  // Filters v3 (2026-12-16): the dismissible tags in the panel became one sentence naming what is on.
+  test('the panel names the selected units in its "filters on" sentence', async ({ page }) => {
     await setup(page)
     await page.goto('/?unit=sat,usd')
     await openPanel(page)
-    await expect(page.locator('.filter-tag', { hasText: 'Unit: SAT, USD' })).toBeVisible()
-    await page.getByRole('button', { name: 'Clear unit filter' }).click()
-    await expect(cards(page)).toHaveCount(8)
+    await expect(page.getByTestId('filters-on')).toHaveText('1 filter on: SAT, USD')
   })
 
   test('combines with Status, Reliability and keeps other params', async ({ page }) => {
@@ -110,7 +109,7 @@ test.describe('Dashboard unit filter', () => {
     await expect(cards(page)).toHaveCount(2)
     await openPanel(page)
     await chip(page, 'usd').click()
-    await page.getByRole('button', { name: /^Show \d+ of \d+ mints$/ }).click()
+    await page.getByRole('button', { name: /^Show \d+ mints?$/ }).click()
     // sat|usd, >=60: Alpha, Delta, Echo 85
     await expect(cards(page)).toHaveCount(3)
     const sp = new URL(page.url()).searchParams
@@ -122,7 +121,8 @@ test.describe('Dashboard unit filter', () => {
   test('hidden-mints banner stays driven by Status only', async ({ page }) => {
     await setup(page)
     await page.route('**/api/mints/known', r => r.fulfill({ json: [...mints, mk('Zulu', ['sat'], 5, { online: false, degraded: true })] }))
-    await page.goto('/?unit=usd')
+    // The banner exists only with Status Online (the default is All since 2026-12-16).
+    await page.goto('/?unit=usd&status=online')
     await expect(cards(page)).toHaveCount(3)
     await expect(page.locator('.degraded-note')).toContainText('1 mint hidden')
   })
@@ -145,35 +145,14 @@ test.describe('Dashboard unit filter', () => {
     })
   }
 
-  test('chips have a hit area of at least 44px on touch devices (visible height is 36px)', async ({ browser }) => {
+  test('phone sheet: every unit checkbox row is at least 44px tall (Filters v3)', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     const page = await ctx.newPage()
     await setup(page)
     await page.goto('/')
     await expect(cards(page).first()).toBeVisible()
     await openPanel(page)
-    for (const u of ['sat', 'usd', 'eur']) {
-      const b = (await chip(page, u).boundingBox())!
-      // 36px again since D2 (UI/UX report 2026-11-22; 28px from 6ed4592 / 20b0541)
-      expect(b.height).toBe(36)
-      // 8px invisible ::before above and below → 28 + 8 + 8 = 44px hit area; 3px outside the box still lands on the chip.
-      const hit = await chip(page, u).evaluate((el, dy) => {
-        const r = el.getBoundingClientRect()
-        const x = r.left + r.width / 2
-        // The Reliability slider (44px touch hit area) wins the gap below the Unit row: a point inside its box is its own.
-        const slider = document.querySelector('.filter-slider')!
-        const owns = (e: Element | null, y: number) => {
-          if (e === slider) { const sb = slider.getBoundingClientRect(); return y >= sb.top && y <= sb.bottom }
-          return el.contains(e)
-        }
-        return {
-          pseudoH: parseFloat(getComputedStyle(el, '::before').height),
-          hit: [r.top - dy, r.bottom + dy].map(y => owns(document.elementFromPoint(x, y), y)),
-        }
-      }, 3)
-      expect(hit.pseudoH).toBeGreaterThanOrEqual(44)
-      expect(hit.hit).toEqual([true, true])
-    }
+    for (const u of ['sat', 'usd', 'eur']) expect((await chip(page, u).boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await ctx.close()
   })
 
@@ -183,11 +162,12 @@ test.describe('Dashboard unit filter', () => {
     await setup(page)
     await page.goto('/')
     await openPanel(page)
-    expect(await page.locator('#filter-unit-label').evaluate(el => el.tagName)).toBe('SPAN')
     await expect(page.locator('.filter-unit-tip, .filter-method-tip')).toHaveCount(0)
-    for (const id of ['filter-unit-label', 'filter-method-label']) {
-      const field = page.locator(`#${id}`).locator('xpath=..')
-      await expect(field.locator('[data-tooltip-trigger], svg.lucide-info')).toHaveCount(0)
+    for (const name of ['Unit', 'Method']) {
+      const label = page.locator('.fp-label', { hasText: new RegExp(`^${name}$`) })
+      if (!(await label.count())) continue
+      expect(await label.evaluate(el => el.tagName)).toBe('SPAN')
+      await expect(label.locator('xpath=..').locator('.fp-label [data-tooltip-trigger], .fp-label svg.lucide-info')).toHaveCount(0)
     }
   })
 

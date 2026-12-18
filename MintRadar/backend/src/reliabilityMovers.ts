@@ -12,7 +12,8 @@
 import { isTestMint } from './testMints.js'
 
 export const RELIABILITY_MOVER_THRESHOLD = 3
-export const RELIABILITY_MOVER_TOP_N = 3
+// 5 since 2026-12-17 (owner: the rows then line up with the five of "Most reliable" beside it; 4 from 2026-12-16, 3 before).
+export const RELIABILITY_MOVER_TOP_N = 5
 
 export interface MintScoreSnapshot {
   url: string

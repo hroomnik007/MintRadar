@@ -5,7 +5,7 @@ const ALPHA = MOCK_MINTS[0]!.url
 const detailPath = `/mint/${encodeURIComponent(ALPHA)}`
 
 const METHODS = [
-  { method: 'nip07', badge: 'Extension' },
+  { method: 'nip07', badge: 'Browser extension' },
   { method: 'nsec', badge: 'nsec' },
   { method: 'remote-signer', badge: 'Remote signer' },
 ] as const
@@ -27,15 +27,15 @@ async function openModal(page: Page, method: (typeof METHODS)[number]['method'])
   await expect(page.locator('.md-tabs')).toBeVisible()
   await page.locator('.md-tab', { hasText: 'Reviews' }).click()
   await page.locator('.reviews-write-btn').click()
-  await expect(page.getByRole('dialog', { name: 'Write a review' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Review Alpha Mint' })).toBeVisible()
 }
 
 test.describe('Write-a-review modal — phase 1 (rating only)', () => {
-  test('shows only the star row + "Choose a rating", no form', async ({ page }) => {
+  test('shows only the star row + "Choose 1 to 5 stars", no form', async ({ page }) => {
     await openModal(page, 'nip07')
 
     await expect(page.locator('.rv-star')).toHaveCount(5)
-    await expect(page.locator('.rv-rate-label')).toHaveText('Choose a rating')
+    await expect(page.locator('.rv-rate-label')).toHaveText('Choose 1 to 5 stars')
 
     // Nothing from phase 2 is mounted yet.
     await expect(page.locator('.rv-signer')).toHaveCount(0)
@@ -44,49 +44,52 @@ test.describe('Write-a-review modal — phase 1 (rating only)', () => {
     await expect(page.locator('.rv-btn-cancel')).toHaveCount(0)
     await expect(page.locator('.rv-permanence-note')).toHaveCount(0)
 
-    await page.getByRole('dialog', { name: 'Write a review' }).screenshot({ path: 'test-results/review-modal-phase1.png' })
+    await page.getByRole('dialog', { name: 'Review Alpha Mint' }).screenshot({ path: 'test-results/review-modal-phase1.png' })
   })
 
   test('hovering a star fills up to the pointer without committing', async ({ page }) => {
     await openModal(page, 'nip07')
     await page.locator('.rv-star').nth(2).hover()
 
-    await expect(page.locator('.rv-star[data-filled="true"]')).toHaveCount(3)
-    // Still phase 1 — hover is a preview only.
-    await expect(page.locator('.rv-rate-label')).toHaveText('Choose a rating')
+    await expect(page.locator('.rv-star[data-preview="true"]')).toHaveCount(3)
+    await expect(page.locator('.rv-star[data-filled="true"]')).toHaveCount(0)
+    // Still phase 1 — hover is a preview only (RV1: half-filled stars and the word).
+    await expect(page.locator('.rv-rate-label')).toHaveText('3 · Works, with problems')
+    await page.mouse.move(0, 0)
+    await expect(page.locator('.rv-rate-label')).toHaveText('Choose 1 to 5 stars')
     await expect(page.locator('.rv-textarea')).toHaveCount(0)
   })
 })
 
 test.describe('Write-a-review modal — phase 2 (form) per login method', () => {
   for (const { method, badge } of METHODS) {
-    test(`${method}: chosen rating + "Signing with ${badge}" + form`, async ({ page }) => {
+    test(`${method}: chosen rating + "Signed by" + ${badge} chip + form`, async ({ page }) => {
       await openModal(page, method)
 
       await page.locator('.rv-star').nth(4).click() // 5 stars
 
-      await expect(page.locator('.rv-rate-label')).toHaveText('5: works great')
+      await expect(page.locator('.rv-rate-label')).toHaveText('5 · Works great')
       await expect(page.locator('.rv-star[data-filled="true"]')).toHaveCount(5)
 
-      // The new "Signing with X" indicator.
+      // RV1 (2026-12-16): "Signed by" and a neutral chip naming the login method.
       const signer = page.locator('.rv-signer')
       await expect(signer).toBeVisible()
-      await expect(signer.locator('.rv-signer-label')).toHaveText('Signing with')
+      await expect(signer.locator('.rv-signer-label')).toHaveText('Signed by')
       await expect(signer.locator('.rv-signer-name')).toHaveText('peter.bliznak')
       await expect(signer.locator('.rv-signer-badge')).toHaveText(badge)
 
-      // Form + renamed CTA + permanence note.
-      await expect(page.locator('.rv-textarea')).toHaveAttribute('placeholder', 'What should other people know?')
-      await expect(page.locator('.rv-btn-submit')).toHaveText('Sign and publish')
-      await expect(page.locator('.rv-permanence-note')).toHaveText('Published permanently to public Nostr relays.')
+      // Form, the CTA and the truthful note (a new review of the same mint replaces the old one: kind 38000, d = mint URL).
+      await expect(page.locator('.rv-textarea')).toHaveAttribute('placeholder', 'Deposits, withdrawals, fees, outages…')
+      await expect(page.locator('.rv-btn-submit')).toHaveText('Publish review')
+      await expect(page.locator('.rv-permanence-note')).toHaveText('Your review is public on Nostr. If you review this mint again, the new review replaces this one.')
 
-      await page.getByRole('dialog', { name: 'Write a review' }).screenshot({ path: `test-results/review-modal-phase2-${method}.png` })
+      await page.getByRole('dialog', { name: 'Review Alpha Mint' }).screenshot({ path: `test-results/review-modal-phase2-${method}.png` })
     })
 
-    test(`${method}: sign and publish succeeds and auto-closes`, async ({ page }) => {
+    test(`${method}: publish succeeds and auto-closes`, async ({ page }) => {
       await openModal(page, method)
       await page.locator('.rv-star').nth(3).click() // 4 stars
-      await expect(page.locator('.rv-rate-label')).toHaveText('4: solid')
+      await expect(page.locator('.rv-rate-label')).toHaveText('4 · Works well')
 
       await page.locator('.rv-textarea').fill('Fast and reliable in my testing.')
       await expect(page.locator('.rv-charcount')).toHaveText('32 / 500 characters')
@@ -95,7 +98,7 @@ test.describe('Write-a-review modal — phase 2 (form) per login method', () => 
       await expect(page.locator('.rv-msg-success')).toHaveText('✓ Review published!')
 
       // Auto-close after the 1.5s success window.
-      await expect(page.getByRole('dialog', { name: 'Write a review' })).toHaveCount(0, { timeout: 3000 })
+      await expect(page.getByRole('dialog', { name: 'Review Alpha Mint' })).toHaveCount(0, { timeout: 3000 })
     })
   }
 })
@@ -104,10 +107,10 @@ test.describe('Write-a-review modal — rating change + close paths', () => {
   test('clicking a different star updates the label; form stays open', async ({ page }) => {
     await openModal(page, 'nip07')
     await page.locator('.rv-star').nth(4).click()
-    await expect(page.locator('.rv-rate-label')).toHaveText('5: works great')
+    await expect(page.locator('.rv-rate-label')).toHaveText('5 · Works great')
 
     await page.locator('.rv-star').nth(2).click()
-    await expect(page.locator('.rv-rate-label')).toHaveText('3: does the job')
+    await expect(page.locator('.rv-rate-label')).toHaveText('3 · Works, with problems')
     await expect(page.locator('.rv-textarea')).toBeVisible()
   })
 
@@ -121,7 +124,7 @@ test.describe('Write-a-review modal — rating change + close paths', () => {
     await page.mouse.click(4, 4) // overlay
     await page.keyboard.press('Escape')
     await expect.poll(() => prompts).toBeGreaterThanOrEqual(2)
-    await expect(page.getByRole('dialog', { name: 'Write a review' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Review Alpha Mint' })).toBeVisible()
     await expect(page.locator('.rv-textarea')).toHaveValue('draft text')
   })
 
@@ -133,17 +136,17 @@ test.describe('Write-a-review modal — rating change + close paths', () => {
     // A typed comment makes Escape ask first; accepting discards it.
     page.once('dialog', d => void d.accept())
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog', { name: 'Write a review' })).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: 'Review Alpha Mint' })).toHaveCount(0)
 
     await page.locator('.reviews-write-btn').click()
-    await expect(page.locator('.rv-rate-label')).toHaveText('Choose a rating')
+    await expect(page.locator('.rv-rate-label')).toHaveText('Choose 1 to 5 stars')
     await expect(page.locator('.rv-textarea')).toHaveCount(0)
   })
 
   test('overlay click closes the modal', async ({ page }) => {
     await openModal(page, 'nip07')
     await page.locator('.rv-modal-overlay').click({ position: { x: 5, y: 5 } })
-    await expect(page.getByRole('dialog', { name: 'Write a review' })).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: 'Review Alpha Mint' })).toHaveCount(0)
   })
 })
 
@@ -152,13 +155,13 @@ test.describe('Write-a-review modal — mobile', () => {
 
   test('both phases render on a phone viewport', async ({ page }) => {
     await openModal(page, 'remote-signer')
-    await expect(page.locator('.rv-rate-label')).toHaveText('Choose a rating')
-    await page.getByRole('dialog', { name: 'Write a review' }).screenshot({ path: 'test-results/review-modal-mobile-phase1.png' })
+    await expect(page.locator('.rv-rate-label')).toHaveText('Choose 1 to 5 stars')
+    await page.getByRole('dialog', { name: 'Review Alpha Mint' }).screenshot({ path: 'test-results/review-modal-mobile-phase1.png' })
 
     await page.locator('.rv-star').nth(4).click()
     await expect(page.locator('.rv-signer-badge')).toHaveText('Remote signer')
     await expect(page.locator('.rv-btn-submit')).toBeVisible()
     await expect(page.locator('.rv-btn-cancel')).toBeVisible()
-    await page.getByRole('dialog', { name: 'Write a review' }).screenshot({ path: 'test-results/review-modal-mobile-phase2.png' })
+    await page.getByRole('dialog', { name: 'Review Alpha Mint' }).screenshot({ path: 'test-results/review-modal-mobile-phase2.png' })
   })
 })

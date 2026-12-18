@@ -2,12 +2,13 @@ import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { clickableProps } from '../../utils/clickableProps'
 import { InfoTooltip } from '../InfoTooltip'
-import { hostLabel, lnProgressText, shortNodeKey, type HostShare, type StatsConcentration } from '../../utils/concentration'
+import { keepInView } from '../../utils/keepInView'
+import { hostLabel, lnFootText, lnHostsLead, lnProgressText, shortNodeKey, type HostShare, type LnHostPick, type StatsConcentration } from '../../utils/concentration'
 
 // ST5 (owner-approved review 2026-12-16): "Where the mints are" and "Mints that can fail together" answer the same question
 // (where and on what the mints run), so they are one panel in three columns: Cities | Hosting providers | Shared Lightning
 // nodes. Every row opens the same mint list as a NUT row (a sheet on phones; the hosting chips are gone), the CDN bucket is
-// the column's first line, not its last row. Phones: 5 rows per column, then "Show all".
+// the column's first line, not its last row. Phones: 5 rows per column, then "Show all" ("Show less" once open).
 
 export type SharedNode = StatsConcentration['sharedNodes'][number]
 
@@ -15,12 +16,22 @@ export interface CityEntry { loc: string; count: number; display: string; flag: 
 
 const PHONE_ROWS = 5
 
+/** "Show all N …" under a phone column, "Show less" once open (2026-12-17). */
+function ShowAllToggle({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button type="button" className="stats-run-all" aria-expanded={open} onClick={e => {
+      onToggle()
+      if (open) keepInView(e.currentTarget)
+    }}>{open ? 'Show less' : label}</button>
+  )
+}
+
 export const WHERE_SOURCES_TEXT =
   "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). " +
   'Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.'
 
 export function WhereMintsRunPanel({
-  cities, cdn, moreLocations, unknownCount, conc, isMobile, onCity, onMoreLocations, onHost, onNode,
+  cities, cdn, moreLocations, unknownCount, conc, isMobile, onCity, onMoreLocations, onHost, onNode, onLnHost,
 }: {
   cities: CityEntry[]
   /** The CDN / anycast bucket (no city), null when there is none. */
@@ -35,6 +46,8 @@ export function WhereMintsRunPanel({
   onMoreLocations: () => void
   onHost: (h: HostShare) => void
   onNode: (n: SharedNode) => void
+  /** A "Lightning node hosting" row (2026-12-17: they open the mint list too). */
+  onLnHost: (p: LnHostPick) => void
 }) {
   const [allCities, setAllCities] = useState(false)
   const [allHosts, setAllHosts] = useState(false)
@@ -47,6 +60,11 @@ export function WhereMintsRunPanel({
   const nodeMax = Math.max(1, ...nodes.map(n => n.mints.length))
   const top = conc?.topHosts[0]
   const lnProgress = conc ? lnProgressText(conc.lnCheckedMints, conc.liveMints) : null
+  // ST3 (report 1216c, 2026-12-16): the network of the public Lightning node behind each mint (mempool.space, the same
+  // daily lookup as the node names). Rows as Hosting providers; nodes without a network known (Tor only) one grey row.
+  const lnHosts = conc?.lnHosts
+  const lnHostMax = Math.max(1, ...(lnHosts?.top ?? []).map(h => h.mints), lnHosts?.torOnly ?? 0)
+  const lnLead = lnHosts ? lnHostsLead(lnHosts) : null
   return (
     <section className="stats-panel stats-run-panel" aria-labelledby="stats-run-title" data-testid="stats-where-run">
       <div className="stats-panel-head">
@@ -80,9 +98,7 @@ export function WhereMintsRunPanel({
               ))}
             </ul>
           )}
-          {isMobile && !allCities && cities.length > PHONE_ROWS && (
-            <button type="button" className="stats-run-all" onClick={() => setAllCities(true)}>Show all {cities.length} cities</button>
-          )}
+          {isMobile && cities.length > PHONE_ROWS && <ShowAllToggle open={allCities} label={`Show all ${cities.length} cities`} onToggle={() => setAllCities(v => !v)} />}
           {(moreLocations > 0 || unknownCount > 0) && (
             <div className="stats-run-extra">
               {moreLocations > 0 && <button type="button" className="stats-run-link" onClick={onMoreLocations}>{moreLocations} more {moreLocations === 1 ? 'place' : 'places'}</button>}
@@ -113,9 +129,7 @@ export function WhereMintsRunPanel({
               })}
             </ul>
           )}
-          {isMobile && !allHosts && hosts.length > PHONE_ROWS && (
-            <button type="button" className="stats-run-all" onClick={() => setAllHosts(true)}>Show all {hosts.length} providers</button>
-          )}
+          {isMobile && hosts.length > PHONE_ROWS && <ShowAllToggle open={allHosts} label={`Show all ${hosts.length} providers`} onToggle={() => setAllHosts(v => !v)} />}
           {conc && conc.otherHosts.mints > 0 && (conc.otherHosts.hosts ?? []).length === 0 && (
             <p className="stats-run-note">{conc.otherHosts.mints} more {conc.otherHosts.mints === 1 ? 'mint' : 'mints'} on {conc.otherHosts.networks} other {conc.otherHosts.networks === 1 ? 'provider' : 'providers'}</p>
           )}
@@ -126,7 +140,6 @@ export function WhereMintsRunPanel({
           {conc && conc.sharedNodeCount > 0 && (
             <p className="stats-run-meta"><b>{conc.mintsOnSharedNodes}</b> {conc.mintsOnSharedNodes === 1 ? 'mint' : 'mints'} on {conc.sharedNodeCount} {conc.sharedNodeCount === 1 ? 'node' : 'nodes'}</p>
           )}
-          {lnProgress && <p className="stats-run-note" data-testid="stats-conc-ln-progress">{lnProgress}</p>}
           {nodes.length === 0 ? (
             <p className="stats-run-empty">
               {!conc || conc.lnCheckedMints === 0
@@ -150,12 +163,45 @@ export function WhereMintsRunPanel({
               ))}
             </ul>
           )}
-          {isMobile && !allNodes && nodes.length > PHONE_ROWS && (
-            <button type="button" className="stats-run-all" onClick={() => setAllNodes(true)}>Show all {nodes.length} nodes</button>
+          {isMobile && nodes.length > PHONE_ROWS && <ShowAllToggle open={allNodes} label={`Show all ${nodes.length} nodes`} onToggle={() => setAllNodes(v => !v)} />}
+
+          {lnHosts && (lnHosts.mints > 0 || lnHosts.torOnly > 0) && (
+            <div className="stats-run-sec" data-testid="stats-run-ln-hosts">
+              <h3 className="stats-run-sub">Lightning node hosting</h3>
+              <p className="stats-run-meta">Network of the public Lightning node behind each mint.{lnLead && <> <b>{lnLead.n}</b> {lnLead.rest}.</>}</p>
+              <ul className="stats-run-list">
+                {lnHosts.top.map(h => {
+                  const opens = (h.mintList?.length ?? 0) > 0
+                  return (
+                    <li key={h.asn}>
+                      <div className={opens ? 'stats-run-row' : 'stats-run-row is-static'} data-testid="stats-run-ln-host"
+                        {...(opens ? clickableProps(() => onLnHost({ tor: false, host: h })) : {})}>
+                        <span className="stats-run-name">{hostLabel(h.org, h.asn)}<small>AS{h.asn}{h.country ? ` · ${h.country}` : ''}</small></span>
+                        <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(h.mints / lnHostMax) * 100}%` }} /></span>
+                        <span className="stats-run-n">{h.mints}</span>
+                      </div>
+                    </li>
+                  )
+                })}
+                {lnHosts.torOnly > 0 && (
+                  <li>
+                    <div className={(lnHosts.torOnlyList?.length ?? 0) > 0 ? 'stats-run-row is-muted' : 'stats-run-row is-static is-muted'} data-testid="stats-run-ln-tor"
+                      {...((lnHosts.torOnlyList?.length ?? 0) > 0 ? clickableProps(() => onLnHost({ tor: true, mintList: lnHosts.torOnlyList ?? [] })) : {})}>
+                      <span className="stats-run-name">Tor only, no network known</span>
+                      <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(lnHosts.torOnly / lnHostMax) * 100}%` }} /></span>
+                      <span className="stats-run-n">{lnHosts.torOnly}</span>
+                    </div>
+                  </li>
+                )}
+              </ul>
+              {lnHosts.other.mints > 0 && (
+                <p className="stats-run-note">{lnHosts.other.mints} more {lnHosts.other.mints === 1 ? 'mint' : 'mints'} on {lnHosts.other.networks} other {lnHosts.other.networks === 1 ? 'network' : 'networks'}</p>
+              )}
+            </div>
           )}
         </div>
       </div>
-      <p className="stats-run-foot">When one provider or Lightning node goes down, every mint on it goes down too. Online mints only.</p>
+      <p className="stats-run-foot" data-testid="stats-run-foot">When one provider or Lightning node goes down, every mint on it goes down too. {conc ? lnFootText(conc.lnCheckedMints, conc.liveMints) : 'Online mints only.'}</p>
     </section>
   )
 }

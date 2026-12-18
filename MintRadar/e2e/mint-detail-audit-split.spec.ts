@@ -84,8 +84,8 @@ test.describe('header sync note', () => {
     await expect(note).not.toHaveClass(/md-audit-sync-wrapped/) // fits on the header line at desktop size: the dot shows
     await expect(note.locator('.md-audit-sync-sep')).toBeVisible()
     await expect(note).not.toHaveClass(/md-audit-sync-stale/)
-    // after "· via cashu.info" and its ⓘ (the ⓘ stays with the source name)
-    await expect(page.locator('.md-audit-header-main .md-audit-via').first()).toHaveText('· via cashu.info')
+    // after "· via cashu.info" and its ⓘ (the ⓘ stays with the source name; no dot before "via" since AU1 2026-12-16)
+    await expect(page.locator('.md-audit-header-main .md-audit-via').first()).toHaveText('via cashu.info')
     await expect(page.locator('.md-audit-header-main .md-audit-info').locator('xpath=following-sibling::*[1]')).toHaveAttribute('data-testid', 'audit-cz-sync')
     await expect(page.locator('[data-testid="audit-cz-sync"], [data-testid="audit-cz-sync"] *').and(page.locator('[title]'))).toHaveCount(0)
     // the same look as the "fetched …" time: muted 12 px body font, dotted underline on the time
@@ -117,7 +117,7 @@ test.describe('header sync note', () => {
   test('mobile 360: the note wraps onto its own line without a leading dot and without widening the card', async ({ page }) => {
     await resize(page, 360, 800)
     await gotoAuditTab(page, czOnly(auditCzResponse({ detail: czDetail({}, 120) })))
-    const note = page.getByTestId('audit-cz-sync-mobile')
+    const note = page.getByTestId('audit-cz-sync')
     await expect(note).toHaveText('· not updated recently')
     await expect(note).toHaveClass(/md-audit-sync-wrapped/)
     await expect(note.locator('.md-audit-sync-sep')).toBeHidden() // no leading dot on its own line
@@ -127,20 +127,20 @@ test.describe('header sync note', () => {
     const card = await page.locator('.md-audit').boundingBox()
     const box = await note.boundingBox()
     expect(box!.x + box!.width).toBeLessThanOrEqual(card!.x + card!.width)
-    const via = await page.locator('.md-audit-toggle .md-audit-via').boundingBox()
+    const via = await page.locator('.md-audit-header-main .md-audit-via').boundingBox()
     expect(box!.y).toBeGreaterThanOrEqual(via!.y + via!.height - 1) // on the next line
-    const title = await page.locator('.md-audit-toggle .md-panel-title').boundingBox()
+    const title = await page.locator('.md-audit-header-main .md-panel-title').boundingBox()
     const text = await note.locator('.md-audit-sync-time').boundingBox()
     expect(Math.abs(text!.x - title!.x)).toBeLessThanOrEqual(1.5) // starts at the left edge, where the dot would have been
     // "via cashu.info" uses the same font in both headers
-    const fonts = await page.locator('.md-audit-toggle .md-audit-via').evaluate(e => getComputedStyle(e).fontFamily)
+    const fonts = await page.locator('.md-audit-header-main .md-audit-via').evaluate(e => getComputedStyle(e).fontFamily)
     expect(fonts).not.toMatch(/mono/i)
   })
 
   test('the dot comes back once the note fits on the line again', async ({ page }) => {
     await resize(page, 360, 800)
     await gotoAuditTab(page, czOnly(auditCzResponse({ detail: czDetail({}, 120) })))
-    const note = page.getByTestId('audit-cz-sync-mobile')
+    const note = page.getByTestId('audit-cz-sync')
     await expect(note).toHaveClass(/md-audit-sync-wrapped/)
     await resize(page, 700, 900)
     await expect(note).not.toHaveClass(/md-audit-sync-wrapped/)

@@ -103,7 +103,7 @@ test('Swaps per day, mouse: hovering a column shows its figures and dims the oth
   await expect(tip).toContainText('3 succeeded')
   await expect(tip).toContainText('1 failed')
   await expect(days.locator('.au-days')).toHaveAttribute('data-active', 'true')
-  const panel = (await page.locator('.md-audit-days').boundingBox())!
+  const panel = (await page.locator('.md-audit-chart') /* AU1 2026-12-16: the chart's box in the one Audit panel */.boundingBox())!
   const b = (await tip.boundingBox())!
   expect(b.x + b.width).toBeLessThanOrEqual(panel.x + panel.width + 0.5)
   await page.mouse.move(5, 5)

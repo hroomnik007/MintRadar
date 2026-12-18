@@ -2,18 +2,18 @@ import { UptimeBars } from '@/components/mint/UptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
 import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
-import { useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { Fragment, useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { clickableProps } from '@/utils/clickableProps'
+import { softwareFreshness } from '@/utils/softwareFreshness'
 import { StatsMintRow } from '@/components/stats/StatsMintRow'
 import { statsScoreColor } from '@/utils/statsScoreColor'
 import { groupVersionsByLine, LINE_WORDS } from '@/utils/versionLines'
 import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@/utils/statsReturn'
 import { averageUptime24h, formatUptimePct, mintsWithFailedCheck, mintUptime24h, networkHourFailures, networkHourly24, networkHourReadoutText, networkHoursSummary, networkHoursText, networkHourTone } from '@/utils/networkUptime24h'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
-import { methodologyChangesInWindow, moversMethodologyNote } from '@/utils/methodologyMarkers'
 import { IcClose } from '@/components/IcClose'
 import { ReliabilityTrendView } from '@/components/stats/ReliabilityTrendChart'
 import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
@@ -21,7 +21,7 @@ import { useModalFocus } from '@/hooks/useModalFocus'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 import { ReliabilityMoversPanel } from '@/components/stats/ReliabilityMoversPanel'
 import { WhereMintsRunPanel, type SharedNode } from '@/components/stats/WhereMintsRunPanel'
-import { hostLabel, mempoolNodeUrl, nodeSizeText, shortNodeKey, type HostShare } from '@/utils/concentration'
+import { hostLabel, mempoolNodeUrl, nodeSizeText, shortNodeKey, type HostShare, type LnHostPick } from '@/utils/concentration'
 import type { StatsConcentration } from '@/utils/concentration'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { trackedCount, onlineCount as countOnline } from '@/utils/mintCounts'
@@ -49,6 +49,7 @@ import {
 } from '@/utils/networkHealthIndex'
 import { pluralize } from '@/utils/plural'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { keepInView } from '@/utils/keepInView'
 import './Stats.css'
 
 const STATS_ERROR = 'Could not load the statistics. Please try again.'
@@ -129,10 +130,15 @@ interface SoftwareVersionEntry {
 // Dialog parts shared by the Stats dialogs (review 2026-12-01, M1/M3): the count as plain text after the title (it was a
 // mono box), "Show all" as an outlined copper button (it was mono text), one line of footer. On phones (CSS, 767 px and
 // below) every Stats dialog is a bottom sheet like Compare.
-function ShowAllButton({ count, onClick }: { count: number; onClick: () => void }) {
+// "Show less" once open (2026-12-17): the same button collapses the list again.
+function ShowAllButton({ count, expanded, onClick }: { count: number; expanded: boolean; onClick: () => void }) {
   return (
-    <button type="button" className="stats-showall" onClick={e => { e.stopPropagation(); onClick() }}>
-      Show all {count} mints
+    <button type="button" className="stats-showall" aria-expanded={expanded} onClick={e => {
+      e.stopPropagation()
+      onClick()
+      if (expanded) keepInView(e.currentTarget)
+    }}>
+      {expanded ? 'Show less' : `Show all ${count} mints`}
     </button>
   )
 }
@@ -145,13 +151,13 @@ function scoreRow(m: KnownMint, duplicateDisplayNames: ReadonlySet<string> | und
   return <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={score !== null ? String(score) : '—'} valueColor={statsScoreColor(score)} />
 }
 
-/** Up to 10 rows, then "Show all N mints". */
+/** Up to 10 rows, then "Show all N mints" (and "Show less" once open). */
 function MintRows({ mints, row }: { mints: readonly KnownMint[]; row: (m: KnownMint) => ReactNode }) {
   const [showAll, setShowAll] = useState(false)
   return (
     <>
       {(showAll ? mints : mints.slice(0, 10)).map(row)}
-      {!showAll && mints.length > 10 && <ShowAllButton count={mints.length} onClick={() => setShowAll(true)} />}
+      {mints.length > 10 && <ShowAllButton count={mints.length} expanded={showAll} onClick={() => setShowAll(v => !v)} />}
       {mints.length === 0 && <div className="nut-modal-empty">No mints</div>}
     </>
   )
@@ -302,7 +308,8 @@ function MintListModal({ label, flag, heading, countText, note, mints, row, foot
   useEscape(onClose)
   return (
     <div className="nut-modal-overlay" onClick={onClose}>
-      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={label} ref={dialogRef} {...swipe}>
+      {/* Wider than the other dialogs (owner, 2026-12-17): the row ends with a version or a percentage, not a two-digit score. */}
+      <div className="nut-modal nut-modal--list" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={label} ref={dialogRef} {...swipe}>
         <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         <div className="nut-modal-header">
           <div className="nut-modal-head-row nut-modal-head-row--plain">
@@ -607,6 +614,7 @@ export default function Stats() {
   const geoCitiesAll = useMemo(() => geoCities.map(({ loc, count }) => ({ loc, count, ...geoLabel(loc) })), [geoCities])
   // ST5: hosting providers and shared Lightning nodes open the same mint list as a city (the chips are gone).
   const [hostModal, setHostModal] = useState<HostShare | null>(null)
+  const [lnHostModal, setLnHostModal] = useState<LnHostPick | null>(null)
   const [nodeModal, setNodeModal] = useState<SharedNode | null>(null)
   const mintsOf = (list: ReadonlyArray<{ url: string }> | undefined) => {
     const byUrl = new Map((knownMintsData ?? []).map(m => [m.url, m]))
@@ -648,10 +656,6 @@ export default function Stats() {
 
   interface ReliabilityMover { url: string; name: string | null; delta: number }
   interface ReliabilityMoversResponse { period: '7d' | '30d'; risers: ReliabilityMover[]; fallers: ReliabilityMover[] }
-
-  // The note is shown on the 7d view only (owner, 2026-11-26): on 30d it listed five changes in a long line.
-  const moversChanges = moversPeriod === '7d' ? methodologyChangesInWindow(7) : []
-  const moversNote = moversMethodologyNote(moversChanges)
 
   const { data: moversData, isPending: moversPending, isFetching: moversFetching } = useQuery({
     queryKey: ['stats-reliability-movers', moversPeriod],
@@ -789,11 +793,6 @@ export default function Stats() {
 
   useDocumentMeta(ROUTE_META_BY_PATH['/stats'].title, ROUTE_META_BY_PATH['/stats'].description)
 
-  // The movers note changes the height of the board (Stats.css --stats-reserve-note), so the reservations follow the
-  // same condition that shows the note: the selected movers window holds a methodology change. The number of changes
-  // (the note's length: 1, 2, 3 or more) picks the line count per width band there.
-  const pageClass = moversNote === '' ? 'stats-page' : `stats-page has-movers-note movers-note-n${Math.min(moversChanges.length, 5)}`
-
   // D1 (review 2026-12-01): back from a mint opened here ("‹ Stats" on Mint Detail), the page returns to where it was
   // left. The board's heights are reserved (Layout shift rule), so the position is right as soon as the board is drawn.
   const location = useLocation()
@@ -805,14 +804,14 @@ export default function Stats() {
   }, [boardReady, location.state])
 
   if (isLoading) return (
-    <div className={pageClass}>
+    <div className="stats-page">
       <StatsPageHead />
       <div className="stats-loading">Loading…</div>
     </div>
   )
 
   if (error !== null && error !== undefined || !data) return (
-    <div className={pageClass}>
+    <div className="stats-page">
       <StatsPageHead />
       <LoadError message={STATS_ERROR} onRetry={() => { void refetch() }} />
     </div>
@@ -825,7 +824,7 @@ export default function Stats() {
 
 
   return (
-    <div className={pageClass}>
+    <div className="stats-page">
       <StatsPageHead />
       <MonthlyReportEntry report={data.latestReport} />
       {/* Board (grid areas in Stats.css). DOM order = visual reading order at every breakpoint:
@@ -1055,8 +1054,6 @@ export default function Stats() {
             const km = knownMintsData?.find(k => k.url === m.url)
             return km ? { score: km.reliabilityScore ?? null, online: km.online ?? null } : null
           }}
-          // ST2 (owner-approved review 2026-12-16): the methodology note under the list (it took two lines above it).
-          footer={moversNote !== '' ? <div className="stats-movers-note" role="note">{moversNote}</div> : undefined}
         />
 
         {/* Row 3, full width: Reliability Score Trend. Chart height is unchanged
@@ -1099,7 +1096,7 @@ export default function Stats() {
             <div className="stats-panel-head">
               <div>
                 <div className="stats-panel-title">Software in use</div>
-                <div className="stats-panel-desc">Mints by implementation. Open one to see its versions.</div>
+                <div className="stats-panel-desc">Online mints by implementation. Open one for its versions.</div>
               </div>
             </div>
             <div className="stats-sw-fill">
@@ -1107,17 +1104,28 @@ export default function Stats() {
                 <div style={{display:'flex',flexDirection:'column',gap:'var(--stats-row-gap)'}}>
                   {versionDist.length === 0 ? (
                     <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)'}}>No data</div>
-                  ) : versionDist.map(({sw, total}) => {
+                  ) : versionDist.map(({sw, total, versions, latest}) => {
+                    // ST2 (report 1216c, 2026-12-16): how current the implementation's online mints are, as a bar and one
+                    // sentence (the rule of the version badges: outdated = 2 or more minor versions behind).
+                    const fresh = softwareFreshness(versions, latest)
                     return (
                       <div
                         key={sw}
-                        className="sw-row"
+                        className="sw-row sw-row-fresh"
+                        data-testid="sw-row"
                         {...clickableProps(() => setSoftwareModal(sw))}
                       >
-                        <span className="dist-label sw-row-name">{sw}</span>
-                        <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(total / Math.max(1, ...versionDist.map(v => v.total))) * 100}%` }} /></span>
-                        <span className="dist-count" style={{color:'var(--text2)'}}>{total}</span>
-                        <ChevronRight size={16} aria-hidden="true" className="sw-chevron" />
+                        <div className="sw-row-head">
+                          <span className="dist-label sw-row-name">{sw}</span>
+                          <span className="dist-count">{total}</span>
+                          <ChevronRight size={16} aria-hidden="true" className="sw-chevron" />
+                        </div>
+                        <div className="sw-fresh-bar" aria-hidden="true">
+                          {fresh.parts.map(p => <i key={p.bucket} className={`sw-fresh-${p.bucket}`} style={{ flexGrow: p.count }} />)}
+                        </div>
+                        <div className="sw-fresh-text" data-testid="sw-fresh-text">
+                          {fresh.sentence.map((p, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}{p.warn ? <span className="sw-fresh-warn">{p.text}</span> : p.text}</Fragment>)}
+                        </div>
                       </div>
                     )
                   })}
@@ -1163,8 +1171,11 @@ export default function Stats() {
               )
             })}
           </div>
-          {isMobile && !nutAll && (
-            <button type="button" className="stats-run-all stats-nut-all" onClick={() => setNutAll(true)}>Show all {TRACKED_NUTS.length} NUTs</button>
+          {isMobile && (
+            <button type="button" className="stats-run-all stats-nut-all" aria-expanded={nutAll} onClick={e => {
+              setNutAll(!nutAll)
+              if (nutAll) keepInView(e.currentTarget)
+            }}>{nutAll ? 'Show less' : `Show all ${TRACKED_NUTS.length} NUTs`}</button>
           )}
         </div>
 
@@ -1182,6 +1193,7 @@ export default function Stats() {
           onMoreLocations={() => setShowMoreLocations(true)}
           onHost={setHostModal}
           onNode={setNodeModal}
+          onLnHost={setLnHostModal}
         />
       </div>
       {cityModal !== null && (
@@ -1204,6 +1216,33 @@ export default function Stats() {
           onClose={() => setHostModal(null)}
         />
       )}
+      {lnHostModal !== null && (lnHostModal.tor ? (
+        <MintListModal
+          label="Lightning node on Tor only"
+          heading="Tor only, no network known"
+          countText={pluralize(lnHostModal.mintList.length, 'online mint')}
+          note="The public Lightning node behind these mints has no clearnet address, so its hosting network is not known."
+          mints={mintsOf(lnHostModal.mintList)}
+          row={m => scoreRow(m, duplicateDisplayNames)}
+          foot={SCORE_FOOT}
+          onClose={() => setLnHostModal(null)}
+        />
+      ) : (() => {
+        const h = lnHostModal.host
+        const name = hostLabel(h.org, h.asn)
+        return (
+          <MintListModal
+            label={`Lightning nodes on ${name}`}
+            heading={name}
+            countText={`AS${h.asn}${h.country ? ` · ${h.country}` : ''} · ${pluralize(h.mints, 'online mint')}`}
+            note={`The public Lightning node behind these mints runs on ${name}. If it goes down, their Lightning payments stop.`}
+            mints={mintsOf(h.mintList ?? [])}
+            row={m => scoreRow(m, duplicateDisplayNames)}
+            foot={SCORE_FOOT}
+            onClose={() => setLnHostModal(null)}
+          />
+        )
+      })())}
       {nodeModal !== null && (() => {
         const name = nodeModal.info?.inGraph && nodeModal.info.alias ? nodeModal.info.alias : shortNodeKey(nodeModal.node)
         const size = nodeModal.info?.inGraph ? nodeSizeText(nodeModal.info) : null

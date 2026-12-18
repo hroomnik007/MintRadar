@@ -18,20 +18,20 @@ async function home(page: Page, width: number) {
 
 for (const width of [1440, 390]) {
   test.describe(`home at ${width}px`, () => {
-    test('status box: "N of M mints online", then a smaller, muted "Last check … from …"', async ({ page }) => {
+    // Since 2026-12-16 (DH1) the status box is the line above the grid: the count, then a smaller, muted "Last check … from …".
+    test('the line above the grid: "Showing N mints (…)", then a smaller, muted "Last check … from …"', async ({ page }) => {
       await home(page, width)
-      const main = page.locator('.dash-status-main')
-      const sub = page.locator('.dash-status-sub')
-      await expect(main).toHaveText('3 of 4 mints online')
+      const main = page.locator('.dash-showing-count')
+      const sub = page.locator('.dash-showing-check')
+      await expect(main).toHaveText('Showing 4 mints (3 online, 1 offline)')
       await expect(sub).toHaveText(/^\s*Last check .+ from Nuremberg\s*$/)
       const [m, s] = await Promise.all([main, sub].map(l => l.evaluate(e => {
-        const cs = getComputedStyle(e); const r = e.getBoundingClientRect()
-        return { size: parseFloat(cs.fontSize), color: cs.color, top: r.top, bottom: r.bottom }
+        const cs = getComputedStyle(e)
+        return { size: parseFloat(cs.fontSize), color: cs.color }
       })))
       expect(s!.size).toBeLessThan(m!.size)
       expect(s!.color).not.toBe(m!.color)
-      expect(s!.top).toBeGreaterThanOrEqual(m!.bottom - 1) // its own line, under the count
-      await expect(page.locator('.dash-status')).not.toContainText('answered')
+      await expect(page.locator('.dash-status')).toHaveCount(0)
     })
 
     test('"New to Cashu? Start with the basics." starts a new line of the description', async ({ page }) => {

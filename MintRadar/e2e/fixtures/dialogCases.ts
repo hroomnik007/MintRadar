@@ -67,7 +67,7 @@ export const CASES: ModalCase[] = [
     dialog: css('.rv-modal'), close: '.rv-modal-close',
   },
   {
-    id: 'Review modal (Mint Detail)', name: /write a review/i, login: true,
+    id: 'Review modal (Mint Detail)', name: /^review alpha mint$/i, login: true,
     prepare: async p => {
       await goto(p, DETAIL, '.md-tabs')
       await p.locator('.md-tab', { hasText: 'Reviews' }).click()

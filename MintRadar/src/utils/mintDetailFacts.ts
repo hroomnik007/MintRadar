@@ -140,11 +140,12 @@ export function latencyPercentilesText(p50: number | null | undefined, p95: numb
 }
 
 /**
- * " · 1 outage" next to a 30-day uptime of 99.5 % or more (the figures that used to round to 100 %) that still had
- * outages in the window; '' otherwise. Since U1 (2026-11-22) the figure is shown with one decimal, cut down.
+ * " · 1 outage" / " · 3 outages" after the 30-day uptime whenever the window had an outage (MH4, headers report v3,
+ * 2026-12-16; it was only shown from 99.5 %); '' when there was none. The figure is shown with one decimal, cut down.
  */
 export function uptime30dOutageNote(pct: number | null | undefined, outageCount: number | null | undefined): string {
-  if (pct == null || pct < 99.5 || !outageCount || outageCount <= 0) return ''
+  // MH4 (headers report v3, 2026-12-16): the count whenever there was an outage (it was only shown from 99.5%).
+  if (pct == null || !outageCount || outageCount <= 0) return ''
   return ` · ${outageCount === 1 ? '1 outage' : `${outageCount} outages`}`
 }
 

@@ -169,7 +169,8 @@ export function MintDetailHeader({
                 (2026-10-27). The URL itself stays in the header. */}
             {!isArchived && (
             <>
-            <button className="md-quick-btn" onClick={() => setShowQr(true)}>
+            {/* MH1 (owner-approved headers report v3, 2026-12-16): Mint QR is the one filled button, it works with every wallet. */}
+            <button className="md-quick-btn md-qr-btn" onClick={() => setShowQr(true)}>
               <QrCode size={16} aria-hidden="true" /> Mint QR
             </button>
             {/* Nor for a mint that switched minting or melting off (NUT-04/05 `disabled: true`): Cashu.me

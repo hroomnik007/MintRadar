@@ -103,56 +103,46 @@ function AuditTabBody({ czView, czSyncNote, now, infoText }: {
   const hasWeeks = auditWeeksForChart(czView.weeks).some(w => w.swaps > 0)
   const swapRows = auditSwapsForPeriod(czView.swaps, days, now)
   const swapsSinceNote = auditSwapsSinceNote(czView.swapsSince, days, now)
-  // 2026-11-19 redesign (phase 4e), 2026-11-22 period switch: the verdict panel, the four figures,
-  // Swaps per day (7 days) or Swaps per week (30 days), and the swap list in its own panel.
+  // AU1 (report 1216c, owner-approved 2026-12-16): ONE panel. Head: the title, the source, the sync time and the 7 / 30 days
+  // switch on the right. Body: the verdict, its bar and legend on the left; the small Swaps per day (7 days) or Swaps per
+  // week (30 days) chart on the right. Then the four figures as one strip and the link to the source. Phones: stacked,
+  // the figures 2 x 2. (Until then: three panels, the chart 150 px tall at the full width.)
+  const today = new Date(now).toISOString().slice(0, 10)
+  const chart = days === 7
+    ? (hasDays ? <AuditDays daily={czView.daily} today={today} /> : null)
+    : (hasWeeks ? <AuditWeeks weeks={czView.weeks} /> : null)
   return (
     <div className="md-audit">
-      <section className="md-panel md-audit-collapsible">
-        {/* Desktop heading (the mobile one below is display:none here). */}
-        <div className="md-audit-header md-audit-header-main">
-          <span className="md-panel-title" style={{marginBottom:0}}>Audit stats</span>
-          <span className="md-audit-via">· via cashu.info</span>
-          <AuditSourceInfoIcon text={infoText} />
-          {czSyncNote && <AuditSyncNote note={czSyncNote} testId="audit-cz-sync" />}
-        </div>
-        {/* Mobile heading (mirrors the desktop one above). */}
-        <div className="md-audit-toggle">
-          <span className="md-panel-title" style={{marginBottom:0}}>Audit stats</span>
-          <span className="md-audit-via">· via cashu.info</span>
-          <AuditSourceInfoIcon text={infoText} />
-          {czSyncNote && <AuditSyncNote note={czSyncNote} testId="audit-cz-sync-mobile" />}
-        </div>
-        <div className="md-audit-period" data-testid="audit-period-switch">
-          <div className="md-seg" role="group" aria-label="Period">
-            <button type="button" className={days === 7 ? 'on' : ''} aria-pressed={days === 7} onClick={() => setPeriod(7)}>7 days</button>
-            <button type="button" className={days === 30 ? 'on' : ''} aria-pressed={days === 30} disabled={!has30} onClick={() => setPeriod(30)}>30 days</button>
+      <section className="md-panel md-audit-one" aria-labelledby="md-audit-title" data-testid="audit-panel">
+        <div className="md-audit-head">
+          <div className="md-audit-header md-audit-header-main">
+            <h2 className="md-panel-title" id="md-audit-title">Audit stats</h2>
+            <span className="md-audit-via">via cashu.info</span>
+            <AuditSourceInfoIcon text={infoText} />
+            {czSyncNote && <AuditSyncNote note={czSyncNote} testId="audit-cz-sync" />}
           </div>
-          {!has30 && <p className="audit-cz-muted md-audit-period-note" data-testid="audit-period-missing">30-day swap figures are not stored yet.</p>}
+          <div className="md-audit-period" data-testid="audit-period-switch">
+            <div className="md-seg" role="group" aria-label="Period">
+              <button type="button" className={days === 7 ? 'on' : ''} aria-pressed={days === 7} onClick={() => setPeriod(7)}>7 days</button>
+              <button type="button" className={days === 30 ? 'on' : ''} aria-pressed={days === 30} disabled={!has30} onClick={() => setPeriod(30)}>30 days</button>
+            </div>
+          </div>
         </div>
-        {verdict && <AuditVerdictBlock verdict={verdict} days={days} />}
-        {verdict && <AuditStack verdict={verdict} />}
-        {/* The source under the verdict (owner, 2026-11-20: the "How the auditor tests" panel only repeated the verdict's
-            own sentence, so it went). */}
-        {/* AU1 (2026-12-16): the sync time is in the heading already; the footer is only the link to the source. */}
+        {!has30 && <p className="audit-cz-muted md-audit-period-note" data-testid="audit-period-missing">30-day swap figures are not stored yet.</p>}
+        <div className={`md-audit-body${chart ? '' : ' no-chart'}`}>
+          <div className="md-audit-verdict">
+            {verdict && <AuditVerdictBlock verdict={verdict} days={days} />}
+            {verdict && <AuditStack verdict={verdict} />}
+          </div>
+          {chart && <div className="md-audit-chart" aria-label={days === 7 ? 'Swaps per day' : 'Swaps per week'} role="group">{chart}</div>}
+        </div>
+        <AuditDirections directions={directions} avgSwapTime={avgSwapTime} verdict={verdict} days={days} />
         {czView.sourceHref && (
           <p className="md-audit-src">
             <a href={czView.sourceHref} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open this mint on cashu.info</a>
           </p>
         )}
       </section>
-
-      <AuditDirections directions={directions} avgSwapTime={avgSwapTime} verdict={verdict} days={days} />
-
-      {days === 7 && hasDays && (
-        <section className="md-panel md-audit-days" aria-label="Swaps per day">
-          <AuditDays daily={czView.daily} />
-        </section>
-      )}
-      {days === 30 && hasWeeks && (
-        <section className="md-panel md-audit-days" aria-label="Swaps per week">
-          <AuditWeeks weeks={czView.weeks} />
-        </section>
-      )}
 
       <section className="md-panel md-audit-swaps" aria-labelledby="md-audit-swaps-title">
         <h2 id="md-audit-swaps-title" className="md-panel-title">

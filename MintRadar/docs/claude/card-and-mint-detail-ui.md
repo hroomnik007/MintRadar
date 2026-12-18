@@ -282,7 +282,9 @@ Styles in the "phase 4a" and "Mockup alignment, 2026-11-19" blocks at the end of
 - Under the name: the shareable URL without its scheme with a copy icon (the click copies the share link; a `.onion` URL
   is prefixed with `Tor`, `.md-url-tor`) and `firstSeenLabel`.
 - **Actions** at the page's right edge (under the name on phones, "Cashu.me" there): Mint QR, Open in Cashu.me, Compare,
-  36 px outlined buttons with 16 px lucide icons (icons on phones too). DOM and Tab order: Back, star, URL, actions.
+  36 px buttons with 16 px lucide icons (icons on phones too). **MH1 (headers report v3, 2026-12-16):** Mint QR
+  (`.md-qr-btn`) is the one filled copper button (it works with every wallet); Open in Cashu.me and Compare stay grey
+  outlines; sizes unchanged on phones. DOM and Tab order: Back, star, URL, actions.
   - **Archived** (`archived === true` and not online): no Open in Cashu.me, no Mint QR, no red "Outdated" pill (the
     version text stays). The Archived pill, Compare, the unavailable block, the score and History stay. An offline-only
     mint keeps all actions. Test: `e2e/mint-detail-archived-actions.spec.ts`.
@@ -297,15 +299,17 @@ Styles in the "phase 4a" and "Mockup alignment, 2026-11-19" blocks at the end of
 Moved out of `MintDetail.tsx` on 2026-12-11 (no behaviour change); the latency-test state and every figure stay in `MintDetail.tsx` and are passed in. `uptimeColor` lives in `mintDetail/uptimeColor.ts` (also used by the score breakdown).
 
 Five figures in one frame with thin rules; every figure has one line box (`height: 1.1em`) so "—" and "50 ms" are the
-same height; the whole value is one size ("50 ms", "11 NUTs"). Phones: the score spans the first row (number left, words
-right), then 2 x 2.
+same height. **Headers report v3 (2026-12-16, `css/14-headers-1216.css`):** three rows per figure (number, name, detail),
+units smaller than the number ("50 ms", "99 %" via `splitPercent()`, "11 of 14"); no cell is clickable beyond its own
+link. Phones: the score spans the first row (number left, words right), then 2 x 2.
 
 - **Reliability Score:** the condensed readout, the band word alone ("High"; "Pending" while pending) and a "How it is
   made" button on the same line where it fits. The sentence "Operational health, not solvency." was removed from the tile
   on 2026-12-11 (owner: it made the whole strip row taller); the site footer says "Reliability is a health signal, not
   solvency." on every page, and /methodology explains it. The button (`.md-sc-score-link`) opens the breakdown dialog, at every width (`data-testid="md-summary-score"`; `e2e/mint-detail-summary-score.spec.ts`).
   An unavailable mint's score is grey (see "Grey score").
-- **Latency:** caption `latencyCaption()` ("From Nuremberg", `src/constants/probeLocation.ts`; no ⓘ; `networkHealthIndex.test.ts`,
+- **Latency:** the label reads "Latency From Nuremberg" (`.md-sc-label-aside`, `PROBE_LOCATION`), "Latency Nuremberg" up to 768 px
+  (`.md-sc-from` hidden; E0 A, it did not fit 148 px), the city wraps under the word at 320 px; "Show my latency" is the third row (no ⓘ; `networkHealthIndex.test.ts`,
   `e2e/tooltip-facts.spec.ts`, `e2e/tooltips-removed-captions.spec.ts`). "Show my latency"
   (`CLIENT_LATENCY_BUTTON_LABEL`) is a text link on its own line; the result replaces it in place ("Your latency: 312 ms";
   an error shows "Unreachable" with the reason in an sr-only span), one line, a click measures again; it turns back into
@@ -329,9 +333,12 @@ right), then 2 x 2.
 
 ## Last 30 days (`.md-trace`)
 
+Since the headers report v3 (E1, 2026-12-16) it is the bottom row of the figure card: no gap, no own top border or top
+radius (`.md-strip + .md-trace`), the strip's bottom rule between them.
+
 The 30 daily bars wide (`UptimeBars variant="wide"`), the 30-day figure as "<pct>% uptime, <n> outages" beside the heading
 (`data-testid="md-uptime-30d"`, `uptime30dShown`; the outage note from `uptime30dOutageNote()` (`uxReview1113.test.ts`) is a `white-space: nowrap` span `.md-uptime-30d-note`,
-shown from 99.5 % up, that moves to the next line whole on narrow phones), a date scale (29 days ago … Today). Hidden
+" · 3 outages" whenever the window had one (MH4 2026-12-16; it was only from 99.5 %), that moves to the next line whole on narrow phones), a date scale (29 days ago … Today). Hidden
 without `uptimeDaily30`. Daily colours: green >= 99.5 %, amber >= 95 %, red below, faint stub without probes.
 - **Day readout:** with a mouse, hovering a bar shows one line above it, "18 Nov  97.9% uptime, down 30 min"
   (`uptimeDayReadouts()` in `utils/uptimeBars.ts`: the day's uptime from `uptimeDaily30`, the time down from the
@@ -774,9 +781,34 @@ dialog"), `e2e/copy-buttons.spec.ts`, `e2e/mint-detail-qr-warn.spec.ts`.
 Owner-approved second review (artifact WzgoLDRrDeVCpE7KU3zU9M); specs in `e2e/review-1216b.spec.ts`.
 - **History (HI1):** the period switch and the metric switch (Latency · Uptime · Score) share one control row above the four figures; the chart stays its own panel ("Latency, 7 days"). The outage figure follows the period (`outageFigureForPeriod` in `utils/historyTimeline.ts`): 24 hours / 7 days count the outages that overlap that span, with "N in 30 days" (or "None in 30 days") under it; 30 / 90 days show the 30-day count and the recovery sentence as before (the outage list holds 30 days).
 - **History (HI2):** the "Outage" / "Software" word ends a row only in the All view, and only when the list holds both kinds; then an All · Outages · Software switch sits in the "What happened" head.
-- **NUTs (NU1):** "What works with this mint" first (left column), then "Supported NUTs": the count line ("All 14 NUTs we track" when none is missing) and the 14 NUTs as chips in number order (copper-green supported, amber switched off, red missing; each opens the NUT modal; touch band 44 px). The grouped rows with one sentence each are behind "What each NUT does", closed at every width (owner, 2026-12-16). Fees and limits alone on the right.
+- **NUTs (NU1):** "What works with this mint" first (left column), then "Supported NUTs": the count line ("All 14 NUTs we track" when none is missing) and the 14 NUTs as chips in number order (copper-green supported, amber switched off, red missing; each opens the NUT modal; touch band 44 px). The grouped rows with one sentence each are behind "What each NUT does", closed at every width (owner, 2026-12-16); opening it scrolls the list to its top under the navbar (`scrollIntoView` on `toggle`, smooth unless reduced motion; `scroll-margin-top: nav-h + 16px`). Fees and limits alone on the right.
 - **NUTs (NU2):** the ⓘ of Fees and limits sits right after its title.
 - **Audit (AU1):** the success tile is "Success, this mint · 7 days" = (total − failures attributed to the mint) / total, so it agrees with the verdict sentence; the plain rate goes under it ("87.5% counting failures elsewhere") when it differs (`auditSuccessTile`). The sync time is in the heading only; the footer is just "Open this mint on cashu.info".
 - **Audit (AU2):** Swaps per day / per week span the whole panel, columns 160 px tall (`BAR_MAX_PX` 150).
+
+### Report 1216c (owner-approved 2026-12-16, artifact QnAd9FE1ET4VnZoFYGsCLr; `mintDetail/css/15-report-1216c.css`)
+
+The two lines above (HI2, AU2) are superseded:
+- **History › What happened (H1):** the All · Outages · Software switch (with counts) and the kind column are ALWAYS there. With
+  `outageCount === 0` (a real answer, not a failed request) the first row is "30 days ✓ **No outages** / The mint answered
+  every 5-minute check that counts as an outage." (`data-testid="md-ev-none"`, green check, kind "Outage",
+  `NO_OUTAGES_ROW_TEXT`); "Outages 0" shows that row. The old `.md-hist-none` sentence above the list is gone. Phones (≤640
+  px) hide the kind column.
+- **Audit (AU1):** ONE panel (`.md-audit-one`, `data-testid="audit-panel"`): head = "Audit stats", "via cashu.info", ⓘ, sync
+  time, the 7 days / 30 days switch on the right; body = verdict + bar + legend left, the small chart right (`AuditDays` with
+  `today` → `.is-today`, or `AuditWeeks` on 30 days): columns 84 px tall (`BAR_MAX_PX` 84), at most 26 px wide, count
+  above; then the four figures as a strip with dividers (no box), then "Open this mint on cashu.info". Phones (≤767 px):
+  stacked, figures 2 × 2. Recent swaps stays its own panel.
+- **Recent swaps (AU2):** fixed column shares (`<colgroup>`, 11/24/37/10/8/10 %), order When · Result · Swap · Amount · Fee ·
+  Time; Swap = "Withdrawal to host" / "Deposit from host"; Fee "3 sat"; "Duration" → "Time"; "Show all (18)" → "Show all
+  18 swaps". Phones keep the AU3 card (the "to/from" word hidden).
+- **Review dialog (RV1):** title "Review {mint}" (the dialog's name), sub "How did this mint work for you?"; outline SVG
+  stars 38 px in 44 px buttons; hover / keyboard focus previews half-filled stars and the word, a click fills them; scale
+  `RATING_WORDS` (reviewFormat.ts): 1 Avoid it · 2 Often fails · 3 Works, with problems · 4 Works well · 5 Works great, shown
+  "4 · Works well" (prompt "Choose 1 to 5 stars"); "Signed by" with a neutral S4 chip "Browser extension" / "Remote signer"
+  / "nsec"; field "What should others know? (optional)", placeholder "Deposits, withdrawals, fees, outages…", counter
+  "0 / 500"; ABOVE the buttons "Your review is public on Nostr. If you review this mint again, the new review replaces this
+  one." (kind 38000, d = mint URL; it said "Published permanently", which was not true); buttons Cancel + "Publish review".
+  Pinned by `e2e/report-1216c.spec.ts`.
 - **Audit (AU3):** the filter chips keep the desktop words on phones ("Withdrawals" cut to "Withdr." at 420 px and less); each swap is a two-line card on phones ("Withdrawal · 5 sat" with the result right, then the other mint and when).
 - **Reviews (RE1):** copy npub / open on Nostr / copy link are items of one ⋯ menu ("Review actions", role menu, Escape returns focus; hidden until hover/focus with a mouse, always shown on touch); a rating without a comment starts under the name like a comment; "Hide anonymous" is the copper check box of Filters; 10 reviews at once with "Showing 1–10 of N" and "Show 10 more" (`REVIEWS_PER_PAGE` 10; a review deep link shows every review up to it).
