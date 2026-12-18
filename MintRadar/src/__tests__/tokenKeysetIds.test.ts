@@ -31,24 +31,28 @@ describe('tokenKeysetIdsRaw: the keyset ids read from the token text alone', () 
 })
 
 describe('unsupportedKeysetIds', () => {
-  it('flags ids whose version byte is above what the installed library decodes (keysets v3 today)', () => {
-    expect(unsupportedKeysetIds(['022546ab0a2dee9f', V3_ID, '009a1f293253e41e', '01' + 'a'.repeat(64), 'I2yN+iRYfkzT'])).toEqual(['022546ab0a2dee9f', V3_ID])
+  it('flags ids whose version byte is above what the installed library decodes (03+ with cashu-ts 5; keysets v3 is not flagged)', () => {
+    const V4_ID = '03' + V3_ID.slice(2)
+    expect(unsupportedKeysetIds(['022546ab0a2dee9f', V3_ID, '009a1f293253e41e', '01' + 'a'.repeat(64), 'I2yN+iRYfkzT', '032546ab0a2dee9f', V4_ID])).toEqual(['032546ab0a2dee9f', V4_ID])
     expect(keysetIdVersionByte('I2yN+iRYfkzT')).toBeNull()
     expect(keysetIdVersionByte('0a' + 'b'.repeat(14))).toBe(10)
   })
-  it('the constant matches the installed @cashu/cashu-ts: it throws for version 02 (raise it with the upgrade)', () => {
-    expect(MAX_SUPPORTED_KEYSET_VERSION_BYTE).toBe(1)
+  it('the constant matches the installed @cashu/cashu-ts: 5.x decodes keysets v3 (version 02)', () => {
+    expect(MAX_SUPPORTED_KEYSET_VERSION_BYTE).toBe(2)
     expect(() => getDecodedToken(cashuB('009a1f293253e41e'), [])).not.toThrow()
-    expect(() => getDecodedToken(SPEC_V3, [])).toThrow(/keyset id version/i)
+    expect(getDecodedToken(cashuA([V3_ID]), []).proofs.map(p => p.id)).toEqual([V3_ID])
+    expect(getDecodedToken(cashuB(V3_ID), [V3_ID]).proofs.map(p => p.id)).toEqual([V3_ID, V3_ID])
+    expect(getDecodedToken(SPEC_V3, [V3_ID]).proofs.map(p => p.id)).toEqual([V3_ID])
   })
 })
 
 describe('the unsupported-keyset wording', () => {
-  it('signature chip and spent verdict are neutral, name keysets v3 and say no request was made', () => {
+  it('signature chip and spent verdict are neutral, name a newer keyset format and say no request was made', () => {
     expect(signatureState({ status: 'unsupported-keyset' }, false, 'Alpha')).toEqual({ tone: 'neutral', chip: 'Newer keyset format' })
     const v = tokenVerdict({ spent: { status: 'unsupported-keyset' }, checking: false, signaturesConfirmed: false, mintName: 'Alpha', mintHost: 'alpha' })
     expect(v).toEqual({ tone: 'neutral', chip: 'Spent check not available', sub: `${UNSUPPORTED_KEYSET_SENTENCE} No request was made to the mint.` })
-    expect(UNSUPPORTED_KEYSET_SENTENCE).toContain('keysets v3')
+    expect(UNSUPPORTED_KEYSET_SENTENCE).toContain('newer keyset format')
+    expect(UNSUPPORTED_KEYSET_SENTENCE).not.toContain('keysets v3')
     expect(UNSUPPORTED_KEYSET_SENTENCE).not.toMatch(/\b(trust|proofs?)\b/i)
   })
 })

@@ -77,7 +77,7 @@ describe('readPaymentRequestExtras: creqA (CBOR)', () => {
   it('absent fields give nulls (also for an empty request and a request of other fields only)', () => {
     expect(readPaymentRequestExtras(creqAOf({}))).toEqual(NO_EXTRAS)
     expect(readPaymentRequestExtras(creqAOf({ m: [MINT], a: 1, u: 'sat', d: 'x' }))).toEqual(NO_EXTRAS)
-    expect(readPaymentRequestExtras(new PaymentRequest(undefined, 'x', 5, 'sat', [MINT]).toEncodedCreqA())).toEqual(NO_EXTRAS)
+    expect(readPaymentRequestExtras(new PaymentRequest({ id: 'x', amount: 5, unit: 'sat', mints: [MINT] }).toEncodedCreqA())).toEqual(NO_EXTRAS)
   })
 
   it('the prefix is case-insensitive and the string is trimmed', () => {
