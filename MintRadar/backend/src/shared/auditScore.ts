@@ -181,8 +181,11 @@ export function auditPartPoints(
   now: number,
   long: AuditLongWindow | null | undefined,
   quotes: QuoteChecks | null | undefined,
+  ongoingOutage: boolean = false,
 ): number {
-  return quoteFallbackApplies(blamed, total, fetchedAt, now, long, quotes)
-    ? quoteFallbackPoints(quotes) as number
-    : auditComponent(blamed, total, fetchedAt, now, long)
+  if (quoteFallbackApplies(blamed, total, fetchedAt, now, long, quotes)) return quoteFallbackPoints(quotes) as number
+  // Methodology 14: a mint that is down right now earns no neutral half-credit for audit data that is missing or too
+  // old (the data went stale BECAUSE it is down); data that is still scored, and the quote check, count as before.
+  if (ongoingOutage && auditDataState(blamed, total, fetchedAt, now, long) !== 'scored') return 0
+  return auditComponent(blamed, total, fetchedAt, now, long)
 }

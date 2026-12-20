@@ -246,7 +246,7 @@ export function computeReliabilityScore(
   const nScore = nutComponent(nutCount)
   const vScore = versionComponent(version, latestVersions)
   const cScore = contactComponent(contactCount)
-  const aScore = auditPartPoints(audit.blamed, audit.total, audit.fetchedAt, now, audit.long, audit.quotes)
+  const aScore = auditPartPoints(audit.blamed, audit.total, audit.fetchedAt, now, audit.long, audit.quotes, typeof uptime === 'object' && uptime.ongoingOutage === true)
   const total = Math.min(100, Math.round(uScore + nScore + vScore + cScore + aScore))
   return applyNewMintCap(applyAuditFailingCap(total, audit, now), discoveredAt, now)
 }

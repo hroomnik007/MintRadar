@@ -219,14 +219,13 @@ router.get('/api/stats', (_req: Request, res: Response): void => {
 })
 
 export async function computeReliabilityTrend(days: number): Promise<object> {
-  const [result, earliestResult] = await Promise.all([
+  const [result, earliestResult, uptimeResult] = await Promise.all([
     pool.query(
       `SELECT
          (DATE_TRUNC('day', checked_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::date AS date,
          ROUND(AVG(reliability_score) FILTER (WHERE reliability_score IS NOT NULL AND online = true))::int AS avg_reliability,
          -- S5 (report 2026-12-20): the share of successful probes that day and the median latency of the successful ones
          -- (probes of 0 ms or 10 s and more are ignored, as in the Stats median latency).
-         ROUND(100.0 * AVG(CASE WHEN online THEN 1 ELSE 0 END), 2)::float AS uptime_pct,
          (PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY latency_ms)
             FILTER (WHERE online = true AND latency_ms > 0 AND latency_ms < 10000))::int AS median_latency
        FROM mint_history
@@ -239,7 +238,20 @@ export async function computeReliabilityTrend(days: number): Promise<object> {
     // Network-wide oldest probe, unbounded — used to tell the frontend when
     // the selected window (e.g. 90d) exceeds what's actually been collected.
     pool.query('SELECT MIN(checked_at) AS earliest FROM mint_history'),
+    // Uptime of a day, defined as the "average uptime" tile of Stats defines it (report 2026-12-20): the mean of each mint's
+    // share of answered probes that day, over the mints that answered at least once that day (a mint offline all day is
+    // "degraded" and left out), rounded down to one decimal. So today's point is the figure of that tile.
+    pool.query(
+      `SELECT date, (FLOOR(AVG(share) FILTER (WHERE any_ok) * 1000) / 10)::float AS uptime_pct FROM (
+         SELECT (DATE_TRUNC('day', checked_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::date AS date, url,
+                AVG(CASE WHEN online THEN 1 ELSE 0 END) AS share, BOOL_OR(online) AS any_ok
+           FROM mint_history WHERE checked_at > NOW() - INTERVAL '1 day' * $1 GROUP BY 1, 2
+       ) d GROUP BY date`, [days]),
   ])
+  const uptimeByDay = new Map<string, number>()
+  for (const r of (uptimeResult?.rows ?? []) as Array<{ date: Date; uptime_pct: unknown }>) {
+    if (typeof r.uptime_pct === 'number') uptimeByDay.set(r.date.toISOString().slice(0, 10), r.uptime_pct)
+  }
   const earliestRaw = earliestResult.rows[0]?.earliest as Date | null
   const earliestCheckedAt = earliestRaw ? earliestRaw.toISOString() : null
   const daysOfDataAvailable = earliestRaw
@@ -249,7 +261,7 @@ export async function computeReliabilityTrend(days: number): Promise<object> {
     trend: result.rows.map(r => ({
       date: (r.date as Date).toISOString().slice(0, 10),
       avgReliability: r.avg_reliability as number,
-      uptimePct: typeof r.uptime_pct === 'number' ? r.uptime_pct : null,
+      uptimePct: uptimeByDay.get((r.date as Date).toISOString().slice(0, 10)) ?? null,
       medianLatencyMs: typeof r.median_latency === 'number' ? r.median_latency : null,
     })),
     periodDays: days,

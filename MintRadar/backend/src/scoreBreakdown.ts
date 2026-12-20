@@ -73,7 +73,7 @@ export function computeScoreBreakdown(
 ): ScoreBreakdown {
   const uptime = uptimeComponent(uptimeInput)
   const parts = typeof uptimeInput === 'number' ? null : uptimeParts(uptimeInput)
-  const auditPts = auditPartPoints(audit.blamed, audit.total, audit.fetchedAt, now, audit.long, audit.quotes)
+  const auditPts = auditPartPoints(audit.blamed, audit.total, audit.fetchedAt, now, audit.long, audit.quotes, typeof uptimeInput === 'object' && uptimeInput.ongoingOutage === true)
   const fromQuotes = quoteFallbackApplies(audit.blamed, audit.total, audit.fetchedAt, now, audit.long, audit.quotes)
   const nuts = nutComponent(nutCount)
   const versionPts = versionComponent(version, latestVersions)

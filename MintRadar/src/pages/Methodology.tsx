@@ -222,7 +222,8 @@ export default function Methodology() {
           <p>
             The score is <strong>neutral, {M.audit.neutral} of {w.audit}</strong>, instead of a penalty when the mint has
             fewer than {M.audit.minSwaps} swaps in both windows, or when there is no usable cashu.info data and fewer
-            than {M.audit.quoteFallback.minChecks} quote checks.
+            than {M.audit.quoteFallback.minChecks} quote checks. <strong>Exception (since version 14):</strong> a mint that is
+            down right now scores 0 instead, because its audit data went missing or stale only because it stopped answering.
           </p>
           <p>
             The Audit tab on a mint page can also show a 7-day or 30-day swap view and weekly snapshots of the same source; those figures are for reading and are not an input to this score.
