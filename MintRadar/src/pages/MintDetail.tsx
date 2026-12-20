@@ -682,6 +682,7 @@ function MintDetailContent({ url }: { url: string }) {
         version={version}
         isOutdated={isOutdated}
         disabledNuts={disabledNuts}
+        swaps={auditState === 'scored' && auditWindow ? { ok: auditWindow.total - Math.min(auditWindow.blamed ?? 0, auditWindow.total), total: auditWindow.total, days: auditWindow.days } : null}
       />
 
       {/* The 30 daily bars, wide (2026-11-19 redesign, phase 4): the same data as the mint cards (/api/mints/known

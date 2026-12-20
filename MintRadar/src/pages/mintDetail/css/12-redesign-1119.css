@@ -50,7 +50,7 @@
 /* Five figures in one frame, thin rules between them. */
 .mint-detail .md-summary.md-strip {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.25fr) repeat(5, minmax(0, 1fr));
   gap: 0;
   margin: 22px var(--page-pad) 0;
   padding: 0;
@@ -127,6 +127,8 @@
   }
   .mint-detail .md-strip .md-sc-score .md-strip-readout { grid-row: 1 / span 2; }
   .mint-detail .md-strip .md-sc-score .md-sc-label, .mint-detail .md-strip .md-sc-score .md-sc-sub { grid-column: 2; }
+  /* Five tiles after the score: the last one takes the full row. */
+  .mint-detail .md-strip .md-sc-swaps { grid-column: 1 / -1; border-left: 0; }
   .md-trace { padding: 14px 16px 12px; }
   /* Five tabs side by side, no sideways scroll (owner, 2026-11-18). */
   .mint-detail .md-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; overflow: visible; }

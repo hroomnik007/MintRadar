@@ -33,12 +33,14 @@ export interface MintSummaryStripProps {
   version: string | undefined
   isOutdated: boolean
   disabledNuts: readonly string[]
+  /** D2 (report 2026-12-20): swaps without an attributed failure over the deciding audit window; null while there is no usable audit data. */
+  swaps: { ok: number; total: number; days: number } | null
 }
 
 export function MintSummaryStrip({
   scorePending, scoreText, scoreA11y, scoreTone, badgeInfo, tsInfo, badgeLastNote, setShowReliabilityBreakdown, latency,
   isArchived, testClientLatency, testingLatency, clientLatency, uptimeTile, tileReviewCount, tileAvgRating, reviewSurge,
-  tileOperatorExcluded, operatorExcludedNote, nutCount, version, isOutdated, disabledNuts,
+  tileOperatorExcluded, operatorExcludedNote, nutCount, version, isOutdated, disabledNuts, swaps,
 }: MintSummaryStripProps) {
   return (
     <div className="md-summary md-strip">
@@ -133,6 +135,16 @@ export function MintSummaryStrip({
           {isOutdated && <span className="md-outdated-pill">Outdated</span>}
           {disabledNuts.length > 0 && <span className="md-sc-nut-disabled">{disabledNuts.length} disabled</span>}
         </div>
+      </div>
+      {/* D2: the strongest figure of the Audit tab, the share of swaps that worked (same count as the Audit row of the score). */}
+      <div className="md-sc md-sc-swaps" data-testid="md-summary-swaps">
+        {swaps && swaps.total > 0 ? (
+          <div className="md-sc-value">{Math.round((swaps.ok / swaps.total) * 100)}<span className="md-strip-unit">%</span></div>
+        ) : (
+          <div className="md-sc-value sm" style={{color:'var(--text-faint)'}}>No data</div>
+        )}
+        <div className="md-sc-label">Swaps worked</div>
+        <div className="md-sc-sub">{swaps && swaps.total > 0 ? `${swaps.ok} of ${swaps.total} in ${swaps.days} d` : 'No swaps audited yet'}</div>
       </div>
     </div>
   )
