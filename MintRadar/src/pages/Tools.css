@@ -829,3 +829,7 @@ a.token-action-btn:focus {
 /* T2 (report 2026-12-20): what the pasted text was recognised as. Green for a match, amber when it is not what the field takes. */
 .in-pill { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border: 1px solid var(--green-soft-strong); border-radius: 8px; background: var(--green-soft); color: var(--text); font-size: var(--fs-label); }
 .in-pill.is-warn { border-color: var(--amber-soft-strong); background: var(--amber-soft); color: var(--text); }
+
+/* T1 (report 2026-12-20): how many mints matched, and where the order comes from. */
+.wizard-match-line { margin: 0 0 12px; color: var(--text2); font-size: var(--fs-sm); }
+.wizard-match-line a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }

@@ -828,3 +828,9 @@ The two lines above (HI2, AU2) are superseded:
 ## NUTs tab and Audit additions (2026-12-20, report D7, D8)
 - **NUTs tab:** the line under "Supported NUTs" adds " · network median N" (median count of tracked NUTs over the online, non-archived mints; `utils/networkNutMedian.ts`, hidden for fewer than 5 mints) and, when a tracked NUT is not offered, "Missing: NUT-15 (name), ...".
 - **Audit, Recent swaps:** under the All / Deposits / Withdrawals / Failed chips a second row "N failed: Lightning payment 2, Swap 1, ..." (`failedSwapStages` in `utils/auditCz.ts`, `.au-stage` chips). A stage chip sets the filter to Failed and shows only the rows that broke at that stage; the grey "not counted" rows are not in it.
+
+## Figure strip: sixth tile "Swaps worked" (2026-12-20, report D2)
+`MintSummaryStrip` has a sixth tile after NUTs supported: the share of swaps without an attributed failure over the deciding audit window (same numbers as the Audit row of the score: `decidingAuditWindow`), with "N of M in D d" under it; "No data" while the audit is not scored. Desktop six columns, 3 x 2 up to 1100 px, on phones the score spans row one and this tile spans the last row. `data-testid="md-summary-swaps"`. The TLS row of the Network card was already amber from 30 days before the end (D3, `networkInfo.ts`).
+
+## Percentile chips (2026-12-20, report N6)
+Under the figure strip a line of chips: "Scores higher than N % of other mints" and "Faster than N % of other mints" (`utils/networkPercentiles.ts`, computed in the browser from the known-mints list; online, non-test peers; hidden below 10 peers, for an archived mint, and per chip when the mint lacks the figure). No request of its own.

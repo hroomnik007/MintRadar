@@ -64,6 +64,7 @@ import { ScoreBreakdownPanel } from './mintDetail/ScoreBreakdownPanel'
 import { UnitsMethodsPanel } from './mintDetail/UnitsMethodsPanel'
 import { LightningPanel } from './mintDetail/LightningPanel'
 import { networkNutMedian } from '@/utils/networkNutMedian'
+import { networkPercentiles } from '@/utils/networkPercentiles'
 import { WatchLoginModal } from './mintDetail/WatchLoginModal'
 import { ReliabilityBreakdownModal } from './mintDetail/ReliabilityBreakdownModal'
 import { MintNotTracked, MintInvalidUrl } from './mintDetail/MintNotTracked'
@@ -281,6 +282,7 @@ function MintDetailContent({ url }: { url: string }) {
   const isOnline = data?.online ?? knownMint?.online ?? false
   // The 24-hour median (else the latest probe), as on the cards and in the sort.
   const latency = knownMint ? headlineLatencyMs(knownMint) : null
+  const percentiles = knownMint?.archived === true ? null : networkPercentiles(knownMintsData, url)
   const version = data?.info?.version ?? knownMint?.version ?? undefined
   // The one "latest" of this mint's software family, as the API sent it with the stored score (versionRule.ts).
   const versionLatestMap = latestMapFor(knownMint?.version, knownMint?.softwareLatest)
@@ -682,7 +684,16 @@ function MintDetailContent({ url }: { url: string }) {
         version={version}
         isOutdated={isOutdated}
         disabledNuts={disabledNuts}
+        swaps={auditState === 'scored' && auditWindow ? { ok: auditWindow.total - Math.min(auditWindow.blamed ?? 0, auditWindow.total), total: auditWindow.total, days: auditWindow.days } : null}
       />
+
+      {/* N6 (report 2026-12-20): where this mint stands among the online mints, computed here from the list already loaded. */}
+      {percentiles && (
+        <p className="md-pctl" data-testid="md-percentiles">
+          {percentiles.score !== null && <span className="md-pctl-chip">Scores higher than {percentiles.score} % of other mints</span>}
+          {percentiles.latency !== null && <span className="md-pctl-chip">Faster than {percentiles.latency} % of other mints</span>}
+        </p>
+      )}
 
       {/* The 30 daily bars, wide (2026-11-19 redesign, phase 4): the same data as the mint cards (/api/mints/known
           uptimeDaily30). The 30-day figure that sat in the Uptime tile is the sentence beside the heading. */}

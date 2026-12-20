@@ -79,7 +79,7 @@ test('390px: one column in the order Status, Unit, Method, Software, Reliability
   await expect(page.locator('.fp-label')).toHaveText(['Status', 'Unit', 'Method', 'Software', 'Reliability', 'Hide'])
   const labels = await page.locator('.fp-label').evaluateAll(els => els.map(e => e.getBoundingClientRect().top))
   for (let k = 1; k < labels.length; k++) expect(labels[k]!).toBeGreaterThan(labels[k - 1]!)
-  await expect(page.locator('.fp-foot button')).toHaveText(['Reset', /^Show \d+ mints?$/])
+  await expect(page.locator('.fp-foot button')).toHaveText([/^Show \d+ mints?$/])
 })
 
 for (const width of [390, 360, 320]) {

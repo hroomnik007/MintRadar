@@ -4,6 +4,7 @@
 // limiter and its middleware), onDemandProbe.ts (GET /api/mint/probe's live probe), knownMintsSnapshot.ts (the
 // /api/mints/known rows shared with the wallet API), routes/*.ts (one router per area).
 import './wsPolyfill.js'
+import { serverTiming } from './serverTiming.js'
 import express, { type Request, type Response, type NextFunction } from 'express'
 import cors from 'cors'
 import { initDb } from './db.js'
@@ -67,6 +68,9 @@ app.disable('x-powered-by')
 // us, which overwrites X-Forwarded-For with $remote_addr (deploy/nginx.conf).
 // Pinned by __tests__/security/trust-proxy.test.ts.
 app.set('trust proxy', 1)
+
+// Server-Timing (P6): the time the app took, visible in DevTools.
+app.use(serverTiming)
 
 // Security headers
 app.use((_req: Request, res: Response, next: NextFunction) => {

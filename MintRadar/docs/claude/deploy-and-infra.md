@@ -211,3 +211,7 @@ Every mint icon is reduced to at most 144 x 144 px by nginx (owner chose nginx o
 - nginx copies `Cache-Control` and `Content-Type` of the REDIRECTING response onto the final one, so the redirect response carries neither (pinned in `integration/mint-icon.test.ts`).
 - Resized responses carry a weak ETag (304 works); headers: the backend's `Cache-Control` (7 days), CSP `default-src 'none'; sandbox`, CORP, plus server-level security headers. No nginx cache. Deploy order of backend vs nginx does not matter.
 - Check: `curl -s -o /dev/null -w '%{size_download} %{content_type}\n' 'https://mintradar.org/api/mint/icon?url=https%3A%2F%2Fmint.macadamia.cash'` (about 18 KB instead of 250 KB).
+
+## Server-Timing and the "starting" retry (2026-12-20, report P6, P5)
+- **Server-Timing (P6):** every backend response carries `Server-Timing: app;dur=<ms>` (`backend/src/serverTiming.ts`, first middleware): the time from the request arriving to its headers being written. In DevTools (Network, Timing) the rest of the wait is network. Only a duration. An nginx `$request_time` log field was not added (nginx is applied by hand and checked for drift; the app figure answers the same question).
+- **Starting retry (P5):** `src/core/startingRetry.ts` wraps `window.fetch`: a same-origin GET `/api/` that answers `503 {"error":"starting"}` (readiness gate) is repeated up to 3 times after Retry-After (at most 3 s) instead of every query showing its error state. Other statuses, bodies, POSTs and other origins are untouched.

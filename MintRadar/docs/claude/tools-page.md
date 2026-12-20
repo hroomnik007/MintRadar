@@ -154,6 +154,9 @@ Rows: Mint (always a picture, name as link, host `.trc-host`), Mint status (dot 
 ## Detected-format pill (2026-12-20, report T2)
 Under each inspector's field a pill says what the pasted text was recognised as: "Detected: token (cashuB)" / "(cashuA)" in the Token inspector, "Detected: payment request (creqA)" / "(creqB)" / "bitcoin link" in the Payment request inspector, amber "Not recognised: ..." (or "looks like a payment request / a token: use the other inspector") otherwise. Prefix checks only (`utils/inputDetect.ts`, `components/DetectPill.tsx`): no decoding, no request, and the inspectors themselves still parse on the button and report the real errors. The pill replaces the "Paste a ... first." hint as soon as the field is not empty. The two inspectors stay separate.
 
+## Wizard result line (2026-12-20, report T1)
+Above the recommendations: "N online mints match your answers. The best 3, with the reasons: Why these?" (`data-testid="wizard-match-line"`, N = the candidates before ranking; the link goes to `/methodology#components`). The one-sentence reasons per row existed already.
+
 ## cashu-ts 5 (DRAFT, 2026-12-07; do not merge until 5.0.0 is stable)
 
 Branch `ara/cashu-ts-v5` runs on `@cashu/cashu-ts@5.0.0-rc.15`. What changed in our code: `hasValidDleq` → `verifyMintSignatures` (async, batch; a proof whose keyset or keys cannot be resolved is not passed in and stays `dleqValid: null` = unresolved; a keysets v3 proof has no DLEQ and is checked by a pairing, so it counts as checkable); `getTokenMetadata().incompleteProofs` → gone, so the local keyset ids and condition kinds both come from `getDecodedToken(token, [])`; `new PaymentRequest(...)` takes one options object (tests and e2e only); `checkProofsStates` needs the proof `id` (it picks the hash-to-curve for Y). v5 decodes keysets v3 tokens itself, so `MAX_SUPPORTED_KEYSET_VERSION_BYTE` is 2 and a keysets v3 token is decoded and checked at the mint like any other.

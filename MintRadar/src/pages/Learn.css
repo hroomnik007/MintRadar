@@ -41,3 +41,7 @@
   .learn-mod-num { font-size: 40px; }
   .learn-mod-len { grid-column: 2; padding: 0; }
 }
+
+/* LR1 (report 2026-12-20): reading progress kept in this browser. */
+.learn-progress { margin: 0 var(--page-pad) 14px; color: var(--text2); font-size: var(--fs-sm); }
+.learn-mod-done { display: inline-flex; vertical-align: middle; margin-right: 6px; color: var(--accent); }

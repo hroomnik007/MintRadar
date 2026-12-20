@@ -1012,6 +1012,12 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
           <h3 className="sr-only" tabIndex={-1} ref={resultsHeadingRef} data-testid="wizard-results-heading">
             {recs.length === 0 ? 'No matching mints' : `${recs.length} recommended ${recs.length === 1 ? 'mint' : 'mints'}`}
           </h3>
+          {recs.length > 0 && recsCtx && recsCtx.total > 0 && (
+            <p className="wizard-match-line" data-testid="wizard-match-line">
+              {recsCtx.total} online {recsCtx.total === 1 ? 'mint matches' : 'mints match'} your answers. {recs.length === 1 ? 'The best one' : `The best ${recs.length}`}, with the reasons:{' '}
+              <Link to="/methodology#components">Why these?</Link>
+            </p>
+          )}
           {recs.length === 0 ? (
             recsCtx?.limit != null && recsCtx.total > 0
               ? <div className="wizard-no-results">{latencyLimitEmptyText(recsCtx.limit)}</div>

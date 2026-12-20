@@ -7,7 +7,10 @@ import { useWatchlistStore } from '@/stores/watchlist.store'
 import { startBunkerRestore } from '@/core/nostr/lazy'
 import { clearStaleNsecSession } from '@/stores/auth.store'
 import { reloadOnChunkError } from '@/utils/chunkReload'
+import { installStartingRetry } from '@/core/startingRetry'
 import './index.css'
+
+installStartingRetry()
 
 // Vite fires this when a lazy chunk or its preloaded deps fail to load (stale
 // build after a deploy). If we can reload, swallow the error; otherwise let it

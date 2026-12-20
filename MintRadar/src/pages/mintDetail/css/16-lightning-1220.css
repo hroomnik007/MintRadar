@@ -17,3 +17,7 @@
 .md-spec .md-panel-title { font-size: var(--fs-sm); }
 .md-spec > .md-panel-title { font-size: inherit; }
 .md-spec .md-keysets-at-overview { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px; }
+
+/* N6 (report 2026-12-20): where the mint stands among the others, a line of chips under the figure strip. */
+.mint-detail .md-pctl { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px var(--page-pad) 0; }
+.mint-detail .md-pctl-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text2); font-size: var(--fs-label); }

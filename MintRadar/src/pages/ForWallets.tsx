@@ -6,6 +6,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useHashScroll, useNavbarOffset } from '@/hooks/useDocPageScroll'
 import { CodeBlock } from '@/components/CodeBlock'
 import { WalletRequestBuilder } from '@/components/WalletRequestBuilder'
+import { WalletTryIt } from '@/components/WalletTryIt'
 import { CONTACT_NIP05, CONTACT_NPUB, REPO_URL } from '@/constants/contact'
 import {
   WALLET_API_BASE, WALLET_API_FACTS as F, WALLET_EXAMPLES, DOCS_API_URL, DOCS_OPENAPI_URL, MCP_FACTS,
@@ -122,6 +123,7 @@ export default function ForWallets() {
           <h3 className="doc-h3">1. List the sat mints with a score of 80 or more</h3>
           <Example level="h4" id="list-curl" label="curl" />
           <Example level="h4" id="list-fetch" label="JavaScript" />
+          <WalletTryIt />
           <p>
             By default only online, scored mints that are not on the test-mint list are returned, best score first.
           </p>
