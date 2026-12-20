@@ -29,10 +29,11 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   // The outdated-software ⓘ and the five Network health factor ⓘ, at every width since the 2026-11-19 redesign (the
   // factors were behind a phone-only dialog below 1024 px).
   // 11 since review 2026-12-19 (X7-X10): the lines under "average uptime", Network health (title and the band legend from
-  // the band word), Most reliable, Score movers and Lightning node hosting became ⓘ.
-  stats: same([11, 8]),
+  // the band word), Most reliable, Score movers and Lightning node hosting became ⓘ. 10 since 2026-12-20: the band legend
+  // is a visible line under the factors again (owner).
+  stats: same([10, 8]),
   // 0 opened: a modal covers the page, its own content (software list) has no ⓘ, the page's triggers are behind the overlay.
-  'stats-software-modal': same([11, 0]),
+  'stats-software-modal': same([10, 0]),
   // 2 since 2026-11-28: the ⓘ next to each inspector's title (where a pasted token or request goes).
   tools: same([2, 2]),
   // 6: the two title ⓘ, the test-mint chip, the ⓘ after the action buttons (2026-11-28), Signatures and Mint fee.

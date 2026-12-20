@@ -563,7 +563,7 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/stats.html` (phone: `mobi
 
 **Review 2026-12-19 (owner, supersedes parts of the mockup alignment below and of ST3):** the explanation lines under
 the panel titles are ⓘ now: "average uptime" (`avgUptimeLeftOutText`, the tile note says "last 24 h"), Network health
-(`nhiSubtitle()` + `NHI_REFRESH_TEXT` after the title; the band legend opens from the band word, `.nhi-legend` is gone),
+(`nhiSubtitle()` + `NHI_REFRESH_TEXT` after the title; the band legend `.nhi-legend` is a line of dots under the factors: X8 moved it behind the band word on 2026-12-19, the owner put it back 2026-12-20),
 Most reliable (the ranking per tab), Score movers ("Test mints are not included."), Lightning node hosting ("Network of
 the public Lightning node behind each mint."; the line keeps "N of M on X"), and the sources ⓘ of Where the mints run
 gained "When a provider or node goes down, all its mints do." (shortened to stay within 220 characters; the foot keeps only the

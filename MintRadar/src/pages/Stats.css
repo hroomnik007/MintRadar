@@ -1370,6 +1370,12 @@
   font-stretch: 75%; letter-spacing: -0.02em; line-height: 1;
 }
 .stats-page .nhi-word { font-size: var(--fs-sm); color: var(--text2); }
+.stats-page .nhi-legend {
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; align-items: center;
+  font-family: var(--font-body); font-size: var(--fs-label); color: var(--text2); letter-spacing: 0;
+}
+.stats-page .nhi-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.stats-page .nhi-legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 .stats-page .nhi-breakdown { margin: 0; display: grid; gap: 12px; }
 .nhi-row-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 5px; }
 .nhi-row-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); color: var(--text); }
@@ -1804,13 +1810,16 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
    nhi: 328.7 from 1280, 392.9 at 1024-1279, 470.1 at 769-1023, 452.1 at 768, 343 up to 767.
    stack = Most reliable: 420 from 1280; 847.9 at 769-1279 and 775.9 at 768 (the row of the taller movers card);
    372 at 334-767, 382 up to 333.
-   sw = Software in use, alone in its row on phones: 414.6 at 414-767, 432.8 at 404-413, 451.6 at 330-403, 470.4 below. */
+   sw = Software in use, alone in its row on phones: 414.6 at 414-767, 432.8 at 404-413, 451.6 at 330-403, 470.4 below.
+   Same day, the band legend back under the factors (owner): 768 px and up unchanged (the panel had the room); up to 767
+   nhi 376.5 at 401-767 and 402 up to 400 (the legend takes two lines), board 3637.9 to 3966.7 up to 767. */
 .stats-page { --stats-reserve-board: 2342px; --stats-reserve-nhi: 328px; --stats-reserve-stack: 420px; --stats-reserve-sw: 0px; }
 @media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2807px; --stats-reserve-nhi: 392px; --stats-reserve-stack: 847.9px; } }
 @media (max-width: 1023px) { .stats-page { --stats-reserve-board: 3050px; --stats-reserve-nhi: 470px; } }
 @media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2523px; --stats-reserve-nhi: 452px; --stats-reserve-stack: 775.9px; } }
-@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3604px; --stats-reserve-nhi: 343px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
+@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3637px; --stats-reserve-nhi: 376.5px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
 @media (max-width: 413px)  { .stats-page { --stats-reserve-sw: 432.8px; } }
+@media (max-width: 400px)  { .stats-page { --stats-reserve-nhi: 402px; } }
 @media (max-width: 403px)  { .stats-page { --stats-reserve-sw: 451.6px; } }
 @media (max-width: 333px)  { .stats-page { --stats-reserve-stack: 382px; } }
 @media (max-width: 329px)  { .stats-page { --stats-reserve-sw: 470.4px; } }

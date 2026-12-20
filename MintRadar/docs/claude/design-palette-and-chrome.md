@@ -613,7 +613,7 @@ Report with before/after mockups: `~/Claude/refs/mintradar-uiux-1219/index.html`
 - **Text (X1-X12):** no "24 h / Now" under the card bars; "Showing N of M" under the grid only when some mints are not
   shown; Mint Detail header has no "Tracked since MintRadar started" line (only "First seen by MintRadar in …" for
   later mints); "Methodology v13" is the link; Keysets explanation and the method meanings (bolt11) are tooltips; Stats:
-  uptime rule, Network health factors, band legend (from the band word), Most reliable ranking, Score movers test-mint
+  uptime rule, Network health factors, Most reliable ranking, Score movers test-mint
   rule and the Lightning hosting explanation are tooltips, latency note "last 24 h"; Tools subtitles one short line and
   "Find a mint for me" first at every width; Wallets one disclaimer (footnote) and 10-16 word blurbs.
 - **Layout:** Mint Detail on phones: the status starts the URL line, the star stays on the name line (desktop unchanged).

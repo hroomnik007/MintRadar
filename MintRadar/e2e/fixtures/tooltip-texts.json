@@ -937,7 +937,6 @@
       "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
       "Five factors, weighted. Updated every 5 minutes.",
-      "High from 80 · Moderate 40 to 79 · Low below 40",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
       "Mints offline for more than 24 h are left out of uptime.",
@@ -945,7 +944,7 @@
       "Test mints are not included.",
       "Top five by Reliability Score."
     ],
-    "triggers": 11
+    "triggers": 10
   },
   "stats-software-modal@390": {
     "texts": [
@@ -957,7 +956,6 @@
       "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
       "Five factors, weighted. Updated every 5 minutes.",
-      "High from 80 · Moderate 40 to 79 · Low below 40",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
       "Mints offline for more than 24 h are left out of uptime.",
@@ -965,7 +963,7 @@
       "Test mints are not included.",
       "Top five by Reliability Score."
     ],
-    "triggers": 11
+    "triggers": 10
   },
   "stats@1440": {
     "texts": [
@@ -977,7 +975,6 @@
       "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
       "Five factors, weighted. Updated every 5 minutes.",
-      "High from 80 · Moderate 40 to 79 · Low below 40",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
       "Mints offline for more than 24 h are left out of uptime.",
@@ -985,7 +982,7 @@
       "Test mints are not included.",
       "Top five by Reliability Score."
     ],
-    "triggers": 11
+    "triggers": 10
   },
   "stats@390": {
     "texts": [
@@ -997,7 +994,6 @@
       "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
       "Five factors, weighted. Updated every 5 minutes.",
-      "High from 80 · Moderate 40 to 79 · Low below 40",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
       "Mints offline for more than 24 h are left out of uptime.",
@@ -1005,7 +1001,7 @@
       "Test mints are not included.",
       "Top five by Reliability Score."
     ],
-    "triggers": 11
+    "triggers": 10
   },
   "submit-modal@1440": {
     "texts": [

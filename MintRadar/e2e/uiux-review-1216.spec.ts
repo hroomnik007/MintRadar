@@ -123,8 +123,7 @@ test('S14: Network health names its band with the mint words and the legend show
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/stats')
   await expect(page.locator('.nhi-word')).toHaveText(/^(High|Moderate|Low)$/)
-  // X8 (review 2026-12-19, owner): the legend opens from the band word instead of a line under the factors.
-  await expect(page.locator('.nhi-legend')).toHaveCount(0)
-  await page.locator('[data-tooltip-trigger]', { has: page.locator('.nhi-word') }).click()
-  await expect(page.getByRole('tooltip')).toHaveText(/High from 80.*Moderate 40 to 79.*Low below 40/)
+  // The legend is a line under the factors again (owner 2026-12-20; X8 had moved it behind the band word for a day).
+  await expect(page.locator('.nhi-legend')).toHaveText(/High from 80.*Moderate 40 to 79.*Low below 40/)
+  await expect(page.locator('[data-tooltip-trigger]', { has: page.locator('.nhi-word') })).toHaveCount(0)
 })

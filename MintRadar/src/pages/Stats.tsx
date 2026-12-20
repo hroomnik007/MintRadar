@@ -943,14 +943,19 @@ export default function Stats() {
                 <div className="nhi-health">
                   <div className="nhi-big">
                     <span className="nhi-gauge-num nhi-readout" style={{ color: info.color }}>{networkHealth.score}</span>
-                    {/* X8: the band legend opens from the band word (bands unchanged, S14 A). */}
-                    <InfoTooltip width={220} about="Bands" text={`High from ${SCORE_BAND_HIGH} · Moderate ${SCORE_BAND_MODERATE} to ${SCORE_BAND_HIGH - 1} · Low below ${SCORE_BAND_MODERATE}`}><span className="nhi-word">{word}</span></InfoTooltip>
+                    <span className="nhi-word">{word}</span>
                   </div>
                   <div className="nhi-breakdown">
                     {networkHealth.components.map(c => (
                       <NetworkHealthComponentRow key={c.label} component={c} />
                     ))}
                   </div>
+                </div>
+                {/* The band legend under the factors again (owner 2026-12-20, reverts X8's tooltip on the band word). */}
+                <div className="nhi-legend">
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--accent)' }} />High from {SCORE_BAND_HIGH}</span>
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--amber)' }} />Moderate {SCORE_BAND_MODERATE} to {SCORE_BAND_HIGH - 1}</span>
+                  <span><i className="nhi-legend-dot" style={{ background: 'var(--red)' }} />Low below {SCORE_BAND_MODERATE}</span>
                 </div>
               </div>
             </div>
