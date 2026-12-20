@@ -14,6 +14,7 @@ import { IS_DEV } from '../serverConfig.js'
 import { peekLatestReport } from '../monthlyReportStore.js'
 import { computeConcentration } from '../concentration.js'
 import { computeLightningPublic } from '../lightningPublic.js'
+import { computeWeeklyChanges, WEEK_MS, WEEKLY_CHANGE_TYPES } from '../weeklyChanges.js'
 import { createSwrCache } from '../knownMintsCache.js'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '../shared/methodology.js'
 
@@ -197,6 +198,34 @@ export const lightningPublic = createSwrCache<object>({
     })), Date.now())
   }),
   ttlMs: STATS_CACHE_TTL,
+})
+
+// "What changed this week" (weeklyChanges.ts): confirmed structural changes of the last 7 days and the mints first seen.
+export const weeklyChanges = createSwrCache<object>({
+  compute: timedSnapshot('weekly-changes', async () => {
+    const [changes, joined] = await Promise.all([
+      pool.query(
+        `SELECT c.url, m.name, c.change_type, c.observed_at FROM mint_changes c JOIN mints m ON m.url = c.url
+         WHERE c.observed_at >= NOW() - ($1::bigint * INTERVAL '1 millisecond') AND c.change_type = ANY($2::text[])
+         ORDER BY c.observed_at DESC LIMIT 500`, [WEEK_MS, [...WEEKLY_CHANGE_TYPES]]),
+      pool.query(
+        `SELECT url, name, discovered_at FROM mints WHERE discovered_at >= NOW() - ($1::bigint * INTERVAL '1 millisecond')
+         ORDER BY discovered_at DESC LIMIT 50`, [WEEK_MS]),
+    ])
+    return computeWeeklyChanges(
+      (changes.rows as Array<Record<string, unknown>>).map(r => ({ url: r['url'] as string, name: publicMintNameOrHost(r['name'] as string | null, r['url'] as string), type: r['change_type'] as string, observedAt: r['observed_at'] as Date })),
+      (joined.rows as Array<Record<string, unknown>>).map(r => ({ url: r['url'] as string, name: publicMintNameOrHost(r['name'] as string | null, r['url'] as string), discoveredAt: r['discovered_at'] as Date })),
+      Date.now())
+  }),
+})
+
+router.get('/api/stats/week', (_req: Request, res: Response): void => {
+  weeklyChanges.get()
+    .then(data => sendCachedBody(res, cachedBodyOf(data), Math.floor(STATS_CACHE_TTL / 1000)))
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/stats/week]', err)
+      res.status(500).json({ error: 'Internal server error' })
+    })
 })
 
 router.get('/api/mints/lightning', (_req: Request, res: Response): void => {

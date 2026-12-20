@@ -1931,3 +1931,12 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 
 /* S4 (report 2026-12-20): how long a moving mint has been offline. */
 .stats-movers-off { color: var(--amber); }
+
+/* N4 (report 2026-12-20): What changed this week, under the board. */
+.stats-week-panel { max-width: var(--dash-chrome-max); margin: 0 auto var(--stats-board-gap, 16px); width: calc(100% - 2 * var(--page-pad)); }
+.stats-week-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.stats-week-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 40px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+.stats-week-list a { flex: 1 1 auto; min-width: 0; padding: 8px 0; color: var(--text2); text-decoration: none; overflow-wrap: anywhere; }
+.stats-week-list a b { color: var(--text); font-weight: 600; }
+.stats-week-list a:hover { color: var(--text); }
+.stats-week-list time { flex: none; color: var(--text3); font-size: var(--fs-label); }

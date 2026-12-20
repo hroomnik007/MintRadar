@@ -15,6 +15,7 @@ import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@
 import { averageUptime24h, formatUptimePct, mintsWithFailedCheck, mintUptime24h, networkHourFailures, networkHourly24, networkHourReadoutText, networkHoursSummary, networkHoursText, networkHourTone } from '@/utils/networkUptime24h'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { IcClose } from '@/components/IcClose'
+import { WeeklyChangesPanel } from '@/components/stats/WeeklyChangesPanel'
 import { ReliabilityTrendView, type TrendMetric } from '@/components/stats/ReliabilityTrendChart'
 import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
 import { useModalFocus } from '@/hooks/useModalFocus'
@@ -1212,6 +1213,7 @@ export default function Stats() {
           onLnHost={setLnHostModal}
         />
       </div>
+      <WeeklyChangesPanel />
       {cityModal !== null && (
         <CityMintsModal
           loc={cityModal}

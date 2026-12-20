@@ -491,3 +491,7 @@ Rate limit: **3 requests / hour / pubkey**.
 When MintRadar's own probe lost its network in the last 24 hours: `{ "gaps": [{ "start": "2026-12-10T03:10:02.000Z", "end": "2026-12-10T03:20:01.000Z" }] }`, oldest first, `[]` when none. A window is the run of probe cycles classified as a suspected outage of our own network (most previously online mints failed with network errors while cashu.info saw them up); the failures of those cycles were not recorded and sent no alerts. `start` = `end` for one cycle. `Cache-Control: public, max-age=60`; read budget.
 
 ---
+
+## GET /api/stats/week
+
+"What changed this week" (since 2026-12-20, `backend/src/weeklyChanges.ts`). Cached like `/api/stats`; read-rate bucket. `{ since, byType: { [changeType]: count }, mintsChanged, items: [{ url, name, type, at }], joined: [{ url, name, at }] }`: the confirmed structural changes of the last 7 days (`version_changed`, `nuts_changed`, `methods_changed`, `keyset_added/removed/deactivated/reactivated`, `input_fee_changed`, `pubkey_changed`; text changes such as the message of the day are left out) of tracked non-test mints, the newest per mint and type (up to 12), and the mints first seen in the period (up to 12). Only the kind of change is published, never the old or new text.

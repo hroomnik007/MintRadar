@@ -961,3 +961,6 @@ Beside 30d / 90d a second toggle picks what "Network score over time" draws: the
 
 ## Score movers: offline duration (2026-12-20, report S4, part)
 A mover that is offline now shows "· offline 6 h" (amber, `data-testid="movers-offline"`) after its "from → to" line, from `lastOnlineAt` of the known-mints list. The other half of S4 (which score component moved: "Uptime -30, Audit -15") is NOT built: only the current breakdown is stored (`mints.score_breakdown`), so there is no component history to subtract; it would need a stored breakdown from 7 and 30 days ago first.
+
+## What changed this week (2026-12-20, report N4)
+`components/stats/WeeklyChangesPanel.tsx` under the Stats board, from `GET /api/stats/week` (docs/API-internal.md): heading line "3 confirmed changes in 2 mints, 1 new mint.", one row per new mint and per (mint, kind of change), newest first, each linking to the mint (History tab). Nothing while loading or when nothing changed; a failed request shows `LoadError`. The `installApiMocks` fixture mocks the endpoint with an empty answer.
