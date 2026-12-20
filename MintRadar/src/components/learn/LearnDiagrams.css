@@ -52,14 +52,14 @@
 }
 
 .risk-box-title {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text);
   line-height: 1.35;
 }
 
 .risk-box-sub {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--t3);
   line-height: 1.4;
@@ -83,7 +83,7 @@
 }
 
 .risk-link-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -125,7 +125,7 @@
 .donut-center-lbl {
   fill: var(--t3);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -154,12 +154,12 @@
 .donut-legend-label {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: var(--text2);
 }
 
 .donut-legend-weight {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-family: var(--font-mono-data);
   color: var(--text);
@@ -177,7 +177,7 @@
 
   /* 12px minimum on phones. */
   .risk-link-label {
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
 
   /* A rotated element keeps its pre-rotation layout box, so both connectors

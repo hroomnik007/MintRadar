@@ -28,9 +28,11 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   'watchlist-3-notify': same([2, 2]),
   // The outdated-software ⓘ and the five Network health factor ⓘ, at every width since the 2026-11-19 redesign (the
   // factors were behind a phone-only dialog below 1024 px).
-  stats: same([6, 6]),
+  // 11 since review 2026-12-19 (X7-X10): the lines under "average uptime", Network health (title and the band legend from
+  // the band word), Most reliable, Score movers and Lightning node hosting became ⓘ.
+  stats: same([11, 8]),
   // 0 opened: a modal covers the page, its own content (software list) has no ⓘ, the page's triggers are behind the overlay.
-  'stats-software-modal': same([6, 0]),
+  'stats-software-modal': same([11, 0]),
   // 2 since 2026-11-28: the ⓘ next to each inspector's title (where a pasted token or request goes).
   tools: same([2, 2]),
   // 6: the two title ⓘ, the test-mint chip, the ⓘ after the action buttons (2026-11-28), Signatures and Mint fee.
@@ -46,7 +48,10 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   // every width (phones: under the main panel). So Overview has the same count everywhere (phones +5), the other tabs
   // the phone count everywhere (wide -5), and the Keysets fee chip left the NUTs tab (mint-fee-nuts -1).
   // +1 (2026-12-13): every keyset has its id version chip with a tooltip (the mock's keyset is a v1 id).
-  'mint-alpha-overview': same([8, 8]),
+  // +4 (review 2026-12-19): the Keysets line became the ⓘ after the title (X5) and each payment method name in Units and
+  // methods explains itself (X6: the legend under the table went; the mock has bolt11 for mint and melt, +2), and the
+  // "Methodology version" line is the link text now (no change in count). 8 opened at most (MAX_OPENED_PER_STATE).
+  'mint-alpha-overview': same([12, 8]),
   'mint-alpha-history': same([1, 1]),
   // -1 (phase 4d): the backup ⓘ is a visible sentence under "What works with this mint".
   'mint-alpha-nuts': same([2, 2]),
@@ -59,12 +64,12 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   // The Reliability Score dialog opens from "How it is made" at every width since the 2026-11-19 redesign (the state opens
   // it on the History tab); the page's one trigger stays counted behind it.
   'mint-alpha-score-dialog': same([6, 5]),
-  'mint-offline-overview': same([6, 6]),
-  'mint-test-overview': same([6, 6]),
+  'mint-offline-overview': same([9, 8]), // +3 (review 2026-12-19, X5 and X6, see mint-alpha-overview)
+  'mint-test-overview': same([11, 8]), // +5 (review 2026-12-19, X5 and X6)
   'mint-test-audit': same([2, 2]),
-  'mint-new-overview': same([7, 7]), // +1: the "New" badge's ⓘ
+  'mint-new-overview': same([12, 8]), // +1: the "New" badge's ⓘ; +4 (review 2026-12-19, X5 and X6)
   'mint-new-nuts': same([2, 2]),
-  'mint-operator-overview': same([6, 6]),
+  'mint-operator-overview': same([11, 8]), // +5 (review 2026-12-19, X5 and X6)
   'mint-operator-reviews': same([1, 1]),
   // +1 (2026-10-25): the ⓘ next to "NUT Support" explains the green / grey NUT chips.
   'compare-modal': same([8, 3]),

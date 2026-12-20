@@ -3,23 +3,23 @@
 .submit-modal-overlay { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
 .submit-modal { background: var(--surface); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55); padding: 24px; }
 .submit-modal-title { margin-bottom: 14px; }
-.submit-modal-desc { font-size: 14px; line-height: 1.5; color: var(--text3); }
+.submit-modal-desc { font-size: var(--fs-sm); line-height: 1.5; color: var(--text3); }
 .submit-modal-input { background: rgba(0, 0, 0, 0.22); border-radius: 10px; }
-.submit-input-hint { font-size: 13px; letter-spacing: 0; }
-.submit-result { font-size: 13px; line-height: 1.45; border-radius: 10px; }
-.submit-cancel-btn { border: 1px solid var(--border2); border-radius: 10px; padding: 9px 16px; font-size: 14px; }
+.submit-input-hint { font-size: var(--fs-label); letter-spacing: 0; }
+.submit-result { font-size: var(--fs-label); line-height: 1.45; border-radius: 10px; }
+.submit-cancel-btn { border: 1px solid var(--border2); border-radius: 10px; padding: 9px 16px; font-size: var(--fs-sm); }
 .submit-cancel-btn:hover { border-color: var(--text3); }
 .submit-ok-btn { background: transparent; color: var(--action-ink); border: 1px solid var(--action); border-radius: 10px; padding: 9px 18px; font-weight: 600; letter-spacing: 0; }
 .submit-ok-btn:hover:not([aria-disabled="true"]):not(:disabled) { background: var(--action-soft); border-color: var(--action); }
 .submit-ok-btn:disabled, .submit-ok-btn[aria-disabled="true"] { background: transparent; border-color: var(--border2); color: var(--text3); }
 .submit-ok-btn:focus-visible, .submit-cancel-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.submit-found, .submit-probe-loading, .submit-probe-error { font-size: 13px; line-height: 1.45; border-radius: 10px; padding: 8px 12px; background: rgba(0, 0, 0, 0.22); }
+.submit-found, .submit-probe-loading, .submit-probe-error { font-size: var(--fs-label); line-height: 1.45; border-radius: 10px; padding: 8px 12px; background: rgba(0, 0, 0, 0.22); }
 .submit-probe-error { background: var(--red-soft); }
 .submit-found-url { font-family: var(--font-body); }
 .submit-probe-preview { border-radius: 10px; }
 .submit-probe-name { font-size: 15px; }
-.submit-probe-meta { font-size: 13px; font-family: var(--font-body); }
-.submit-tab-btn { font-size: 13px; border-radius: 7px; padding: 5px 16px; }
+.submit-probe-meta { font-size: var(--fs-label); font-family: var(--font-body); }
+.submit-tab-btn { font-size: var(--fs-label); border-radius: 7px; padding: 5px 16px; }
 
 .notify-more-toggle {
   display: flex;
@@ -30,11 +30,11 @@
   background: none;
   border: none;
   color: var(--text2);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-family: var(--font-body);
   cursor: pointer;
 }
-.notify-more-chevron { font-size: 13px; }
+.notify-more-chevron { font-size: var(--fs-label); }
 .notify-more-pills {
   display: flex;
   flex-wrap: wrap;
@@ -54,15 +54,15 @@
    never scrolled out of sight (the <=370px scroll fallback above no longer has anything to scroll). */
 @media (max-width: 767px) {
   .sort-segment { flex-wrap: wrap; }
-  .sort-btn { font-size: 12px; padding-inline: 3px; }
-  .sort-btn .sort-arrow { font-size: 12px !important; } /* inline 10px on the arrow */
-  .card-host { font-size: 12px; }
-  .card-pill { font-size: 12px; }
+  .sort-btn { font-size: var(--fs-xs); padding-inline: 3px; }
+  .sort-btn .sort-arrow { font-size: var(--fs-xs) !important; } /* inline 10px on the arrow */
+  .card-host { font-size: var(--fs-xs); }
+  .card-pill { font-size: var(--fs-xs); }
   .card-reliability-label,
-  .card-reliability-na { font-size: 12px; }
-  .card-reliability-no-reviews { font-size: 12px; }
-  .latency-block .latency-label { font-size: 12px; }
-  .latency-source { font-size: 12px; }
+  .card-reliability-na { font-size: var(--fs-xs); }
+  .card-reliability-no-reviews { font-size: var(--fs-xs); }
+  .latency-block .latency-label { font-size: var(--fs-xs); }
+  .latency-source { font-size: var(--fs-xs); }
 }
 
 /* Touch hit areas (2026-10-25): on a coarse pointer the small Home controls get an invisible pseudo-element that
@@ -136,7 +136,7 @@
   overflow-wrap: anywhere;
 }
 .no-mints-match-q { font-family: var(--font-mono); font-weight: 500; }
-.no-mints-match-sub { margin: 6px 0 0; font-size: 13px; color: var(--text3); }
+.no-mints-match-sub { margin: 6px 0 0; font-size: var(--fs-label); color: var(--text3); }
 .no-mints-match-actions {
   display: flex;
   flex-wrap: wrap;
@@ -153,7 +153,7 @@
   background: var(--bg3);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 500;
   cursor: pointer;
 }
@@ -165,7 +165,7 @@
   background: none;
   color: var(--action);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-label);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -190,7 +190,7 @@
   background: var(--bg3);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }

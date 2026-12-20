@@ -13,7 +13,7 @@
 .mint-list-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--fs-label);
 }
 
 .mint-list-table thead tr {
@@ -22,7 +22,7 @@
 
 .mint-list-table th {
   text-align: left;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text2);
   padding: 8px 10px;
@@ -35,7 +35,7 @@
   height: 56px;
   cursor: pointer;
   border-bottom: 0.5px solid var(--border);
-  transition: background 120ms ease;
+  transition: background var(--d1) var(--eo);
 }
 
 .mint-list-row:hover {
@@ -84,7 +84,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text2);
   font-family: var(--font-mono);
   margin-top: 1px;

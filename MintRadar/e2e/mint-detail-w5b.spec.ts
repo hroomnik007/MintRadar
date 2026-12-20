@@ -52,10 +52,11 @@ test.describe('W5b A: the score rows (no source lines since 2026-11-28, owner)',
 
   test('score header links to the methodology with the real version', async ({ page }) => {
     await open(page, ALPHA, {})
-    // Since the 2026-11-19 redesign: "Methodology version N" under the title, a plain "Methodology" link beside it.
-    const link = page.locator('.md-reliability-panel').getByRole('link', { name: 'Methodology', exact: true })
+    // Since review 2026-12-19 (X4) the link itself carries the version ("Methodology vN"); no line under the title.
+    const link = page.locator('.md-reliability-panel').getByRole('link', { name: `Methodology version ${METHODOLOGY_VERSION}`, exact: true })
     await expect(link).toHaveAttribute('href', '/methodology')
-    await expect(page.locator('.md-reliability-panel .md-panel-sub')).toHaveText(`Methodology version ${METHODOLOGY_VERSION}`)
+    await expect(link).toHaveText(`Methodology v${METHODOLOGY_VERSION}`)
+    await expect(page.locator('.md-reliability-panel .md-panel-sub')).toHaveCount(0)
   })
 
   test('Audit tab, cashu.info view: no sentence under the heading, the window is in the ⓘ', async ({ page }) => {

@@ -216,7 +216,8 @@ test.describe('malformed input gives one calm message and never reaches the erro
 test('NUT-26 creqB: the example of the spec shows its mint and description, with the one-shot note and no open-amount note', async ({ page }) => {
   await open(page)
   await expect(input(page)).toHaveAttribute('placeholder', 'creqA…, creqB… or bitcoin:?creq=…')
-  await expect(card(page)).toContainText('Paste a Cashu payment request (NUT-18 creqA, NUT-26 creqB or a bitcoin: link that contains one) to read what it asks for and which mints it accepts.')
+  // X11 (review 2026-12-19): one short subtitle; the formats are named by the placeholder above.
+  await expect(card(page)).toContainText('See what it asks for and which mints it accepts.')
   await inspect(page, NUT26_EXAMPLE)
   await expect(errorBox(page)).toHaveCount(0)
   await expect(result(page)).toContainText('demo123')
@@ -403,40 +404,40 @@ test.describe('bitcoin: links with a creq parameter (BIP-321)', () => {
 })
 
 test.describe('layout', () => {
-  // Task U: desktop = two columns (left: Token inspector, then Payment request inspector; right: Best mint for me); one column
-  // below 901 px; DOM order = visual order; natural card heights.
+  // Task U: desktop = two columns; one column below 901 px; DOM order = visual order; natural card heights. Since review
+  // 2026-12-19 (owner) "Find a mint for me" comes first at every width: left column on desktop, the inspectors stacked right.
   const boxes = (page: Page) => page.evaluate(() => {
     const r = (sel: string) => { const b = document.querySelector(sel)!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom } }
     const order = Array.from(document.querySelectorAll('.tools-grid [id]')).filter(e => ['token', 'payment-request', 'pick'].includes(e.id)).map(e => e.id)
     return { token: r('#token'), pr: r('#payment-request'), pick: r('#pick'), order, input: r('.pr-input'), prCard: r('[data-testid="payment-request-inspector"]') }
   })
 
-  test('1440px and 901px: Token inspector and Payment request inspector stacked on the left, Best mint on the right, natural heights', async ({ page }) => {
+  test('1440px and 901px: Best mint on the left, Token inspector and Payment request inspector stacked on the right, natural heights', async ({ page }) => {
     for (const w of [1440, 901] as const) {
       await open(page, [w, 900])
       await layoutReady(page)
       const b = await boxes(page)
-      expect(b.order, 'DOM order').toEqual(['token', 'payment-request', 'pick'])
+      expect(b.order, 'DOM order').toEqual(['pick', 'token', 'payment-request'])
       expect(Math.abs(b.pr.x - b.token.x), `${w}: same column`).toBeLessThanOrEqual(1)
       expect(Math.abs(b.pr.w - b.token.w), `${w}: same width`).toBeLessThanOrEqual(1)
       expect(b.pr.y, `${w}: stacked under the Token inspector`).toBeGreaterThanOrEqual(b.token.b - 1)
-      expect(b.pick.x, `${w}: Best mint is the right column`).toBeGreaterThanOrEqual(b.token.r - 1)
+      expect(b.token.x, `${w}: Best mint is the left column`).toBeGreaterThanOrEqual(b.pick.r - 1)
       expect(Math.abs(b.pick.y - b.token.y), `${w}: columns start together`).toBeLessThanOrEqual(1)
-      expect(b.pr.w, `${w}: the card is not full width`).toBeLessThan(b.pick.r - b.token.x - 100)
+      expect(b.pr.w, `${w}: the card is not full width`).toBeLessThan(b.token.r - b.pick.x - 100)
       expect(b.input.r, `${w}: the textarea fits its column`).toBeLessThanOrEqual(b.token.r + 0.5)
       // natural height: the wizard is not stretched to the left column and the left cards are not stretched to it
       expect(Math.abs(b.token.h - (await page.locator('#token .tool-card').first().evaluate(e => e.getBoundingClientRect().height))), `${w}: token anchor = its card`).toBeLessThanOrEqual(2)
     }
   })
 
-  // M10 (UI/UX report 2026-11-22, owner's choice): one column shows Best mint for me first (CSS `order`), then the
-  // Token inspector and the Payment request inspector. The DOM order is unchanged (token, payment request, pick).
+  // M10 (UI/UX report 2026-11-22, owner's choice): one column shows Best mint for me first, then the Token inspector and
+  // the Payment request inspector. Since review 2026-12-19 that is the DOM order too (no CSS `order`).
   for (const w of [768, 390, 320] as const) {
     test(`${w}px: one column in the order Best mint for me, Token inspector, Payment request inspector`, async ({ page }) => {
       await open(page, [w, 900])
       await layoutReady(page)
       const b = await boxes(page)
-      expect(b.order, 'DOM order').toEqual(['token', 'payment-request', 'pick'])
+      expect(b.order, 'DOM order').toEqual(['pick', 'token', 'payment-request'])
       expect(Math.abs(b.pr.x - b.token.x)).toBeLessThanOrEqual(1)
       expect(Math.abs(b.pick.x - b.token.x)).toBeLessThanOrEqual(1)
       expect(b.token.y).toBeGreaterThanOrEqual(b.pick.b - 1)

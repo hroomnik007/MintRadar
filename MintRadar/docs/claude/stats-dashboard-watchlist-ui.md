@@ -561,6 +561,17 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/stats.html` (phone: `mobi
   the tiles have 14 px sides at 1024-1279 px (18 px before). New Stats CSS picks one of these tokens; the reservations
   were re-measured (`Stats.css` comment, the spec's `LOADED`).
 
+**Review 2026-12-19 (owner, supersedes parts of the mockup alignment below and of ST3):** the explanation lines under
+the panel titles are ⓘ now: "average uptime" (`avgUptimeLeftOutText`, the tile note says "last 24 h"), Network health
+(`nhiSubtitle()` + `NHI_REFRESH_TEXT` after the title; the band legend opens from the band word, `.nhi-legend` is gone),
+Most reliable (the ranking per tab), Score movers ("Test mints are not included."), Lightning node hosting ("Network of
+the public Lightning node behind each mint."; the line keeps "N of M on X"), and the sources ⓘ of Where the mints run
+gained "When a provider or node goes down, all its mints do." (shortened to stay within 220 characters; the foot keeps only the
+Lightning check). Small data text is 13 px (`--fs-label`, the movers' "before → now" keeps its 18 px line so the
+reserved card does not grow when /api/mints/known lands), the fifth figure of The network right now takes a whole row up
+to 1023 px, and on phones the Network health number stands beside its band word. Reservations re-measured 2026-12-20
+(`Stats.css` comment, the spec's `LOADED`). Overview of the review: `docs/claude/design-palette-and-chrome.md`.
+
 **Mockup alignment:**
 `stats.html`: "Five factors, weighted." with "Updated every 5 minutes." beside it from 768 px (`NHI_REFRESH_TEXT`, hidden
 on phones so the index panel keeps its measured height); "Average Reliability Score"; "The network right now" says

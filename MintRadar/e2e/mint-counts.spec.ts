@@ -50,8 +50,8 @@ test.describe('Mint counts agree everywhere', () => {
     await expect(page.locator('.fp-apply')).toHaveText('Show 49 mints')
 
     await banner(page).click()
-    await expect(footer(page)).toHaveText('Showing 90 of 90')
     await expect(page.locator('.mint-card')).toHaveCount(90)
+    await expect(footer(page)).not.toContainText('Showing') // X2 (review 2026-12-19): no "Showing N of N" when every mint is on screen.
     await expect(status).toContainText('Showing 90 mints (49 online, 41 offline)')
     // Archived cards render without NaN/undefined and without console errors, and say they are archived.
     for (const n of ['Mint 91', 'Mint 92']) {

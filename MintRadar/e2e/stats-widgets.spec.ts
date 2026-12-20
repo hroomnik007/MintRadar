@@ -87,10 +87,15 @@ test('Uptime tab (after a click) is labeled 7D and ranks by uptimePct7d, not upt
 
   const widget = page.locator('.stats-panel').filter({ has: page.getByRole('button', { name: 'Uptime', exact: true }) })
   // The panel opens on Reliability (default since 2026-10-07); Uptime is one click away.
-  // "Most reliable" with the ranking in its line since the 2026-11-19 mockup alignment.
-  await expect(widget).toContainText('Top five by Reliability Score.')
+  // "Most reliable" names its ranking in the ⓘ after the title since review 2026-12-19 (X9; it was a line under it).
+  const rank = widget.locator('.stats-panel-title [data-tooltip-trigger]')
+  await rank.click()
+  await expect(page.getByRole('tooltip')).toHaveText('Top five by Reliability Score.')
+  await page.keyboard.press('Escape')
   await widget.getByRole('button', { name: 'Uptime', exact: true }).click()
-  await expect(widget).toContainText('Top five by 7-day uptime.')
+  await rank.click()
+  await expect(page.getByRole('tooltip')).toHaveText('Top five by 7-day uptime.')
+  await page.keyboard.press('Escape')
   await expect(widget).not.toContainText('· 24H')
 
   const firstRow = widget.locator('.stats-top5-row').first()

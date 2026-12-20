@@ -203,11 +203,16 @@ test.describe('ST2 + ST3: Stats', () => {
     await open(page)
     const sec = page.getByTestId('stats-run-ln-hosts')
     await expect(sec.locator('.stats-run-sub')).toHaveText('Lightning node hosting')
-    await expect(sec.locator('.stats-run-meta')).toHaveText('Network of the public Lightning node behind each mint. 5 of 8 on Hetzner Online.')
+    // X10 (review 2026-12-19): the explanation is the ⓘ after the heading; the line keeps the fact.
+    await expect(sec.locator('.stats-run-meta')).toHaveText('5 of 8 on Hetzner Online.')
+    await sec.locator('.stats-run-sub [data-tooltip-trigger]').click()
+    await expect(page.getByRole('tooltip')).toHaveText('Network of the public Lightning node behind each mint.')
+    await page.keyboard.press('Escape')
     await expect(sec.getByTestId('stats-run-ln-host')).toHaveText([/^Hetzner OnlineAS24940 · DE\s*5$/, /^Amazon\.comAS16509 · US\s*3$/])
     await expect(sec.getByTestId('stats-run-ln-tor')).toHaveText(/^Tor only, no network known\s*2$/)
     await expect(page.getByTestId('stats-conc-ln-progress')).toHaveCount(0)
-    await expect(page.getByTestId('stats-run-foot')).toHaveText('When one provider or Lightning node goes down, every mint on it goes down too. Lightning nodes are checked once a day: 10 of 12 online mints so far.')
+    // X10: the "goes down too" sentence joined the sources ⓘ; the foot keeps the check.
+    await expect(page.getByTestId('stats-run-foot')).toHaveText('Lightning nodes are checked once a day: 10 of 12 online mints so far.')
   })
 
   // 2026-12-17 (owner): the Lightning node hosting rows open the mint list like Hosting providers; a row without its

@@ -80,17 +80,17 @@
 .mint-detail .md-ks-bot { padding-left: 16px; gap: 4px 6px; flex-wrap: wrap; }
 .mint-detail .md-ks-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; box-sizing: border-box; border: 1.5px solid var(--text3); }
 .mint-detail .md-ks-dot.is-on { background: var(--accent); border-color: var(--accent); }
-.mint-detail .md-ks-unit { font-size: 14.5px; font-weight: 600; color: var(--text); }
+.mint-detail .md-ks-unit { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .mint-detail .md-keyset-row.is-inactive .md-ks-unit { color: var(--text2); font-weight: 500; }
 .mint-detail .md-ks-top .md-keyset-fee-tip { margin-left: auto; }
-.mint-detail .md-ks-v3 { font-family: var(--font-mono); font-size: 12px; line-height: 1.4; color: var(--text2); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
-.mint-detail .md-ks-fee { font-family: var(--font-body); font-size: 13px; color: var(--text2); white-space: nowrap; }
-.mint-detail .md-ks-bot .md-keyset-id { font-size: 13px; color: var(--text2); }
+.mint-detail .md-ks-v3 { font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.4; color: var(--text2); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.mint-detail .md-ks-fee { font-family: var(--font-body); font-size: var(--fs-label); color: var(--text2); white-space: nowrap; }
+.mint-detail .md-ks-bot .md-keyset-id { font-size: var(--fs-label); color: var(--text2); }
 .mint-detail .md-ks-bot .md-keyset-dates { flex-basis: auto; margin-left: auto; justify-content: flex-end; text-align: right; }
 .mint-detail .md-keyset-row:first-child { border-top: 0; padding-top: 4px; }
 .mint-detail .md-keyset-id { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mint-detail .md-keysets-toggle { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
-.mint-detail .md-keyset-row .md-chg-date { font-family: var(--font-body); font-size: 13px; color: var(--text3); letter-spacing: 0; }
+.mint-detail .md-keyset-row .md-chg-date { font-family: var(--font-body); font-size: var(--fs-label); color: var(--text3); letter-spacing: 0; }
 
 /* ── Mockup alignment, 2026-11-19: the segmented controls (period, metric, review filter) ───────────────────────────
    mint.html .seg: a 1px frame, 36 px options with hairline separators; the chosen one is a step lighter with a copper
@@ -225,13 +225,13 @@
 /* No padding of its own (owner asked about the white edge, 2026-11-28): the white around the code is exactly the
    standard 4-module quiet zone the SVG draws; the frame only rounds its corners. */
 .qr-modal-code-frame { padding: 0; overflow: hidden; line-height: 0; }
-.qr-modal-warn { margin: 14px 0 0; padding: 9px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45; color: color-mix(in srgb, var(--amber) 55%, var(--text)); background: var(--amber-soft); border: 1px solid var(--amber-soft-strong); }
+.qr-modal-warn { margin: 14px 0 0; padding: 9px 12px; border-radius: 10px; font-size: var(--fs-sm); line-height: 1.45; color: color-mix(in srgb, var(--amber) 55%, var(--text)); background: var(--amber-soft); border: 1px solid var(--amber-soft-strong); }
 .qr-modal-title { white-space: nowrap; }
 .qr-modal-mint { text-wrap: balance; overflow-wrap: anywhere; color: var(--text2); }
-.qr-modal-scan { text-align: center; font-size: 13px; line-height: 1.4; color: var(--text3); margin: -6px 0 12px; }
+.qr-modal-scan { text-align: center; font-size: var(--fs-label); line-height: 1.4; color: var(--text3); margin: -6px 0 12px; }
 .qr-modal-url-row { position: relative; display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 44px; padding: 10px 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--border); border-radius: 10px; }
 /* Breaks at slashes and dots first (<wbr> after each one, scheme kept whole); overflow-wrap: anywhere is only the fallback for a single over-long token. */
-.qr-modal-url { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.4; color: var(--text2); overflow-wrap: anywhere; word-break: normal; cursor: text; }
+.qr-modal-url { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.4; color: var(--text2); overflow-wrap: anywhere; word-break: normal; cursor: text; }
 .qr-modal-copy { width: 100%; min-height: 44px; margin-top: 10px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--action); border: 1px solid var(--action); border-radius: 10px; color: var(--bg); font: 600 15px var(--font-body); cursor: pointer; transition: opacity var(--transition); }
 .qr-modal-copy:hover { opacity: 0.92; }
 .qr-scan-phone { display: none; }

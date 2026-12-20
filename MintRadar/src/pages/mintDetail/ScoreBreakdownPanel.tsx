@@ -29,9 +29,9 @@ export function ScoreBreakdownPanel({ scorePending, scoreText, limitedDataLabel,
       <div className="md-panel-h">
         <div>
           <h2 id="md-rb-title" className="md-panel-title" tabIndex={-1}>{scorePending ? 'How the score is made' : `How the ${scoreText} is made`}</h2>
-          <p className="md-panel-sub">Methodology version {METHODOLOGY_VERSION}</p>
         </div>
-        <Link to="/methodology" className="md-method-ver">Methodology</Link>
+        {/* X4 (review 2026-12-19): the version is part of the link ("Methodology v13"), not a subtitle line. */}
+        <Link to="/methodology" className="md-method-ver" aria-label={`Methodology version ${METHODOLOGY_VERSION}`}>Methodology v{METHODOLOGY_VERSION}</Link>
       </div>
       {limitedDataLabel && <div className="md-rb-limited">{limitedDataLabel}</div>}
       {unavailable && <div className="rb-scope-note md-ua-caption">{LAST_SCORE_CAPTION}</div>}

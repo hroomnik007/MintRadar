@@ -122,6 +122,9 @@ test('P5: from 1024 px "How it is made" scrolls to the side panel instead of ope
 test('S14: Network health names its band with the mint words and the legend shows the mint bands', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/stats')
-  await expect(page.locator('.nhi-legend')).toHaveText(/High from 80.*Moderate 40 to 79.*Low below 40/)
   await expect(page.locator('.nhi-word')).toHaveText(/^(High|Moderate|Low)$/)
+  // X8 (review 2026-12-19, owner): the legend opens from the band word instead of a line under the factors.
+  await expect(page.locator('.nhi-legend')).toHaveCount(0)
+  await page.locator('[data-tooltip-trigger]', { has: page.locator('.nhi-word') }).click()
+  await expect(page.getByRole('tooltip')).toHaveText(/High from 80.*Moderate 40 to 79.*Low below 40/)
 })

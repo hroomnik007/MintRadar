@@ -28,25 +28,25 @@ export const WALLETS: WalletInfo[] = [
   {
     name: 'Minibits',
     platforms: ['Android', 'iOS'],
-    blurb: 'Mobile-first ecash wallet with a built-in Lightning address and named contacts, aimed at everyday spending.',
+    blurb: 'Mobile ecash wallet with a Lightning address and named contacts.',
     url: 'https://minibits.cash',
   },
   {
     name: 'Nutstash',
     platforms: ['Web', 'Android'],
-    blurb: 'Cross-platform wallet with multi-mint management and swap tools, useful for juggling balances across several mints.',
+    blurb: 'Wallet for many mints at once, with balances and swaps between them.',
     url: 'https://nutstash.app',
   },
   {
     name: 'Macadamia',
     platforms: ['iOS'],
-    blurb: 'The first fully native iOS wallet for Cashu, built in Swift around a privacy-focused, cash-like payment flow.',
+    blurb: 'Native iOS wallet for Cashu, built in Swift, with a cash-like payment flow.',
     url: 'https://macadamia.cash',
   },
   {
     name: 'Sovran',
     platforms: ['iOS'],
-    blurb: 'Free and open-source iOS wallet for Cashu and Lightning with multi-mint management, NFC payments and built-in Nostr.',
+    blurb: 'Open-source iOS wallet for Cashu and Lightning: many mints, NFC payments, Nostr.',
     url: 'https://sovran.money',
   },
   {
@@ -54,38 +54,38 @@ export const WALLETS: WalletInfo[] = [
     // 2026-12-16: Cashu.me ships native Android and iOS apps too (App Store and Google Play links on cashu.me), so the
     // card links to cashu.me, which offers all three; Learn Module 4 still links the browser wallet itself.
     platforms: ['Web', 'Android', 'iOS'],
-    blurb: 'The reference Cashu wallet, in the browser with no install or as an app for Android and iOS.',
+    blurb: 'The reference Cashu wallet, in the browser or as an app.',
     url: 'https://cashu.me',
   },
   {
     name: 'Agicash',
     platforms: ['Web'],
-    blurb: 'Self-custodial web wallet for dollar-denominated ecash, built on the Open Secret platform for quick onboarding with no install (formerly Boardwalk Cash).',
+    blurb: 'Self-custodial web wallet for dollar ecash on Open Secret. Formerly Boardwalk Cash.',
     url: 'https://agi.cash',
   },
   {
     name: 'Coinos',
     platforms: ['Web', 'Android', 'iOS'],
-    blurb: 'Hosted wallet that speaks Cashu alongside Lightning and on-chain, convenient if you want one account for everything.',
+    blurb: 'Hosted wallet: Cashu, Lightning and on-chain in one account.',
     url: 'https://coinos.io',
   },
   {
     name: 'Zeus',
     platforms: ['Android', 'iOS'],
-    blurb: 'Self-custodial Lightning wallet that also speaks Cashu through the Cashu Development Kit, if you want ecash inside a full Bitcoin wallet.',
+    blurb: 'Self-custodial Lightning wallet that also holds Cashu through the Cashu Development Kit.',
     url: 'https://zeusln.com',
   },
   {
     name: 'Linky',
     platforms: ['Web'],
-    blurb: 'Contact and messaging PWA (Nostr and Lightning) with a built-in Cashu wallet: receive ecash to an npub address and send tokens in chat.',
+    blurb: 'Nostr and Lightning messaging app with a Cashu wallet; receive ecash to an npub.',
     url: 'https://linky.fit',
   },
   {
     // Added 2026-12-16 (owner-approved review): listed by awesome-cashu and cashumints.space.
     name: '0xChat',
     platforms: ['Android', 'iOS'],
-    blurb: 'Nostr messenger with a built-in Cashu wallet: send and receive ecash inside a chat.',
+    blurb: 'Nostr messenger with a Cashu wallet: send and receive ecash in a chat.',
     url: 'https://0xchat.com',
   },
   {

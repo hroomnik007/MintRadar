@@ -163,7 +163,8 @@ export function PaymentRequestInspector({ knownMints, list }: { knownMints: Know
     <div className="tool-card" data-testid="payment-request-inspector" ref={cardRef}>
       <div className="tool-header">
         <div className="tool-title">Payment request inspector<InfoTooltip label="Where the payment request goes" text={PAYMENT_REQUEST_PRIVACY_TEXT} iconSize={13} width={260} /></div>
-        <div className="tool-subtitle">Paste a Cashu payment request (NUT-18 creqA, NUT-26 creqB or a bitcoin: link that contains one) to read what it asks for and which mints it accepts.</div>
+        {/* X11 (review 2026-12-19): one short line; the formats (creqA, creqB, bitcoin:) are in the field's placeholder. */}
+        <div className="tool-subtitle">See what it asks for and which mints it accepts.</div>
       </div>
 
       <textarea

@@ -13,6 +13,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on-first-retry',
+    // Since review 2026-12-19 dialogs, sheets and reveals move over 120-280 ms; geometry specs measure the settled page,
+    // so every spec runs with reduced motion (the durations become 0). e2e/motion-1219.spec.ts turns it back on.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

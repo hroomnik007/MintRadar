@@ -1,6 +1,6 @@
 import { reviewSurgeText, sameOperatorText, TEST_MINT_TEXT, failedPayoutsPillText, failedPayoutsTooltip } from '@/utils/tooltipTexts'
 import { cardFailedPayouts } from '@/utils/mintFormatting'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { IcClose } from '@/components/IcClose'
 import { Link } from 'react-router-dom'
 import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
@@ -154,6 +154,10 @@ export function MintCard({
     <>
     <div
       className={`mint-card${isOfflineDegraded ? ' offline' : ''}`}
+      // M5 (review 2026-12-19): a name per mint lets a sort change move each card to its new place (Dashboard). It is a
+      // custom property: the card takes it as its view-transition-name only while a transition runs (12-redesign-1119.css),
+      // so the rest of the time a card is no stacking context of its own.
+      style={{ '--vt-name': `mc-${mint.url.replace(/[^a-zA-Z0-9]/g, '-')}` } as CSSProperties}
       onPointerEnter={() => { onMintPointerEnter(mint.url) }}
       onPointerLeave={onMintPointerLeave}
     >
@@ -201,11 +205,11 @@ export function MintCard({
       {/* The lower block is pinned to the bottom of the card, so cards in one grid row line up whether or not they carry
           a badges row. */}
       <div className="card-lower">
-      {/* The last 24 hours, one bar per hour (owner 2026-11-22); Mint Detail keeps the 30 daily bars. */}
+      {/* The last 24 hours, one bar per hour (owner 2026-11-22); Mint Detail keeps the 30 daily bars. No "24 h" / "Now"
+          scale under it (X1, review 2026-12-19): the "Uptime 24 h" label says the period, each bar's readout says its hour. */}
       {mint.uptimeHourly24 && (
         <div className="card-trace">
           <UptimeBars days={mint.uptimeHourly24} unit="hour" toneOf={mintHourTone} readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} />
-          <div className="uptime-scale" aria-hidden="true"><span>24 h</span><span>Now</span></div>
         </div>
       )}
 

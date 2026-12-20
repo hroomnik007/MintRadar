@@ -12,7 +12,7 @@
 .not-found-title {
   margin-bottom: 12px;
   color: var(--text);
-  font-size: 28px;
+  font-size: var(--fs-xl);
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.015em;

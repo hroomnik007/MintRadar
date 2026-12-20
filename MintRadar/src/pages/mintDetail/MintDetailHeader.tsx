@@ -62,6 +62,14 @@ export function MintDetailHeader({
   isLoggedIn, isWatching, toggleWatch, setShowWatchLoginModal, isNew, copiedLink, setCopiedLink, showTor, trackedIsOnion,
   firstSeen, walletActionsOff, setShowQr, setShowComparePicker,
 }: MintDetailHeaderProps) {
+  // T5 (review 2026-12-19, owner): on phones the status starts the URL line, so the watch star stays on the name line
+  // (it wrapped onto a row of its own). Desktop keeps name, status, star (2026-11-18).
+  const statusEl = (
+    <span className={`md-status-inline ${status === 'online' ? '' : status === 'archived' ? 'offline archived' : status === 'degraded' ? 'offline degraded' : 'offline'}`} data-status={status}>
+      <span className={`status-dot ${isOnline ? '' : 'offline'}`} />
+      <span>{statusLabel}</span>
+    </span>
+  )
   return (
     <div className="md-header md-dh">
       {/* "All mints" to the list (mockup alignment 2026-11-19; it was "← Back" through the browser history). */}
@@ -71,10 +79,7 @@ export function MintDetailHeader({
         <div className="md-namebox">
           <div className="md-name md-dh-title">
             <h1 className="md-name-h1" {...(resolvedNameFull ? { title: resolvedNameFull } : {})}>{displayName}</h1>
-            <span className={`md-status-inline ${status === 'online' ? '' : status === 'archived' ? 'offline archived' : status === 'degraded' ? 'offline degraded' : 'offline'}`} data-status={status}>
-              <span className={`status-dot ${isOnline ? '' : 'offline'}`} />
-              <span>{statusLabel}</span>
-            </span>
+            {!isMobile && statusEl}
             {isLoggedIn
               ? (
                 <button
@@ -111,6 +116,8 @@ export function MintDetailHeader({
               </InfoTooltip>
             )}
           </div>
+          <div className="md-url-row">
+          {isMobile && statusEl}
           <button
             type="button"
             className={`md-url md-url-copy ${copiedLink ? 'copied' : ''}`}
@@ -142,6 +149,7 @@ export function MintDetailHeader({
             </span>
             {copiedLink ? <span className="md-url-copied-label">Link copied</span> : <Copy size={14} aria-label="Copy link" />}
           </button>
+          </div>
           {firstSeen && (
             <div className="md-first-seen">{firstSeen}</div>
           )}

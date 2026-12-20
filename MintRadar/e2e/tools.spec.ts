@@ -395,7 +395,7 @@ test.describe('Tools', () => {
     // The separate line under the action buttons is gone — its content lives in the line above.
     await expect(page.getByText('These open cashu.me with your full token in the link.')).toHaveCount(0)
     await expect(page.getByPlaceholder('cashuB… or cashuA… token')).toBeVisible()
-    await expect(page.locator('.tool-subtitle', { hasText: 'Paste a Cashu token (cashuB or cashuA)' })).toBeVisible()
+    await expect(page.locator('.tool-subtitle', { hasText: 'See the mint, amount and reliability before you redeem it.' })).toBeVisible() // X11, review 2026-12-19
 
     // The two notes about the buttons are the ⓘ after them (owner, 2026-11-28), not visible lines.
     await page.locator('.token-input').fill(makeCashuToken(MOCK_MINTS[0]!.url, [21]))

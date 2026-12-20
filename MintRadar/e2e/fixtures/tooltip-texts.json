@@ -233,7 +233,7 @@
       "testnut.cashu.space",
       "twin.mint.example"
     ],
-    "triggers": 4
+    "triggers": 5
   },
   "home-filters@390": {
     "texts": [
@@ -275,7 +275,7 @@
       "testnut.cashu.space",
       "twin.mint.example"
     ],
-    "triggers": 4
+    "triggers": 5
   },
   "home@1440": {
     "texts": [
@@ -589,14 +589,17 @@
       "Country where the IP block is registered, not where the server stands. For the server's city see Geographic Distribution on the Stats page.",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
+      "Lightning invoice",
+      "Lightning invoice",
       "Mint also advertises a .onion URL",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 9
+    "triggers": 12
   },
   "mint-alpha-overview@390": {
     "texts": [
@@ -610,14 +613,17 @@
       "Country where the IP block is registered, not where the server stands. For the server's city see Geographic Distribution on the Stats page.",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
+      "Lightning invoice",
+      "Lightning invoice",
       "Mint also advertises a .onion URL",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 9
+    "triggers": 12
   },
   "mint-alpha-reviews@1440": {
     "texts": [
@@ -720,14 +726,17 @@
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
+      "Lightning invoice",
+      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Reliability Score capped at 75 for the first 30 days.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 9
+    "triggers": 12
   },
   "mint-new-overview@390": {
     "texts": [
@@ -740,14 +749,17 @@
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
+      "Lightning invoice",
+      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Reliability Score capped at 75 for the first 30 days.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 9
+    "triggers": 12
   },
   "mint-offline-overview@1440": {
     "texts": [
@@ -763,11 +775,12 @@
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.",
       "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
     ],
-    "triggers": 8
+    "triggers": 9
   },
   "mint-offline-overview@390": {
     "texts": [
@@ -783,11 +796,12 @@
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.",
       "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
     ],
-    "triggers": 8
+    "triggers": 9
   },
   "mint-operator-overview@1440": {
     "texts": [
@@ -801,13 +815,16 @@
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
       "Keyset id version 00 (NUT-02), the original format.",
+      "Lightning invoice",
+      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 8
+    "triggers": 11
   },
   "mint-operator-overview@390": {
     "texts": [
@@ -821,13 +838,16 @@
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
       "Keyset id version 00 (NUT-02), the original format.",
+      "Lightning invoice",
+      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 8
+    "triggers": 11
   },
   "mint-operator-reviews@1440": {
     "texts": [
@@ -873,14 +893,17 @@
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
+      "Lightning invoice",
+      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Not for real funds — for testing and development only",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 8
+    "triggers": 11
   },
   "mint-test-overview@390": {
     "texts": [
@@ -892,14 +915,17 @@
       "Copy full public key",
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
+      "Lightning invoice",
+      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Not for real funds — for testing and development only",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 8
+    "triggers": 11
   },
   "stats-software-modal@1440": {
     "texts": [
@@ -908,13 +934,18 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
-      "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.",
+      "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
+      "Five factors, weighted. Updated every 5 minutes.",
+      "High from 80 · Moderate 40 to 79 · Low below 40",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet."
+      "Mints offline for more than 24 h are left out of uptime.",
+      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
+      "Test mints are not included.",
+      "Top five by Reliability Score."
     ],
-    "triggers": 6
+    "triggers": 11
   },
   "stats-software-modal@390": {
     "texts": [
@@ -923,13 +954,18 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
-      "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.",
+      "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
+      "Five factors, weighted. Updated every 5 minutes.",
+      "High from 80 · Moderate 40 to 79 · Low below 40",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet."
+      "Mints offline for more than 24 h are left out of uptime.",
+      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
+      "Test mints are not included.",
+      "Top five by Reliability Score."
     ],
-    "triggers": 6
+    "triggers": 11
   },
   "stats@1440": {
     "texts": [
@@ -938,13 +974,18 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
-      "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.",
+      "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
+      "Five factors, weighted. Updated every 5 minutes.",
+      "High from 80 · Moderate 40 to 79 · Low below 40",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet."
+      "Mints offline for more than 24 h are left out of uptime.",
+      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
+      "Test mints are not included.",
+      "Top five by Reliability Score."
     ],
-    "triggers": 6
+    "triggers": 11
   },
   "stats@390": {
     "texts": [
@@ -953,13 +994,18 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
-      "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.",
+      "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
+      "Five factors, weighted. Updated every 5 minutes.",
+      "High from 80 · Moderate 40 to 79 · Low below 40",
       "How evenly mints are spread across different software - heavy reliance on one implementation scores lower.",
       "MintRadar",
-      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet."
+      "Mints offline for more than 24 h are left out of uptime.",
+      "Share of all tracked mints that MintRadar has known for 1 month or more, from the day it first saw each. It does not measure how stable the network is. A stand-in for churn, which MintRadar cannot measure yet.",
+      "Test mints are not included.",
+      "Top five by Reliability Score."
     ],
-    "triggers": 6
+    "triggers": 11
   },
   "submit-modal@1440": {
     "texts": [

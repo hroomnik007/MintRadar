@@ -40,7 +40,7 @@
 
 .md-back {
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   cursor: pointer;
   flex-shrink: 0;
   background: var(--surface);
@@ -99,7 +99,7 @@
     margin: 0;
   }
 }
-.md-url  { font-size: 13px; color: var(--text3); font-family: var(--font-mono); margin-top: 3px; }
+.md-url  { font-size: var(--fs-label); color: var(--text3); font-family: var(--font-mono); margin-top: 3px; }
 
 /* The mint URL under the name doubles as a "share this mint" affordance —
    click the text or the trailing icon to copy a MintRadar link (naddr-based
@@ -127,7 +127,7 @@ button.md-url-copy > span { overflow-wrap: anywhere; }
   display: inline-block;
   margin-right: 6px;
   padding: 0 5px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--copper);
@@ -143,7 +143,7 @@ button.md-url-copy.copied { color: var(--green-bright); }
 button.md-url-copy.copied > svg { opacity: 1; }
 .md-url-copied-label {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   font-family: var(--font-body);
   color: var(--green-bright);
@@ -170,7 +170,7 @@ button.md-url-copy.copied > svg { opacity: 1; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   font-weight: 500;
   color: var(--accent);
@@ -199,7 +199,7 @@ button.md-url-copy.copied > svg { opacity: 1; }
   border: 1px solid var(--copper-soft-strong);
   border-radius: var(--radius-m);
   padding: 8px 15px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1;
   font-family: var(--font-mono);
@@ -207,7 +207,7 @@ button.md-url-copy.copied > svg { opacity: 1; }
   cursor: pointer;
   flex-shrink: 0;
   text-decoration: none;
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 
 .md-quick-btn:hover,
@@ -240,14 +240,14 @@ button.md-url-copy.copied > svg { opacity: 1; }
   border: 1px solid var(--copper-soft-strong);
   border-radius: var(--radius-m);
   color: var(--action-ink);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   padding: 4px 10px;
   cursor: pointer;
   font-family: var(--font-mono);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 
 .latency-test-btn:disabled { cursor: wait; }

@@ -28,13 +28,13 @@
   margin-bottom: 18px;
 }
 .rv-modal-heading { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.rv-modal-title { font-size: 16px; font-weight: 600; color: var(--text); line-height: 1.3; }
-.rv-modal-sub { font-size: 12px; color: var(--text3); line-height: 1.35; }
+.rv-modal-title { font-size: var(--fs-md); font-weight: 600; color: var(--text); line-height: 1.3; }
+.rv-modal-sub { font-size: var(--fs-xs); color: var(--text3); line-height: 1.35; }
 .rv-modal-close {
   background: none;
   border: none;
   color: var(--text3);
-  font-size: 20px;
+  font-size: var(--fs-lg);
   line-height: 1;
   cursor: pointer;
   padding: 0 2px;
@@ -53,10 +53,10 @@
   border-radius: 8px;
   padding: 8px 16px;
   color: var(--text3);
-  font-size: 13px;
+  font-size: var(--fs-label);
   cursor: pointer;
   font-family: var(--font-body);
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 .rv-btn-cancel:hover { border-color: var(--border2); color: var(--text2); }
 .rv-btn-submit {
@@ -65,7 +65,7 @@
   border: none;
   border-radius: 8px;
   padding: 8px 18px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   cursor: pointer;
   font-family: var(--font-body);
@@ -84,13 +84,13 @@
 /* Synced with MintDetail.css's final review-modal look (surface, hairline border, 17px title, boxed close, 14px outlined cancel). */
 .rv-modal { background: var(--surface); border: 1px solid var(--border2); padding: 20px; max-width: 420px; }
 .rv-modal-title { font-size: 17px; letter-spacing: -0.01em; }
-.rv-modal-sub { font-size: 13px; line-height: 1.4; }
+.rv-modal-sub { font-size: var(--fs-label); line-height: 1.4; }
 .rv-modal-close { width: 32px; height: 32px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--text2); }
-.rv-btn-cancel { border: 1px solid var(--border2); color: var(--text2); font-size: 14px; padding: 9px 16px; }
+.rv-btn-cancel { border: 1px solid var(--border2); color: var(--text2); font-size: var(--fs-sm); padding: 9px 16px; }
 @media (max-width: 480px) { .rv-modal { padding: 18px; } }
 
 /* Logged-out watch prompt: "Log in with Nostr" is the filled copper action everywhere (D3, UI/UX report 2026-11-22: it
    was outlined here and filled on /watchlist and under the reviews). */
-.rv-btn-login { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--action); color: #04120d; border: 1px solid var(--action); border-radius: 10px; font-size: 14px; font-weight: 700; padding: 9px 18px; transition: background var(--transition), border-color var(--transition); }
+.rv-btn-login { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--action); color: #04120d; border: 1px solid var(--action); border-radius: 10px; font-size: var(--fs-sm); font-weight: 700; padding: 9px 18px; transition: background var(--transition), border-color var(--transition); }
 .rv-btn-login:hover { background: color-mix(in srgb, var(--action) 85%, #fff); border-color: var(--action); }
 .rv-btn-login:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }

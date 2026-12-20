@@ -74,14 +74,14 @@
 .fp-close::before { content: ''; position: absolute; inset: -4px; }
 .fp-sheet-body { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; padding-bottom: 8px; }
 .fp-sheet .fp-group { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
-.fp-sheet .fp-label { font-size: 13px; }
+.fp-sheet .fp-label { font-size: var(--fs-label); }
 .fp-sheet .fp-seg { justify-self: stretch; grid-auto-columns: 1fr; height: 40px; }
 .fp-sheet .fp-seg .filter-seg-opt { padding: 0 6px; }
 .fp-sheet .fp-checks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; }
 .fp-sheet .fp-check { height: 44px; }
 .fp-sheet .fp-hint { grid-column: 1 / -1; }
 .fp-sheet .fp-rel .filter-slider { flex: 1 1 auto; width: auto; }
-.fp-sheet .fp-on { margin: 4px 0 0; font-size: 13px; }
+.fp-sheet .fp-on { margin: 4px 0 0; font-size: var(--fs-label); }
 .fp-sheet .fp-foot {
   flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center;
   padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--surface);

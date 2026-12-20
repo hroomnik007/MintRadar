@@ -34,6 +34,6 @@
 /* 12px minimum on phones. */
 @media (max-width: 767px) {
   .key-takeaway-label {
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
 }

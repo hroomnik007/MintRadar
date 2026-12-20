@@ -31,7 +31,7 @@
 .wallet-card {
   display: grid; gap: 10px; align-content: start;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
-  color: inherit; text-decoration: none; transition: border-color 150ms ease;
+  color: inherit; text-decoration: none; transition: border-color var(--d1) var(--eo);
 }
 .wallet-card:hover { border-color: var(--border-strong); text-decoration: none; } /* the whole card is one link: copper name, no underline (owner 2026-12-16) */
 .wallet-card:hover .wallet-name { color: var(--action); }

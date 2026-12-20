@@ -176,6 +176,7 @@
   --fs-lg:      20px;
   --fs-xl:      28px;
   --fs-readout: 44px;
+  --fs-display: 64px;  /* the one hero number of a page (Network health, report month, review average); review 2026-12-19 T2 */
 
   /* Something you can act on: links, focus, the active tab. Copper, the blip in the logo.
      Green, amber and red mean the health of a mint only. */
@@ -195,7 +196,18 @@
   --nav-h:        50px;
   --header-h:     56px;
 
-  --transition:   130ms ease;
+  /* Motion (UI/UX review 2026-12-19, M1): three durations, two curves. d1 hover/focus colour changes and closing,
+     d2 opening a dialog, menu or tooltip and revealing rows, d3 a bottom sheet and cards moving to a new place.
+     prefers-reduced-motion sets all three to 0 below. Never `transition: all`: --tr-ui names what may move. */
+  --d1:           120ms;
+  --d2:           200ms;
+  --d3:           280ms;
+  --eo:           cubic-bezier(.2, .7, .2, 1);
+  --ei:           cubic-bezier(.4, 0, 1, 1);
+  --transition:   var(--d1) var(--eo);
+  --tr-ui:        color var(--d1) var(--eo), background-color var(--d1) var(--eo), border-color var(--d1) var(--eo),
+                  box-shadow var(--d1) var(--eo), opacity var(--d1) var(--eo), transform var(--d1) var(--eo),
+                  translate var(--d1) var(--eo), fill var(--d1) var(--eo);
 
   /* Single source of truth for horizontal page-content inset. Every
      page-shell row (stat cards, filter/search bar, page titles, card
@@ -265,7 +277,7 @@ body {
 /* ── Key truncation ─────────────────────────────── */
 .truncate-key {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -414,7 +426,7 @@ a:hover { text-decoration: underline; }
 }
 .disclosure-row::-webkit-details-marker { display: none; }
 .disclosure-row:hover { color: var(--text); }
-.disclosure-chev { flex: none; color: var(--text3); transition: transform 150ms ease; }
+.disclosure-chev { flex: none; color: var(--text3); transition: transform var(--d1) var(--eo); }
 .disclosure-row[aria-expanded="true"] .disclosure-chev, details[open] > .disclosure-row .disclosure-chev { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .disclosure-chev { transition: none; } }
 
@@ -433,3 +445,7 @@ a:hover { text-decoration: underline; }
 
 /* S6: an external link carries one icon, lucide arrow-up-right, after its text. */
 .ext-icon { display: inline-block; margin-left: 3px; vertical-align: -2px; flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --d1: 0ms; --d2: 0ms; --d3: 0ms; }
+}

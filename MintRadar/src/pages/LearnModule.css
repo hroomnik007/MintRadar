@@ -20,12 +20,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-family: var(--font-mono);
   color: var(--text3);
   text-decoration: none;
   margin-bottom: 18px;
-  transition: color 150ms ease;
+  transition: color var(--d1) var(--eo);
 }
 
 .learn-back-link:hover {
@@ -67,7 +67,7 @@
 
 /* ── Module content typography ──────────────────────────── */
 .learn-content h1 {
-  font-size: 28px;
+  font-size: var(--fs-xl);
   font-weight: 600;
   color: var(--text);
   letter-spacing: -0.01em;
@@ -87,7 +87,7 @@
 }
 
 .learn-content p {
-  font-size: 16px;
+  font-size: var(--fs-md);
   line-height: 1.7;
   color: var(--text2);
   margin: 0 0 16px;
@@ -103,7 +103,7 @@
 }
 
 .learn-content li {
-  font-size: 16px;
+  font-size: var(--fs-md);
   line-height: 1.7;
   color: var(--text2);
 }
@@ -124,7 +124,7 @@
   border-radius: 4px;
   padding: 1px 6px;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: var(--accent);
 }
 
@@ -142,7 +142,7 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: opacity 150ms ease;
+  transition: opacity var(--d1) var(--eo);
 }
 
 .learn-cta-btn:hover {
@@ -169,7 +169,7 @@
   padding: 12px 16px;
   cursor: pointer;
   text-align: left;
-  transition: border-color 150ms ease;
+  transition: border-color var(--d1) var(--eo);
   font-family: var(--font-body);
 }
 
@@ -183,7 +183,7 @@
 }
 
 .learn-nav-dir {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text3);
   text-transform: uppercase;
@@ -209,7 +209,7 @@
 /* 12px minimum on phones (see mobile-and-tooltips.md): the two small mono labels of the module footer. */
 @media (max-width: 767px) {
   .learn-nav-dir {
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
 }
 
@@ -232,13 +232,13 @@
 .learn-module-page .learn-content ol.learn-flow { counter-reset: flow; }
 .learn-module-page .learn-content .learn-flow li { counter-increment: flow; }
 .learn-module-page .learn-content .learn-flow li::before {
-  content: counter(flow); display: block; font-family: var(--font-display); font-size: 28px; font-stretch: 75%;
+  content: counter(flow); display: block; font-family: var(--font-display); font-size: var(--fs-xl); font-stretch: 75%;
   font-weight: 700; color: var(--action); line-height: 1; margin-bottom: 6px;
 }
 .learn-module-page .learn-nav-dir { font-family: var(--font-body); letter-spacing: 0; text-transform: none; font-size: var(--fs-xs); }
 @media (max-width: 760px) {
-  .learn-module-page .learn-module { font-size: 16px; }
-  .learn-module-page .learn-content p, .learn-module-page .learn-content li { font-size: 16px; }
+  .learn-module-page .learn-module { font-size: var(--fs-md); }
+  .learn-module-page .learn-content p, .learn-module-page .learn-content li { font-size: var(--fs-md); }
   .learn-module-page .learn-content h1 { font-size: 30px; }
   .learn-module-page .learn-content ol.learn-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .learn-module-page .learn-content .learn-flow li:nth-child(3) { border-left: 0; }

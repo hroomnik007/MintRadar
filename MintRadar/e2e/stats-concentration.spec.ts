@@ -116,7 +116,7 @@ test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones l
   await expect(dialog).toContainText('If Cloudflare goes down, these mints go down with it.')
   await expect(dialog.getByText('Alpha Mint')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByTestId('stats-run-foot')).toHaveText('When one provider or Lightning node goes down, every mint on it goes down too. Lightning nodes are checked once a day: 2 of 46 online mints so far.') // ST3: the progress line moved to the foot
+  await expect(page.getByTestId('stats-run-foot')).toHaveText('Lightning nodes are checked once a day: 2 of 46 online mints so far.') // ST3: the progress line moved to the foot; X10 (2026-12-19): the "goes down too" sentence is in the sources ⓘ
   await expect(page.getByTestId('stats-run-nodes')).toContainText('No two of the 2 checked mints share a Lightning node so far.')
   await resize(page, 1440, 900)
   await expect(col.locator('.stats-run-row')).toHaveCount(7)

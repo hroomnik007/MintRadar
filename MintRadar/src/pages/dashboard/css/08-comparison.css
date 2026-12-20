@@ -16,9 +16,9 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: white;
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 .card-checkbox:hover { border-color: var(--accent); }
 .card-checkbox.checked { background: var(--accent); border-color: var(--accent); color: white; }
@@ -43,7 +43,7 @@
 }
 
 .cmp-bar-text {
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--text);
   font-family: var(--font-body);
@@ -54,12 +54,12 @@
   border: 1px solid var(--border);
   border-radius: 7px;
   padding: 5px 12px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text2);
   cursor: pointer;
   font-family: var(--font-body);
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 .cmp-bar-btn:hover { border-color: var(--border2); color: var(--text); }
 .cmp-bar-btn.primary { background: var(--action); border-color: var(--action); color: var(--bg); font-weight: 700; }
@@ -112,7 +112,7 @@
 .cmp-lbl {
   padding: 12px 14px 12px 0;
   border-bottom: 0.5px solid var(--border2);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 400;
   color: var(--text3);
   text-transform: none;
@@ -126,7 +126,7 @@
 .cmp-val {
   padding: 12px 14px 12px 0;
   border-bottom: 0.5px solid var(--border2);
-  font-size: 13px;
+  font-size: var(--fs-label);
   color: var(--text);
   display: flex;
   align-items: center;
@@ -136,13 +136,13 @@
 }
 
 /* Compare: score points, contact kinds and the NIP-87 line: plain text values (no colour), long ones wrap. */
-.cmp-fact { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; min-width: 0; }
+.cmp-fact { font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 600; color: var(--text); overflow-wrap: anywhere; min-width: 0; }
 
 /* Compare: declared limits per method and unit (utils/compareMethods.ts), one label + value pair per line. */
 .cmp-limits { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cmp-limit { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.cmp-limit-label { font-size: 12px; color: var(--text3); overflow-wrap: anywhere; }
-.cmp-limit-value { font-family: var(--font-mono); font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+.cmp-limit-label { font-size: var(--fs-xs); color: var(--text3); overflow-wrap: anywhere; }
+.cmp-limit-value { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text); overflow-wrap: anywhere; }
 
 /* Software Version History — each entry is version + "since <date>" stacked
    on two lines (grows the column taller, not wider), so text is never
@@ -161,12 +161,12 @@
 }
 
 .cmp-vh-version {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text);
 }
 
 .cmp-vh-since {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   margin-top: 1px;
 }
@@ -196,7 +196,7 @@
   flex-wrap: wrap;
   padding: 0 12px 6px;
 }
-.cmp-m-hint { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.cmp-m-hint { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 .cmp-m-switch {
   display: inline-flex;
   align-items: center;
@@ -208,7 +208,7 @@
   background: var(--bg3);
   color: var(--text2);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -238,11 +238,11 @@
 @media (prefers-reduced-motion: reduce) {
   .cmp-m-switch-track, .cmp-m-switch-thumb { transition: none; }
 }
-.cmp-m-status { margin: 0; padding: 0 12px; font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.cmp-m-status { margin: 0; padding: 0 12px; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 .cmp-m-status:empty { display: none; }
 /* Desktop: the same switch and status line above the side-by-side .cmp-grid (12px minimum, aligned with the grid's 20px padding). */
 .cmp-d-toolbar { display: flex; justify-content: flex-end; padding: 10px 20px 0; }
-.cmp-m-status.cmp-d-status { padding: 6px 20px 0; font-size: 12px; text-align: right; }
+.cmp-m-status.cmp-d-status { padding: 6px 20px 0; font-size: var(--fs-xs); text-align: right; }
 
 .cmp-m-scroll {
   overflow-x: auto;
@@ -279,7 +279,7 @@
    ("RELIABILIT / Y SCORE" and a three-line "LATENCY (YOUR BROWSER)" in mono capitals before). */
 .cmp-m-lbl {
   padding-left: 12px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--text3);
   text-transform: none;
@@ -294,7 +294,7 @@
 .cmp-m-mint-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cmp-m-mint-name {
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   color: var(--text);
   overflow: hidden;
@@ -304,7 +304,7 @@
 .cmp-m-mint-host {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   color: var(--text3);
   font-family: var(--font-mono);
@@ -313,12 +313,12 @@
   white-space: nowrap;
 }
 .cmp-m-mint .cmp-mobile-badge { display: inline-block; margin-top: 4px; }
-.cmp-m-val { font-size: 13px; color: var(--text); min-width: 0; }
+.cmp-m-val { font-size: var(--fs-label); color: var(--text); min-width: 0; }
 .cmp-m-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .cmp-m-chips { display: flex; flex-wrap: wrap; gap: 3px; }
 
 .cmp-mobile-badge {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   border: 0.5px solid;
   border-radius: 3px;
   padding: 1px 5px;
@@ -335,5 +335,5 @@
 }
 .cmp-mobile-vh-group { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; border-bottom: 0.5px solid var(--border2); }
 .cmp-mobile-vh-group:last-child { border-bottom: none; }
-.cmp-mobile-vh-name { font-size: 12px; font-weight: 700; color: var(--text2); font-family: var(--font-mono); }
+.cmp-mobile-vh-name { font-size: var(--fs-xs); font-weight: 700; color: var(--text2); font-family: var(--font-mono); }
 

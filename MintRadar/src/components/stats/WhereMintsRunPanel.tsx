@@ -27,8 +27,8 @@ function ShowAllToggle({ open, label, onToggle }: { open: boolean; label: string
 }
 
 export const WHERE_SOURCES_TEXT =
-  "City from the server's IP address, not where the operator is. Hosting from the server's network (ASN). " +
-  'Lightning node from an invoice the mint makes once a day (never paid). Online mints only, no test mints.'
+  "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily " +
+  'invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.'
 
 export function WhereMintsRunPanel({
   cities, cdn, moreLocations, unknownCount, conc, isMobile, onCity, onMoreLocations, onHost, onNode, onLnHost,
@@ -167,8 +167,9 @@ export function WhereMintsRunPanel({
 
           {lnHosts && (lnHosts.mints > 0 || lnHosts.torOnly > 0) && (
             <div className="stats-run-sec" data-testid="stats-run-ln-hosts">
-              <h3 className="stats-run-sub">Lightning node hosting</h3>
-              <p className="stats-run-meta">Network of the public Lightning node behind each mint.{lnLead && <> <b>{lnLead.n}</b> {lnLead.rest}.</>}</p>
+              {/* X10 (review 2026-12-19): what the column measures is behind the ⓘ; the line keeps the finding. */}
+              <h3 className="stats-run-sub">Lightning node hosting<InfoTooltip iconSize={12} width={220} about="Lightning node hosting" text="Network of the public Lightning node behind each mint." /></h3>
+              {lnLead && <p className="stats-run-meta"><b>{lnLead.n}</b> {lnLead.rest}.</p>}
               <ul className="stats-run-list">
                 {lnHosts.top.map(h => {
                   const opens = (h.mintList?.length ?? 0) > 0
@@ -201,7 +202,8 @@ export function WhereMintsRunPanel({
           )}
         </div>
       </div>
-      <p className="stats-run-foot" data-testid="stats-run-foot">When one provider or Lightning node goes down, every mint on it goes down too. {conc ? lnFootText(conc.lnCheckedMints, conc.liveMints) : 'Online mints only.'}</p>
+      {/* X10: the consequence sentence moved into the title's ⓘ (WHERE_SOURCES_TEXT); the foot keeps the check status. */}
+      <p className="stats-run-foot" data-testid="stats-run-foot">{conc ? lnFootText(conc.lnCheckedMints, conc.liveMints) : 'Online mints only.'}</p>
     </section>
   )
 }

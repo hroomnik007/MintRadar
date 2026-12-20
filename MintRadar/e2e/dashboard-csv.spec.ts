@@ -18,7 +18,8 @@ test.describe('Download CSV', () => {
     await page.goto('/?status=all')
     await expect(page.locator('.mint-card')).toHaveCount(MOCK_KNOWN_MINTS.length)
     const line = page.locator('.grid-foot-line')
-    await expect(line.locator('.grid-showing-note')).toContainText('Showing')
+    // X2 (review 2026-12-19): with every mint on screen there is no "Showing N of N" (the line above the grid says it).
+    await expect(line.locator('.grid-showing-note')).not.toContainText('Showing')
     const btn = line.getByRole('button', { name: 'Download CSV' })
     await expect(btn).toBeVisible()
     const box = (await btn.boundingBox())!

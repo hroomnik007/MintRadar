@@ -18,13 +18,13 @@
 }
 .route-error-title {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 .route-error-text {
   margin: 0 0 24px;
   color: var(--text2);
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 .route-error-btn {
   padding: 10px 24px;

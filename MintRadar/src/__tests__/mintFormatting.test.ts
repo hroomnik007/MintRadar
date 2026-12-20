@@ -344,10 +344,10 @@ describe('firstSeenLabel', () => {
     expect(firstSeenLabel('2027-01-02T00:00:00.000Z')).toBe('First seen by MintRadar in January 2027')
   })
 
-  it('says "Tracked since MintRadar started" for the start month and earlier (review 2026-12-15, F3)', () => {
-    expect(firstSeenLabel('2026-06-18T09:00:00.000Z')).toBe('Tracked since MintRadar started (June 2026)')
-    expect(firstSeenLabel('2026-06-30T23:59:59.000Z')).toBe('Tracked since MintRadar started (June 2026)')
-    expect(firstSeenLabel('2025-01-02T00:00:00.000Z')).toBe('Tracked since MintRadar started (June 2026)')
+  it('shows no line for the start month and earlier (review 2026-12-19, X3)', () => {
+    expect(firstSeenLabel('2026-06-18T09:00:00.000Z')).toBeNull()
+    expect(firstSeenLabel('2026-06-30T23:59:59.000Z')).toBeNull()
+    expect(firstSeenLabel('2025-01-02T00:00:00.000Z')).toBeNull()
   })
 
   it('returns null for a missing / unparsable value', () => {

@@ -590,3 +590,33 @@ chunk loads later and would win over a global rule.
 - **Callouts:** two kinds only: information (neutral `--surface`, ⓘ icon, no left rule; About) and warning (amber, as on
   Mint Detail). Mint Detail shows ONE state warning at the top of the Overview when minting or melting is off (heading,
   one sentence, the operator's message quoted under it; P3).
+
+## Type, motion and text (UI/UX review 2026-12-19, owner approved)
+
+Report with before/after mockups: `~/Claude/refs/mintradar-uiux-1219/index.html`. Shared rules: `src/styles/review-1219.css`
+(initial bundle, after `controls-1216.css`), Stats part at the end of `Stats.css`, motion in `dialogs-1216.css`.
+
+- **Type (T1-T4):** readable data is at least `--fs-label` (13px); `--fs-xs` (12px) only for chart axis ends, timestamps and
+  chips; links inside data `--fs-sm`. CSS uses the tokens, not literal pixel values (12/13/14/16/20/28/44 were replaced
+  one to one). New `--fs-display` (64px) for the one hero number of a page (Network health, report month, review
+  average). Prose stops at 68ch (`.doc-page`, Mint Detail About); headings, mint names and panel titles
+  `text-wrap: balance`; the page intro 64ch with `text-wrap: pretty` (U2).
+- **Motion (M1-M5):** `--d1` 120ms (hover/focus colours), `--d2` 200ms (dialog, menu, reveal), `--d3` 280ms (bottom
+  sheet, cards moving), `--eo` / `--ei` curves; `prefers-reduced-motion` sets the durations to 0 in one rule. Never
+  `transition: all`: `var(--tr-ui)` lists what may move. Dialogs and sheets arrive through `@starting-style` (closing
+  stays instant, they unmount); a released sheet glides back (`useSheetSwipe`). Inactive keysets, More alerts, the
+  desktop Filters panel and phone "Show all" rows fade in. The mint cards have no entry animation; a sort change moves
+  each card to its new place (React Router `viewTransition`; MintCard sets `--vt-name` per mint and the card takes it as
+  `view-transition-name` only under `:root:active-view-transition`, because a named element is a stacking context that
+  would trap the z-index of anything inside the card). Pinned by `e2e/motion-1219.spec.ts`; all other e2e specs run with
+  reduced motion (`docs/claude/e2e-conventions.md`).
+- **Text (X1-X12):** no "24 h / Now" under the card bars; "Showing N of M" under the grid only when some mints are not
+  shown; Mint Detail header has no "Tracked since MintRadar started" line (only "First seen by MintRadar in …" for
+  later mints); "Methodology v13" is the link; Keysets explanation and the method meanings (bolt11) are tooltips; Stats:
+  uptime rule, Network health factors, band legend (from the band word), Most reliable ranking, Score movers test-mint
+  rule and the Lightning hosting explanation are tooltips, latency note "last 24 h"; Tools subtitles one short line and
+  "Find a mint for me" first at every width; Wallets one disclaimer (footnote) and 10-16 word blurbs.
+- **Layout:** Mint Detail on phones: the status starts the URL line, the star stays on the name line (desktop unchanged).
+  Stats ≤1023px: the fifth figure takes a whole row; phones: Network health number beside its band word. Tools token
+  fields grow with the content (`field-sizing`, 84-240px).
+- Kept on purpose (owner): Mints search field and Filters button sizes unchanged; card hover lift.

@@ -47,7 +47,7 @@ export default function Wallets() {
         titleClassName="wallets-title"
         descriptionClassName="wallets-subtitle"
         title="Wallets"
-        description="Wallets that work with Cashu mints, in alphabetical order. We do not rank or review them."
+        description="Wallets that work with Cashu mints, in alphabetical order."
       />
 
       <div className="wallets-filter">
@@ -104,7 +104,7 @@ export default function Wallets() {
       )}
 
       <div className="wallets-footnote">
-        Listing a wallet here is not an endorsement. Always check a wallet yourself before putting funds in it.
+        Listing is not an endorsement: we do not rank or review wallets. Check a wallet yourself before putting funds in it.
       </div>
     </div>
   )

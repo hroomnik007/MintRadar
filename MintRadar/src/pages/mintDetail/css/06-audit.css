@@ -42,7 +42,7 @@
 }
 
 .audit-summary-label {
-  font-size: 13px;
+  font-size: var(--fs-label);
   color: var(--text3);
   letter-spacing: 0.02em;
   display: flex;
@@ -96,7 +96,7 @@
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-mono-data);
-  font-size: 13px;
+  font-size: var(--fs-label);
   white-space: nowrap;
 }
 
@@ -127,7 +127,7 @@
 .audit-swaps-show-all-btn {
   margin-top: 8px;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text2);
   background: transparent;
@@ -144,7 +144,7 @@
 .audit-external-link {
   display: inline-block;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   color: var(--text2);
   text-decoration: none;
 }
@@ -190,13 +190,13 @@
 }
 
 .md-audit-via {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
 }
 /* "· synced 2h ago" after "via cashu.info": muted 12 px body font, dotted underline on the time (it matched the "fetched
    5 min ago" line of Fees & limits, removed 2026-12-13); wraps as one unit on narrow screens; amber once not updated recently. */
-.md-audit-sync { white-space: nowrap; font-family: var(--font-body); font-size: 12px; line-height: 1.5; color: var(--text3); }
+.md-audit-sync { white-space: nowrap; font-family: var(--font-body); font-size: var(--fs-xs); line-height: 1.5; color: var(--text3); }
 .md-audit-sync-stale { color: var(--amber); }
 .md-audit-sync .md-audit-sync-time { text-decoration: underline dotted; text-underline-offset: 2px; }
 /* Wrapped onto its own line: no leading dot, the text starts at the line's left edge (see AuditSyncNote). */

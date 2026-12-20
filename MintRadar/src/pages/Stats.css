@@ -187,7 +187,7 @@
   border: 0.5px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
-  transition: background 120ms ease;
+  transition: background var(--d1) var(--eo);
 }
 
 .sw-row:hover {
@@ -198,7 +198,7 @@
   font-size: var(--fs-sm);
   flex-shrink: 0;
   line-height: 1;
-  transition: color 150ms ease;
+  transition: color var(--d1) var(--eo);
 }
 
 .sw-badge {
@@ -409,7 +409,7 @@
   min-height: 24px;
   position: relative;
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background var(--d1) var(--eo), color var(--d1) var(--eo);
   white-space: nowrap;
 }
 /* Touch: 44px hit area through an invisible ::before; the visible box stays the same as with a mouse. */
@@ -440,7 +440,7 @@
   border-radius: 8px;
   border: 0.5px solid var(--border);
   cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: background var(--d1) var(--eo), border-color var(--d1) var(--eo);
 }
 
 .stats-top5-row:hover {
@@ -502,7 +502,7 @@
   border-radius: 5px;
   padding: 0 4px;
   margin: 0 -4px;
-  transition: background 120ms ease;
+  transition: background var(--d1) var(--eo);
 }
 
 .dist-row-clickable:hover {
@@ -515,7 +515,7 @@
   border-radius: 5px;
   padding: 3px 4px;
   margin: 0 -4px;
-  transition: background 120ms ease;
+  transition: background var(--d1) var(--eo);
 }
 
 .dist-more-row:hover {
@@ -649,7 +649,7 @@
   padding: 4px 10px;
   border-bottom: 0.5px solid var(--border);
   cursor: pointer;
-  transition: background 120ms ease;
+  transition: background var(--d1) var(--eo);
 }
 
 .stats-nut-row:hover { background: var(--surface-2); }
@@ -1130,7 +1130,7 @@
 .stats-board-grid::before { content: ''; grid-area: nhi; min-height: var(--stats-reserve-nhi); }
 .stats-stack { min-height: var(--stats-reserve-stack); }
 /* Trend card, the other period is loading: the previous chart stays (dimmed, not clickable) instead of an empty state. */
-.stats-trend-body { transition: opacity 150ms ease; }
+.stats-trend-body { transition: opacity var(--d1) var(--eo); }
 .stats-trend-body.is-pending { opacity: 0.5; pointer-events: none; }
 /* Trend card (desktop): the chart fills the space between the subtitle and the summary line. The chart wrapper is a
    flex child (flex: 1, min-height: 120px) and the responsive container is absolutely positioned inside it, so the
@@ -1366,7 +1366,7 @@
 .stats-page .nhi-health { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; }
 .stats-page .nhi-big { display: grid; gap: 6px; min-width: 96px; }
 .stats-page .nhi-readout {
-  position: static; transform: none; font-family: var(--font-display); font-size: 72px; font-weight: 680;
+  position: static; transform: none; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 680;
   font-stretch: 75%; letter-spacing: -0.02em; line-height: 1;
 }
 .stats-page .nhi-word { font-size: var(--fs-sm); color: var(--text2); }
@@ -1379,12 +1379,6 @@
 .nhi-row-of { color: var(--text3); font-weight: 400; font-size: var(--fs-xs); }
 .nhi-row-meter { height: 4px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
 .nhi-row-meter > i { display: block; height: 100%; border-radius: 2px; }
-.stats-page .nhi-legend {
-  display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; align-items: center;
-  font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); letter-spacing: 0;
-}
-.stats-page .nhi-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-.stats-page .nhi-legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
 
 /* The network right now: left-aligned figures with the unit beside the number. */
 .stats-page .stats-now-panel .stat-card { align-items: flex-start; text-align: left; }
@@ -1418,7 +1412,7 @@
 .stats-page .dist-row-clickable .dist-count { text-align: right; }
 @media (max-width: 767px) {
   .stats-page .nhi-health { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .stats-page .nhi-readout { font-size: 64px; }
+  .stats-page .nhi-readout { font-size: var(--fs-display); }
   .stats-page .sw-row { grid-template-columns: minmax(0, 1fr) 90px 30px 10px; }
 }
 @media (min-width: 1280px) {
@@ -1459,7 +1453,6 @@
 }
 .sw-row .sw-row-name { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
 .sw-row .sw-chevron { display: none; }
-@media (max-width: 767px) { .nhi-refresh { display: none; } }
 .snr-nut-tag { white-space: nowrap; flex-shrink: 0; min-width: max-content; }
 .stats-page .stats-nut-row { grid-template-columns: 68px minmax(0, 1fr) auto; }
 
@@ -1602,7 +1595,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 .stats-conc h2.stats-panel-title { margin: 0; }
 .stats-conc-figs { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-bottom: 20px; }
 .stats-conc-fig { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.stats-conc-fig b { font-family: var(--font-mono); font-size: 28px; line-height: 1.1; font-weight: 600; color: var(--text); }
+.stats-conc-fig b { font-family: var(--font-mono); font-size: var(--fs-xl); line-height: 1.1; font-weight: 600; color: var(--text); }
 .stats-conc-fig b.is-warn { color: var(--amber); }
 .stats-conc-fig span { font-size: var(--fs-sm); color: var(--text2); }
 .stats-conc-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; }
@@ -1617,7 +1610,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 }
 .stats-conc-host.is-button:hover { background: var(--bg3); }
 .stats-conc-host.is-button:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
-.stats-conc-chev { color: var(--text3); transition: transform .15s ease; }
+.stats-conc-chev { color: var(--text3); transition: transform var(--d1) var(--eo); }
 .stats-conc-host[aria-expanded="true"] .stats-conc-chev { transform: rotate(180deg); }
 .stats-conc-host-mints { margin: 4px 0 10px 4px; }
 button.stats-conc-more { display: inline; padding: 0; background: none; border: 0; font: inherit; font-size: var(--fs-sm); color: var(--action); cursor: pointer; text-align: left; }
@@ -1803,27 +1796,25 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 /* The Network health placeholder (::before) keeps its area; the old stack reservation moves to Most reliable. */
 .stats-reliable-panel { min-height: 0; }
 
-/* Reservations (Layout shift rule), re-measured 2026-12-16 after report 1216c (Software rows with a freshness bar) and
-   again 2026-12-17 (movers top 5, no movers note, NUT coverage rows fill their card): 1 px sweep 320 to 1600 on one loaded
-   page (fixture e2e/fixtures/statsLayout.ts); each value = the smallest loaded height of its band.
-   board: 2361 from 1280, 2826.3 at 1024-1279, 3095.5 at 769-1023 (3115.1 / 3133.9 / 3134.7 below 882 / 834 / 813),
-   2527.5 at 768 (2544.3 in CI's Chromium 159), 3713.4 to 4031 up to 767.
-   nhi: 345.8 from 1280, 410 at 1024-1279, 513.2 at 834-1023, 532.8 at 769-833, 492.4 at 768,
-   418.3 at 389-767, 442.3 up to 388 (measured 2026-12-16, unchanged).
-   stack = Most reliable: 427.6 from 1280 (the movers card beside it is as tall: top 5); 855.5 at 769-1279 and 780.7 at
-   768 (the row of the movers card, which is the taller one there); 376.8 at 378-767, 393.6 up to 377.
-   sw = Software in use, alone in its row on phones: 407.4 at 393-767, 424.2 at 383-392, 441.5 up to 382. */
-.stats-page { --stats-reserve-board: 2361px; --stats-reserve-nhi: 345px; --stats-reserve-stack: 427px; --stats-reserve-sw: 0px; }
-@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2826px; --stats-reserve-nhi: 410px; --stats-reserve-stack: 855.5px; } }
-@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 3095px; --stats-reserve-nhi: 513px; } }
-@media (max-width: 833px)  { .stats-page { --stats-reserve-nhi: 532px; } }
-@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2527px; --stats-reserve-nhi: 492px; --stats-reserve-stack: 780.7px; } }
-@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3713px; --stats-reserve-nhi: 418px; --stats-reserve-stack: 376.8px; --stats-reserve-sw: 407.4px; } }
-@media (max-width: 392px)  { .stats-page { --stats-reserve-sw: 424.2px; } }
-@media (max-width: 388px)  { .stats-page { --stats-reserve-nhi: 442px; } }
-@media (max-width: 382px)  { .stats-page { --stats-reserve-sw: 441.5px; } }
-@media (max-width: 377px)  { .stats-page { --stats-reserve-stack: 393.6px; } }
-.stats-stack { min-height: 0; }
+/* Reservations (Layout shift rule), re-measured 2026-12-20 after review 1219 (Stats explanations moved into ⓘ, the band
+   legend into the band word, 13 px small text, the fifth figure on its own row up to 1023 px, Network health number beside
+   its word on phones): 1 px sweep 320 to 1600 on one loaded page, reservations off (fixture e2e/fixtures/statsLayout.ts);
+   each value = the smallest loaded height of its band.
+   board: 2342.9 from 1280, 2807.4 at 1024-1279, 3050.6 to 3089 at 769-1023, 2523.8 at 768, 3604.4 to 3907.7 up to 767.
+   nhi: 328.7 from 1280, 392.9 at 1024-1279, 470.1 at 769-1023, 452.1 at 768, 343 up to 767.
+   stack = Most reliable: 420 from 1280; 847.9 at 769-1279 and 775.9 at 768 (the row of the taller movers card);
+   372 at 334-767, 382 up to 333.
+   sw = Software in use, alone in its row on phones: 414.6 at 414-767, 432.8 at 404-413, 451.6 at 330-403, 470.4 below. */
+.stats-page { --stats-reserve-board: 2342px; --stats-reserve-nhi: 328px; --stats-reserve-stack: 420px; --stats-reserve-sw: 0px; }
+@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2807px; --stats-reserve-nhi: 392px; --stats-reserve-stack: 847.9px; } }
+@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 3050px; --stats-reserve-nhi: 470px; } }
+@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2523px; --stats-reserve-nhi: 452px; --stats-reserve-stack: 775.9px; } }
+@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3604px; --stats-reserve-nhi: 343px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
+@media (max-width: 413px)  { .stats-page { --stats-reserve-sw: 432.8px; } }
+@media (max-width: 403px)  { .stats-page { --stats-reserve-sw: 451.6px; } }
+@media (max-width: 333px)  { .stats-page { --stats-reserve-stack: 382px; } }
+@media (max-width: 329px)  { .stats-page { --stats-reserve-sw: 470.4px; } }
+
 .stats-reliable-panel { min-height: var(--stats-reserve-stack); }
 .stats-sw-panel { min-height: var(--stats-reserve-sw); }
 /* ST1: on tablets (768-1023) the health card is a narrow half: the number stands above the breakdown, as on phones,
@@ -1869,3 +1860,31 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
    it (Software in use) is taller. */
 .stats-nut-panel { display: flex; flex-direction: column; }
 .stats-nut-rows-grid { flex: 1; grid-auto-rows: 1fr; align-content: stretch; }
+
+/* UI/UX review 2026-12-19, T1 (owner approved): data people read is at least 13px (--fs-label); 12px stays for the
+   axis ends ("24 h", "Now"), dates and the NUT chips. Last in this file so it wins over the per-panel rules above. */
+.stats-movers-fromto, .nhi-row-of, .nhi-row-weight, .sw-fresh-text, .stats-run-meta, .stats-run-note,
+.stats-page .stats-now-panel .stat-note, .stats-net24-head, .stats-run-name small { font-size: var(--fs-label); }
+/* The "before → now" line arrives with /api/mints/known after the rows; at 13px it keeps the 18px line it had at 12px, so
+   the movers card (reserved height above) does not grow when it lands. */
+.stats-movers-fromto { line-height: 18px; }
+@media (max-width: 767px) {
+  .stats-panel-desc { font-size: var(--fs-label); }
+}
+
+/* Review 2026-12-19 (layout, owner approved): in two columns the fifth figure ("outdated software") no longer sits alone in
+   the left column; it takes the whole row, the number beside its label and note. */
+@media (max-width: 1023px) {
+  .stats-now-panel .stat-card:nth-child(5) {
+    grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center;
+    border-left: 0; border-top: 1px solid var(--border); padding: 14px 0 0;
+  }
+  .stats-now-panel .stat-card:nth-child(5) > .stat-figure { grid-row: 1 / span 2; }
+}
+/* Phones: Network health's number and its band word side by side (they were two rows above the factors). */
+@media (max-width: 767px) {
+  .stats-page .nhi-big { display: flex; align-items: baseline; gap: 12px; }
+}
+/* X7-X9 (review 2026-12-19): an ⓘ after a panel title or a figure's label keeps a small gap from the word. */
+.stats-page .stats-panel-title > .info-tooltip, .stats-page .stat-label > .info-tooltip { --tt-ml: 5px; }
+.stats-page .stats-run-sub > .info-tooltip { --tt-ml: 5px; }

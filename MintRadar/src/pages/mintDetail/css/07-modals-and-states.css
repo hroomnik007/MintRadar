@@ -43,13 +43,13 @@
   margin-bottom: 8px;
 }
 .md-not-tracked-body {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   line-height: 1.55;
   color: var(--t2);
 }
 .md-not-tracked-body code {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--fs-label);
   color: var(--text);
   background: var(--surface-2);
   border-radius: 4px;
@@ -57,7 +57,7 @@
   word-break: break-all;
 }
 .md-not-tracked-suggest {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: var(--t2);
   margin-top: 12px;
 }
@@ -96,8 +96,8 @@ a.review-action-btn { color: var(--text3); }
 .review-card-hl { outline: 1px solid var(--action); box-shadow: 0 0 0 3px var(--green-soft); }
 
 /* Muted age note on the Reliability Score breakdown's Audit row. */
-.rb-row-note { font-size: 12px; color: var(--text3); white-space: nowrap; }
-.rb-row-detail { font-size: 12px; line-height: 1.4; color: var(--text3); margin: -2px 0 6px; }
+.rb-row-note { font-size: var(--fs-xs); color: var(--text3); white-space: nowrap; }
+.rb-row-detail { font-size: var(--fs-xs); line-height: 1.4; color: var(--text3); margin: -2px 0 6px; }
 
 /* A very long lastError (offline mint) used to run ~2000px past the header: the badge is nowrap and its
    flex parents could not shrink. Cap it at the row and ellipsize; short errors are unchanged. */
@@ -135,7 +135,7 @@ a.review-action-btn { color: var(--text3); }
   min-width: 0;
 }
 .audit-cz-card-title {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -144,14 +144,14 @@ a.review-action-btn { color: var(--text3); }
 }
 .audit-cz-check-line {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   line-height: 1.45;
   color: var(--text);
   overflow-wrap: anywhere;
 }
 .audit-cz-muted {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.45;
   color: var(--text3);
 }
@@ -187,7 +187,7 @@ button[aria-label^="Copy"] { min-width: 24px; min-height: 24px; display: inline-
 /* Very narrow phones (320): all five tabs fit without sideways scrolling. */
 @media (max-width: 360px) {
   .md-tabs { padding: 0 12px; gap: 0; }
-  .md-tab { padding: 10px 7px; font-size: 13px; }
+  .md-tab { padding: 10px 7px; font-size: var(--fs-label); }
 }
 
 
