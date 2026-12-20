@@ -42,7 +42,7 @@ export function LightningPanel({ url }: { url: string; now?: number }) {
         </>
       )}
       <div className="md-info-row"><span className="md-info-label">Node key</span><span className="md-info-value md-info-code">{shortNodeKey(ln.node)}
-        <button type="button" className="md-copy-icon md-ln-copy" aria-label="Copy full node key" title="Copy full node key"
+        <button type="button" className="md-copy-icon md-ln-copy" aria-label="Copy full node key"
           onClick={() => { void navigator.clipboard.writeText(ln.node).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => undefined) }}>
           {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
         </button></span></div>
