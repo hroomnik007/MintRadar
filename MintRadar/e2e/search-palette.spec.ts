@@ -35,3 +35,10 @@ test('phone: the menu has a "Search mints" row that opens the palette', async ({
   await page.getByRole('button', { name: 'Search mints' }).click()
   await expect(page.getByTestId('mint-search-palette')).toBeVisible()
 })
+
+test('Learn: a module whose end was seen is marked read on the list, kept in this browser', async ({ page }) => {
+  await page.goto('/learn/cashu-basics')
+  await page.getByRole('button', { name: /Next, module 2/ }).scrollIntoViewIfNeeded()
+  await page.goto('/learn')
+  await expect(page.getByTestId('learn-progress')).toHaveText('1 of 5 modules read.')
+})

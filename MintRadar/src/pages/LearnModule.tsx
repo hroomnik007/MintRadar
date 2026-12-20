@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { useLearnProgress } from '@/hooks/useLearnProgress'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import { useParams, useNavigate, Link, Navigate } from 'react-router-dom'
 import { LEARN_MODULES } from '@/constants/learnModules'
@@ -24,6 +25,8 @@ const lazyFallback = (
 export default function LearnModule() {
   const { moduleId } = useParams<{ moduleId: string }>()
   const navigate = useNavigate()
+  const { markRead } = useLearnProgress()
+  const endRef = useRef<HTMLDivElement | null>(null)
 
   const sorted = [...LEARN_MODULES].sort((a, b) => a.order - b.order)
   const numericRedirectTarget = moduleId && /^[1-9][0-9]*$/.test(moduleId)
@@ -39,6 +42,16 @@ export default function LearnModule() {
     mod ? mod.summary : undefined,
     { notFound: mod === null, noindex: mod === null },
   )
+
+  // LR1: a module counts as read once its end (the Previous / Next row) has been on screen.
+  const modId = mod?.id ?? null
+  useEffect(() => {
+    const el = endRef.current
+    if (!modId || !el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { markRead(modId); io.disconnect() } })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [modId, markRead])
 
   if (numericRedirectTarget) return <Navigate to={`/learn/${numericRedirectTarget.id}`} replace />
 
@@ -69,7 +82,7 @@ export default function LearnModule() {
         <ModuleComponent />
       </Suspense>
 
-      <div className="learn-module-nav">
+      <div className="learn-module-nav" ref={endRef}>
         {prev ? (
           <button type="button" className="learn-nav-btn" onClick={() => navigate(`/learn/${prev.id}`)}>
             <span className="learn-nav-dir">Previous, module {prev.order}</span>
