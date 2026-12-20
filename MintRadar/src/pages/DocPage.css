@@ -190,3 +190,14 @@
 }
 .doc-more > summary::-webkit-details-marker, .doc-changelog-more > summary::-webkit-details-marker { display: none; }
 .doc-more[open] > summary .disclosure-chev, .doc-changelog-more[open] > summary .disclosure-chev { transform: rotate(180deg); }
+
+/* WL2 (report 2026-12-20): "Try it" under the quick start. */
+.wtry { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 18px; }
+.wtry-btn { min-height: 40px; padding: 0 18px; border: 1px solid var(--action); border-radius: 8px; background: transparent; color: var(--action); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.wtry-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--action) 14%, transparent); }
+.wtry-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.wtry-note { color: var(--text2); font-size: var(--fs-sm); }
+.wtry-out { flex: 1 1 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.wtry-out ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.wtry-out li { padding: 4px 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.wtry-count { margin: 0; color: var(--text2); font-size: var(--fs-sm); }

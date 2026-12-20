@@ -93,3 +93,6 @@ Facts established in the 2026-10-17 accuracy pass (code is the source): `status`
   the website's internal routes moved verbatim to **`docs/API-internal.md`**, with a pointer section "Internal routes".
   A new internal route is documented there, a wallet-facing change still in API.md (rule above).
 
+
+## For wallets: "Try it" (2026-12-20, report WL2)
+`components/WalletTryIt.tsx` under the first quick-start example: a button runs the same `GET /api/v1/wallets/mints?unit=sat&minScore=80` against this site (same origin, no key, nothing about the visitor) and shows the count and the first three mints; failure shows `LoadError`. The "On this page" column (`DocToc`) already existed, so WL2's table of contents needed no change. WL1 (default mint per wallet) is not built: it needs facts about each wallet that must be confirmed first.
