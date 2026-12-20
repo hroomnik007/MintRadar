@@ -144,26 +144,28 @@ export function FiltersPanel(p: FiltersPanelProps) {
     </div>
   )
 
+  const buttons = (
+    <div className="fp-buttons">
+      {!sheet && <button type="button" className="fp-reset filter-reset-btn" onClick={p.onReset}>Reset filters</button>}
+      <button type="button" className="filter-apply-btn fp-apply" onClick={p.onApply}>
+        Show {p.draftCount} {p.draftCount === 1 ? 'mint' : 'mints'}
+      </button>
+    </div>
+  )
   const foot = (
     <div className="fp-foot">
-      {!sheet && <p className="fp-on" data-testid="filters-on" aria-live="polite">{onText}</p>}
-      <div className="fp-buttons">
-        {!sheet && <button type="button" className="fp-reset filter-reset-btn" onClick={p.onReset}>Reset filters</button>}
-        <button type="button" className="filter-apply-btn fp-apply" onClick={p.onApply}>
-          Show {p.draftCount} {p.draftCount === 1 ? 'mint' : 'mints'}
-        </button>
-      </div>
+      {buttons}
     </div>
   )
 
   if (!sheet) {
+    // Owner-approved mockup 2026-12-20 (Filters, item 1): two rows, no bottom bar. Row 1: Status, Method, Reliability, then Reset and Show at the end;
+    // row 2: Unit, Software, Hide as chips. The sentence that said which filters are on is read out only (the active filters are the tags above the list).
     return (
-      <div className="filter-panel fp" data-testid="filters-panel">
-        <div className="fp-cols">
-          <div className="fp-col">{status}{method}{reliability}</div>
-          <div className="fp-col">{units}{software}{hide}</div>
-        </div>
-        {foot}
+      <div className="filter-panel fp fp-rows" data-testid="filters-panel">
+        <div className="fp-row">{status}{method}{reliability}{buttons}</div>
+        <div className="fp-row">{units}{software}{hide}</div>
+        <p className="fp-on fp-on-sr" data-testid="filters-on" aria-live="polite">{onText}</p>
       </div>
     )
   }

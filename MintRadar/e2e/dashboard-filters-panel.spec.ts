@@ -106,13 +106,15 @@ for (const width of [320, 390, 768, 900, 1440]) {
   })
 }
 
-test('desktop: the panel is in the page, two columns of groups; its left edge is that of the search field and the first card', async ({ page }) => {
+test('desktop: the panel is in the page, two rows of groups; its left edge is that of the search field and the first card', async ({ page }) => {
   await openPanel(page, 1440)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  const cols = page.locator('.fp-col')
-  await expect(cols).toHaveCount(2)
-  const [a, b] = [await cols.nth(0).boundingBox(), await cols.nth(1).boundingBox()]
-  expect(Math.abs(a!.y - b!.y)).toBeLessThan(1)
+  const rows = page.locator('.fp-row')
+  await expect(rows).toHaveCount(2)
+  const [a, b] = [await rows.nth(0).boundingBox(), await rows.nth(1).boundingBox()]
+  expect(b!.y).toBeGreaterThan(a!.y + a!.height - 1)
+  // Owner-approved 2026-12-20: the panel saves space, it is about 110 px tall instead of about 235.
+  expect((await page.getByTestId('filters-panel').boundingBox())!.height).toBeLessThan(150)
   // The panel's border box lines up with the first card and with the search field (the grid's content box).
   const panel = (await page.getByTestId('filters-panel').boundingBox())!
   const card = (await page.locator('.mint-card').first().boundingBox())!
