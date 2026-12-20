@@ -2,7 +2,10 @@
 .md-ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .md-ln-head .md-panel-title { margin-bottom: 0; }
 .md-ln-ic { color: var(--amber); margin-right: 6px; vertical-align: -2px; }
-.md-ln-checked { font-size: var(--fs-label); color: var(--text3); white-space: nowrap; }
+.md-ln-copy { background: none; border: 0; cursor: pointer; color: var(--text3); padding: 4px; margin-left: 6px; vertical-align: middle; line-height: 0; }
+.md-ln-copy:hover { color: var(--text); }
+.md-ln-copy:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
+@media (pointer: coarse) { .md-ln-copy { padding: 13px; margin: -13px -13px -13px -7px; } }
 .md-ln-name { font-family: var(--sans); font-weight: 600; max-width: 70%; overflow-wrap: anywhere; word-break: normal; }
 .md-ln-note { margin: 10px 0 0; font-size: var(--fs-label); line-height: 1.5; color: var(--text2); }
 .md-ln-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
@@ -36,4 +39,24 @@
   .md-limits-table th, .md-limits-table td { padding-left: 6px; padding-right: 4px; }
   .md-limits-table .n { padding-right: 6px; padding-left: 4px; }
   .md-limits-table .md-method-name { padding: 1px 5px; }
+}
+
+/* Fees (owner-approved mockup 2026-12-20, item 8): the input fees sit in the same raised block as the limits table; from 560 px
+   as a grid (Input fee | Per coin | You pay | Last change) under a header row, narrower they stack inside the block. */
+.md-fees-limits { container-type: inline-size; }
+.md-fees-limits .md-fl-fees { background: var(--elevated, var(--surface-2)); border-radius: 10px; padding: 0 12px; overflow: hidden; }
+.md-fees-limits .md-fl-fees > .md-info-row { border-top: 1px solid var(--border); }
+.md-fee-head { display: none; }
+@container (min-width: 560px) {
+  .md-fees-limits .md-fl-fees { --md-fl-head-h: 40px; --md-fl-row-h: 49px; }
+  .md-fees-limits .md-fl-fees { padding: 0; }
+  .md-fees-limits .md-fee-row { min-height: 66px; }
+  .md-fee-head, .md-fees-limits .md-fee-row { display: grid; grid-template-columns: 1fr 1.2fr 1.6fr 1.1fr; gap: 0 12px; padding: 12px 14px; align-items: start; }
+  .md-fee-head { height: 40px; align-items: center; padding-top: 0; padding-bottom: 0; color: var(--text2); font-size: var(--fs-label); font-weight: 600; }
+  .md-fee-head span:not(:first-child) { text-align: right; }
+  .md-fees-limits .md-fee-row .md-info-value { display: contents; }
+  .md-fees-limits .md-fee-row .md-fee-rate { text-align: right; font-family: var(--font-mono); }
+  .md-fees-limits .md-fee-row .md-fee-examples { text-align: right; margin-top: 0; }
+  .md-fees-limits .md-fee-row .md-fee-dates { flex-basis: auto; justify-content: flex-end; text-align: right; }
+  .md-fees-limits .md-fee-row .md-fee-history { grid-column: 1 / -1; }
 }

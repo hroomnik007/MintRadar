@@ -1977,3 +1977,10 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 @media (min-width: 768px) { .stats-trend-toggles { flex-wrap: nowrap; gap: 8px 56px; } }
 /* Without concentration data there is no Concentration panel: the list panel takes the whole row instead of leaving a hole. */
 @media (min-width: 1280px) { .stats-board-grid > .stats-run-panel:last-child { grid-column: 1 / -1; } }
+
+/* Concentration (owner-approved mockup 2026-12-20, variant A): figure and sentence on one line, a share bar under them. */
+.stats-run-tile-line { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.stats-run-tile-line b { flex: none; }
+.stats-run-tile-meter { display: block; height: 6px; margin-top: 8px; border-radius: 9px; background: var(--elevated); overflow: hidden; }
+.stats-run-tile-meter i { display: block; height: 100%; border-radius: 9px; background: var(--green); }
+.stats-run-tile-meter.is-warn i { background: var(--amber); }

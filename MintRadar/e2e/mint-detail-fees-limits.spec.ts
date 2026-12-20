@@ -80,7 +80,7 @@ test('150 ppk (mint.macadamia.cash): the rate line says 0.15 per coin, the examp
     const r = el.querySelector('.md-fee-rate')!, x = el.querySelector('.md-fee-examples')!
     return { rateTop: r.getBoundingClientRect().top, exTop: x.getBoundingClientRect().top, rate: parseFloat(getComputedStyle(r).fontSize), ex: parseFloat(getComputedStyle(x).fontSize) }
   })
-  expect(sizes.rateTop).toBeLessThan(sizes.exTop)
+  expect(sizes.rateTop).toBeLessThanOrEqual(sizes.exTop + 1) // since 2026-12-20 the two sit side by side in the fee table, still rate first
   expect(sizes.rate).toBeGreaterThanOrEqual(sizes.ex)
   expect(sizes.ex).toBeGreaterThanOrEqual(12)
   await expect(group(page).locator('button[data-tooltip-trigger]').first()).toBeVisible()

@@ -79,7 +79,8 @@ export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, me
         </>
       )}
       {/* The input fee under the limits, below a rule (2026-12-13: it read like one more row of the limits table). */}
-      <div className="md-info-grid md-info-list md-fl-fees" style={keysetsPending ? { minHeight: `calc(${reserved} * (var(--md-fl-row-h)${datesLine ? ' + var(--md-fl-date-h)' : ''}))` } : undefined} data-testid="mint-fees">
+      <div className="md-info-grid md-info-list md-fl-fees" style={keysetsPending ? { minHeight: `calc(var(--md-fl-head-h, 0px) + ${reserved} * (var(--md-fl-row-h)${datesLine ? ' + var(--md-fl-date-h)' : ''}))` } : undefined} data-testid="mint-fees">
+        <div className="md-fee-head" aria-hidden="true"><span>Input fee</span><span>Per coin</span><span>You pay</span><span>Last change</span></div>
         {keysetsPending ? (
           <div className="md-info-row"><span className="md-info-label">Checking keysets…</span></div>
         ) : fees.empty ? (

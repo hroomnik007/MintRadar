@@ -1,18 +1,19 @@
 // "Lightning" panel of the Mint Detail Overview (report 2026-12-20, D4): the public node this mint's deposit invoice is
 // reached through, from the daily quote check (backend quoteCheck.ts) and the Lightning graph (mempool.space, hourly).
 // Facts only, no score. Shown only for a mint with a recent check (the API's freshness limit); a failed request shows LoadError.
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Zap, ExternalLink, Share2 } from 'lucide-react'
+import { Zap, ExternalLink, Share2, Copy, Check } from 'lucide-react'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { LoadError } from '@/components/LoadError'
 import { useLightningPublic } from '@/hooks/useLightningPublic'
 import { formatCapacityBtc, mempoolNodeUrl, nodeHosting, nodeName, shortNodeKey } from '@/utils/lightningFormat'
-import { formatTimeAgo } from '@/utils/mintFormatting'
 
 export const LIGHTNING_ERROR = 'Could not load the Lightning node of this mint.'
 const LIGHTNING_HINT = 'The mint\'s deposit invoice (the one you pay to add ecash) names the Lightning node the payment reaches. We read it once a day and look the node up in the public Lightning graph. This is a fact about where the mint is connected, not a rating. The mint\'s own node is often not in the graph; then this is the public node in front of it. Mints reached through the same node are affected together if it is down.'
 
-export function LightningPanel({ url, now }: { url: string; now: number }) {
+export function LightningPanel({ url }: { url: string; now?: number }) {
+  const [copied, setCopied] = useState(false)
   const { data, isError, refetch } = useLightningPublic()
   if (isError && data === undefined) {
     return <section className="md-panel md-ln-panel"><h2 className="md-panel-title">Lightning</h2><LoadError message={LIGHTNING_ERROR} onRetry={() => { void refetch() }} /></section>
@@ -27,7 +28,6 @@ export function LightningPanel({ url, now }: { url: string; now: number }) {
     <section className="md-panel md-ln-panel" aria-labelledby="md-ln-title" data-testid="ln-panel">
       <div className="md-ln-head">
         <h2 id="md-ln-title" className="md-panel-title md-title-tip"><Zap size={15} aria-hidden="true" className="md-ln-ic" />Lightning<InfoTooltip iconSize={13} width={260} about="Lightning" text={LIGHTNING_HINT} /></h2>
-        <span className="md-ln-checked">checked {formatTimeAgo(new Date(ln.checkedAt), now)}</span>
       </div>
       <div className="md-info-row"><span className="md-info-label">{behind ? 'Reached through' : 'Node'}</span><span className="md-info-value md-ln-name">{mempool ? <a className="md-ln-namelink" href={mempool} target="_blank" rel="noopener noreferrer" aria-label={`${nodeName(ln)}, view the node on mempool.space (opens a new tab)`}>{nodeName(ln)} <ExternalLink size={12} aria-hidden="true" /></a> : nodeName(ln)}</span></div>
       {ln.inGraph === false ? (
@@ -41,7 +41,11 @@ export function LightningPanel({ url, now }: { url: string; now: number }) {
           {hosting && <div className="md-info-row"><span className="md-info-label">Hosting</span><span className="md-info-value">{hosting}</span></div>}
         </>
       )}
-      <div className="md-info-row"><span className="md-info-label">Node key</span><span className="md-info-value md-info-code">{shortNodeKey(ln.node)}</span></div>
+      <div className="md-info-row"><span className="md-info-label">Node key</span><span className="md-info-value md-info-code">{shortNodeKey(ln.node)}
+        <button type="button" className="md-copy-icon md-ln-copy" aria-label="Copy full node key" title="Copy full node key"
+          onClick={() => { void navigator.clipboard.writeText(ln.node).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => undefined) }}>
+          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+        </button></span></div>
       {ln.sharedWith.length > 0 && (
         <div className="md-ln-shared" data-testid="ln-shared">
           <p className="md-ln-shared-lead"><Share2 size={14} aria-hidden="true" className="md-ln-shared-ic" />Shared with {ln.sharedWith.length === 1 ? '1 other mint' : `${ln.sharedWith.length} other mints`}</p>

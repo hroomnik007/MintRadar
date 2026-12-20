@@ -35,6 +35,11 @@ export const WHERE_SOURCES_TEXT =
   "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily " +
   'invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.'
 
+/** The share behind a Concentration figure, as the bars of the lists (decorative: the sentence next to the figure says it). */
+function TileMeter({ pct, warn = false }: { pct: number; warn?: boolean }) {
+  return <span className={`stats-run-tile-meter${warn ? ' is-warn' : ''}`} aria-hidden="true"><i style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} /></span>
+}
+
 export function WhereMintsRunPanel({
   cities, cdn, moreLocations, unknownCount, conc, isMobile, onCity, onMoreLocations, onHost, onNode, onLnHost,
 }: {
@@ -234,9 +239,9 @@ export function WhereMintsRunPanel({
         </div>
         {conc && (
         <div className="stats-run-tiles" data-testid="stats-run-tiles">
-            {top && <div className="stats-run-tile"><b className={top.percent >= 25 ? 'is-warn' : undefined}>{top.percent}%</b><span>on one host, {hostLabel(top.org, top.asn)}</span></div>}
-            {conc.sharedNodeCount > 0 && <div className="stats-run-tile"><b>{conc.mintsOnSharedNodes}</b><span>{conc.mintsOnSharedNodes === 1 ? 'mint' : 'mints'} on {conc.sharedNodeCount} shared Lightning {conc.sharedNodeCount === 1 ? 'node' : 'nodes'}</span></div>}
-            {lnLead && <div className="stats-run-tile"><b>{lnLead.n}</b><span>{lnLead.rest}</span></div>}
+            {top && <div className="stats-run-tile"><div className="stats-run-tile-line"><b className={top.percent >= 25 ? 'is-warn' : undefined}>{top.percent}%</b><span>on one host, {hostLabel(top.org, top.asn)}</span></div><TileMeter pct={top.percent} warn={top.percent >= 25} /></div>}
+            {conc.sharedNodeCount > 0 && <div className="stats-run-tile"><div className="stats-run-tile-line"><b>{conc.mintsOnSharedNodes}</b><span>{conc.mintsOnSharedNodes === 1 ? 'mint' : 'mints'} on {conc.sharedNodeCount} shared Lightning {conc.sharedNodeCount === 1 ? 'node' : 'nodes'}</span></div><TileMeter pct={conc.lnCheckedMints > 0 ? (conc.mintsOnSharedNodes / conc.lnCheckedMints) * 100 : 0} /></div>}
+            {lnLead && lnHosts && <div className="stats-run-tile"><div className="stats-run-tile-line"><b>{lnLead.n}</b><span>{lnLead.rest}</span></div><TileMeter pct={(lnLead.n / lnHosts.mints) * 100} /></div>}
           </div>
         )}
       </section>
