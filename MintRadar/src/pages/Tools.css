@@ -825,3 +825,7 @@ a.token-action-btn:focus {
   .wizard-rec-actions { grid-column: 2; flex-direction: row; margin-top: 6px; }
   .wizard-rec-actions .wizard-rec-wallet { margin-top: 0; }
 }
+
+/* T2 (report 2026-12-20): what the pasted text was recognised as. Green for a match, amber when it is not what the field takes. */
+.in-pill { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border: 1px solid var(--green-soft-strong); border-radius: 8px; background: var(--green-soft); color: var(--text); font-size: var(--fs-label); }
+.in-pill.is-warn { border-color: var(--amber-soft-strong); background: var(--amber-soft); color: var(--text); }

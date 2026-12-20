@@ -1897,3 +1897,9 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 /* X7-X9 (review 2026-12-19): an ⓘ after a panel title or a figure's label keeps a small gap from the word. */
 .stats-page .stats-panel-title > .info-tooltip, .stats-page .stat-label > .info-tooltip { --tt-ml: 5px; }
 .stats-page .stats-run-sub > .info-tooltip { --tt-ml: 5px; }
+
+/* S7 (report 2026-12-20): compact rows (about 40 px; the tag pill is unchanged, owner), and the NUTs under 80 % coverage read first:
+   their name and count are amber, the rest stays quiet. */
+@media (min-width: 769px) { .stats-nut-row { padding-block: 6px; } }
+.stats-nut-row.is-low .snr-nut-name > span:first-child, .stats-nut-row.is-low .snr-nut-count { color: var(--amber); }
+.stats-nut-row:not(.is-low) .snr-nut-name > span:first-child { color: var(--text2); }

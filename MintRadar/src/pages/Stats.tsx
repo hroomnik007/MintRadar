@@ -1158,7 +1158,7 @@ export default function Stats() {
               if (!meta) return null
               const barColor = percent >= 80 ? 'var(--accent)' : percent >= 40 ? 'var(--amber)' : 'var(--red)'
               return (
-                <div key={nut} className="stats-nut-row" {...clickableProps(() => setNutModal(nut))}>
+                <div key={nut} className={`stats-nut-row${percent < 80 ? ' is-low' : ''}`} {...clickableProps(() => setNutModal(nut))}>
                   <span className="snr-nut-tag">{nut}</span>
                   {/* Name over a thin share bar, "<n> of <online>" (2026-11-19 redesign; it was a coloured "n/online"). */}
                   <span className="snr-nut-name">

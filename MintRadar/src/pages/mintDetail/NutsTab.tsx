@@ -22,14 +22,18 @@ export interface NutsTabProps {
   /** From the mint's /v1/info (live, else the stored copy): NUT-21 / NUT-22 declared, NUT-29 max_batch_size, the top-level
    *  max_array_length (stored by the prober). Rows of "What works with this mint" since 2026-12-13. */
   extras: { auth: { clear: boolean; blind: boolean }; batchMax: number | null; maxArrayLength: number | null }
+  /** D7 (report 2026-12-20): the median number of tracked NUTs among the online mints; null when the list is small or not loaded. */
+  networkMedian?: number | null
 }
 
-export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disabledNuts, onSelectNut, extras }: NutsTabProps) {
+export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disabledNuts, onSelectNut, extras, networkMedian = null }: NutsTabProps) {
   // 2026-11-19 redesign (phase 4d): the tracked NUTs in groups with one plain sentence each, Fees and limits and
   // "What works with this mint" (the NUTs as things a user knows) beside them. No verdict words.
   const state = (nut: string): 'nut-disabled' | 'supported' | 'unsupported' =>
     disabledNuts.includes(nut) ? 'nut-disabled' : supportedNuts.includes(nut) ? 'supported' : 'unsupported'
   const has = (nut: string) => state(nut) === 'supported'
+  // D7: the tracked NUTs this mint does not offer, with the catalogue's name for each.
+  const missingNuts = NUT_GROUPS.flatMap(g => g.nuts).filter(n => state(n.nut) === 'unsupported').sort((a, b) => a.nut.localeCompare(b.nut))
   const nutzapMissing = NUTZAP_NUTS.filter(n => !has(n))
   // Login (NUT-21 clear auth, NUT-22 blind auth): what is declared, named in the "No" text.
   const authNuts = [extras.auth.clear && 'NUT-21', extras.auth.blind && 'NUT-22'].filter(Boolean) as string[]
@@ -73,7 +77,13 @@ export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disa
                 {notOn.length === 0
                   ? <>All <strong>{TRACKED_NUTS.length}</strong> NUTs we track</>
                   : <><strong>{supportedNuts.length}</strong> of the {TRACKED_NUTS.length} NUTs we track</>}
+                {networkMedian !== null && <span className="nut-median" data-testid="nut-network-median"> · network median {networkMedian}</span>}
               </p>
+              {missingNuts.length > 0 && (
+                <p className="md-panel-sub nut-missing-line" data-testid="nut-missing">
+                  Missing: {missingNuts.map(m => `${m.nut} (${m.name})`).join(', ')}.
+                </p>
+              )}
             </div>
           </div>
           <div className="nut-chips" data-testid="nut-chips">

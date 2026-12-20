@@ -1,3 +1,5 @@
+import { DetectPill } from '@/components/DetectPill'
+import { detectToken } from '@/utils/inputDetect'
 import { SIGNATURE_CHECK_TEXT, CLAIM_FEE_TEXT, TEST_MINT_TEXT, TOKEN_PRIVACY_TEXT, CHECK_SPENT_NOTE, OPEN_IN_WALLET_NOTE } from '@/utils/tooltipTexts'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { passesWizardNutChecks } from '@/utils/nutFilters'
@@ -413,7 +415,7 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
             : phase === 'verifying' ? <><ShieldCheck size={14} aria-hidden="true" /> Verifying with mint…</>
             : 'Inspect token'}
         </button>
-        {!cleanToken && <span className="token-hint">Paste a token first.</span>}
+        {!cleanToken ? <span className="token-hint">Paste a token first.</span> : (() => { const d = detectToken(cleanToken); return d ? <DetectPill d={d} /> : null })()}
       </div>
 
       {parseError && inspected && (

@@ -63,6 +63,7 @@ import { lastKnownKeysetsOf } from './mintDetail/keysetsData'
 import { ScoreBreakdownPanel } from './mintDetail/ScoreBreakdownPanel'
 import { UnitsMethodsPanel } from './mintDetail/UnitsMethodsPanel'
 import { LightningPanel } from './mintDetail/LightningPanel'
+import { networkNutMedian } from '@/utils/networkNutMedian'
 import { WatchLoginModal } from './mintDetail/WatchLoginModal'
 import { ReliabilityBreakdownModal } from './mintDetail/ReliabilityBreakdownModal'
 import { MintNotTracked, MintInvalidUrl } from './mintDetail/MintNotTracked'
@@ -809,6 +810,7 @@ function MintDetailContent({ url }: { url: string }) {
                 changes: mintChanges,
               } : null}
               supportsBackupRestore={supportsBackupRestore}
+              networkMedian={networkNutMedian(knownMintsData)}
               supportedNuts={offeredNuts}
               disabledNuts={disabledNuts}
               onSelectNut={setSelectedNut}

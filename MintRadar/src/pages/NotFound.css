@@ -32,3 +32,10 @@
   text-underline-offset: 3px;
 }
 .not-found-links a:hover { color: var(--text); }
+
+/* G4 (report 2026-12-20): search field and button, the same sizes as the Mints toolbar (44 px). */
+.not-found-search { display: flex; gap: 8px; max-width: 560px; margin-bottom: 20px; }
+.not-found-input { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); }
+.not-found-input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.not-found-go { height: 44px; padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.not-found-go:hover { border-color: var(--action); }
