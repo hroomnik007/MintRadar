@@ -74,6 +74,10 @@ export interface ReportListEntry {
   wentQuiet: number
   topSoftware: SoftwareLine | null
   daily: Array<{ day: string; uptimePct: number | null }>
+  /** R1: the month's average score, the previous month's (null for a baseline) and the longest outage in ms (null when none). */
+  avgScore?: number | null
+  prevAvgScore?: number | null
+  longestOutageMs?: number | null
   naddr: string | null
 }
 

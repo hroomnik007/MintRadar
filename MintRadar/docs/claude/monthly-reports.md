@@ -38,7 +38,7 @@ Consequences: October 2026 has no payment table; November covers 3 weeks (10 to 
 - Read cache: 10 minutes, invalidated by a freeze. `/api/stats` reads only the cached copy (`peekLatestReport`, no query).
 
 ## API (internal, no stability guarantee; docs/API.md)
-- `GET /api/reports` -> `{ reports: [{ month, frozenAt, rebuilt, baseline, summary, facts, joined, wentQuiet, topSoftware, daily, naddr }] }`, newest first.
+- `GET /api/reports` -> `{ reports: [{ month, frozenAt, rebuilt, baseline, summary, facts, joined, wentQuiet, topSoftware, daily, avgScore, prevAvgScore, longestOutageMs, naddr }] }`, newest first.
 - `GET /api/reports/YYYY-MM` -> `{ report, naddr, newerMonth, olderMonth }`; 400 for a bad month, 404 without a report. The per-mint table (`perMint`) is internal and not sent.
 - Both: `Cache-Control: public, max-age=300`, read rate-limit budget (`rateLimits.ts`).
 - `/api/stats` carries `latestReport: { month, frozenAt, joined, wentQuiet, topSoftware } | null` so the Stats entry arrives with the panels (no layout shift).
@@ -65,3 +65,6 @@ Consequences: October 2026 has no payment table; November covers 3 weeks (10 to 
 - By hand: `node dist/scripts/monthlyReport.js article --month=YYYY-MM` prints the article and the rule's verdict (dry run); add `--publish` (and `--baseline` / `--republish` / `--relays=`) to send.
 - Cover (2026-12-01): every article carries `['image', REPORT_ARTICLE_IMAGE_URL]`, one static 1200 x 630 picture `public/profile/report-cover-1200x630.png` ("State of Cashu mints / Monthly report", the radar, mintradar.org; owner chose the static variant A over a per-month one, mockups and generator in `~/Claude/refs/mintradar-report-cover-1201`). Not yet: a per-month picture with the month's figures, also as the report page's OG image (S1, together with backlog item #4).
 - Where the articles are (checked 2026-12-01): the November article was on nos.lol, offchain.pub, nostr.bitcoiner.social and nostr.cypherpunk.today, not on relay.primal.net (the naddr's second hint) or relay.snort.social; October's was on all of these. The service account had no kind 10002 until 2026-12-01 (`publishServiceRelayList()` in `nostrService.ts`, published with the profile). Our own relay had no article because it was in no publish list (the service key has been in `privileged-pubkeys.txt`, repo and server, all along); since 2026-12-01 `LONGFORM_RELAYS` starts with `OWN_RELAY` (`wss://nostr.mintradar.org`), the relay list names it first (relay.primal.net dropped from it) and both report articles were republished there.
+
+## Archive rows: score and longest outage (2026-12-20, report R1)
+Each row of `/reports` also shows "Score 80 (+1)" (the month's average score, the change from the previous month when it differs and a previous month exists) and "longest outage 4 d" (shown from one hour; `longestOutageMs` is the maximum over the month's outages). Fields `avgScore`, `prevAvgScore`, `longestOutageMs` come from the frozen report in `loadAll()`; no new stored data.
