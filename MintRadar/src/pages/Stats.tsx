@@ -1127,7 +1127,7 @@ export default function Stats() {
               <span className="trend-summary-item"><span className="trend-summary-label">{trendPeriod}d high</span><span style={{color:'var(--accent)'}}>{trendSummary.high}</span></span>
               <span className="trend-summary-sep">·</span>
               <span className="trend-summary-item"><span className="trend-summary-label">{trendPeriod}d low</span><span style={{color:'var(--text2)'}}>{trendSummary.low}</span></span>
-              {trendSummary.axisFrom > 0 && <span className="trend-summary-axis" data-testid="trend-axis-from">Axis from {trendSummary.axisFrom}</span>}
+              {trendSummary.axisFrom > 0 && <span className="trend-summary-axis" data-testid="trend-axis-from">Scale starts at {trendSummary.axisFrom}, not 0<InfoTooltip iconSize={12} width={220} about="the chart scale" text={`The vertical axis starts at ${trendSummary.axisFrom} so small changes stay visible. It does not start at zero.`} /></span>}
             </div>
           )}
           {trendCoverage && (
@@ -1332,7 +1332,7 @@ export default function Stats() {
             const dup = outdatedInfo.sorted.filter(x => displayName(x, duplicateDisplayNames) === nm).length > 1 ? hostnameOf(m.url) : undefined
             return (
               <Fragment key={m.url}>
-                {info && first && <div className="nut-modal-grp"><b>{info.sw}</b>{info.latest ? ` · newest ${info.latest}` : ''} · {pluralize(outdatedInfo.sizes.get(info.sw) ?? 0, 'mint')}</div>}
+                {info && first && <div className="stats-vgroup-head stats-vgroup-head--out"><span className="stats-vgroup-line">{info.sw} · outdated</span><span className="stats-vgroup-count">{pluralize(outdatedInfo.sizes.get(info.sw) ?? 0, 'mint')}{info.latest ? ` · newest ${info.latest}` : ''}</span></div>}
                 <StatsMintRow mint={m} name={nm} sub={dup} bars={false}
                   chip={info?.behind != null ? { text: `${info.behind} behind`, tone: info.behind >= 5 ? 'bad' : 'warn' } : undefined}
                   value={m.version?.split('/').pop() ?? '—'} valueColor="var(--amber)" />

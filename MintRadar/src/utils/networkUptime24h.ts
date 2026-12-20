@@ -64,8 +64,8 @@ export function formatUptimePct(v: number): string {
 // single bad mint turned the whole strip amber for 13 hours while Network health read "Healthy". The colour now says how
 // many mints had a failed check in that hour, and the readout names them.
 
-/** At most this many mints with a failed check in one hour still read as a fine hour for the network. */
-export const NETWORK_HOUR_OK_MAX_FAILING = 1
+/** At most this many mints with a failed check in one hour still read as a fine hour for the network. 0 since 2026-12-20 (owner): any failed check shows in the strip. */
+export const NETWORK_HOUR_OK_MAX_FAILING = 0
 /** From this many mints with a failed check in one hour on, the hour is red. */
 export const NETWORK_HOUR_DOWN_MIN_FAILING = 5
 
@@ -120,7 +120,7 @@ export function networkHoursSummary(failures: ReadonlyArray<ReadonlyArray<unknow
   const warn = checked.filter(f => networkHourTone(f.length) === 'warn').length
   const down = checked.filter(f => networkHourTone(f.length) === 'down').length
   const head = 'Network, last 24 hours'
-  if (warn + down === 0) return `${head}: in every checked hour at most ${NETWORK_HOUR_OK_MAX_FAILING} mint had a failed check`
-  return `${head}: ${warn + down} of ${checked.length} checked hours had ${NETWORK_HOUR_OK_MAX_FAILING + 1} or more mints with a failed check` +
+  if (warn + down === 0) return `${head}: in every checked hour all mints answered`
+  return `${head}: ${warn + down} of ${checked.length} checked hours had a mint with a failed check` +
     (down > 0 ? `, ${down} of them ${NETWORK_HOUR_DOWN_MIN_FAILING} or more` : '')
 }

@@ -1542,8 +1542,6 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 .stats-mrow-sub--warn { color: var(--amber); }
 .stats-mrow-chip { font-size: var(--fs-xs); line-height: 1.2; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--amber-soft-strong); background: var(--amber-soft); color: color-mix(in srgb, var(--amber) 75%, var(--text)); white-space: nowrap; }
 .stats-mrow-chip--bad { border-color: var(--red-soft-strong); background: var(--red-soft); color: color-mix(in srgb, var(--red) 65%, var(--text)); }
-.nut-modal-grp { padding: 14px 6px 4px; font-size: var(--fs-label); color: var(--text3); }
-.nut-modal-grp b { color: var(--text2); font-weight: 600; }
 .stats-mrow-value {
   text-align: right; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 680; font-stretch: 75%;
   font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -1984,3 +1982,11 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-run-tile-meter { display: block; height: 6px; margin-top: 8px; border-radius: 9px; background: var(--elevated); overflow: hidden; }
 .stats-run-tile-meter i { display: block; height: 100%; border-radius: 9px; background: var(--green); }
 .stats-run-tile-meter.is-warn i { background: var(--amber); }
+
+/* Owner-approved mockup 2026-12-20: the Outdated and Failed-checks dialogs look like the version dialog: a coloured group heading with the count
+   on the right, versions in the same mono (regular, not the condensed bold), "N behind" as plain amber text instead of a badge. */
+.stats-vgroup-head--out { border-bottom: 1px solid var(--border); padding: 12px 6px 6px; }
+.stats-vgroup-head--out .stats-vgroup-line { color: var(--amber); }
+.stats-mrow--plain .stats-mrow-value { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 400; font-stretch: 100%; }
+.stats-mrow--plain .stats-mrow-chip { padding: 0; border: 0; background: none; border-radius: 0; font-size: var(--fs-sm); color: var(--amber); }
+.stats-mrow--plain .stats-mrow-chip--bad { color: color-mix(in srgb, var(--red) 65%, var(--text)); }

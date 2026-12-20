@@ -57,8 +57,8 @@ describe('F1 (review 2026-12-15): network hours by the number of mints with a fa
     expect(networkHourFailures([named('x', [null, 100])]).map(h => h?.length ?? null)).toEqual([null, 0])
     expect(networkHourFailures([named('d', [0, 0], true)])).toEqual([])
   })
-  it('one failing mint is still a fine hour; 2 to 4 amber; 5 or more red', () => {
-    expect([null, 0, 1, 2, 4, 5, 12].map(networkHourTone)).toEqual(['none', 'ok', 'ok', 'warn', 'warn', 'down', 'down'])
+  it('any failing mint makes the hour amber (owner 2026-12-20); 5 or more red', () => {
+    expect([null, 0, 1, 2, 4, 5, 12].map(networkHourTone)).toEqual(['none', 'ok', 'warn', 'warn', 'warn', 'down', 'down'])
   })
   it('the line says how many mints failed in how many hours (the live case: one mint, 13 hours)', () => {
     const hours = Array.from({ length: 24 }, (_, i) => (i < 13 ? [{ url: 'mintlnd' }] : []))
@@ -73,8 +73,8 @@ describe('F1 (review 2026-12-15): network hours by the number of mints with a fa
     expect(networkHourReadoutText(null, null)).toBe('No checks this hour')
   })
   it('the summary for assistive tech follows the colours', () => {
-    expect(networkHoursSummary([[1], [], null])).toBe('Network, last 24 hours: in every checked hour at most 1 mint had a failed check')
-    expect(networkHoursSummary([[1, 2], [1, 2, 3, 4, 5], []])).toBe('Network, last 24 hours: 2 of 3 checked hours had 2 or more mints with a failed check, 1 of them 5 or more')
+    expect(networkHoursSummary([[], [], null])).toBe('Network, last 24 hours: in every checked hour all mints answered')
+    expect(networkHoursSummary([[1, 2], [1, 2, 3, 4, 5], []])).toBe('Network, last 24 hours: 2 of 3 checked hours had a mint with a failed check, 1 of them 5 or more')
   })
 })
 

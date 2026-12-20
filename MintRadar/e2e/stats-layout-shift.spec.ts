@@ -21,7 +21,7 @@ const LOADED: Record<number, { head: number; board: number; nhi: number; stack: 
   768: { head: 93.6, board: 2503.0, nhi: 487.3, stack: 775.9 },
   // Board heights re-measured 2026-12-20 (Stats redesign: Where the mints run in 8 columns beside the Concentration panel).
   // Phones since 2026-12-20: the band legend is back under the factors (two lines up to 400 px).
-  390: { head: 104.8, board: 3799.7, nhi: 402, stack: 372 },
+  390: { head: 104.8, board: 3825.7, nhi: 402, stack: 372 },
   320: { head: 104.8, board: 3896.3, nhi: 402, stack: 382 },
 }
 const WIDTHS = Object.keys(LOADED).map(Number)
