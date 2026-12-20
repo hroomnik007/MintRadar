@@ -13,13 +13,18 @@
 (function () {
   var p = location.pathname
   var detail = /^\/mint\/[^/]+\/?$/.test(p)
-  if (p !== '/' && !detail) return
-  var link = document.createElement('link')
-  link.setAttribute('rel', 'preload')
-  link.setAttribute('as', 'fetch')
-  link.setAttribute('href', '/api/mints/known')
-  link.setAttribute('crossorigin', 'anonymous')
-  document.head.appendChild(link)
+  // P2 (report 2026-12-20): /stats reads the same list plus /api/stats (Stats.tsx fetch('/api/stats'), no options).
+  var stats = /^\/stats\/?$/.test(p)
+  if (p !== '/' && !detail && !stats) return
+  var urls = stats ? ['/api/stats', '/api/mints/known'] : ['/api/mints/known']
+  for (var u = 0; u < urls.length; u++) {
+    var link = document.createElement('link')
+    link.setAttribute('rel', 'preload')
+    link.setAttribute('as', 'fetch')
+    link.setAttribute('href', urls[u])
+    link.setAttribute('crossorigin', 'anonymous')
+    document.head.appendChild(link)
+  }
   var me = typeof document.currentScript !== 'undefined' ? document.currentScript : null
   var mods = detail && me ? me.getAttribute('data-mint-detail-modules') : null
   if (!mods) return

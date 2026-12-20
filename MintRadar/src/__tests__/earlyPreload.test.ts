@@ -45,15 +45,23 @@ describe('early preload of the known-mints request', () => {
       expect(links[0]?.getAttribute('href')).toBe('/api/mints/known')
     })
 
-  it.each(['/stats', '/about', '/methodology', '/for-wallets', '/wallets', '/learn', '/mint/nostr/naddr1abc', '/mint/a/b', '/mint/', '/nope'])(
+  it.each(['/about', '/methodology', '/for-wallets', '/wallets', '/learn', '/mint/nostr/naddr1abc', '/mint/a/b', '/mint/', '/nope'])(
     'adds nothing on %s (the preload would be unused there)', route => {
       expect(runAt(route)).toHaveLength(0)
     })
 
+  it('on /stats preloads /api/stats and the mint list (P2, report 2026-12-20)', () => {
+    expect(runAt('/stats').map(l => l.getAttribute('href'))).toEqual(['/api/stats', '/api/mints/known'])
+    document.head.innerHTML = ''
+    expect(runAt('/stats/').map(l => l.getAttribute('href'))).toEqual(['/api/stats', '/api/mints/known'])
+    const stats = fs.readFileSync(path.join(ROOT, 'src/pages/Stats.tsx'), 'utf8')
+    expect(stats).toContain("fetch('/api/stats')")
+  })
+
   it('requests the URL fetchKnownMints requests, with no options', () => {
     const hook = fs.readFileSync(path.join(ROOT, 'src/hooks/useKnownMints.ts'), 'utf8')
     expect(hook).toContain("fetch('/api/mints/known')")
-    expect(SCRIPT).toContain("setAttribute('href', '/api/mints/known')")
+    expect(SCRIPT).toContain("'/api/mints/known'")
   })
 
   it('index.html loads it as a plain async script, and carries no static preload for every route but the body font', () => {
