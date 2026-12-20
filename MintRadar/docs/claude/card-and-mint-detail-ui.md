@@ -831,3 +831,6 @@ The two lines above (HI2, AU2) are superseded:
 
 ## Figure strip: sixth tile "Swaps worked" (2026-12-20, report D2)
 `MintSummaryStrip` has a sixth tile after NUTs supported: the share of swaps without an attributed failure over the deciding audit window (same numbers as the Audit row of the score: `decidingAuditWindow`), with "N of M in D d" under it; "No data" while the audit is not scored. Desktop six columns, 3 x 2 up to 1100 px, on phones the score spans row one and this tile spans the last row. `data-testid="md-summary-swaps"`. The TLS row of the Network card was already amber from 30 days before the end (D3, `networkInfo.ts`).
+
+## Percentile chips (2026-12-20, report N6)
+Under the figure strip a line of chips: "Scores higher than N % of other mints" and "Faster than N % of other mints" (`utils/networkPercentiles.ts`, computed in the browser from the known-mints list; online, non-test peers; hidden below 10 peers, for an archived mint, and per chip when the mint lacks the figure). No request of its own.
