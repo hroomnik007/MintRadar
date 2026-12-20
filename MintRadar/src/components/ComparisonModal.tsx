@@ -35,6 +35,7 @@ import { COMPARE_UPTIME_LABEL, COMPARE_UPTIME_30D_LABEL, COMPARE_LATENCY_LABEL, 
 import { measureMintLatency } from '@/utils/browserLatency'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
+import { CompareSharedFate } from '@/components/CompareSharedFate'
 
 // Compare, redesign of 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-compare-mockup-1127, inspired by
 // cashu.info/compare; second pass the same day, mockup ~/Claude/refs/mintradar-compare-mockup-1128 C1-C8: one card per
@@ -624,6 +625,8 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
                 </section>
               )
             })}
+
+            <CompareSharedFate mints={mints} names={allData.map(d => d.displayName)} colsStyle={colsStyle} />
 
             {/* History first, then the score points (owner, 2026-11-28). */}
             <details className="cx-panel cx-fold" data-fold="history" onToggle={e => { const el = e.currentTarget; if (el.open) setHistoryOpened(true); revealFold(el) }}>

@@ -1,0 +1,19 @@
+/* Lightning panel and the merged Specification panel of the Mint Detail Overview (report 2026-12-20, D4). */
+.md-ln-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.md-ln-head .md-panel-title { margin-bottom: 0; }
+.md-ln-ic { color: var(--amber); margin-right: 6px; vertical-align: -2px; }
+.md-ln-checked { font-size: var(--fs-label); color: var(--text3); white-space: nowrap; }
+.md-ln-name { font-family: var(--sans); font-weight: 600; max-width: 70%; overflow-wrap: anywhere; word-break: normal; }
+.md-ln-note { margin: 10px 0 0; font-size: var(--fs-label); line-height: 1.5; color: var(--text2); }
+.md-ln-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.md-ln-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--action); font-size: var(--fs-sm); text-decoration: none; }
+.md-ln-chip:hover { border-color: var(--action); }
+.md-ln-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: var(--fs-label); color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+
+/* One "Specification" card: Units and methods, then Keysets (they were two cards; the right column got a third panel). */
+.md-spec { padding-bottom: 8px; }
+.md-spec > .md-panel-title { margin-bottom: 4px; }
+.md-spec .md-panel, .md-spec .md-um-panel { border: 0; background: none; padding: 0; margin: 0; border-radius: 0; box-shadow: none; }
+.md-spec .md-panel-title { font-size: var(--fs-sm); }
+.md-spec > .md-panel-title { font-size: inherit; }
+.md-spec .md-keysets-at-overview { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px; }

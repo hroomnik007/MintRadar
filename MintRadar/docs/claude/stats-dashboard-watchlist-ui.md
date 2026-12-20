@@ -935,3 +935,7 @@ Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, ve
 - **NUT coverage:** the panel is a flex column and `.stats-nut-rows-grid` takes the rest of its height with
   `grid-auto-rows: 1fr`, so the rows spread over the card when Software in use beside it is taller (no empty block).
 - Reservations re-measured (Stats.css comment, `LOADED` in `e2e/stats-layout-shift.spec.ts`).
+
+## Compare "Shared fate" and phone Filters chips (2026-12-20)
+- **Compare:** a "Shared fate" panel (`components/CompareSharedFate.tsx`, `utils/sharedFate.ts`) between Operator and History. Rows: hosting network (`netAsn`/`netOrg`), Lightning node, node hosting, node size (from `/api/mints/lightning`). Equal values are amber; one sentence per shared node or network. It is always shown (not hidden by "Only differences", since equal values are its point). Test: `sharedFate.test.ts`.
+- **Phone Filters sheet (M3):** Unit, Software and Hide are chips (the checkbox is visually hidden, `:has(input:checked)` gives the copper frame and check mark), the header shows "N active" and "Reset" (the footer holds only "Show N mints"). Reliability stays a slider (owner). Desktop panel unchanged.
