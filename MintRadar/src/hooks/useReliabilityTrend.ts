@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 export type TrendDays = 30 | 90
 
 export interface ReliabilityTrendResponse {
-  trend: Array<{ date: string; avgReliability: number }>
+  trend: Array<{ date: string; avgReliability: number; uptimePct?: number | null; medianLatencyMs?: number | null }>
   periodDays: number
   earliestCheckedAt: string | null
   daysOfDataAvailable: number

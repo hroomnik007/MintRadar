@@ -222,12 +222,16 @@ export async function computeReliabilityTrend(days: number): Promise<object> {
     pool.query(
       `SELECT
          (DATE_TRUNC('day', checked_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::date AS date,
-         ROUND(AVG(reliability_score))::int AS avg_reliability
+         ROUND(AVG(reliability_score) FILTER (WHERE reliability_score IS NOT NULL AND online = true))::int AS avg_reliability,
+         -- S5 (report 2026-12-20): the share of successful probes that day and the median latency of the successful ones
+         -- (probes of 0 ms or 10 s and more are ignored, as in the Stats median latency).
+         ROUND(100.0 * AVG(CASE WHEN online THEN 1 ELSE 0 END), 2)::float AS uptime_pct,
+         (PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY latency_ms)
+            FILTER (WHERE online = true AND latency_ms > 0 AND latency_ms < 10000))::int AS median_latency
        FROM mint_history
-       WHERE reliability_score IS NOT NULL
-         AND online = true
-         AND checked_at > NOW() - INTERVAL '1 day' * $1
+       WHERE checked_at > NOW() - INTERVAL '1 day' * $1
        GROUP BY DATE_TRUNC('day', checked_at AT TIME ZONE 'UTC')
+       HAVING COUNT(*) FILTER (WHERE reliability_score IS NOT NULL AND online = true) > 0
        ORDER BY 1 ASC`,
       [days]
     ),
@@ -244,6 +248,8 @@ export async function computeReliabilityTrend(days: number): Promise<object> {
     trend: result.rows.map(r => ({
       date: (r.date as Date).toISOString().slice(0, 10),
       avgReliability: r.avg_reliability as number,
+      uptimePct: typeof r.uptime_pct === 'number' ? r.uptime_pct : null,
+      medianLatencyMs: typeof r.median_latency === 'number' ? r.median_latency : null,
     })),
     periodDays: days,
     earliestCheckedAt,

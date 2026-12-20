@@ -1924,3 +1924,7 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 
 /* S6 (report 2026-12-20): the date of the newest release under the freshness sentence. */
 .sw-fresh-rel { margin-top: 2px; font-size: var(--fs-label); color: var(--text3); }
+
+/* S5 (report 2026-12-20): the metric and the period toggles sit together and wrap under the title on narrow screens. */
+.stats-trend-panel .stats-panel-head { flex-wrap: wrap; gap: 10px 16px; }
+.stats-trend-toggles { display: flex; flex-wrap: wrap; gap: 8px; }

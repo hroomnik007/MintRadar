@@ -45,7 +45,7 @@ describe('GET /api/stats/reliability-trend', () => {
     const res = await request(app).get('/api/stats/reliability-trend').query({ days: 90 })
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
-      trend: [{ date: '2026-10-15', avgReliability: 80 }, { date: '2026-10-16', avgReliability: 82 }],
+      trend: [{ date: '2026-10-15', avgReliability: 80, uptimePct: null, medianLatencyMs: null }, { date: '2026-10-16', avgReliability: 82, uptimePct: null, medianLatencyMs: null }],
       periodDays: 90,
       earliestCheckedAt: expect.any(String),
       daysOfDataAvailable: 90,

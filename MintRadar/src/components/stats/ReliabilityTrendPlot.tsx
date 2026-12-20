@@ -4,7 +4,7 @@ import { formatDate } from '@/utils/formatDate'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { trendMarkers, placeMarkerLabels } from '@/utils/methodologyMarkers'
 import { selectTrendTicks, trendTickLabels, trendScoreDomain, DESKTOP_TREND_TICK_STEPS, DESKTOP_TREND_TICK_MIN_SPACING, TREND_TICK_STEPS, TREND_TICK_MIN_SPACING } from '@/utils/trendTicks'
-import type { TrendPoint } from './ReliabilityTrendChart'
+import type { TrendPoint, TrendMetric } from './ReliabilityTrendChart'
 import { monthStartOf, monthShort } from '@/utils/monthlyReport'
 
 // The recharts part of the Reliability Score trend. It lives in its own file so that ReliabilityTrendChart.tsx (and with
@@ -22,8 +22,23 @@ const markerLabelPx = (label: string): number => Math.max(MARKER_LABEL_PX, label
 // is 4px: the first-to-last-point span is the container width minus 36.
 const PLOT_INSET = 36
 
-function ReliabilityTrendPlot({ data, reportMonths, onOpenReport, onOpenMethodology }: {
+const METRIC_LABEL: Record<TrendMetric, string> = { score: 'Avg Reliability', uptime: 'Network uptime', latency: 'Median latency' }
+const metricValue = (d: TrendPoint, m: TrendMetric): number | null =>
+  m === 'score' ? d.avgReliability : m === 'uptime' ? d.uptimePct ?? null : d.medianLatencyMs ?? null
+
+/** A round-numbered axis for latency in ms: about four ticks from 0 up to the next round value. */
+function latencyDomain(values: readonly number[]): { lo: number; hi: number; ticks: number[] } {
+  const max = values.length > 0 ? Math.max(...values) : 100
+  const step = [50, 100, 200, 250, 500, 1000, 2000].find(s => max / s <= 4) ?? 5000
+  const hi = Math.ceil(max / step) * step || step
+  const ticks: number[] = []
+  for (let t = 0; t <= hi; t += step) ticks.push(t)
+  return { lo: 0, hi, ticks }
+}
+
+function ReliabilityTrendPlot({ data: rawData, metric = 'score', reportMonths, onOpenReport, onOpenMethodology }: {
   data: readonly TrendPoint[]
+  metric?: TrendMetric
   /** Months with a frozen monthly report (Stats passes them); none = no month lines. */
   reportMonths?: ReadonlySet<string> | undefined
   onOpenReport?: ((month: string) => void) | undefined
@@ -31,6 +46,8 @@ function ReliabilityTrendPlot({ data, reportMonths, onOpenReport, onOpenMethodol
   onOpenMethodology?: (() => void) | undefined
 }) {
   const [width, setWidth] = useState(0)
+  // One value per day for the chosen metric; days without it are left out (the line bridges them).
+  const data = useMemo(() => rawData.flatMap(d => { const v = metricValue(d, metric); return v === null ? [] : [{ ...d, value: v }] }), [rawData, metric])
   const dates = useMemo(() => data.map(d => d.date), [data])
   const isMobile = useIsMobile()
   const ticks = useMemo(
@@ -38,16 +55,16 @@ function ReliabilityTrendPlot({ data, reportMonths, onOpenReport, onOpenMethodol
     [dates, width, isMobile],
   )
   const labels = useMemo(() => trendTickLabels(ticks), [ticks])
-  const yAxis = useMemo(() => trendScoreDomain(data.map(d => d.avgReliability)), [data])
+  const yAxis = useMemo(() => metric === 'latency' ? latencyDomain(data.map(d => d.value)) : trendScoreDomain(data.map(d => d.value)), [data, metric])
   const first = dates[0]
   const last = dates[dates.length - 1]
-  const markers = useMemo(() => trendMarkers(dates), [dates])
+  const markers = useMemo(() => (metric === 'score' ? trendMarkers(dates) : []), [dates, metric])
   // Monthly reports (owner P2, 2026-11-29): a line on the first day of every month that has a frozen report, its label at
   // the foot of the plot ("Oct report") opens the report. Methodology labels sit at the top, so the two never meet.
   const reportMarkers = useMemo(() => {
-    if (!reportMonths || reportMonths.size === 0) return []
+    if (metric !== 'score' || !reportMonths || reportMonths.size === 0) return []
     return dates.map(d => monthStartOf(d)).map((m, i) => (m && reportMonths.has(m) ? { month: m, at: dates[i]! } : null)).filter((x): x is { month: string; at: string } => x !== null)
-  }, [reportMonths, dates])
+  }, [reportMonths, dates, metric])
   // Version labels next to their lines; they never leave the plot or touch each other (placeMarkerLabels).
   const pxPerIndex = dates.length > 1 ? (width - PLOT_INSET) / (dates.length - 1) : 0
   const labelPlaces = useMemo(
@@ -69,7 +86,7 @@ function ReliabilityTrendPlot({ data, reportMonths, onOpenReport, onOpenMethodol
 
   return (
     <ResponsiveContainer width="100%" height="100%" onResize={w => setWidth(prev => (prev === w ? prev : w))}>
-      <AreaChart data={data as TrendPoint[]} margin={{top:4,right:4,left:-28,bottom:0}}>
+      <AreaChart data={data} margin={{top:4,right:4,left:-28,bottom:0}}>
         <defs>
           <linearGradient id="reliabilityGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.25}/>
@@ -82,7 +99,7 @@ function ReliabilityTrendPlot({ data, reportMonths, onOpenReport, onOpenMethodol
           contentStyle={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:6,fontSize:12,fontFamily:'var(--font-body)'}}
           labelStyle={{color:'var(--text3)'}}
           labelFormatter={d => formatDate(String(d)) || String(d)}
-          formatter={(v) => [v ?? '—', 'Avg Reliability']}
+          formatter={(v) => [v === undefined || v === null ? '—' : metric === 'uptime' ? `${v} %` : metric === 'latency' ? `${v} ms` : v, METRIC_LABEL[metric]]}
         />
         {markers.map((m, i) => (
           <ReferenceLine
@@ -139,7 +156,7 @@ function ReliabilityTrendPlot({ data, reportMonths, onOpenReport, onOpenMethodol
             }}
           />
         ))}
-        <Area type="monotone" dataKey="avgReliability" stroke="var(--accent)" strokeWidth={1.5} fill="url(#reliabilityGrad)" dot={false} />
+        <Area type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={1.5} fill="url(#reliabilityGrad)" dot={false} />
       </AreaChart>
     </ResponsiveContainer>
   )

@@ -15,7 +15,7 @@ import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@
 import { averageUptime24h, formatUptimePct, mintsWithFailedCheck, mintUptime24h, networkHourFailures, networkHourly24, networkHourReadoutText, networkHoursSummary, networkHoursText, networkHourTone } from '@/utils/networkUptime24h'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { IcClose } from '@/components/IcClose'
-import { ReliabilityTrendView } from '@/components/stats/ReliabilityTrendChart'
+import { ReliabilityTrendView, type TrendMetric } from '@/components/stats/ReliabilityTrendChart'
 import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
@@ -500,6 +500,7 @@ export default function Stats() {
   const [softwareModal, setSoftwareModal] = useState<string | null>(null)
   const [nutModal, setNutModal] = useState<string | null>(null)
   const [reliableTab, setReliableTab] = useState<'reliable' | 'reliability'>('reliability')
+  const [trendMetric, setTrendMetric] = useState<TrendMetric>('score')
   const [moversPeriod, setMoversPeriod] = useState<'7d' | '30d'>('7d')
   const [trendDays, setTrendDays] = useState<30 | 90>(30)
   // Same 768px breakpoint as the rest of the app's mobile/desktop split (see
@@ -1066,16 +1067,23 @@ export default function Stats() {
         <div className="stats-panel stats-trend-panel">
           <div className="stats-panel-head">
             <div>
-              <div className="stats-panel-title">Network score over time</div>
-              <div className="stats-panel-desc">Average Reliability Score of all mints. Copper lines mark methodology versions.</div>
+              <div className="stats-panel-title">{trendMetric === 'score' ? 'Network score over time' : trendMetric === 'uptime' ? 'Network uptime over time' : 'Network latency over time'}</div>
+              <div className="stats-panel-desc">{trendMetric === 'score' ? 'Average Reliability Score of all mints. Copper lines mark methodology versions.' : trendMetric === 'uptime' ? 'Share of probes that succeeded each day, all mints.' : 'Median latency of successful probes each day, all mints.'}</div>
+            </div>
+            <div className="stats-trend-toggles">
+            <div className="stats-tab-toggle" role="group" aria-label="Metric">
+              {(['score', 'uptime', 'latency'] as const).map(k => (
+                <button key={k} type="button" aria-label={`Show ${k} trend`} aria-pressed={trendMetric === k} className={`stats-tab-btn${trendMetric === k ? ' active' : ''}`} onClick={() => setTrendMetric(k)}>{k === 'score' ? 'Score' : k === 'uptime' ? 'Uptime' : 'Latency'}</button>
+              ))}
             </div>
             <div className="stats-tab-toggle">
               <button type="button" aria-pressed={trendDays === 30} className={`stats-tab-btn${trendDays === 30 ? ' active' : ''}`} onClick={() => setTrendDays(30)}>30d</button>
               <button type="button" aria-pressed={trendDays === 90} className={`stats-tab-btn${trendDays === 90 ? ' active' : ''}`} onClick={() => setTrendDays(90)}>90d</button>
             </div>
+            </div>
           </div>
-          <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} onOpenMethodology={() => navigate('/methodology#change-log')} />
-          {trendSummary && (
+          <ReliabilityTrendView metric={trendMetric} data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} onOpenMethodology={() => navigate('/methodology#change-log')} />
+          {trendSummary && trendMetric === 'score' && (
             <div className="trend-summary-row">
               <span className="trend-summary-item"><span className="trend-summary-label">Current</span><span style={{color:'var(--accent)',fontWeight:700}}>{trendSummary.current}</span></span>
               <span className="trend-summary-sep">·</span>
