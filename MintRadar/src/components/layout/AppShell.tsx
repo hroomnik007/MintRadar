@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { prefetchStats, scheduleStatsWarmup } from '@/core/mint/prefetch'
 import { keepsScroll } from '@/utils/statsReturn'
 import { QRCodeSVG } from 'qrcode.react'
-import { KeyRound, TriangleAlert, Menu, X, ChevronDown, ChevronRight } from 'lucide-react'
+import { KeyRound, TriangleAlert, Menu, X, ChevronDown, ChevronRight, Search } from 'lucide-react'
+import { MintSearchPalette } from '@/components/MintSearchPalette'
 import { useAuthStore } from '@/stores/auth.store'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useWatchlistSync } from '@/hooks/useWatchlistSync'
@@ -154,7 +155,10 @@ export function AppShell() {
       if (e.key === '/') {
         if (editable) return
         e.preventDefault()
-        document.querySelector<HTMLInputElement>('[data-search-input]')?.focus()
+        // The Mints list has its own field; everywhere else "/" opens the search palette (G1).
+        const own = document.querySelector<HTMLInputElement>('[data-search-input]')
+        if (own) own.focus()
+        else setSearchOpen(true)
       }
       if (e.key === 'Escape') {
         window.dispatchEvent(new CustomEvent('mintradar:escape'))
@@ -165,6 +169,7 @@ export function AppShell() {
   }, [])
 
   useWatchlistSync()
+  const [searchOpen, setSearchOpen] = useState(false)
   const profile = useAuthStore(state => state.profile)
   const authMethod = useAuthStore(state => state.method)
   // Follow recommendations (kind:3 + kind:38000 over up to 500 authors — the
@@ -433,6 +438,10 @@ export function AppShell() {
           <NavLink to="/learn" className={({isActive}) => `nav-tab${isActive ? ' active' : ''}`}>
             Learn
           </NavLink>
+          {/* Phones: the magnifier of the bar is hidden, the search is the last row of the menu. */}
+          <button type="button" className="navbar-search-row" onClick={() => { setMenuOpen(false); setSearchOpen(true) }}>
+            <Search size={16} aria-hidden="true" /> Search mints
+          </button>
         </div>
 
         <button
@@ -448,6 +457,9 @@ export function AppShell() {
         </button>
 
         <div className="navbar-auth">
+          <button type="button" className="navbar-search-btn" aria-label="Search mints" onClick={() => setSearchOpen(true)}>
+            <Search size={16} aria-hidden="true" />
+          </button>
           {profile === null ? (
             // No aria-label (A1, review 2026-11-27): "Login via Nostr" did not contain the visible "Log in", so voice control
             // could not find it; the name is the text. A key icon, not the lightning bolt, which means payments here (G-C).
@@ -460,6 +472,7 @@ export function AppShell() {
         </div>
        </div>
       </nav>
+      {searchOpen && <MintSearchPalette onClose={() => setSearchOpen(false)} />}
 
       {/* Nostr login modal */}
       {showLoginModal && (
