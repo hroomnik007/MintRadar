@@ -77,10 +77,11 @@
 .fp-sheet .fp-label { font-size: var(--fs-label); }
 .fp-sheet .fp-seg { justify-self: stretch; grid-auto-columns: 1fr; height: 40px; }
 .fp-sheet .fp-seg .filter-seg-opt { padding: 0 6px; }
-.fp-sheet .fp-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp-sheet .fp-checks { display: flex; flex-wrap: wrap; gap: 12px 14px; }
 .fp-sheet .fp-check { height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 8px; }
 /* Mobile report 2026-12-20, M3: the many-choice groups are chips; the drawn box is hidden, a copper frame and tint say "on". */
-.fp-sheet .fp-check input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.fp-sheet .fp-check { position: relative; }
+.fp-sheet .fp-check input[type="checkbox"] { position: absolute; left: 0; top: 0; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .fp-sheet .fp-check:has(input:checked) { border-color: var(--action); background: color-mix(in srgb, var(--action) 14%, transparent); color: var(--text); }
 .fp-sheet .fp-check:has(input:checked)::after { content: ''; width: 14px; height: 14px; background: var(--action); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; order: -1; }
 .fp-sheet .fp-check:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
