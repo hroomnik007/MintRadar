@@ -146,7 +146,7 @@ export function FiltersPanel(p: FiltersPanelProps) {
 
   const buttons = (
     <div className="fp-buttons">
-      {!sheet && <button type="button" className="fp-reset filter-reset-btn" onClick={p.onReset}>Reset filters</button>}
+      {!sheet && <button type="button" className="fp-reset filter-reset-btn" onClick={p.onReset} aria-label="Reset filters">Reset</button>}
       <button type="button" className="filter-apply-btn fp-apply" onClick={p.onApply}>
         Show {p.draftCount} {p.draftCount === 1 ? 'mint' : 'mints'}
       </button>

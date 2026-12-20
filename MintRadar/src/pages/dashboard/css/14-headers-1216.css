@@ -114,3 +114,8 @@
 .fp-rows .fp-check:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
 .fp-rows { position: relative; }
 .fp-rows .fp-on-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Mockup widths: tighter segments and gaps so row 1 (with Reset and Show) fits down to about 1000 px of panel. */
+.fp-rows .fp-row { gap: 10px 22px; }
+.fp-rows .fp-seg .filter-seg-opt { padding: 0 10px; }
+.fp-rows .fp-buttons { gap: 12px; }
+.fp-rows .fp-group { gap: 8px; }
