@@ -944,8 +944,8 @@ Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, ve
 - **Stats NUT coverage (S7):** rows are 6 px tighter from 769 px; a NUT under 80 % coverage has its name and count in amber, the others are quieter. The tag pill (`.snr-nut-tag`) is unchanged (owner).
 - **404 page (G4):** a search field (goes to `/?q=<text>`) and links to Mints, Stats, Learn and About.
 
-## Search palette (2026-12-20, report G1 + N1)
-`components/MintSearchPalette.tsx` (`utils/mintSearchRank.ts`): a dialog over any page with a field and up to 8 mints from the known-mints list already in memory (no request of its own). Opens with "/" on every page that has no `[data-search-input]` (the Mints list keeps focusing its own field), with the magnifier in the navbar (from 641 px, beside Log in) and, on phones, with the last row of the open menu "Search mints". Arrows move, Enter opens `/mint/<url>`, Escape closes, "Show all matches in the list" goes to `/?q=`. Ranking: name starts with the text, URL starts, name contains, URL contains; ties by Reliability Score; an empty field lists the best-scored online mints. Spec: `e2e/search-palette.spec.ts`.
+## Search palette (removed 2026-12-20)
+Built (G1 + N1) and removed the same day on the owner's decision: no global search, the search field of the Mints module is enough. "/" only focuses that field (`[data-search-input]`) and does nothing elsewhere.
 
 ## Watchlist shared risk (2026-12-20, report N3)
 `components/WatchlistSharedRisk.tsx` under the summary line (two or more watched mints with known-mint data): the same two facts and sentences as Compare's "Shared fate" (`utils/sharedFate.ts`: the public Lightning node from `/api/mints/lightning`, the hosting network from `net_asn`), amber notes per shared node or host, or one quiet line when nothing is shared. Computed in the browser; the watchlist is not sent anywhere. A failed Lightning request shows `LoadError`.
@@ -962,8 +962,8 @@ Beside 30d / 90d a second toggle picks what "Network score over time" draws: the
 ## Score movers: offline duration (2026-12-20, report S4, part)
 A mover that is offline now shows "· offline 6 h" (amber, `data-testid="movers-offline"`) after its "from → to" line, from `lastOnlineAt` of the known-mints list. The other half of S4 (which component moved) is built on the daily snapshots below.
 
-## What changed this week (2026-12-20, report N4)
-`components/stats/WeeklyChangesPanel.tsx` under the Stats board, from `GET /api/stats/week` (docs/API-internal.md): heading line "3 confirmed changes in 2 mints, 1 new mint.", one row per new mint and per (mint, kind of change), newest first, each linking to the mint (History tab). Nothing while loading or when nothing changed; a failed request shows `LoadError`. The `installApiMocks` fixture mocks the endpoint with an empty answer.
+## What changed this week (removed 2026-12-20)
+Built (N4) and removed the same day on the owner's decision; neither the panel nor `/api/stats/week` exists.
 
 ## Daily snapshots: change since yesterday and why a score moved (2026-12-20, report S1 and S4)
 - **Tables** (`db.ts`): `network_daily` (one row per UTC day: tracked, online, avg 24 h uptime, mints with a failed check, median latency) and `mint_score_daily` (per mint and day: score and the component points uptime / audit / nuts / version / contact / caps from `mints.score_breakdown`). `networkDaily.ts` upserts today's row at most hourly after a probe cycle (`recordDailySnapshots`, called in `cron.ts`), so a past day holds its LAST value; 120 days are kept. Numbers only, no text.

@@ -23,7 +23,7 @@ import { isAllowlistMode } from './allowlist.js'
 import { IS_DEV, ALLOWED_ORIGINS } from './serverConfig.js'
 import { rateLimitMiddleware } from './rateLimits.js'
 import { knownMints, loadKnownMints } from './knownMintsSnapshot.js'
-import { stats, lightningPublic, weeklyChanges, RELIABILITY_TREND_REFRESH_MS, refreshReliabilityTrendCache } from './routes/stats.js'
+import { stats, lightningPublic, RELIABILITY_TREND_REFRESH_MS, refreshReliabilityTrendCache } from './routes/stats.js'
 import { router as metaRouter } from './routes/meta.js'
 import { router as mintsRouter } from './routes/mints.js'
 import { router as statsRouter } from './routes/stats.js'
@@ -239,7 +239,6 @@ if (process.env['NODE_ENV'] !== 'test') {
         startHourlyUptimeRefresh() // hourly uptime buckets for the home cards (hourlyUptime.ts): now, then every 5 min
         stats.start() // same for /api/stats (statsCache.ts)
         lightningPublic.start() // and for /api/mints/lightning (lightningPublic.ts)
-        weeklyChanges.start() // and for /api/stats/week (weeklyChanges.ts)
         refreshReliabilityTrendCache()
         setInterval(refreshReliabilityTrendCache, RELIABILITY_TREND_REFRESH_MS).unref()
         void publishServiceProfile()

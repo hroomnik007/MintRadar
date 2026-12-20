@@ -1141,13 +1141,3 @@
 .nostr-qr-toggle:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .nostr-warn-mobile { display: flex; flex-direction: column; gap: 10px; }
 .nostr-use-signer { width: 100%; min-height: 44px; }
-
-/* Search (report 2026-12-20, G1): a magnifier beside Log in from 641 px; on phones the last row of the menu instead. */
-.navbar-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; color: var(--text2); background: transparent; border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; }
-.navbar-search-btn:hover { color: var(--text); border-color: var(--text3); }
-.navbar-search-btn:focus-visible, .navbar-search-row:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.navbar-search-row { display: none; }
-@media (max-width: 640px) {
-  .navbar-search-btn { display: none; }
-  .navbar-inner.menu-open .navbar-search-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; background: transparent; border: 0; color: var(--text); font: inherit; font-size: var(--fs-md); cursor: pointer; }
-}

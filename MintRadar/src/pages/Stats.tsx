@@ -17,7 +17,6 @@ import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { IcClose } from '@/components/IcClose'
 import { useNetworkYesterday } from '@/hooks/useNetworkYesterday'
 import { statDelta, type StatDelta } from '@/utils/statDelta'
-import { WeeklyChangesPanel } from '@/components/stats/WeeklyChangesPanel'
 import { ReliabilityTrendView, type TrendMetric } from '@/components/stats/ReliabilityTrendChart'
 import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
 import { useModalFocus } from '@/hooks/useModalFocus'
@@ -1232,7 +1231,6 @@ export default function Stats() {
           onLnHost={setLnHostModal}
         />
       </div>
-      <WeeklyChangesPanel />
       {cityModal !== null && (
         <CityMintsModal
           loc={cityModal}

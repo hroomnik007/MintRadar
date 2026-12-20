@@ -356,6 +356,5 @@ Facts about the contact entries in `/v1/info`: per entry `{ kind, formatValid, d
 
 A test must not depend on machine speed. If a test asserts counts or planning and not signatures, replace the CPU-heavy step in that test only (a flag-switched wrapper around the real function via `vi.mock(..., importOriginal)`, reset in `beforeEach`), keep real crypto where it is verified, and never "fix" it with a longer timeout, `retry` or `skip`. Check a suspected flaky test by running the suite repeatedly with burner processes at 2x `nproc`.
 
-- **`GET /api/stats/week` (2026-12-20, N4):** `weeklyChanges.ts` (pure) + `weeklyChanges` SWR cache in `routes/stats.ts`, started in `index.ts`; in `READ_RATE_LIMIT_PATHS`. Publishes the kind of change only (operator-controlled values stay out).
 
 - **Daily snapshot tables `network_daily` / `mint_score_daily` (2026-12-20, S1/S4):** written hourly by `recordDailySnapshots` (`networkDaily.ts`), kept 120 days, numbers only, cascade with the mint. `GET /api/stats/yesterday` is in `READ_RATE_LIMIT_PATHS`.
