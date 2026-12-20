@@ -73,6 +73,7 @@ export function WhereMintsRunPanel({
   const lnHostMax = Math.max(1, ...(lnHosts?.top ?? []).map(h => h.mints), lnHosts?.torOnly ?? 0)
   const lnLead = lnHosts ? lnHostsLead(lnHosts) : null
   return (
+    <>
     <section className="stats-panel stats-run-panel" aria-labelledby="stats-run-title" data-testid="stats-where-run">
       <div className="stats-panel-head">
         <div>
@@ -83,13 +84,6 @@ export function WhereMintsRunPanel({
           <div className="stats-panel-desc">Online mints by city, hosting provider and Lightning node.</div>
         </div>
       </div>
-      {conc && (
-        <div className="stats-run-tiles" data-testid="stats-run-tiles">
-          {top && <div className="stats-run-tile"><b className={top.percent >= 25 ? 'is-warn' : undefined}>{top.percent}%</b><span>on one host, {hostLabel(top.org, top.asn)}</span></div>}
-          {conc.sharedNodeCount > 0 && <div className="stats-run-tile"><b>{conc.mintsOnSharedNodes}</b><span>{conc.mintsOnSharedNodes === 1 ? 'mint' : 'mints'} on {conc.sharedNodeCount} shared Lightning {conc.sharedNodeCount === 1 ? 'node' : 'nodes'}</span></div>}
-          {lnLead && <div className="stats-run-tile"><b>{lnLead.n}</b><span>{lnLead.rest}</span></div>}
-        </div>
-      )}
       <div className="stats-run-tabs" role="tablist" aria-label="Where the mints run">
         {TABS.map(t => (
           <button key={t.id} type="button" role="tab" id={`stats-run-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`stats-run-panel-${t.id}`}
@@ -230,5 +224,23 @@ export function WhereMintsRunPanel({
       {/* X10: the consequence sentence moved into the title's ⓘ (WHERE_SOURCES_TEXT); the foot keeps the check status. */}
       <p className="stats-run-foot" data-testid="stats-run-foot">{conc ? lnFootText(conc.lnCheckedMints, conc.liveMints) : 'Online mints only.'}</p>
     </section>
+    {conc && (
+      <section className="stats-panel stats-conc-panel" aria-labelledby="stats-conc-title" data-testid="stats-where-conc">
+        <div className="stats-panel-head">
+          <div>
+            <h2 className="stats-panel-title" id="stats-conc-title">Concentration</h2>
+            <div className="stats-panel-desc">What happens if one provider fails.</div>
+          </div>
+        </div>
+        {conc && (
+        <div className="stats-run-tiles" data-testid="stats-run-tiles">
+            {top && <div className="stats-run-tile"><b className={top.percent >= 25 ? 'is-warn' : undefined}>{top.percent}%</b><span>on one host, {hostLabel(top.org, top.asn)}</span></div>}
+            {conc.sharedNodeCount > 0 && <div className="stats-run-tile"><b>{conc.mintsOnSharedNodes}</b><span>{conc.mintsOnSharedNodes === 1 ? 'mint' : 'mints'} on {conc.sharedNodeCount} shared Lightning {conc.sharedNodeCount === 1 ? 'node' : 'nodes'}</span></div>}
+            {lnLead && <div className="stats-run-tile"><b>{lnLead.n}</b><span>{lnLead.rest}</span></div>}
+          </div>
+        )}
+      </section>
+    )}
+    </>
   )
 }
