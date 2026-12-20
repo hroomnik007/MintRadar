@@ -15,6 +15,8 @@ import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@
 import { averageUptime24h, formatUptimePct, mintsWithFailedCheck, mintUptime24h, networkHourFailures, networkHourly24, networkHourReadoutText, networkHoursSummary, networkHoursText, networkHourTone } from '@/utils/networkUptime24h'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { IcClose } from '@/components/IcClose'
+import { useNetworkYesterday } from '@/hooks/useNetworkYesterday'
+import { statDelta, type StatDelta } from '@/utils/statDelta'
 import { WeeklyChangesPanel } from '@/components/stats/WeeklyChangesPanel'
 import { ReliabilityTrendView, type TrendMetric } from '@/components/stats/ReliabilityTrendChart'
 import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
@@ -494,6 +496,11 @@ function semverCmp(a: string, b: string): number {
   return compareMintVersionNumbers(b, a)
 }
 
+/** S1: the change since yesterday under a figure. The line is always there (empty without data), so nothing moves when it fills. */
+function StatDeltaLine({ d, testId }: { d: StatDelta | null; testId: string }) {
+  return <span className={`stat-delta${d ? ` stat-delta--${d.tone}` : ''}`} data-testid={testId}>{d ? d.text : '\u00a0'}</span>
+}
+
 export default function Stats() {
   const navigate = useNavigate()
   const [cityModal, setCityModal] = useState<string | null>(null)
@@ -537,6 +544,14 @@ export default function Stats() {
   // (utils/networkUptime24h.ts).
   const avgUptime24h = useMemo(() => averageUptime24h(knownMintsData ?? []), [knownMintsData])
   const failedCheckMints = useMemo(() => mintsWithFailedCheck(knownMintsData ?? []), [knownMintsData])
+  // S1 (report 2026-12-20): the change since the end of yesterday under four of the figures; nothing until a day is stored.
+  const { data: yesterday } = useNetworkYesterday()
+  const yday = yesterday && yesterday.day ? yesterday : null
+  const onlineNow = knownMintsData ? countOnline(knownMintsData) : null
+  const deltaOnline = yday && onlineNow !== null ? statDelta(onlineNow, yday.online, 'up') : null
+  const deltaUptime = yday ? statDelta(avgUptime24h, yday.avgUptime24h, 'up', ' pts', 1) : null
+  const deltaLatency = yday ? statDelta(data?.avgLatency24h, yday.latencyMs, 'down', ' ms') : null
+  const deltaFailed = yday && knownMintsData ? statDelta(failedCheckMints.length, yday.failedCheck, 'down') : null
   const networkHours = useMemo(() => networkHourly24(knownMintsData ?? []), [knownMintsData])
   const networkFailures = useMemo(() => networkHourFailures(knownMintsData ?? []), [knownMintsData])
   // Review 2026-12-15 F1: the colour of an hour = how many mints failed in it; the readout names them.
@@ -854,12 +869,14 @@ export default function Stats() {
               <div className="stat-figure"><span className="stat-value">{knownMintsData ? countOnline(knownMintsData) : data.onlineMints}</span></div>
               <div className="stat-label">mints online</div>
               <span className="stat-note">of {trackedCount(knownMintsData ?? []) || data.totalMints} tracked</span>
+              <StatDeltaLine d={deltaOnline} testId="delta-online" />
             </div>
             <div className="stat-card">
               <div className="stat-figure"><span className="stat-value" style={{color: avgUptime24h != null ? uptimeColor(avgUptime24h) : undefined}}>{avgUptime24h != null ? formatUptimePct(avgUptime24h) : '—'}</span></div>
               {/* X7 (review 2026-12-19): which mints count is behind the ⓘ, not a line under the panel title. */}
               <div className="stat-label">average uptime<InfoTooltip iconSize={12} width={240} about="Average uptime" text={avgUptimeLeftOutText()} /></div>
               <span className="stat-note">last 24 h</span>
+              <StatDeltaLine d={deltaUptime} testId="delta-uptime" />
             </div>
             <div className="stat-card">
               <div className="stat-figure">
@@ -869,6 +886,7 @@ export default function Stats() {
               <div className="stat-label">median latency</div>
               {/* X7: "from Nuremberg" is in the page intro already. */}
               <span className="stat-note">last 24 h</span>
+              <StatDeltaLine d={deltaLatency} testId="delta-latency" />
             </div>
             {/* N1 (review 2026-12-01): replaces "14 NUTs tracked of the Cashu spec", a constant. The number opens the list. */}
             {/* P6 (UI/UX review 2026-12-16): the number is a state (amber), not a copper link; "See which mints ›" beside it
@@ -889,6 +907,7 @@ export default function Stats() {
               </div>
               <div className="stat-label">failed a check</div>
               <span className="stat-note">last 24 h</span>
+              <StatDeltaLine d={deltaFailed} testId="delta-failed" />
             </div>
             {/* ST3 (owner-approved review 2026-12-16): the share of tracked mints on outdated software is a fifth figure that
                 opens its list (it was an amber box with a bar under the figures, which read like a warning). */}

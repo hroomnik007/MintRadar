@@ -4,11 +4,14 @@ import { TrendingUp, TrendingDown } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { FROM_STATS, rememberStatsScroll } from '../../utils/statsReturn'
 import { MintFavicon } from '../mint/MintFavicon'
+import { reasonsText } from '../../utils/moverReasons'
 
 export interface ReliabilityMover {
   url: string
   name: string | null
   delta: number
+  /** S4 (report 2026-12-20): the score components that moved most, from the daily snapshots; absent without a stored row that old. */
+  reasons?: Array<{ part: string; delta: number }>
 }
 
 export interface ReliabilityMoversData {
@@ -114,6 +117,7 @@ export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, 
                 {cur?.online === false && offlineFor(cur.lastOnlineAt) !== null && <span className="stats-movers-off" data-testid="movers-offline"> · offline {offlineFor(cur.lastOnlineAt)}</span>}
               </div>
             )}
+            {reasonsText(m.reasons) && <div className="stats-movers-why" data-testid="movers-why">{reasonsText(m.reasons)}</div>}
           </div>
           <span className={`stats-movers-delta ${direction}`}>{direction === 'up' ? '+' : ''}{m.delta}</span>
         </Link>

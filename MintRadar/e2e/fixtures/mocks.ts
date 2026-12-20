@@ -245,6 +245,7 @@ export async function installApiMocks(page: Page): Promise<void> {
   )
   await page.route('**/api/mints/lightning', route => route.fulfill({ json: { mints: {} } }))
   await page.route('**/api/stats/week', route => route.fulfill({ json: { since: '2026-01-01T00:00:00.000Z', byType: {}, mintsChanged: 0, items: [], joined: [] } }))
+  await page.route('**/api/stats/yesterday', route => route.fulfill({ json: { day: null } }))
   await page.route('**/api/stats', route => route.fulfill({ json: MOCK_STATS }))
   await page.route('**/api/stats/reliability-trend**', route => route.fulfill({ json: { trend: [], periodDays: 30, earliestCheckedAt: null, daysOfDataAvailable: 0 } }))
   await page.route('**/api/stats/reliability-movers**', route => {

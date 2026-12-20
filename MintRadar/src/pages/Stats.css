@@ -1816,9 +1816,9 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
    S8 (Where the mints run as tabs, one list at a time): board 2394.9 at 1440, 2859.4 at 1024, 2409.9 at 768, 3678.7 at 390,
    3835.7 at 320; the 768 and phone reservations are lowered to 2409 and 3500 (not a full sweep). */
 .stats-page { --stats-reserve-board: 2342px; --stats-reserve-nhi: 328px; --stats-reserve-stack: 420px; --stats-reserve-sw: 0px; }
-@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2807px; --stats-reserve-nhi: 392px; --stats-reserve-stack: 847.9px; } }
+@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2807px; --stats-reserve-nhi: 427.1px; --stats-reserve-stack: 847.9px; } }
 @media (max-width: 1023px) { .stats-page { --stats-reserve-board: 3050px; --stats-reserve-nhi: 470px; } }
-@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2409px; --stats-reserve-nhi: 452px; --stats-reserve-stack: 775.9px; } }
+@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2409px; --stats-reserve-nhi: 487.2px; --stats-reserve-stack: 775.9px; } }
 @media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3500px; --stats-reserve-nhi: 376.5px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
 @media (max-width: 413px)  { .stats-page { --stats-reserve-sw: 432.8px; } }
 @media (max-width: 400px)  { .stats-page { --stats-reserve-nhi: 402px; } }
@@ -1940,3 +1940,12 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-week-list a b { color: var(--text); font-weight: 600; }
 .stats-week-list a:hover { color: var(--text); }
 .stats-week-list time { flex: none; color: var(--text3); font-size: var(--fs-label); }
+
+/* S1 (report 2026-12-20): the change since yesterday under a figure. Its line is always reserved. Tone = better or worse, with the sign in the text. */
+.stats-page .stats-now-panel .stat-delta { display: block; margin-top: 2px; font-family: var(--font-body); font-size: var(--fs-xs); line-height: 1.3; color: var(--text3); }
+.stats-page .stats-now-panel .stat-delta--good { color: color-mix(in srgb, var(--green) 70%, var(--text)); }
+.stats-page .stats-now-panel .stat-delta--bad { color: color-mix(in srgb, var(--amber) 70%, var(--text)); }
+.stats-page .stats-now-panel .stat-delta--same { color: var(--text3); }
+
+/* S4 (report 2026-12-20): which score components moved. */
+.stats-movers-why { font-size: var(--fs-xs); color: var(--text3); overflow-wrap: anywhere; }

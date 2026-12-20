@@ -14,6 +14,7 @@ import { IS_DEV } from '../serverConfig.js'
 import { peekLatestReport } from '../monthlyReportStore.js'
 import { computeConcentration } from '../concentration.js'
 import { computeLightningPublic } from '../lightningPublic.js'
+import { scoreReasons, type ScoreReason } from '../networkDaily.js'
 import { computeWeeklyChanges, WEEK_MS, WEEKLY_CHANGE_TYPES } from '../weeklyChanges.js'
 import { createSwrCache } from '../knownMintsCache.js'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '../shared/methodology.js'
@@ -219,6 +220,25 @@ export const weeklyChanges = createSwrCache<object>({
   }),
 })
 
+// The row of the previous UTC day of network_daily (networkDaily.ts): what the Stats figures are compared with. {day: null}
+// until a full day has been recorded.
+router.get('/api/stats/yesterday', (_req: Request, res: Response): void => {
+  pool.query(
+    `SELECT day::text AS day, tracked, online, avg_uptime_24h::float8 AS avg_uptime_24h, failed_check, latency_ms
+       FROM network_daily WHERE day = (NOW() AT TIME ZONE 'UTC')::date - 1`)
+    .then(r => {
+      const row = r.rows[0] as Record<string, unknown> | undefined
+      const data = row
+        ? { day: row['day'], tracked: row['tracked'], online: row['online'], avgUptime24h: row['avg_uptime_24h'], failedCheck: row['failed_check'], latencyMs: row['latency_ms'] }
+        : { day: null }
+      sendCachedBody(res, cachedBodyOf(data), 300)
+    })
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/stats/yesterday]', err)
+      res.status(500).json({ error: 'Internal server error' })
+    })
+})
+
 router.get('/api/stats/week', (_req: Request, res: Response): void => {
   weeklyChanges.get()
     .then(data => sendCachedBody(res, cachedBodyOf(data), Math.floor(STATS_CACHE_TTL / 1000)))
@@ -357,14 +377,32 @@ router.get('/api/stats/reliability-movers', (req: Request, res: Response): void 
        AND CASE WHEN $1 = 30 THEN reliability_score_30d_ago ELSE reliability_score_7d_ago END IS NOT NULL`,
     [days]
   )
-    .then(result => {
+    .then(async result => {
       const snapshots: MintScoreSnapshot[] = result.rows.map(r => ({
         url: r.url as string,
         name: publicMintName(r.name as string | null, r.url as string).name,
         latestScore: Number(r.latest_score),
         oldScore: Number(r.old_score),
       }))
-      const data = { period, ...computeReliabilityMovers(snapshots) }
+      const base = computeReliabilityMovers(snapshots)
+      // S4 (report 2026-12-20): which score components moved, from the daily snapshots; absent until a row old enough exists.
+      const urls = [...base.risers, ...base.fallers].map(m => m.url)
+      const reasons = new Map<string, ScoreReason[]>()
+      if (urls.length > 0) try {
+        const parts = await pool.query(
+          `SELECT DISTINCT ON (url) url, parts FROM mint_score_daily WHERE url = ANY($1::text[]) AND day <= (NOW() AT TIME ZONE 'UTC')::date - $2::int ORDER BY url, day DESC`, [urls, days])
+        const cur = await pool.query(
+          `SELECT DISTINCT ON (url) url, parts FROM mint_score_daily WHERE url = ANY($1::text[]) ORDER BY url, day DESC`, [urls])
+        const curBy = new Map((cur.rows as Array<{ url: string; parts: Record<string, unknown> }>).map(r => [r.url, r.parts]))
+        for (const r of parts.rows as Array<{ url: string; parts: Record<string, unknown> }>) {
+          const rs = scoreReasons(r.parts, curBy.get(r.url) ?? null)
+          if (rs.length > 0) reasons.set(r.url, rs)
+        }
+      } catch (err) {
+        if (IS_DEV) console.error('[/api/stats/reliability-movers] reasons', err) // the reasons are an extra: the movers still answer
+      }
+      const withReasons = (list: typeof base.risers) => list.map(m => (reasons.has(m.url) ? { ...m, reasons: reasons.get(m.url) } : m))
+      const data = { period, risers: withReasons(base.risers), fallers: withReasons(base.fallers) }
       reliabilityMoversCache.set(period, { data, expiresAt: Date.now() + RELIABILITY_MOVERS_CACHE_TTL })
       sendCachedBody(res, cachedBodyOf(data), Math.floor(RELIABILITY_MOVERS_CACHE_TTL / 1000))
     })

@@ -495,3 +495,7 @@ When MintRadar's own probe lost its network in the last 24 hours: `{ "gaps": [{ 
 ## GET /api/stats/week
 
 "What changed this week" (since 2026-12-20, `backend/src/weeklyChanges.ts`). Cached like `/api/stats`; read-rate bucket. `{ since, byType: { [changeType]: count }, mintsChanged, items: [{ url, name, type, at }], joined: [{ url, name, at }] }`: the confirmed structural changes of the last 7 days (`version_changed`, `nuts_changed`, `methods_changed`, `keyset_added/removed/deactivated/reactivated`, `input_fee_changed`, `pubkey_changed`; text changes such as the message of the day are left out) of tracked non-test mints, the newest per mint and type (up to 12), and the mints first seen in the period (up to 12). Only the kind of change is published, never the old or new text.
+
+## GET /api/stats/yesterday and mover reasons
+
+`/api/stats/yesterday` (2026-12-20, `networkDaily.ts`): `{ day, tracked, online, avgUptime24h, failedCheck, latencyMs }` of the previous UTC day (last value recorded that day), or `{ day: null }`. `/api/stats/reliability-movers` movers may carry `reasons: [{ part: 'uptime'|'audit'|'nuts'|'version'|'contact'|'caps', delta }]`, from `mint_score_daily`.
