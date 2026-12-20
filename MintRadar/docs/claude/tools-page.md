@@ -133,6 +133,10 @@ Rows: Mint (always a picture, name as link, host `.trc-host`), Mint status (dot 
 - `InfoTooltip` (`src/components/InfoTooltip.tsx`): the one tooltip of the app (see `mobile-and-tooltips.md`); don't re-add a page-local copy.
 - `normalizeMintUrl()` lives in `src/utils/mintFormatting.ts` (lowercase host, force `https:`, strip trailing `/` on a bare root).
 
+## cashu-ts 5 (DRAFT, 2026-12-07; do not merge until 5.0.0 is stable)
+
+Branch `ara/cashu-ts-v5` runs on `@cashu/cashu-ts@5.0.0-rc.15`. What changed in our code: `hasValidDleq` → `verifyMintSignatures` (async, batch; a proof whose keyset or keys cannot be resolved is not passed in and stays `dleqValid: null` = unresolved; a keysets v3 proof has no DLEQ and is checked by a pairing, so it counts as checkable); `getTokenMetadata().incompleteProofs` → gone, so the local keyset ids and condition kinds both come from `getDecodedToken(token, [])`; `new PaymentRequest(...)` takes one options object (tests and e2e only); `checkProofsStates` needs the proof `id` (it picks the hash-to-curve for Y). v5 decodes keysets v3 tokens itself, so `MAX_SUPPORTED_KEYSET_VERSION_BYTE` is 2 and a keysets v3 token is decoded and checked at the mint like any other.
+
 ## Payment request inspector (NUT-18 creqA, NUT-26 creqB)
 
 `components/PaymentRequestInspector.tsx`, decoding in `utils/paymentRequest.ts`, CSS `.pr-*` in `Tools.css`. Its input / note / hint / error use their own classes `pr-input` / `pr-note` / `pr-hint` / `pr-error`, because `tools.spec.ts` and three other specs select `.token-input`, `.token-hint`, `.token-error` and must match only the Token inspector.
@@ -157,8 +161,4 @@ Under each inspector's field a pill says what the pasted text was recognised as:
 ## Wizard result line (2026-12-20, report T1)
 Above the recommendations: "N online mints match your answers. The best 3, with the reasons: Why these?" (`data-testid="wizard-match-line"`, N = the candidates before ranking; the link goes to `/methodology#components`). The one-sentence reasons per row existed already.
 
-- **Best Mint result cards (owner review 2026-12-20):** the three recommendations are separate cards, the best one with a green border and gradient (`wizard-rec-row--best`), a heading "Also good" before the other two (`wizard-rec-also`). The old bottom notes (`wizard-rec-exclusion-note`, `wizard-rec-note`) are gone; their text is in an `InfoTooltip about="the ranking"` in the best-match reason line.
-
-## cashu-ts 5 (DRAFT, 2026-12-07; do not merge until 5.0.0 is stable)
-
-Branch `ara/cashu-ts-v5` runs on `@cashu/cashu-ts@5.0.0-rc.15`. What changed in our code: `hasValidDleq` → `verifyMintSignatures` (async, batch; a proof whose keyset or keys cannot be resolved is not passed in and stays `dleqValid: null` = unresolved; a keysets v3 proof has no DLEQ and is checked by a pairing, so it counts as checkable); `getTokenMetadata().incompleteProofs` → gone, so the local keyset ids and condition kinds both come from `getDecodedToken(token, [])`; `new PaymentRequest(...)` takes one options object (tests and e2e only); `checkProofsStates` needs the proof `id` (it picks the hash-to-curve for Y). v5 decodes keysets v3 tokens itself, so `MAX_SUPPORTED_KEYSET_VERSION_BYTE` is 2 and a keysets v3 token is decoded and checked at the mint like any other.
+- **Best Mint result cards (owner review 2026-12-20):** the three recommendations are separate cards, the best one only larger (`wizard-rec-row--best`: bigger score, no gradient or coloured border, owner: they did not fit the design), a heading "Also good" before the other two (`wizard-rec-also`). The old bottom notes (`wizard-rec-exclusion-note`, `wizard-rec-note`) are gone; their text is in an `InfoTooltip about="the ranking"` in the best-match reason line.

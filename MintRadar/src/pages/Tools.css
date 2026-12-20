@@ -836,8 +836,8 @@ a.token-action-btn:focus {
 
 /* Best Mint (report 2026-12-20, approved mockup 10): the best match is a card of its own, the others are smaller cards under "Also good". */
 .wizard-rec-row { border: 1px solid var(--border) !important; border-radius: 12px !important; padding: 12px 14px !important; background: var(--surface) !important; margin-top: 8px; }
-.wizard-rec-row.wizard-rec-row--best { margin-top: 0; padding: 16px 16px !important; border-color: var(--green-soft-strong) !important; background: linear-gradient(90deg, var(--green-soft), transparent 65%), var(--surface) !important; }
+.wizard-rec-row.wizard-rec-row--best { margin-top: 0; padding: 14px 14px !important; }
 .wizard-rec-row--best .wizard-rec-readout { font-size: 40px; }
 .wizard-rec-row:not(.wizard-rec-row--best) .wizard-rec-readout { font-size: 26px; color: var(--text2) !important; }
 .wizard-rec-row--best .wizard-rec-name { font-size: var(--fs-lg); }
-.wizard-rec-also { margin: 16px 2px 0; font-size: var(--fs-label); color: var(--text3); }
+.wizard-rec-also { margin: 16px 0 0; font-size: var(--fs-label); color: var(--text3); }

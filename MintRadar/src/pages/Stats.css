@@ -1821,7 +1821,7 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
    nhi 376.5 at 401-767 and 402 up to 400 (the legend takes two lines), board 3637.9 to 3966.7 up to 767.
    S8 (Where the mints run as tabs, one list at a time): board 2394.9 at 1440, 2859.4 at 1024, 2409.9 at 768, 3678.7 at 390,
    3835.7 at 320; the 768 and phone reservations are lowered to 2409 and 3500 (not a full sweep). */
-.stats-page { --stats-reserve-board: 2342px; --stats-reserve-nhi: 328px; --stats-reserve-stack: 420px; --stats-reserve-sw: 0px; }
+.stats-page { --stats-reserve-board: 2106px; --stats-reserve-nhi: 328px; --stats-reserve-stack: 420px; --stats-reserve-sw: 0px; }
 @media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2807px; --stats-reserve-nhi: 427.1px; --stats-reserve-stack: 847.9px; } }
 @media (max-width: 1023px) { .stats-page { --stats-reserve-board: 3050px; --stats-reserve-nhi: 470px; } }
 @media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2409px; --stats-reserve-nhi: 487.2px; --stats-reserve-stack: 775.9px; } }
@@ -1947,3 +1947,33 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 
 /* S4 (report 2026-12-20): which score components moved. */
 .stats-movers-why { font-size: var(--fs-xs); color: var(--text3); overflow-wrap: anywhere; }
+
+/* Stats redesign (owner-approved mockup 2026-12-20): Where the mints run takes 8 of 12 columns with its lists in two columns;
+   the three figures stand in their own "Concentration" panel (4 columns, the same box, dividers and mono numbers, stacked). */
+.stats-run-panel { grid-area: run; }
+.stats-conc-panel { grid-area: conc; min-width: 0; display: flex; flex-direction: column; }
+.stats-board-grid {
+  grid-template-areas:
+    "now now now now now now now nhi nhi nhi nhi nhi"
+    "top top top top top top mov mov mov mov mov mov"
+    "trend trend trend trend trend trend trend trend trend trend trend trend"
+    "sw sw sw sw nut nut nut nut nut nut nut nut"
+    "run run run run run run run run conc conc conc conc";
+}
+@media (min-width: 1280px) {
+  .stats-conc-panel .stats-run-tiles { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, 1fr); flex: 1; margin-bottom: 0; }
+  .stats-conc-panel .stats-run-tile { justify-content: center; padding: 12px 18px; }
+  .stats-conc-panel .stats-run-tile + .stats-run-tile { border-left: 0; border-top: 1px solid var(--border); }
+  .stats-run-col .stats-run-list { columns: 2; column-gap: 36px; }
+  .stats-run-col .stats-run-list > li { break-inside: avoid; }
+}
+@media (max-width: 1279px) {
+  .stats-board-grid { grid-template-areas: "now nhi" "top mov" "trend trend" "sw nut" "run run" "conc conc"; }
+}
+@media (max-width: 767px) {
+  .stats-board-grid { grid-template-areas: "now" "nhi" "top" "mov" "trend" "sw" "nut" "run" "conc"; }
+}
+/* Trend: the three metric buttons and the 30d | 90d range sit on the title row, 56 px apart so they do not read as one control. */
+@media (min-width: 768px) { .stats-trend-toggles { flex-wrap: nowrap; gap: 8px 56px; } }
+/* Without concentration data there is no Concentration panel: the list panel takes the whole row instead of leaving a hole. */
+@media (min-width: 1280px) { .stats-board-grid > .stats-run-panel:last-child { grid-column: 1 / -1; } }
