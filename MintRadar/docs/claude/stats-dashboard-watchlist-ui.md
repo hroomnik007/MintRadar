@@ -946,3 +946,6 @@ Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, ve
 
 ## Search palette (2026-12-20, report G1 + N1)
 `components/MintSearchPalette.tsx` (`utils/mintSearchRank.ts`): a dialog over any page with a field and up to 8 mints from the known-mints list already in memory (no request of its own). Opens with "/" on every page that has no `[data-search-input]` (the Mints list keeps focusing its own field), with the magnifier in the navbar (from 641 px, beside Log in) and, on phones, with the last row of the open menu "Search mints". Arrows move, Enter opens `/mint/<url>`, Escape closes, "Show all matches in the list" goes to `/?q=`. Ranking: name starts with the text, URL starts, name contains, URL contains; ties by Reliability Score; an empty field lists the best-scored online mints. Spec: `e2e/search-palette.spec.ts`.
+
+## Watchlist shared risk (2026-12-20, report N3)
+`components/WatchlistSharedRisk.tsx` under the summary line (two or more watched mints with known-mint data): the same two facts and sentences as Compare's "Shared fate" (`utils/sharedFate.ts`: the public Lightning node from `/api/mints/lightning`, the hosting network from `net_asn`), amber notes per shared node or host, or one quiet line when nothing is shared. Computed in the browser; the watchlist is not sent anywhere. A failed Lightning request shows `LoadError`.
