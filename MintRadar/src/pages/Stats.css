@@ -1928,3 +1928,6 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 /* S5 (report 2026-12-20): the metric and the period toggles sit together and wrap under the title on narrow screens. */
 .stats-trend-panel .stats-panel-head { flex-wrap: wrap; gap: 10px 16px; }
 .stats-trend-toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* S4 (report 2026-12-20): how long a moving mint has been offline. */
+.stats-movers-off { color: var(--amber); }

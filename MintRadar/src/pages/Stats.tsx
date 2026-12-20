@@ -1055,7 +1055,7 @@ export default function Stats() {
           getIconUrl={m => knownMintsData?.find(km => km.url === m.url)?.iconUrl ?? null}
           getCurrent={m => {
             const km = knownMintsData?.find(k => k.url === m.url)
-            return km ? { score: km.reliabilityScore ?? null, online: km.online ?? null } : null
+            return km ? { score: km.reliabilityScore ?? null, online: km.online ?? null, lastOnlineAt: km.lastOnlineAt ?? null } : null
           }}
         />
 

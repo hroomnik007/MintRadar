@@ -32,7 +32,7 @@ interface ReliabilityMoversPanelProps {
   getDisplayName: (mover: ReliabilityMover) => string
   getIconUrl: (mover: ReliabilityMover) => string | null
   /** The mint's current score and state from the mint list (review 2026-11-28, S2): "before → now" and the status dot. */
-  getCurrent?: (mover: ReliabilityMover) => { score: number | null; online: boolean | null } | null
+  getCurrent?: (mover: ReliabilityMover) => { score: number | null; online: boolean | null; lastOnlineAt?: string | null } | null
   // Optional muted line under the rows.
   footer?: ReactNode
   // Optional note ABOVE the rows, under the panel head: the methodology note (supplied by Stats.tsx). It explains why the
@@ -65,6 +65,16 @@ function SkeletonRows() {
 // no path-alias resolution (unlike vite.config.ts), so this component takes
 // all data via props instead of reaching into hooks/utils itself, and imports
 // MintFavicon by relative path.
+/** S4 (report 2026-12-20): how long a mint that is offline now has been silent, "6 h" / "3 d"; null without a usable time. */
+function offlineFor(lastOnlineAt: string | null | undefined): string | null {
+  if (!lastOnlineAt) return null
+  const t = Date.parse(lastOnlineAt)
+  if (!Number.isFinite(t)) return null
+  const h = (Date.now() - t) / 3_600_000
+  if (h < 1) return 'under 1 h'
+  return h < 48 ? `${Math.floor(h)} h` : `${Math.floor(h / 24)} d`
+}
+
 export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, refreshing = false, onMintClick, getDisplayName, getIconUrl, getCurrent, footer, note }: ReliabilityMoversPanelProps) {
   // Row markup mirrors .stats-top5-row (Most Reliable, in Stats.tsx) — favicon,
   // name on top with its hostname underneath, value flush right — so the two
@@ -99,7 +109,11 @@ export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, 
               <span className="stats-movers-nm">{name}</span>
               {cur?.online != null && <span className="sr-only">{cur.online ? 'online' : 'offline'}</span>}
             </div>
-            {now !== null && <div className="stats-movers-fromto" data-testid="movers-from-to">{now - m.delta} → {now}</div>}
+            {now !== null && (
+              <div className="stats-movers-fromto" data-testid="movers-from-to">{now - m.delta} → {now}
+                {cur?.online === false && offlineFor(cur.lastOnlineAt) !== null && <span className="stats-movers-off" data-testid="movers-offline"> · offline {offlineFor(cur.lastOnlineAt)}</span>}
+              </div>
+            )}
           </div>
           <span className={`stats-movers-delta ${direction}`}>{direction === 'up' ? '+' : ''}{m.delta}</span>
         </Link>
