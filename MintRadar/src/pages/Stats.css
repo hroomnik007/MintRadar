@@ -1538,6 +1538,12 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 .stats-mrow-name { font-size: var(--fs-sm); font-weight: 560; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
 .stats-mrow:hover .stats-mrow-name { color: var(--action); }
 .stats-mrow .stats-top5-bars.uptime-bars { margin-inline: 0; }
+.stats-mrow-sub { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--text3); }
+.stats-mrow-sub--warn { color: var(--amber); }
+.stats-mrow-chip { font-size: var(--fs-xs); line-height: 1.2; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--amber-soft-strong); background: var(--amber-soft); color: color-mix(in srgb, var(--amber) 75%, var(--text)); white-space: nowrap; }
+.stats-mrow-chip--bad { border-color: var(--red-soft-strong); background: var(--red-soft); color: color-mix(in srgb, var(--red) 65%, var(--text)); }
+.nut-modal-grp { padding: 14px 6px 4px; font-size: var(--fs-label); color: var(--text3); }
+.nut-modal-grp b { color: var(--text2); font-weight: 600; }
 .stats-mrow-value {
   text-align: right; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 680; font-stretch: 75%;
   font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -1812,12 +1818,14 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
    372 at 334-767, 382 up to 333.
    sw = Software in use, alone in its row on phones: 414.6 at 414-767, 432.8 at 404-413, 451.6 at 330-403, 470.4 below.
    Same day, the band legend back under the factors (owner): 768 px and up unchanged (the panel had the room); up to 767
-   nhi 376.5 at 401-767 and 402 up to 400 (the legend takes two lines), board 3637.9 to 3966.7 up to 767. */
+   nhi 376.5 at 401-767 and 402 up to 400 (the legend takes two lines), board 3637.9 to 3966.7 up to 767.
+   S8 (Where the mints run as tabs, one list at a time): board 2394.9 at 1440, 2859.4 at 1024, 2409.9 at 768, 3678.7 at 390,
+   3835.7 at 320; the 768 and phone reservations are lowered to 2409 and 3500 (not a full sweep). */
 .stats-page { --stats-reserve-board: 2342px; --stats-reserve-nhi: 328px; --stats-reserve-stack: 420px; --stats-reserve-sw: 0px; }
-@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2807px; --stats-reserve-nhi: 392px; --stats-reserve-stack: 847.9px; } }
+@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2807px; --stats-reserve-nhi: 427.1px; --stats-reserve-stack: 847.9px; } }
 @media (max-width: 1023px) { .stats-page { --stats-reserve-board: 3050px; --stats-reserve-nhi: 470px; } }
-@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2523px; --stats-reserve-nhi: 452px; --stats-reserve-stack: 775.9px; } }
-@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3637px; --stats-reserve-nhi: 376.5px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
+@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2409px; --stats-reserve-nhi: 487.2px; --stats-reserve-stack: 775.9px; } }
+@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3500px; --stats-reserve-nhi: 376.5px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
 @media (max-width: 413px)  { .stats-page { --stats-reserve-sw: 432.8px; } }
 @media (max-width: 400px)  { .stats-page { --stats-reserve-nhi: 402px; } }
 @media (max-width: 403px)  { .stats-page { --stats-reserve-sw: 451.6px; } }
@@ -1903,3 +1911,39 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 @media (min-width: 769px) { .stats-nut-row { padding-block: 6px; } }
 .stats-nut-row.is-low .snr-nut-name > span:first-child, .stats-nut-row.is-low .snr-nut-count { color: var(--amber); }
 .stats-nut-row:not(.is-low) .snr-nut-name > span:first-child { color: var(--text2); }
+
+/* S8 (report 2026-12-20): three numbers first, then one list at a time behind tabs. */
+.stats-run-cols { grid-template-columns: minmax(0, 1fr); }
+.stats-run-col[hidden] { display: none; }
+.stats-run-col + .stats-run-col { border-left: 0; padding-left: 0; }
+.stats-run-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0 0 14px; border: 1px solid var(--border); border-radius: 8px; }
+.stats-run-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; min-width: 0; }
+.stats-run-tile + .stats-run-tile { border-left: 1px solid var(--border); }
+.stats-run-tile b { font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
+.stats-run-tile b.is-warn { color: var(--amber); }
+.stats-run-tile span { font-size: var(--fs-label); color: var(--text2); }
+.stats-run-tabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
+.stats-run-tab { min-height: 40px; padding: 0 14px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text2); font: inherit; font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
+.stats-run-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--action); }
+.stats-run-tab:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+@media (max-width: 640px) { .stats-run-tiles { grid-template-columns: minmax(0, 1fr); } .stats-run-tile + .stats-run-tile { border-left: 0; border-top: 1px solid var(--border); } }
+
+/* S6 (report 2026-12-20): the date of the newest release under the freshness sentence. */
+.sw-fresh-rel { margin-top: 2px; font-size: var(--fs-label); color: var(--text3); }
+
+/* S5 (report 2026-12-20): the metric and the period toggles sit together and wrap under the title on narrow screens. */
+.stats-trend-panel .stats-panel-head { flex-wrap: wrap; gap: 10px 16px; }
+.stats-trend-toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* S4 (report 2026-12-20): how long a moving mint has been offline. */
+.stats-movers-off { color: var(--amber); }
+
+
+/* S1 (report 2026-12-20): the change since yesterday under a figure. Its line is always reserved. Tone = better or worse, with the sign in the text. */
+.stats-page .stats-now-panel .stat-delta { display: block; margin-top: 2px; font-family: var(--font-body); font-size: var(--fs-xs); line-height: 1.3; color: var(--text3); }
+.stats-page .stats-now-panel .stat-delta--good { color: color-mix(in srgb, var(--green) 70%, var(--text)); }
+.stats-page .stats-now-panel .stat-delta--bad { color: color-mix(in srgb, var(--amber) 70%, var(--text)); }
+.stats-page .stats-now-panel .stat-delta--same { color: var(--text3); }
+
+/* S4 (report 2026-12-20): which score components moved. */
+.stats-movers-why { font-size: var(--fs-xs); color: var(--text3); overflow-wrap: anywhere; }

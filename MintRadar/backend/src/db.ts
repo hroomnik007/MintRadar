@@ -643,6 +643,24 @@ export async function initDb(): Promise<void> {
     // The per-component points behind last_reliability_score, written in the same UPDATE (scoreBreakdown.ts); NULL until
     // the next probe cycle after the deploy. Nullable, no default: a metadata-only change, no table rewrite.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS score_breakdown JSONB',
+    // Daily snapshots (networkDaily.ts, report 2026-12-20 S1/S4): the network figures and every mint's score components,
+    // one row per UTC day holding the last value of that day; kept 120 days. Numbers only.
+    `CREATE TABLE IF NOT EXISTS network_daily (
+       day DATE PRIMARY KEY,
+       tracked INTEGER NOT NULL,
+       online INTEGER NOT NULL,
+       avg_uptime_24h NUMERIC(4,1),
+       failed_check INTEGER NOT NULL,
+       latency_ms INTEGER,
+       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+     )`,
+    `CREATE TABLE IF NOT EXISTS mint_score_daily (
+       url TEXT NOT NULL REFERENCES mints(url) ON DELETE CASCADE,
+       day DATE NOT NULL,
+       score INTEGER NOT NULL,
+       parts JSONB NOT NULL,
+       PRIMARY KEY (url, day)
+     )`,
     // Confirmed changes in a mint's public data (mintChanges.ts): a difference becomes a row only after two consecutive
     // successful observations. Facts with a source and a time; nothing here feeds the Reliability Score. Values are
     // sanitised text (no URLs, no contact values). ON DELETE CASCADE removes the rows together with the mint.

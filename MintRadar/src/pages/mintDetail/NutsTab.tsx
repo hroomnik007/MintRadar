@@ -86,8 +86,9 @@ export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disa
               )}
             </div>
           </div>
+          {/* Supported NUTs first, the missing and disabled ones last (owner 2026-12-20). */}
           <div className="nut-chips" data-testid="nut-chips">
-            {NUT_GROUPS.flatMap(g => g.nuts).slice().sort((a, b) => a.nut.localeCompare(b.nut)).map(({ nut, name }) => {
+            {NUT_GROUPS.flatMap(g => g.nuts).slice().sort((a, b) => (state(a.nut) === 'supported' ? 0 : 1) - (state(b.nut) === 'supported' ? 0 : 1) || a.nut.localeCompare(b.nut)).map(({ nut, name }) => {
               const s = state(nut)
               return (
                 <button key={nut} type="button" className={`nut-chip ${s}`} onClick={() => onSelectNut(nut)}

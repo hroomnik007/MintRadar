@@ -355,3 +355,6 @@ Facts about the contact entries in `/v1/info`: per entry `{ kind, formatValid, d
 ## Backend unit tests: no wall-clock budget on CPU work
 
 A test must not depend on machine speed. If a test asserts counts or planning and not signatures, replace the CPU-heavy step in that test only (a flag-switched wrapper around the real function via `vi.mock(..., importOriginal)`, reset in `beforeEach`), keep real crypto where it is verified, and never "fix" it with a longer timeout, `retry` or `skip`. Check a suspected flaky test by running the suite repeatedly with burner processes at 2x `nproc`.
+
+
+- **Daily snapshot tables `network_daily` / `mint_score_daily` (2026-12-20, S1/S4):** written hourly by `recordDailySnapshots` (`networkDaily.ts`), kept 120 days, numbers only, cascade with the mint. `GET /api/stats/yesterday` is in `READ_RATE_LIMIT_PATHS`.

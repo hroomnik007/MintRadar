@@ -827,10 +827,14 @@ The two lines above (HI2, AU2) are superseded:
 
 ## NUTs tab and Audit additions (2026-12-20, report D7, D8)
 - **NUTs tab:** the line under "Supported NUTs" adds " · network median N" (median count of tracked NUTs over the online, non-archived mints; `utils/networkNutMedian.ts`, hidden for fewer than 5 mints) and, when a tracked NUT is not offered, "Missing: NUT-15 (name), ...".
-- **Audit, Recent swaps:** under the All / Deposits / Withdrawals / Failed chips a second row "N failed: Lightning payment 2, Swap 1, ..." (`failedSwapStages` in `utils/auditCz.ts`, `.au-stage` chips). A stage chip sets the filter to Failed and shows only the rows that broke at that stage; the grey "not counted" rows are not in it.
+- **Audit, Recent swaps:** the "N failed: Lightning payment 2, ..." stage chips (D8) were built and removed on 2026-12-20 (owner: the Failed chip already lists them; each failed row still names its stage).
 
 ## Figure strip: sixth tile "Swaps worked" (2026-12-20, report D2)
 `MintSummaryStrip` has a sixth tile after NUTs supported: the share of swaps without an attributed failure over the deciding audit window (same numbers as the Audit row of the score: `decidingAuditWindow`), with "N of M in D d" under it; "No data" while the audit is not scored. Desktop six columns, 3 x 2 up to 1100 px, on phones the score spans row one and this tile spans the last row. `data-testid="md-summary-swaps"`. The TLS row of the Network card was already amber from 30 days before the end (D3, `networkInfo.ts`).
 
-## Percentile chips (2026-12-20, report N6)
-Under the figure strip a line of chips: "Scores higher than N % of other mints" and "Faster than N % of other mints" (`utils/networkPercentiles.ts`, computed in the browser from the known-mints list; online, non-test peers; hidden below 10 peers, for an archived mint, and per chip when the mint lacks the figure). No request of its own.
+## Percentile chips (removed 2026-12-20)
+Built (N6) and removed the same day on the owner's decision ("does not fit there").
+
+- **Supported NUTs chips (2026-12-20):** supported NUTs first, the missing and the disabled ones last (each group by number).
+
+- **Lightning panel and Fees and limits (owner review 2026-12-20):** the node name links to mempool.space (`.md-ln-namelink`), the two explanatory paragraphs live in the ⓘ, Channels and Capacity stay separate rows, shared mints show a `Share2` icon with "Shared with N other mints" and amber chips without underline. Fees and limits: the limits table is a raised block with the method as a green chip (`.md-limits-table`), tighter cell padding at 480 px and below (320 px no-overflow spec).

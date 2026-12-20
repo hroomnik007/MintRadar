@@ -117,8 +117,9 @@ describe('GET /api/stats/reliability-movers', () => {
   it('serves the second request for the same period from cache without querying again', async () => {
     query.mockResolvedValueOnce({ rows: [row('https://riser.example.com', 'Riser Mint', 90, 80)] })
     const first = await request(app).get('/api/stats/reliability-movers')
+    const callsAfterFirst = query.mock.calls.length // the movers query plus the two score-snapshot reads (S4)
     const second = await request(app).get('/api/stats/reliability-movers')
-    expect(query).toHaveBeenCalledTimes(1)
+    expect(query).toHaveBeenCalledTimes(callsAfterFirst)
     expect(second.body).toEqual(first.body)
   })
 })

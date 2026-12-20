@@ -311,6 +311,10 @@ async function loadAll(): Promise<ReportsCache> {
     wentQuiet: r.report.wentQuiet.length,
     topSoftware: r.report.software.lines[0] ?? null,
     daily: r.report.network.daily,
+    // R1 (report 2026-12-20): the month's score, the previous month's, and the longest outage of the month.
+    avgScore: r.report.network.avgScore ?? null,
+    prevAvgScore: r.report.prev?.avgScore ?? null,
+    longestOutageMs: r.report.outages.reduce((m, o) => Math.max(m, o.longestMs), 0) || null,
     nostrEventId: r.nostrEventId,
   }))
   return { at: Date.now(), list, byMonth }

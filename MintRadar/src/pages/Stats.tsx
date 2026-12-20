@@ -1,7 +1,7 @@
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
-import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
+import { TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
 import { Fragment, useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
@@ -15,7 +15,9 @@ import { FROM_STATS, rememberStatsScroll, keepsScroll, takeStatsScroll } from '@
 import { averageUptime24h, formatUptimePct, mintsWithFailedCheck, mintUptime24h, networkHourFailures, networkHourly24, networkHourReadoutText, networkHoursSummary, networkHoursText, networkHourTone } from '@/utils/networkUptime24h'
 import { uptimeHourReadouts } from '@/utils/uptimeBars'
 import { IcClose } from '@/components/IcClose'
-import { ReliabilityTrendView } from '@/components/stats/ReliabilityTrendChart'
+import { useNetworkYesterday } from '@/hooks/useNetworkYesterday'
+import { statDelta, type StatDelta } from '@/utils/statDelta'
+import { ReliabilityTrendView, type TrendMetric } from '@/components/stats/ReliabilityTrendChart'
 import { useReliabilityTrend } from '@/hooks/useReliabilityTrend'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
@@ -31,6 +33,7 @@ import { NutDescription, NutSpecLink } from '@/components/NutSpec'
 import { reliabilityColor, reliabilityScoreInfo, displayName, computeDuplicateMintNames, mintAgeBadge } from '@/utils/mintFormatting'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
 import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
+import { formatDate } from '@/utils/formatDate'
 import { compareMintVersionNumbers, classifyVersion } from '@/utils/versionRule'
 import { trendScoreDomain } from '@/utils/trendTicks'
 import { computeGeoDistribution, normalizeGeoLoc, CDN_BUCKET } from '@/utils/geoDistribution'
@@ -61,6 +64,8 @@ interface StatsData {
   avgLatency24h: number | null
   reliabilityDistribution: { low: number; moderate: number; high: number }
   nutAdoption: Array<{ nut: string; count: number; percent: number }>
+  /** Newest release per tracked software with its date (S6); absent from an older API. */
+  softwareReleases?: Record<string, { version: string; releasedAt: string }>
   top5ByReliabilityScore: Array<{ url: string; name: string | null; reliabilityScore: number }>
   /** Newest frozen monthly report (absent on an older API, null when there is none). */
   latestReport?: LatestReport | null
@@ -291,6 +296,11 @@ function SoftwareModal({ sw, versions, total, latest, allMints, onClose, duplica
 
 // A list of mints in one dialog: a city or the CDN bucket (highest score first), or the mints with a failed check in
 // the last 24 h (N1, lowest uptime first, the row ends with the 24 h uptime).
+/** The host of a mint URL for the second line under a name another row shares; the raw text when it does not parse. */
+function hostnameOf(url: string): string {
+  try { return new URL(url).hostname } catch { return url }
+}
+
 function MintListModal({ label, flag, heading, countText, note, mints, row, foot, onClose }: {
   label: string
   flag?: ReactNode
@@ -490,6 +500,11 @@ function semverCmp(a: string, b: string): number {
   return compareMintVersionNumbers(b, a)
 }
 
+/** S1: the change since yesterday under a figure. The line is always there (empty without data), so nothing moves when it fills. */
+function StatDeltaLine({ d, testId }: { d: StatDelta | null; testId: string }) {
+  return <span className={`stat-delta${d ? ` stat-delta--${d.tone}` : ''}`} data-testid={testId}>{d ? d.text : '\u00a0'}</span>
+}
+
 export default function Stats() {
   const navigate = useNavigate()
   const [cityModal, setCityModal] = useState<string | null>(null)
@@ -497,6 +512,7 @@ export default function Stats() {
   const [softwareModal, setSoftwareModal] = useState<string | null>(null)
   const [nutModal, setNutModal] = useState<string | null>(null)
   const [reliableTab, setReliableTab] = useState<'reliable' | 'reliability'>('reliability')
+  const [trendMetric, setTrendMetric] = useState<TrendMetric>('score')
   const [moversPeriod, setMoversPeriod] = useState<'7d' | '30d'>('7d')
   const [trendDays, setTrendDays] = useState<30 | 90>(30)
   // Same 768px breakpoint as the rest of the app's mobile/desktop split (see
@@ -532,6 +548,14 @@ export default function Stats() {
   // (utils/networkUptime24h.ts).
   const avgUptime24h = useMemo(() => averageUptime24h(knownMintsData ?? []), [knownMintsData])
   const failedCheckMints = useMemo(() => mintsWithFailedCheck(knownMintsData ?? []), [knownMintsData])
+  // S1 (report 2026-12-20): the change since the end of yesterday under four of the figures; nothing until a day is stored.
+  const { data: yesterday } = useNetworkYesterday()
+  const yday = yesterday && yesterday.day ? yesterday : null
+  const onlineNow = knownMintsData ? countOnline(knownMintsData) : null
+  const deltaOnline = yday && onlineNow !== null ? statDelta(onlineNow, yday.online, 'up') : null
+  const deltaUptime = yday ? statDelta(avgUptime24h, yday.avgUptime24h, 'up', ' pts', 1) : null
+  const deltaLatency = yday ? statDelta(data?.avgLatency24h, yday.latencyMs, 'down', ' ms') : null
+  const deltaFailed = yday && knownMintsData ? statDelta(failedCheckMints.length, yday.failedCheck, 'down') : null
   const networkHours = useMemo(() => networkHourly24(knownMintsData ?? []), [knownMintsData])
   const networkFailures = useMemo(() => networkHourFailures(knownMintsData ?? []), [knownMintsData])
   // Review 2026-12-15 F1: the colour of an hour = how many mints failed in it; the readout names them.
@@ -743,6 +767,19 @@ export default function Stats() {
     const outdated = new Set(versionDist.flatMap(d => d.versions.filter(v => v.badge === 'outdated').map(v => v.fullVersion)))
     return (knownMintsData ?? []).filter(m => m.online === true && m.version && outdated.has(m.version)).sort(BY_SCORE)
   }, [versionDist, knownMintsData])
+  // Report 2026-12-20: the outdated dialog groups the mints by software (the bigger group first), the furthest behind first,
+  // with the newest line of each software in the group heading and "N behind" on the row.
+  const outdatedInfo = useMemo(() => {
+    const behind = new Map<string, { sw: string; behind: number | null; latest: string | null; rank: number }>()
+    versionDist.forEach((d, rank) => d.versions.forEach(v => { if (v.badge === 'outdated') behind.set(v.fullVersion, { sw: d.sw, behind: v.minorsBehind, latest: d.latest, rank }) }))
+    const sorted = [...outdatedMints].sort((a, b) => {
+      const x = behind.get(a.version ?? ''); const y = behind.get(b.version ?? '')
+      return (x?.rank ?? 0) - (y?.rank ?? 0) || (y?.behind ?? 0) - (x?.behind ?? 0)
+    })
+    const sizes = new Map<string, number>()
+    for (const m of sorted) { const sw = behind.get(m.version ?? '')?.sw ?? ''; sizes.set(sw, (sizes.get(sw) ?? 0) + 1) }
+    return { sorted, behind, sizes }
+  }, [versionDist, outdatedMints])
 
   // Cashu Network Health Index: composite 0-100 score across 5 weighted
   // components. All inputs are already fetched by this page (no new backend
@@ -849,12 +886,14 @@ export default function Stats() {
               <div className="stat-figure"><span className="stat-value">{knownMintsData ? countOnline(knownMintsData) : data.onlineMints}</span></div>
               <div className="stat-label">mints online</div>
               <span className="stat-note">of {trackedCount(knownMintsData ?? []) || data.totalMints} tracked</span>
+              <StatDeltaLine d={deltaOnline} testId="delta-online" />
             </div>
             <div className="stat-card">
               <div className="stat-figure"><span className="stat-value" style={{color: avgUptime24h != null ? uptimeColor(avgUptime24h) : undefined}}>{avgUptime24h != null ? formatUptimePct(avgUptime24h) : '—'}</span></div>
               {/* X7 (review 2026-12-19): which mints count is behind the ⓘ, not a line under the panel title. */}
               <div className="stat-label">average uptime<InfoTooltip iconSize={12} width={240} about="Average uptime" text={avgUptimeLeftOutText()} /></div>
               <span className="stat-note">last 24 h</span>
+              <StatDeltaLine d={deltaUptime} testId="delta-uptime" />
             </div>
             <div className="stat-card">
               <div className="stat-figure">
@@ -864,6 +903,7 @@ export default function Stats() {
               <div className="stat-label">median latency</div>
               {/* X7: "from Nuremberg" is in the page intro already. */}
               <span className="stat-note">last 24 h</span>
+              <StatDeltaLine d={deltaLatency} testId="delta-latency" />
             </div>
             {/* N1 (review 2026-12-01): replaces "14 NUTs tracked of the Cashu spec", a constant. The number opens the list. */}
             {/* P6 (UI/UX review 2026-12-16): the number is a state (amber), not a copper link; "See which mints ›" beside it
@@ -884,6 +924,7 @@ export default function Stats() {
               </div>
               <div className="stat-label">failed a check</div>
               <span className="stat-note">last 24 h</span>
+              <StatDeltaLine d={deltaFailed} testId="delta-failed" />
             </div>
             {/* ST3 (owner-approved review 2026-12-16): the share of tracked mints on outdated software is a fifth figure that
                 opens its list (it was an amber box with a bar under the figures, which read like a warning). */}
@@ -1051,7 +1092,7 @@ export default function Stats() {
           getIconUrl={m => knownMintsData?.find(km => km.url === m.url)?.iconUrl ?? null}
           getCurrent={m => {
             const km = knownMintsData?.find(k => k.url === m.url)
-            return km ? { score: km.reliabilityScore ?? null, online: km.online ?? null } : null
+            return km ? { score: km.reliabilityScore ?? null, online: km.online ?? null, lastOnlineAt: km.lastOnlineAt ?? null } : null
           }}
         />
 
@@ -1063,16 +1104,23 @@ export default function Stats() {
         <div className="stats-panel stats-trend-panel">
           <div className="stats-panel-head">
             <div>
-              <div className="stats-panel-title">Network score over time</div>
-              <div className="stats-panel-desc">Average Reliability Score of all mints. Copper lines mark methodology versions.</div>
+              <div className="stats-panel-title">{trendMetric === 'score' ? 'Network score over time' : trendMetric === 'uptime' ? 'Network uptime over time' : 'Network latency over time'}</div>
+              <div className="stats-panel-desc">{trendMetric === 'score' ? 'Average Reliability Score of all mints. Copper lines mark methodology versions.' : trendMetric === 'uptime' ? 'Share of probes that succeeded each day, all mints.' : 'Median latency of successful probes each day, all mints.'}</div>
+            </div>
+            <div className="stats-trend-toggles">
+            <div className="stats-tab-toggle" role="group" aria-label="Metric">
+              {(['score', 'uptime', 'latency'] as const).map(k => (
+                <button key={k} type="button" aria-label={`Show ${k} trend`} aria-pressed={trendMetric === k} className={`stats-tab-btn${trendMetric === k ? ' active' : ''}`} onClick={() => setTrendMetric(k)}>{k === 'score' ? 'Score' : k === 'uptime' ? 'Uptime' : 'Latency'}</button>
+              ))}
             </div>
             <div className="stats-tab-toggle">
               <button type="button" aria-pressed={trendDays === 30} className={`stats-tab-btn${trendDays === 30 ? ' active' : ''}`} onClick={() => setTrendDays(30)}>30d</button>
               <button type="button" aria-pressed={trendDays === 90} className={`stats-tab-btn${trendDays === 90 ? ' active' : ''}`} onClick={() => setTrendDays(90)}>90d</button>
             </div>
+            </div>
           </div>
-          <ReliabilityTrendView data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} onOpenMethodology={() => navigate('/methodology#change-log')} />
-          {trendSummary && (
+          <ReliabilityTrendView metric={trendMetric} data={trendData} isPending={trendPending} isError={trendError} isPlaceholderData={trendPlaceholder} onRetry={() => { void refetchTrend() }} reportMonths={reportMonths} onOpenReport={m => navigate(`/reports/${m}`)} onOpenMethodology={() => navigate('/methodology#change-log')} />
+          {trendSummary && trendMetric === 'score' && (
             <div className="trend-summary-row">
               <span className="trend-summary-item"><span className="trend-summary-label">Current</span><span style={{color:'var(--accent)',fontWeight:700}}>{trendSummary.current}</span></span>
               <span className="trend-summary-sep">·</span>
@@ -1125,6 +1173,12 @@ export default function Stats() {
                         <div className="sw-fresh-text" data-testid="sw-fresh-text">
                           {fresh.sentence.map((p, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}{p.warn ? <span className="sw-fresh-warn">{p.text}</span> : p.text}</Fragment>)}
                         </div>
+                        {(() => {
+                          // S6: when the newest release came out (software_versions, GitHub's published_at).
+                          const rel = data.softwareReleases?.[sw]
+                          const when = rel ? formatDate(rel.releasedAt, { year: false }) : ''
+                          return rel && when ? <div className="sw-fresh-rel" data-testid="sw-release">Newest release {rel.version}, {when}</div> : null
+                        })()}
                       </div>
                     )
                   })}
@@ -1269,10 +1323,23 @@ export default function Stats() {
           label="Mints running outdated software"
           heading="Outdated software"
           countText={pluralize(outdatedMints.length, 'online mint')}
-          note={outdatedSoftwareText()}
-          mints={outdatedMints}
-          row={m => <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={m.version?.split('/').pop() ?? '—'} valueColor="var(--amber)" />}
-          foot="Two or more minor versions behind the newest stable release of their software."
+          note="Two or more minor versions behind the newest stable release. Not a security score."
+          mints={outdatedInfo.sorted}
+          row={m => {
+            const info = outdatedInfo.behind.get(m.version ?? '')
+            const first = outdatedInfo.sorted.find(x => outdatedInfo.behind.get(x.version ?? '')?.sw === info?.sw) === m
+            const nm = displayName(m, duplicateDisplayNames)
+            const dup = outdatedInfo.sorted.filter(x => displayName(x, duplicateDisplayNames) === nm).length > 1 ? hostnameOf(m.url) : undefined
+            return (
+              <Fragment key={m.url}>
+                {info && first && <div className="nut-modal-grp"><b>{info.sw}</b>{info.latest ? ` · newest ${info.latest}` : ''} · {pluralize(outdatedInfo.sizes.get(info.sw) ?? 0, 'mint')}</div>}
+                <StatsMintRow mint={m} name={nm} sub={dup} bars={false}
+                  chip={info?.behind != null ? { text: `${info.behind} behind`, tone: info.behind >= 5 ? 'bad' : 'warn' } : undefined}
+                  value={m.version?.split('/').pop() ?? '—'} valueColor="var(--amber)" />
+              </Fragment>
+            )
+          }}
+          foot="Test mints and mints that are offline are not counted."
           onClose={() => setOutdatedModal(false)}
         />
       )}
@@ -1280,16 +1347,20 @@ export default function Stats() {
         <MintListModal
           label="Mints with a failed check"
           heading="Failed checks, last 24 h"
-          countText={pluralize(failedCheckMints.length, 'mint')}
+          countText={`${pluralize(failedCheckMints.length, 'mint')} · lowest uptime first`}
           mints={failedCheckMints}
           row={m => {
             const up = mintUptime24h(m)
-            return <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={up !== null ? formatUptimePct(up) : '—'} valueColor={up !== null && up < 95 ? 'var(--amber)' : 'var(--text)'} />
+            const hours = (m.uptimeHourly24 ?? []).filter(v => typeof v === 'number' && v < 100).length
+            return <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} bars={false}
+              sub={hours > 0 ? `Checks failed in ${hours} of the last 24 hours` : 'A check failed in the last 24 hours'}
+              value={up !== null ? formatUptimePct(up) : '—'} valueColor={up !== null && up < 95 ? 'var(--amber)' : 'var(--text)'} />
           }}
-          foot="Lowest uptime first. Mints offline for more than 24 h are left out."
+          foot="Mints offline for more than 24 h are left out."
           onClose={() => setFailedModal(false)}
         />
       )}
+
       {nutModal !== null && (
         <NutMintsModal
           nut={nutModal}

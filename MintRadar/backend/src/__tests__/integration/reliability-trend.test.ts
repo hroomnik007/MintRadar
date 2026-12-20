@@ -36,8 +36,8 @@ function arrangeOk(): void {
       : { rows: trendRows }))
 }
 
-const callsFor = (days: number) => query.mock.calls.filter(c => Array.isArray(c[1]) && c[1][0] === days).length
-const aggregateCalls = () => query.mock.calls.filter(c => String(c[0]).includes('GROUP BY')).length
+const callsFor = (days: number) => query.mock.calls.filter(c => Array.isArray(c[1]) && c[1][0] === days && !String(c[0]).includes('BOOL_OR')).length
+const aggregateCalls = () => query.mock.calls.filter(c => String(c[0]).includes('GROUP BY') && !String(c[0]).includes('BOOL_OR')).length
 
 describe('GET /api/stats/reliability-trend', () => {
   it('returns the daily series with the same shape as before', async () => {
@@ -45,7 +45,7 @@ describe('GET /api/stats/reliability-trend', () => {
     const res = await request(app).get('/api/stats/reliability-trend').query({ days: 90 })
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
-      trend: [{ date: '2026-10-15', avgReliability: 80 }, { date: '2026-10-16', avgReliability: 82 }],
+      trend: [{ date: '2026-10-15', avgReliability: 80, uptimePct: null, medianLatencyMs: null }, { date: '2026-10-16', avgReliability: 82, uptimePct: null, medianLatencyMs: null }],
       periodDays: 90,
       earliestCheckedAt: expect.any(String),
       daysOfDataAvailable: 90,
@@ -65,7 +65,7 @@ describe('GET /api/stats/reliability-trend', () => {
     const second = await request(app).get('/api/stats/reliability-trend').query({ days: 90 })
     expect(second.status).toBe(200)
     expect(aggregateCalls()).toBe(1)
-    expect(query).toHaveBeenCalledTimes(2) // aggregate + MIN, once
+    expect(query).toHaveBeenCalledTimes(3) // aggregate + MIN + uptime per day, once
   })
 
   it('caches each period on its own', async () => {

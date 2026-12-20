@@ -13,6 +13,12 @@ import './Reports.css'
 
 const LIST_ERROR = 'Could not load the reports. Please try again.'
 
+/** "5 h" under a day, else "4 d" (rounded down). */
+function outageLength(ms: number): string {
+  const h = ms / 3_600_000
+  return h < 24 ? `${Math.floor(h)} h` : `${Math.floor(h / 24)} d`
+}
+
 /** The month's days as small bars on the shared scale (decorative: the sentence is in the row). */
 function MiniDays({ daily, lo }: { daily: ReportListEntry['daily']; lo: number }) {
   const vals = daily.map(d => d.uptimePct)
@@ -50,8 +56,16 @@ export default function Reports() {
                         <span className="rp-mini-cap" aria-hidden="true"><span>Uptime per day</span><span>{scaleLow}–100%</span></span>
                       </span>
                       <span className="rp-facts">
+                        {typeof r.avgScore === 'number' && (
+                          <span className="rp-fact" data-testid="rp-score">Score <b>{Math.round(r.avgScore)}</b>
+                            {typeof r.prevAvgScore === 'number' && Math.round(r.avgScore) - Math.round(r.prevAvgScore) !== 0 && <> ({signed(Math.round(r.avgScore) - Math.round(r.prevAvgScore))})</>}
+                          </span>
+                        )}
                         <span className="rp-fact is-up"><b>{r.joined}</b> joined</span>
                         <span className="rp-fact is-down"><b>{r.wentQuiet}</b> went quiet</span>
+                        {typeof r.longestOutageMs === 'number' && r.longestOutageMs >= 3_600_000 && (
+                          <span className="rp-fact" data-testid="rp-outage">longest outage <b>{outageLength(r.longestOutageMs)}</b></span>
+                        )}
                         {r.topSoftware && (
                           <span className="rp-fact">{r.topSoftware.label} {r.topSoftware.line} on <b>{r.topSoftware.onLine} of {r.topSoftware.total}</b>
                             {(() => { const dl = softwareLineDelta(r.topSoftware); return dl !== null && dl !== 0 && <> ({signed(dl)})</> })()}

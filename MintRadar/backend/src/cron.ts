@@ -13,6 +13,7 @@ import { refreshMintAddresses } from './mintAddress.js'
 import { refreshAllMintReviews, recomputeReviewCountRollups, isReviewSyncRunning } from './reviewsSync.js'
 import { startReviewsSyncTimer } from './reviewsSchedule.js'
 import { refreshReliabilityMoversRollup } from './reliabilityMoversRollup.js'
+import { recordDailySnapshots } from './networkDaily.js'
 import { refreshReviewSurgeBaseline } from './reviewSurgeRollup.js'
 import { pool, pruneOldNotificationSubscriptions, pruneOldMintChanges } from './db.js'
 import { logCronError } from './cronLog.js'
@@ -97,6 +98,7 @@ export function startCron(): void {
       // Refresh the Reliability Score Movers snapshots right after probes, so
       // mints.last_reliability_score and the newest history rows are already current.
       await refreshReliabilityMoversRollup()
+      await recordDailySnapshots() // at most hourly (networkDaily.ts)
     } catch (err) {
       logCronError('probe', err)
     }

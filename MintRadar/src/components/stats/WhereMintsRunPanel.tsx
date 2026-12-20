@@ -16,6 +16,11 @@ export interface CityEntry { loc: string; count: number; display: string; flag: 
 
 const PHONE_ROWS = 5
 
+type RunTab = 'cities' | 'hosting' | 'nodes'
+const TABS: ReadonlyArray<{ id: RunTab; label: string }> = [
+  { id: 'cities', label: 'Cities' }, { id: 'hosting', label: 'Hosting' }, { id: 'nodes', label: 'Lightning nodes' },
+]
+
 /** "Show all N …" under a phone column, "Show less" once open (2026-12-17). */
 function ShowAllToggle({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }) {
   return (
@@ -52,6 +57,8 @@ export function WhereMintsRunPanel({
   const [allCities, setAllCities] = useState(false)
   const [allHosts, setAllHosts] = useState(false)
   const [allNodes, setAllNodes] = useState(false)
+  // S8 (report 2026-12-20): one list at a time, behind tabs; the three numbers above them are the finding.
+  const [tab, setTab] = useState<RunTab>('cities')
   const cut = <T,>(rows: T[], all: boolean) => (isMobile && !all ? rows.slice(0, PHONE_ROWS) : rows)
   const cityMax = Math.max(1, ...cities.map(c => c.count))
   const hosts = conc ? [...conc.topHosts, ...(conc.otherHosts.hosts ?? [])] : []
@@ -76,8 +83,26 @@ export function WhereMintsRunPanel({
           <div className="stats-panel-desc">Online mints by city, hosting provider and Lightning node.</div>
         </div>
       </div>
+      {conc && (
+        <div className="stats-run-tiles" data-testid="stats-run-tiles">
+          {top && <div className="stats-run-tile"><b className={top.percent >= 25 ? 'is-warn' : undefined}>{top.percent}%</b><span>on one host, {hostLabel(top.org, top.asn)}</span></div>}
+          {conc.sharedNodeCount > 0 && <div className="stats-run-tile"><b>{conc.mintsOnSharedNodes}</b><span>{conc.mintsOnSharedNodes === 1 ? 'mint' : 'mints'} on {conc.sharedNodeCount} shared Lightning {conc.sharedNodeCount === 1 ? 'node' : 'nodes'}</span></div>}
+          {lnLead && <div className="stats-run-tile"><b>{lnLead.n}</b><span>{lnLead.rest}</span></div>}
+        </div>
+      )}
+      <div className="stats-run-tabs" role="tablist" aria-label="Where the mints run">
+        {TABS.map(t => (
+          <button key={t.id} type="button" role="tab" id={`stats-run-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`stats-run-panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1} className="stats-run-tab" onClick={() => setTab(t.id)}
+            onKeyDown={e => {
+              const i = TABS.findIndex(x => x.id === tab)
+              const n = e.key === 'ArrowRight' ? (i + 1) % TABS.length : e.key === 'ArrowLeft' ? (i + TABS.length - 1) % TABS.length : -1
+              if (n >= 0) { e.preventDefault(); setTab(TABS[n]!.id); document.getElementById(`stats-run-tab-${TABS[n]!.id}`)?.focus() }
+            }}>{t.label}</button>
+        ))}
+      </div>
       <div className="stats-run-cols">
-        <div className="stats-run-col" data-testid="stats-run-cities">
+        <div className="stats-run-col" data-testid="stats-run-cities" role="tabpanel" id="stats-run-panel-cities" aria-labelledby="stats-run-tab-cities" hidden={tab !== 'cities'}>
           <h3 className="stats-run-sub">Cities</h3>
           {cdn && (
             <button type="button" className="stats-run-meta is-button" onClick={() => onCity(cdn.loc)} data-testid="stats-run-cdn">
@@ -107,7 +132,7 @@ export function WhereMintsRunPanel({
           )}
         </div>
 
-        <div className="stats-run-col" data-testid="stats-run-hosts">
+        <div className="stats-run-col" data-testid="stats-run-hosts" role="tabpanel" id="stats-run-panel-hosting" aria-labelledby="stats-run-tab-hosting" hidden={tab !== 'hosting'}>
           <h3 className="stats-run-sub">Hosting providers</h3>
           {top && <p className="stats-run-meta"><b className={top.percent >= 25 ? 'is-warn' : undefined}>{top.percent}%</b> on one host</p>}
           {hosts.length === 0 ? <p className="stats-run-empty">No hosting data yet.</p> : (
@@ -135,7 +160,7 @@ export function WhereMintsRunPanel({
           )}
         </div>
 
-        <div className="stats-run-col" data-testid="stats-run-nodes">
+        <div className="stats-run-col" data-testid="stats-run-nodes" role="tabpanel" id="stats-run-panel-nodes" aria-labelledby="stats-run-tab-nodes" hidden={tab !== 'nodes'}>
           <h3 className="stats-run-sub">Shared Lightning nodes</h3>
           {conc && conc.sharedNodeCount > 0 && (
             <p className="stats-run-meta"><b>{conc.mintsOnSharedNodes}</b> {conc.mintsOnSharedNodes === 1 ? 'mint' : 'mints'} on {conc.sharedNodeCount} {conc.sharedNodeCount === 1 ? 'node' : 'nodes'}</p>

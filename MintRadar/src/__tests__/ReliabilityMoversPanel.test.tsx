@@ -156,3 +156,13 @@ describe('ReliabilityMoversPanel', () => {
     })
   })
 })
+
+describe('S4 reasons text', () => {
+  it('names the components that moved with a real minus sign, and nothing for none or unknown parts', async () => {
+    const { reasonsText } = await import('../utils/moverReasons')
+    expect(reasonsText([{ part: 'uptime', delta: -30 }, { part: 'audit', delta: -15 }])).toBe('Uptime \u221230, Audit \u221215')
+    expect(reasonsText([{ part: 'nuts', delta: 3 }])).toBe('NUTs +3')
+    expect(reasonsText(undefined)).toBeNull()
+    expect(reasonsText([{ part: 'bogus', delta: 4 }])).toBeNull()
+  })
+})

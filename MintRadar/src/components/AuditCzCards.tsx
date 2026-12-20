@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import {
-  auditCzStateTitle, auditCzStageText, AUDIT_CZ_NEUTRAL_TEXT, AUDIT_CZ_NEUTRAL_TITLE, formatSwapDuration, filterAuditSwaps, failedSwapStages,
+  auditCzStateTitle, auditCzStageText, AUDIT_CZ_NEUTRAL_TEXT, AUDIT_CZ_NEUTRAL_TITLE, formatSwapDuration, filterAuditSwaps,
   auditVerdictHeadline, auditVerdictSentence, auditSuccessTile, auditSuccessRateCaption, AUDIT_SCORE_HINT,
   auditWeekLabel, auditWeeksForChart,
   type AuditSwapRow, type AuditSwapFilter, type AuditVerdict, type AuditDirectionFigure, type AuditDay,
@@ -333,35 +333,22 @@ const FILTERS: ReadonlyArray<{ key: AuditSwapFilter; label: string; short?: stri
 /** One list of the stored swaps of the selected period with a filter (was two tables behind a From / To switch). */
 export function AuditSwapList({ rows, now, days = 7 }: { rows: AuditSwapRow[]; now: number; days?: 7 | 30 }) {
   const [filter, setFilter] = useState<AuditSwapFilter>('all')
-  // D8 (report 2026-12-20): the failed rows by the stage they broke at; a stage chip shows only those rows.
-  const [stage, setStage] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(false)
   if (rows.length === 0) return <p className="audit-cz-muted" data-testid="audit-swaps-empty">No swaps collected in the last {days} days.</p>
-  const stages = failedSwapStages(rows)
   const byFilter = filterAuditSwaps(rows, filter)
-  const filtered = stage !== null ? byFilter.filter(r => r.state !== 'OK' && !r.neutral && (r.stage ?? '') === stage) : byFilter
+  const filtered = byFilter
   const shown = expanded ? filtered : filtered.slice(0, ROWS_DEFAULT)
   return (
     <div className="au-swaps" data-testid="audit-swap-list">
       <div className="au-chips-wrap">
         <div className="au-chips" role="group" aria-label="Filter swaps">
           {FILTERS.map(f => (
-            <button key={f.key} type="button" className="au-chip" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setStage(null); setExpanded(false) }}>
+            <button key={f.key} type="button" className="au-chip" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setExpanded(false) }}>
               {f.short ? <span className="au-chip-label" data-short={f.short}>{f.label}</span> : f.label} <span className="au-chip-n">{filterAuditSwaps(rows, f.key).length}</span>
             </button>
           ))}
         </div>
       </div>
-      {stages.length > 0 && (
-        <div className="au-stages" role="group" aria-label="Failed swaps by stage" data-testid="audit-fail-stages">
-          <span className="au-stages-lead">{stages.reduce((n, g) => n + g.count, 0)} failed:</span>
-          {stages.map(g => (
-            <button key={g.key} type="button" className="au-stage" aria-pressed={stage === g.key} onClick={() => { setFilter('failed'); setStage(stage === g.key ? null : g.key); setExpanded(false) }}>
-              {g.label} <span className="au-chip-n">{g.count}</span>
-            </button>
-          ))}
-        </div>
-      )}
       {filtered.length === 0 ? (
         <p className="audit-cz-muted" data-testid="audit-swaps-none">No swaps match this filter.</p>
       ) : (

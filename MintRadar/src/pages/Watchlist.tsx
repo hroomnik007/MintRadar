@@ -11,6 +11,7 @@ import { pickNewestProfileEvents } from '@/core/nostr/profileEvents'
 import { useFollowRecommendations, FOLLOW_RELAYS } from '@/hooks/useFollowRecommendations'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
+import { WatchlistSharedRisk } from '@/components/WatchlistSharedRisk'
 import { LoadError, MINT_LIST_ERROR } from '@/components/LoadError'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useAuthStore } from '@/stores/auth.store'
@@ -370,6 +371,7 @@ export default function Watchlist() {
                 </div>
               )}
               <p className="wl-summary"><span data-testid="wl-summary">{watchlistSummaryText(watchlistSummary(orderedMints, knownMintsData ?? []))}</span><span data-testid="wl-latency-note"> · {cardsLatencyNote()}</span></p>
+              <WatchlistSharedRisk urls={orderedMints} known={knownMintsMap} duplicateNames={duplicateDisplayNames} />
               {/* Owner 2026-12-17: the explainer lives behind an ⓘ; one short line stays visible, the test message after it. */}
               <div className="wl-notify-line">
                 <p className="wl-notify-explainer">

@@ -102,3 +102,16 @@ describe('auditDataState', () => {
   })
 })
 
+
+describe('methodology 14: a mint that is down earns no neutral audit points', () => {
+  const NOW = Date.parse('2026-12-20T12:00:00Z')
+  const old = new Date(NOW - 10 * 86_400_000)
+  it('scores 0 for too old or missing data during an outage, neutral otherwise', async () => {
+    const { auditPartPoints, AUDIT_NEUTRAL } = await import('../shared/auditScore.js')
+    expect(auditPartPoints(0, 50, old, NOW, null, null)).toBe(AUDIT_NEUTRAL)
+    expect(auditPartPoints(0, 50, old, NOW, null, null, true)).toBe(0)
+    expect(auditPartPoints(null, null, null, NOW, null, null, true)).toBe(0)
+    expect(auditPartPoints(0, 50, new Date(NOW - 3600_000), NOW, null, null, true)).toBe(25)
+    expect(auditPartPoints(0, 50, old, NOW, null, { ok: 5, total: 5 }, true)).toBe(18)
+  })
+})

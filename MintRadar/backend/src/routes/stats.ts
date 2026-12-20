@@ -14,6 +14,7 @@ import { IS_DEV } from '../serverConfig.js'
 import { peekLatestReport } from '../monthlyReportStore.js'
 import { computeConcentration } from '../concentration.js'
 import { computeLightningPublic } from '../lightningPublic.js'
+import { scoreReasons, type ScoreReason } from '../networkDaily.js'
 import { createSwrCache } from '../knownMintsCache.js'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '../shared/methodology.js'
 
@@ -155,7 +156,15 @@ export async function computeStats(): Promise<object> {
       country: r.ln_country ?? null,
     },
   })), Date.now())
-  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3, concentration }
+  // S6 (report 2026-12-20): when the newest release of each tracked software came out (versionCatalog.ts cache; GitHub's own
+  // published_at). A family without a stored date is left out. A DB hiccup leaves the map empty, never fails the stats.
+  const softwareReleases: Record<string, { version: string; releasedAt: string }> = {}
+  try {
+    const rel = await pool.query<{ software: string; latest_version: string | null; released_at: string | Date | null }>(
+      'SELECT software, latest_version, released_at FROM software_versions WHERE latest_version IS NOT NULL AND released_at IS NOT NULL')
+    for (const r of rel.rows) softwareReleases[r.software] = { version: r.latest_version as string, releasedAt: new Date(r.released_at as string | Date).toISOString() }
+  } catch (err) { console.error('[stats] software release dates unavailable:', err) }
+  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3, concentration, softwareReleases }
   return data
 }
 
@@ -210,23 +219,39 @@ router.get('/api/stats', (_req: Request, res: Response): void => {
 })
 
 export async function computeReliabilityTrend(days: number): Promise<object> {
-  const [result, earliestResult] = await Promise.all([
+  const [result, earliestResult, uptimeResult] = await Promise.all([
     pool.query(
       `SELECT
          (DATE_TRUNC('day', checked_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::date AS date,
-         ROUND(AVG(reliability_score))::int AS avg_reliability
+         ROUND(AVG(reliability_score) FILTER (WHERE reliability_score IS NOT NULL AND online = true))::int AS avg_reliability,
+         -- S5 (report 2026-12-20): the share of successful probes that day and the median latency of the successful ones
+         -- (probes of 0 ms or 10 s and more are ignored, as in the Stats median latency).
+         (PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY latency_ms)
+            FILTER (WHERE online = true AND latency_ms > 0 AND latency_ms < 10000))::int AS median_latency
        FROM mint_history
-       WHERE reliability_score IS NOT NULL
-         AND online = true
-         AND checked_at > NOW() - INTERVAL '1 day' * $1
+       WHERE checked_at > NOW() - INTERVAL '1 day' * $1
        GROUP BY DATE_TRUNC('day', checked_at AT TIME ZONE 'UTC')
+       HAVING COUNT(*) FILTER (WHERE reliability_score IS NOT NULL AND online = true) > 0
        ORDER BY 1 ASC`,
       [days]
     ),
     // Network-wide oldest probe, unbounded — used to tell the frontend when
     // the selected window (e.g. 90d) exceeds what's actually been collected.
     pool.query('SELECT MIN(checked_at) AS earliest FROM mint_history'),
+    // Uptime of a day, defined as the "average uptime" tile of Stats defines it (report 2026-12-20): the mean of each mint's
+    // share of answered probes that day, over the mints that answered at least once that day (a mint offline all day is
+    // "degraded" and left out), rounded down to one decimal. So today's point is the figure of that tile.
+    pool.query(
+      `SELECT date, (FLOOR(AVG(share) FILTER (WHERE any_ok) * 1000) / 10)::float AS uptime_pct FROM (
+         SELECT (DATE_TRUNC('day', checked_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')::date AS date, url,
+                AVG(CASE WHEN online THEN 1 ELSE 0 END) AS share, BOOL_OR(online) AS any_ok
+           FROM mint_history WHERE checked_at > NOW() - INTERVAL '1 day' * $1 GROUP BY 1, 2
+       ) d GROUP BY date`, [days]),
   ])
+  const uptimeByDay = new Map<string, number>()
+  for (const r of (uptimeResult?.rows ?? []) as Array<{ date: Date; uptime_pct: unknown }>) {
+    if (typeof r.uptime_pct === 'number') uptimeByDay.set(r.date.toISOString().slice(0, 10), r.uptime_pct)
+  }
   const earliestRaw = earliestResult.rows[0]?.earliest as Date | null
   const earliestCheckedAt = earliestRaw ? earliestRaw.toISOString() : null
   const daysOfDataAvailable = earliestRaw
@@ -236,6 +261,8 @@ export async function computeReliabilityTrend(days: number): Promise<object> {
     trend: result.rows.map(r => ({
       date: (r.date as Date).toISOString().slice(0, 10),
       avgReliability: r.avg_reliability as number,
+      uptimePct: uptimeByDay.get((r.date as Date).toISOString().slice(0, 10)) ?? null,
+      medianLatencyMs: typeof r.median_latency === 'number' ? r.median_latency : null,
     })),
     periodDays: days,
     earliestCheckedAt,
@@ -314,14 +341,32 @@ router.get('/api/stats/reliability-movers', (req: Request, res: Response): void 
        AND CASE WHEN $1 = 30 THEN reliability_score_30d_ago ELSE reliability_score_7d_ago END IS NOT NULL`,
     [days]
   )
-    .then(result => {
+    .then(async result => {
       const snapshots: MintScoreSnapshot[] = result.rows.map(r => ({
         url: r.url as string,
         name: publicMintName(r.name as string | null, r.url as string).name,
         latestScore: Number(r.latest_score),
         oldScore: Number(r.old_score),
       }))
-      const data = { period, ...computeReliabilityMovers(snapshots) }
+      const base = computeReliabilityMovers(snapshots)
+      // S4 (report 2026-12-20): which score components moved, from the daily snapshots; absent until a row old enough exists.
+      const urls = [...base.risers, ...base.fallers].map(m => m.url)
+      const reasons = new Map<string, ScoreReason[]>()
+      if (urls.length > 0) try {
+        const parts = await pool.query(
+          `SELECT DISTINCT ON (url) url, parts FROM mint_score_daily WHERE url = ANY($1::text[]) AND day <= (NOW() AT TIME ZONE 'UTC')::date - $2::int ORDER BY url, day DESC`, [urls, days])
+        const cur = await pool.query(
+          `SELECT DISTINCT ON (url) url, parts FROM mint_score_daily WHERE url = ANY($1::text[]) ORDER BY url, day DESC`, [urls])
+        const curBy = new Map((cur.rows as Array<{ url: string; parts: Record<string, unknown> }>).map(r => [r.url, r.parts]))
+        for (const r of parts.rows as Array<{ url: string; parts: Record<string, unknown> }>) {
+          const rs = scoreReasons(r.parts, curBy.get(r.url) ?? null)
+          if (rs.length > 0) reasons.set(r.url, rs)
+        }
+      } catch (err) {
+        if (IS_DEV) console.error('[/api/stats/reliability-movers] reasons', err) // the reasons are an extra: the movers still answer
+      }
+      const withReasons = (list: typeof base.risers) => list.map(m => (reasons.has(m.url) ? { ...m, reasons: reasons.get(m.url) } : m))
+      const data = { period, risers: withReasons(base.risers), fallers: withReasons(base.fallers) }
       reliabilityMoversCache.set(period, { data, expiresAt: Date.now() + RELIABILITY_MOVERS_CACHE_TTL })
       sendCachedBody(res, cachedBodyOf(data), Math.floor(RELIABILITY_MOVERS_CACHE_TTL / 1000))
     })
