@@ -20,7 +20,7 @@ async function openFilters(page: Page) {
 // Keyboard focus (not pointer focus) is what opens the openOnFocus tooltip.
 async function focusUnitIcon(page: Page) {
   await page.locator('.filter-btn').focus()
-  for (let i = 0; i < 15 && !(await unitTip(page).evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < 30 && !(await unitTip(page).evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab')
   await expect(unitTip(page)).toBeFocused()
   await expect(page.getByRole('tooltip')).toBeVisible()
 }
