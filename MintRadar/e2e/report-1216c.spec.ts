@@ -201,6 +201,7 @@ test.describe('ST2 + ST3: Stats', () => {
 
   test('Where the mints run: Lightning node hosting rows, the grey Tor row, the check sentence in the foot', async ({ page }) => {
     await open(page)
+    await page.getByRole('tab', { name: 'Lightning nodes' }).click()
     const sec = page.getByTestId('stats-run-ln-hosts')
     await expect(sec.locator('.stats-run-sub')).toHaveText('Lightning node hosting')
     // X10 (review 2026-12-19): the explanation is the ⓘ after the heading; the line keeps the fact.
@@ -219,6 +220,7 @@ test.describe('ST2 + ST3: Stats', () => {
   // mints (an older cached answer) stays static.
   test('Lightning node hosting: a network row and the Tor row open the mint list', async ({ page }) => {
     await open(page)
+    await page.getByRole('tab', { name: 'Lightning nodes' }).click()
     const rows = page.getByTestId('stats-run-ln-host')
     await expect(rows.nth(0)).toHaveAttribute('role', 'button')
     await expect(rows.nth(1)).not.toHaveAttribute('role', 'button')

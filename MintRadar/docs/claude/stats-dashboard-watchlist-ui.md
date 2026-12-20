@@ -949,3 +949,6 @@ Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, ve
 
 ## Watchlist shared risk (2026-12-20, report N3)
 `components/WatchlistSharedRisk.tsx` under the summary line (two or more watched mints with known-mint data): the same two facts and sentences as Compare's "Shared fate" (`utils/sharedFate.ts`: the public Lightning node from `/api/mints/lightning`, the hosting network from `net_asn`), amber notes per shared node or host, or one quiet line when nothing is shared. Computed in the browser; the watchlist is not sent anywhere. A failed Lightning request shows `LoadError`.
+
+## Where the mints run: numbers and tabs (2026-12-20, report S8)
+`WhereMintsRunPanel`: above the lists a row of up to three figures (the biggest hosting share with its host, mints on shared Lightning nodes, the Lightning node hosting lead; each only when it exists), then tabs Cities | Hosting | Lightning nodes (`role=tablist`, arrow keys), one list at a time; the inactive columns stay in the DOM with `hidden`. Cities is open first. Phones keep 5 rows and "Show all". Heights: the board reservations and `LOADED` in `e2e/stats-layout-shift.spec.ts` were re-measured (768 and phone reservations lowered, not a full 1 px sweep).

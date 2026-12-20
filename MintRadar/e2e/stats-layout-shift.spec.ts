@@ -15,13 +15,14 @@ const TOLERANCE = 12 // a reservation may differ from the loaded height by at mo
 const LOADED: Record<number, { head: number; board: number; nhi: number; stack: number }> = {
   // Re-measured 2026-12-20 after review 1219 (Stats explanations into ⓘ, 13 px small text, the fifth figure on its own
   // row up to 1023 px): 1 px sweep. From 1280 the movers card is as tall as Most reliable beside it.
-  1440: { head: 93.6, board: 2342.9, nhi: 328.7, stack: 420 },
+  1440: { head: 93.6, board: 2394.9, nhi: 328.7, stack: 420 },
   // 768-1279: Most reliable shares its row with the (taller) movers card, so it is that card's height.
-  1024: { head: 93.6, board: 2807.4, nhi: 392.9, stack: 847.9 },
-  768: { head: 93.6, board: 2523.8, nhi: 452.1, stack: 775.9 },
+  1024: { head: 93.6, board: 2859.4, nhi: 392.9, stack: 847.9 },
+  768: { head: 93.6, board: 2409.9, nhi: 452.1, stack: 775.9 },
+  // Board heights re-measured 2026-12-20 (S8: Where the mints run is three numbers and tabs, one list at a time).
   // Phones since 2026-12-20: the band legend is back under the factors (two lines up to 400 px).
-  390: { head: 104.8, board: 3813.7, nhi: 402, stack: 372 },
-  320: { head: 104.8, board: 3966.7, nhi: 402, stack: 382 },
+  390: { head: 104.8, board: 3678.7, nhi: 402, stack: 372 },
+  320: { head: 104.8, board: 3835.7, nhi: 402, stack: 382 },
 }
 const WIDTHS = Object.keys(LOADED).map(Number)
 
