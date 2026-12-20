@@ -148,6 +148,7 @@ export function AppShell() {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown) }
   }, [menuOpen, setMenuOpen])
 
+  const [searchOpen, setSearchOpen] = useState(false)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement).tagName
@@ -169,7 +170,6 @@ export function AppShell() {
   }, [])
 
   useWatchlistSync()
-  const [searchOpen, setSearchOpen] = useState(false)
   const profile = useAuthStore(state => state.profile)
   const authMethod = useAuthStore(state => state.method)
   // Follow recommendations (kind:3 + kind:38000 over up to 500 authors — the
