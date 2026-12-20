@@ -38,7 +38,9 @@ test('phone: the menu has a "Search mints" row that opens the palette', async ({
 
 test('Learn: a module whose end was seen is marked read on the list, kept in this browser', async ({ page }) => {
   await page.goto('/learn/cashu-basics')
-  await page.getByRole('button', { name: /Next, module 2/ }).scrollIntoViewIfNeeded()
+  const next = page.getByRole('button', { name: /Next, module 2/ })
+  await expect(next).toBeVisible()
+  await expect.poll(async () => { await page.mouse.wheel(0, 4000); return page.evaluate(() => localStorage.getItem('mintradar-learn-read')) }, { timeout: 10000 }).toContain('cashu-basics')
   await page.goto('/learn')
   await expect(page.getByTestId('learn-progress')).toHaveText('1 of 5 modules read.')
 })
