@@ -952,3 +952,6 @@ Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, ve
 
 ## Where the mints run: numbers and tabs (2026-12-20, report S8)
 `WhereMintsRunPanel`: above the lists a row of up to three figures (the biggest hosting share with its host, mints on shared Lightning nodes, the Lightning node hosting lead; each only when it exists), then tabs Cities | Hosting | Lightning nodes (`role=tablist`, arrow keys), one list at a time; the inactive columns stay in the DOM with `hidden`. Cities is open first. Phones keep 5 rows and "Show all". Heights: the board reservations and `LOADED` in `e2e/stats-layout-shift.spec.ts` were re-measured (768 and phone reservations lowered, not a full 1 px sweep).
+
+## Software in use: release date (2026-12-20, report S6)
+`/api/stats` carries `softwareReleases` (newest release per tracked software with its date, from `software_versions`); each row of Software in use gets a line "Newest release 0.22.1, 12 Dec" (`data-testid="sw-release"`, hidden when the software has no stored date). The "latest" used by the freshness sentence is still the grace-period rule of `versionCatalog.ts`, so the dated release can be newer than "the latest" for 14 days.

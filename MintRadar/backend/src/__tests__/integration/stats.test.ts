@@ -137,7 +137,7 @@ describe('GET /api/stats', () => {
 
     const first = await request(app).get('/api/stats')
     expect(first.status).toBe(200)
-    expect(query).toHaveBeenCalledTimes(2) // the two Promise.all queries
+    expect(query).toHaveBeenCalledTimes(3) // the two Promise.all queries and the software release dates
 
     // Several more requests in quick succession, still within the TTL window —
     // /api/stats is RATE_LIMIT_EXEMPT, so nothing here throttles the requests
@@ -148,8 +148,8 @@ describe('GET /api/stats', () => {
       expect(res.body).toEqual(first.body)
     }
 
-    // Still exactly 2 — no new pool.query() calls were made for the cached hits.
-    expect(query).toHaveBeenCalledTimes(2)
+    // Still exactly 3 — no new pool.query() calls were made for the cached hits.
+    expect(query).toHaveBeenCalledTimes(3)
   })
 
   it('sets a Cache-Control max-age header on both the fresh and cached response', async () => {
@@ -162,7 +162,7 @@ describe('GET /api/stats', () => {
 
     const cached = await request(app).get('/api/stats')
     expect(cached.headers['cache-control']).toMatch(/max-age=\d+/)
-    expect(query).toHaveBeenCalledTimes(2) // unchanged — second response was cached
+    expect(query).toHaveBeenCalledTimes(3) // unchanged — second response was cached
   })
 
   it('excludes a mint from top5ByReliabilityScore when discovered fewer than 14 days ago', async () => {

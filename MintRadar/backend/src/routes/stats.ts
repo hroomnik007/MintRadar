@@ -155,7 +155,15 @@ export async function computeStats(): Promise<object> {
       country: r.ln_country ?? null,
     },
   })), Date.now())
-  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3, concentration }
+  // S6 (report 2026-12-20): when the newest release of each tracked software came out (versionCatalog.ts cache; GitHub's own
+  // published_at). A family without a stored date is left out. A DB hiccup leaves the map empty, never fails the stats.
+  const softwareReleases: Record<string, { version: string; releasedAt: string }> = {}
+  try {
+    const rel = await pool.query<{ software: string; latest_version: string | null; released_at: string | Date | null }>(
+      'SELECT software, latest_version, released_at FROM software_versions WHERE latest_version IS NOT NULL AND released_at IS NOT NULL')
+    for (const r of rel.rows) softwareReleases[r.software] = { version: r.latest_version as string, releasedAt: new Date(r.released_at as string | Date).toISOString() }
+  } catch (err) { console.error('[stats] software release dates unavailable:', err) }
+  const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3, concentration, softwareReleases }
   return data
 }
 

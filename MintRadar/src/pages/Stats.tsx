@@ -31,6 +31,7 @@ import { NutDescription, NutSpecLink } from '@/components/NutSpec'
 import { reliabilityColor, reliabilityScoreInfo, displayName, computeDuplicateMintNames, mintAgeBadge } from '@/utils/mintFormatting'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
 import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
+import { formatDate } from '@/utils/formatDate'
 import { compareMintVersionNumbers, classifyVersion } from '@/utils/versionRule'
 import { trendScoreDomain } from '@/utils/trendTicks'
 import { computeGeoDistribution, normalizeGeoLoc, CDN_BUCKET } from '@/utils/geoDistribution'
@@ -61,6 +62,8 @@ interface StatsData {
   avgLatency24h: number | null
   reliabilityDistribution: { low: number; moderate: number; high: number }
   nutAdoption: Array<{ nut: string; count: number; percent: number }>
+  /** Newest release per tracked software with its date (S6); absent from an older API. */
+  softwareReleases?: Record<string, { version: string; releasedAt: string }>
   top5ByReliabilityScore: Array<{ url: string; name: string | null; reliabilityScore: number }>
   /** Newest frozen monthly report (absent on an older API, null when there is none). */
   latestReport?: LatestReport | null
@@ -1125,6 +1128,12 @@ export default function Stats() {
                         <div className="sw-fresh-text" data-testid="sw-fresh-text">
                           {fresh.sentence.map((p, i) => <Fragment key={i}>{i > 0 ? ' · ' : ''}{p.warn ? <span className="sw-fresh-warn">{p.text}</span> : p.text}</Fragment>)}
                         </div>
+                        {(() => {
+                          // S6: when the newest release came out (software_versions, GitHub's published_at).
+                          const rel = data.softwareReleases?.[sw]
+                          const when = rel ? formatDate(rel.releasedAt, { year: false }) : ''
+                          return rel && when ? <div className="sw-fresh-rel" data-testid="sw-release">Newest release {rel.version}, {when}</div> : null
+                        })()}
                       </div>
                     )
                   })}
