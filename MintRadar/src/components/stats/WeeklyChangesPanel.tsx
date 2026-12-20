@@ -15,7 +15,7 @@ const LABEL: Record<string, string> = {
 export function WeeklyChangesPanel() {
   const { data, isError, refetch } = useWeeklyChanges()
   if (isError && !data) return <div className="stats-panel stats-week-panel"><LoadError message="Could not load this week's changes." onRetry={() => { void refetch() }} /></div>
-  if (!data) return null
+  if (!data || typeof data.byType !== 'object' || data.byType === null || !Array.isArray(data.items) || !Array.isArray(data.joined)) return null
   const total = Object.values(data.byType).reduce((a, b) => a + b, 0)
   if (total === 0 && data.joined.length === 0) return null
   return (
