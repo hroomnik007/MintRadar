@@ -148,7 +148,7 @@ export function FiltersPanel(p: FiltersPanelProps) {
     <div className="fp-foot">
       {!sheet && <p className="fp-on" data-testid="filters-on" aria-live="polite">{onText}</p>}
       <div className="fp-buttons">
-        <button type="button" className="fp-reset filter-reset-btn" onClick={p.onReset}>{sheet ? 'Reset' : 'Reset filters'}</button>
+        {!sheet && <button type="button" className="fp-reset filter-reset-btn" onClick={p.onReset}>Reset filters</button>}
         <button type="button" className="filter-apply-btn fp-apply" onClick={p.onApply}>
           Show {p.draftCount} {p.draftCount === 1 ? 'mint' : 'mints'}
         </button>
@@ -167,10 +167,10 @@ export function FiltersPanel(p: FiltersPanelProps) {
       </div>
     )
   }
-  return <FiltersSheet titleId={`${id}-title`} onClose={p.onClose} onText={onText} foot={foot}>{status}{units}{method}{software}{reliability}{hide}</FiltersSheet>
+  return <FiltersSheet titleId={`${id}-title`} onClose={p.onClose} onReset={p.onReset} activeCount={filtersOnList(draft, softwareName).length} onText={onText} foot={foot}>{status}{units}{method}{software}{reliability}{hide}</FiltersSheet>
 }
 
-function FiltersSheet({ titleId, onClose, onText, foot, children }: { titleId: string; onClose: () => void; onText: string; foot: React.ReactNode; children: React.ReactNode }) {
+function FiltersSheet({ titleId, onClose, onReset, activeCount, onText, foot, children }: { titleId: string; onClose: () => void; onReset: () => void; activeCount: number; onText: string; foot: React.ReactNode; children: React.ReactNode }) {
   const dialogRef = useModalFocus()
   const swipe = useSheetSwipe(onClose)
   useEffect(() => {
@@ -183,10 +183,13 @@ function FiltersSheet({ titleId, onClose, onText, foot, children }: { titleId: s
       <div className="filter-panel fp fp-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="filters-panel" ref={dialogRef} onClick={e => e.stopPropagation()} {...swipe}>
         <div className="fp-grab" aria-hidden="true" />
         <div className="fp-sheet-head">
-          <h2 id={titleId} className="fp-sheet-title">Filters</h2>
+          <h2 id={titleId} className="fp-sheet-title">Filters{activeCount > 0 && <span className="fp-active" data-testid="filters-active-count">{activeCount} active</span>}</h2>
+          <div className="fp-sheet-actions">
+            <button type="button" className="fp-reset filter-reset-btn" onClick={onReset}>Reset</button>
           <button type="button" className="fp-close" aria-label="Close filters" onClick={onClose}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
+          </div>
         </div>
         <div className="fp-sheet-body">
           {children}

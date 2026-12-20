@@ -42,7 +42,6 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { LoadError } from '@/components/LoadError'
-import { PROBE_LOCATION } from '@/constants/probeLocation'
 import {
   NHI_WEIGHTS, advancedAdoptionPercent, nhiScore, nhiSubtitle,
   nhiOnlineRowText, nhiReliabilityRowText, nhiAdvancedRowText, avgUptimeLeftOutText, NHI_REFRESH_TEXT,
@@ -843,7 +842,6 @@ export default function Stats() {
           <div className="stats-panel-head">
             <div>
               <div className="stats-panel-title">The network right now</div>
-              <div className="stats-panel-desc">{avgUptimeLeftOutText()}</div>
             </div>
           </div>
           <div className="stats-metrics">
@@ -854,7 +852,8 @@ export default function Stats() {
             </div>
             <div className="stat-card">
               <div className="stat-figure"><span className="stat-value" style={{color: avgUptime24h != null ? uptimeColor(avgUptime24h) : undefined}}>{avgUptime24h != null ? formatUptimePct(avgUptime24h) : '—'}</span></div>
-              <div className="stat-label">average uptime</div>
+              {/* X7 (review 2026-12-19): which mints count is behind the ⓘ, not a line under the panel title. */}
+              <div className="stat-label">average uptime<InfoTooltip iconSize={12} width={240} about="Average uptime" text={avgUptimeLeftOutText()} /></div>
               <span className="stat-note">last 24 h</span>
             </div>
             <div className="stat-card">
@@ -863,7 +862,8 @@ export default function Stats() {
                 {data.avgLatency24h != null && <span className="stat-unit">ms</span>}
               </div>
               <div className="stat-label">median latency</div>
-              <span className="stat-note">from {PROBE_LOCATION}</span>
+              {/* X7: "from Nuremberg" is in the page intro already. */}
+              <span className="stat-note">last 24 h</span>
             </div>
             {/* N1 (review 2026-12-01): replaces "14 NUTs tracked of the Cashu spec", a constant. The number opens the list. */}
             {/* P6 (UI/UX review 2026-12-16): the number is a state (amber), not a copper link; "See which mints ›" beside it
@@ -933,10 +933,10 @@ export default function Stats() {
             <div className="stats-panel stats-nhi-panel">
               <div className="stats-panel-head">
                 <div>
+                  {/* X8 (review 2026-12-19): "Five factors, weighted. Updated every 5 minutes." behind the title's ⓘ. */}
                   <div className="stats-panel-title nhi-title-row">
-                    Network health
+                    Network health<InfoTooltip iconSize={12} width={240} about="Network health" text={`${nhiSubtitle()} ${NHI_REFRESH_TEXT}`} />
                   </div>
-                  <div className="stats-panel-desc">{nhiSubtitle()}<span className="nhi-refresh"> {NHI_REFRESH_TEXT}</span></div>
                 </div>
               </div>
               <div className="nhi-fill">
@@ -951,6 +951,7 @@ export default function Stats() {
                     ))}
                   </div>
                 </div>
+                {/* The band legend under the factors again (owner 2026-12-20, reverts X8's tooltip on the band word). */}
                 <div className="nhi-legend">
                   <span><i className="nhi-legend-dot" style={{ background: 'var(--accent)' }} />High from {SCORE_BAND_HIGH}</span>
                   <span><i className="nhi-legend-dot" style={{ background: 'var(--amber)' }} />Moderate {SCORE_BAND_MODERATE} to {SCORE_BAND_HIGH - 1}</span>
@@ -970,11 +971,9 @@ export default function Stats() {
         <div className="stats-panel stats-reliable-panel">
           <div className="stats-panel-head">
             <div>
+              {/* X9 (review 2026-12-19): the switch beside says Uptime / Score; what is ranked is behind the ⓘ. */}
               <div className="stats-panel-title">
-                Most reliable
-              </div>
-              <div className="stats-panel-desc">
-                {reliableTab === 'reliable' ? 'Top five by 7-day uptime.' : 'Top five by Reliability Score.'}
+                Most reliable<InfoTooltip iconSize={12} width={220} about="Most reliable" text={reliableTab === 'reliable' ? 'Top five by 7-day uptime.' : 'Top five by Reliability Score.'} />
               </div>
             </div>
             <div className="stats-tab-toggle">
@@ -1159,7 +1158,7 @@ export default function Stats() {
               if (!meta) return null
               const barColor = percent >= 80 ? 'var(--accent)' : percent >= 40 ? 'var(--amber)' : 'var(--red)'
               return (
-                <div key={nut} className="stats-nut-row" {...clickableProps(() => setNutModal(nut))}>
+                <div key={nut} className={`stats-nut-row${percent < 80 ? ' is-low' : ''}`} {...clickableProps(() => setNutModal(nut))}>
                   <span className="snr-nut-tag">{nut}</span>
                   {/* Name over a thin share bar, "<n> of <online>" (2026-11-19 redesign; it was a coloured "n/online"). */}
                   <span className="snr-nut-name">

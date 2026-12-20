@@ -18,6 +18,10 @@ Mint names, hostnames, URLs, operator notices (MOTD / description), NIP-05 value
 
 ## Modal dialogs — semantics + focus handling (2026-10-03)
 
+**Motion (review 2026-12-19):** dialogs fade and scale in (200 ms), phone bottom sheets slide up (280 ms), both through
+`@starting-style` in `src/styles/dialogs-1216.css`; closing stays instant (they unmount). A released swipe glides back
+(`useSheetSwipe`). Reduced motion: none of it.
+
 Every modal now has `role="dialog"` + `aria-modal="true"` + an accessible name (`aria-labelledby` an id on the visible title, or `aria-label` where the title is computed), and gets its focus behaviour from one shared hook, **`src/hooks/useModalFocus.ts`**:
 
 ```tsx
@@ -193,6 +197,11 @@ covers only the overflowing range; never hide or move a control. Everything else
 **Every explanation in the app is an `InfoTooltip`** (`src/components/InfoTooltip.tsx`). The bespoke popups (`.audit-tooltip` and its
 `-down` variant, the inline-style boxes of `ComparisonModal`, the `useTapTooltip` hook and its per-trigger `useRef`s) and title-attribute
 explanations on chips are migrated and deleted. A test (`src/__tests__/tooltipPatterns.test.ts`) fails if one of them comes back.
+
+**Review 2026-12-19 (owner):** explanation lines that repeated on every visit moved into ⓘ again: Keysets (Mint Detail),
+the payment method names (chips in Units and methods), and on Stats average uptime, Network health (title + band word),
+Most reliable, Score movers and Lightning node hosting. Counts in `e2e/fixtures/tooltipExpected.ts`, texts in
+`tooltip-texts.json` (regenerated). Full list: `docs/claude/design-palette-and-chrome.md`.
 
 **The contract** (also at the top of `InfoTooltip.tsx`; checked on every page/state, five viewports, mouse and touch, by
 `e2e/tooltips-contract.spec.ts`):

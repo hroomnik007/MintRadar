@@ -2,48 +2,48 @@
    Red (--red) is only the failures cashu.info attributes to THIS mint. A single failed swap is amber: the source
    does not say per swap who caused it. "Failed elsewhere" is a hatched neutral. */
 .au-verdict { margin: 6px 0 18px; }
-.au-verdict-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--text2); }
+.au-verdict-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--text2); }
 .au-verdict-text strong { font-size: 17px; font-weight: 600; color: var(--text); line-height: 1.3; }
 .au-verdict-text strong.au-verdict-bad { color: var(--red); }
-.au-verdict-hint { font-size: 13px; line-height: 1.4; color: var(--text3); }
-.au-verdict-more { color: var(--text3); font-size: 13px; }
+.au-verdict-hint { font-size: var(--fs-label); line-height: 1.4; color: var(--text3); }
+.au-verdict-more { color: var(--text3); font-size: var(--fs-label); }
 .au-seg-ok { background: var(--accent); }
 .au-seg-else { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text3) 70%, var(--bg)) 0 4px, color-mix(in srgb, var(--text3) 40%, var(--bg)) 4px 8px); }
 .au-seg-mint { background: var(--red); }
 .au-seg-fail { background: var(--amber); }
 .au-stack { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; }
 .au-stack i { display: block; height: 100%; flex-basis: 0; min-width: 3px; }
-.au-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--text2); }
+.au-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: var(--fs-label); line-height: 1.4; color: var(--text2); }
 .au-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .au-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
-.au-legend-small { font-size: 12px; color: var(--text3); margin-top: 8px; }
+.au-legend-small { font-size: var(--fs-xs); color: var(--text3); margin-top: 8px; }
 .au-figures { margin: 20px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .au-dirs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .au-dirs-metrics { border-top: 1px solid var(--border); }
 .au-dir { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px 16px 14px 0; }
 .au-dir + .au-dir { border-left: 1px solid var(--border); padding-left: 16px; }
-.au-dir-label { font-size: 13px; line-height: 1.4; color: var(--text3); }
+.au-dir-label { font-size: var(--fs-label); line-height: 1.4; color: var(--text3); }
 .au-dir-label .info-tooltip { vertical-align: middle; --tt-ml: 3px; }
-.au-dir-value { font-family: var(--font-mono); font-size: 20px; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
-.au-dir-value small { font-size: 13px; color: var(--text3); }
+.au-dir-value { font-family: var(--font-mono); font-size: var(--fs-lg); line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+.au-dir-value small { font-size: var(--fs-label); color: var(--text3); }
 .au-dir-nodata { font-size: 15px; color: var(--text3); }
-.au-dir-sub { font-size: 12px; line-height: 1.4; color: var(--text3); }
+.au-dir-sub { font-size: var(--fs-xs); line-height: 1.4; color: var(--text3); }
 .au-mini { display: flex; gap: 1px; height: 5px; border-radius: 3px; overflow: hidden; }
 .au-mini i { display: block; height: 100%; flex-basis: 0; min-width: 2px; }
 .au-days-wrap { margin-bottom: 20px; }
-.au-days-title { font-size: 13px; line-height: 1.4; color: var(--text2); margin-bottom: 8px; }
-.au-days-title span { color: var(--text3); font-size: 12px; margin-left: 6px; }
+.au-days-title { font-size: var(--fs-label); line-height: 1.4; color: var(--text2); margin-bottom: 8px; }
+.au-days-title span { color: var(--text3); font-size: var(--fs-xs); margin-left: 6px; }
 .au-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; }
 .au-day { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
-.au-day-count { font-family: var(--font-mono); font-size: 12px; line-height: 1.3; min-height: 16px; color: var(--text3); text-align: center; }
+.au-day-count { font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.3; min-height: 16px; color: var(--text3); text-align: center; }
 .au-day-col { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 72px; border-bottom: 1px solid var(--border); }
 .au-day-col i { display: block; border-radius: 2px; }
-.au-day-label { font-family: var(--font-mono); font-size: 12px; line-height: 1.3; color: var(--text3); text-align: center; }
+.au-day-label { font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.3; color: var(--text3); text-align: center; }
 .au-weeks .au-day-label { white-space: normal; }
 /* Hover / tap / focus readout of a column (owner, 2026-11-26): the others dim, the figures sit above the column. */
 .au-day { position: relative; border-radius: 4px; outline: none; -webkit-tap-highlight-color: transparent; }
 .au-day:focus-visible { box-shadow: 0 0 0 2px var(--action); }
-.au-day .au-day-col i { transition: opacity .12s; }
+.au-day .au-day-col i { transition: opacity var(--d1); }
 .au-days[data-active="true"] .au-day:not([data-on]) .au-day-col i { opacity: .35; }
 .au-day-tip {
   position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5;
@@ -102,7 +102,7 @@
   box-shadow: none;
   color: var(--text2);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: var(--fs-label);
   letter-spacing: 0;
   cursor: pointer;
 }
@@ -127,12 +127,12 @@
 @media (pointer: coarse), (max-width: 600px) {
   .au-chip::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
 }
-.au-chip-n { font-family: var(--font-mono); font-size: 12px; color: var(--text3); margin-left: 4px; }
+.au-chip-n { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); margin-left: 4px; }
 .au-chip[aria-pressed="true"] .au-chip-n { color: var(--action); }
 .au-table .au-num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .au-table .au-mono { font-family: var(--font-mono); }
 .au-table td, .au-table th { white-space: nowrap; }
-.au-res { display: inline-block; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; min-height: 24px; box-sizing: border-box; padding: 3px 8px; border-radius: 99px; white-space: normal; }
+.au-res { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.5; min-height: 24px; box-sizing: border-box; padding: 3px 8px; border-radius: 99px; white-space: normal; }
 .au-res-ok { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .au-res-fail { color: var(--amber); background: color-mix(in srgb, var(--amber) 13%, transparent); }
 .au-res-neutral { color: var(--text3); padding-left: 0; }
@@ -141,7 +141,7 @@
   .au-dirs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .au-dir { padding: 12px 10px 12px 0; }
   .au-dir + .au-dir { border-left: 1px solid var(--border); border-top: 0; padding-left: 12px; }
-  .au-dir-label { font-size: 12px; white-space: nowrap; }
+  .au-dir-label { font-size: var(--fs-xs); white-space: nowrap; }
   .au-days { gap: 4px; }
 }
 /* A narrow table box (phones, and the left column of the two-column Mint Detail layout at about 780-1060 px): four
@@ -151,7 +151,7 @@
 .audit-swaps-table-wrap { container-type: inline-size; }
 @container (max-width: 559px) {
   .au-table .au-col-when, .au-table .au-col-fee, .au-table .au-col-dur { display: none; }
-  .au-table { table-layout: fixed; font-size: 12px; }
+  .au-table { table-layout: fixed; font-size: var(--fs-xs); }
   .au-table td, .au-table th { white-space: normal; padding-right: 6px; }
   .au-table th:nth-child(2), .au-table td:nth-child(2) { width: 82px; }
   .au-table th:nth-child(3), .au-table td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -161,7 +161,7 @@
 }
 @media (max-width: 767px) {
   .au-table .au-col-when, .au-table .au-col-fee, .au-table .au-col-dur { display: none; }
-  .au-table { table-layout: fixed; font-size: 12px; }
+  .au-table { table-layout: fixed; font-size: var(--fs-xs); }
   .au-table td, .au-table th { white-space: normal; padding-right: 6px; }
   .au-table th:nth-child(2), .au-table td:nth-child(2) { width: 82px; }
   .au-table th:nth-child(3), .au-table td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -180,10 +180,17 @@
 /* Narrow phones (below 375px): "Your latency: 1387 ms" in the latency button fits its half of the strip on one line
    (the 12px phone text floor stays: tighter button and tile padding instead of a smaller font). */
 @media (max-width: 374px) {
-  .latency-test-btn { font-size: 12px !important; padding: 3px !important; letter-spacing: -0.01em; }
+  .latency-test-btn { font-size: var(--fs-xs) !important; padding: 3px !important; letter-spacing: -0.01em; }
 }
 
 /* Uptime 24h tile, 30-day line: the outage note (" · 2 outages") is one unit, so on the narrowest phones (below ~390px, where
    the line cannot fit half the strip at the 12px text floor) it moves to the next line whole instead of breaking inside. */
 .md-uptime-30d-note { white-space: nowrap; }
 
+
+/* D8 (report 2026-12-20): failed swaps by the stage they broke at; a chip filters the list below. */
+.au-stages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 2px; }
+.au-stages-lead { font-size: var(--fs-label); color: var(--text3); margin-right: 2px; }
+.au-stage { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--amber-soft-strong); border-radius: 8px; background: transparent; color: var(--amber); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.au-stage[aria-pressed="true"] { background: var(--amber-soft); color: var(--text); border-color: var(--amber); }
+.au-stage:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }

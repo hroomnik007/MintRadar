@@ -17,7 +17,7 @@
 /* One summary line (watched, online, offline ...) directly above the explainer. Facts only, muted like the explainer. */
 .wl-summary {
   margin: 14px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--text3);
 }
@@ -35,14 +35,14 @@
 .wl-notify-explainer {
   margin: 14px 0 0;
   max-width: 80ch; /* one 190-character line was hard to read */
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.45;
   color: var(--text3);
 }
 
 /* "Send a test message" (2026-12-10): a text button under the explainer, the result after it. The vertical padding
    gives the 12px line a 44px hit area without moving the line. */
-.wl-test-dm { margin: 6px 0 0; max-width: 80ch; font-size: 12px; line-height: 1.45; color: var(--text3); }
+.wl-test-dm { margin: 6px 0 0; max-width: 80ch; font-size: var(--fs-xs); line-height: 1.45; color: var(--text3); }
 .wl-test-dm-btn {
   all: unset; cursor: pointer; color: var(--action); text-decoration: underline; text-underline-offset: 3px;
   padding: 14px 0; margin: -14px 0; display: inline-flex; align-items: center; gap: 6px;
@@ -137,7 +137,7 @@
 }
 
 .wl-card-name {
-  font-size: 13.5px;
+  font-size: var(--fs-label);
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
@@ -147,7 +147,7 @@
 }
 
 .wl-card-host {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text2);
   margin-top: 2px;
@@ -168,7 +168,7 @@
 
 .wl-badge {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text2);
   background: var(--bg3);
   border: 1px solid var(--border);
@@ -205,7 +205,7 @@
 }
 
 .wl-card-lat-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -220,7 +220,7 @@
 }
 
 .wl-card-lat-unit {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   opacity: 0.5;
   margin-left: 3px;
@@ -232,10 +232,10 @@
   border-radius: 5px;
   padding: 3px 8px;
   color: var(--red);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   cursor: pointer;
   font-family: var(--font-body);
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 
 .wl-card-remove:hover {
@@ -253,7 +253,7 @@
   color: var(--accent);
   border-radius: 6px;
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   pointer-events: none;
 }
@@ -265,13 +265,13 @@
   border: 1px solid var(--action);
   border-radius: var(--radius-m);
   padding: 11px 22px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   cursor: pointer;
   font-family: var(--font-body);
   white-space: nowrap;
   letter-spacing: 0.01em;
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 
 .wl-add-btn:hover { background: color-mix(in srgb, var(--action) 85%, #fff); border-color: var(--action); }
@@ -293,19 +293,19 @@
 }
 
 .wl-empty-title {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: var(--text2);
   font-weight: 500;
 }
 
 .wl-empty-sub {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
 }
 
 .wl-footer {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   padding: 12px 0 20px;
   margin-inline: var(--page-pad);
@@ -329,19 +329,19 @@
 }
 
 .wl-login-gate p {
-  font-size: 13px;
+  font-size: var(--fs-label);
   line-height: 1.5;
   margin-bottom: 20px;
 }
 
 .wl-login-hint {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   margin-top: 12px;
 }
 
 .wl-sync-error-banner {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--amber);
   background: var(--amber-soft);
   border: 1px solid var(--amber-soft-strong);
@@ -355,14 +355,14 @@
 
 /* card checkbox */
 .card-select-box { position: absolute; top: 8px; left: 8px; z-index: 2; }
-.card-checkbox { width: 16px; height: 16px; border: 1.5px solid var(--border2); border-radius: 4px; background: var(--bg3); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; color: var(--bg); transition: all var(--transition); }
+.card-checkbox { width: 16px; height: 16px; border: 1.5px solid var(--border2); border-radius: 4px; background: var(--bg3); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: var(--fs-xs); color: var(--bg); transition: var(--tr-ui); }
 .card-checkbox:hover { border-color: var(--accent); }
 .card-checkbox.checked { background: var(--accent); border-color: var(--accent); }
 
 /* comparison bar */
 .cmp-bar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); backdrop-filter: blur(8px); white-space: nowrap; }
-.cmp-bar-text { font-size: 13px; font-weight: 600; color: var(--text); }
-.cmp-bar-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 500; color: var(--text2); cursor: pointer; transition: all var(--transition); }
+.cmp-bar-text { font-size: var(--fs-label); font-weight: 600; color: var(--text); }
+.cmp-bar-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: 7px; padding: 5px 12px; font-size: var(--fs-xs); font-weight: 500; color: var(--text2); cursor: pointer; transition: var(--tr-ui); }
 .cmp-bar-btn:hover { border-color: var(--border2); color: var(--text); }
 .cmp-bar-btn.primary { background: var(--action); border-color: var(--action); color: var(--bg); font-weight: 700; }
 .cmp-bar-btn.primary:hover { opacity: 0.9; }
@@ -377,10 +377,10 @@
 .cmp-col { display: flex; flex-direction: column; flex: 1; min-width: 160px; border-right: 1px solid var(--border); padding-right: 12px; margin-right: 12px; }
 .cmp-col:last-child { border-right: none; padding-right: 0; margin-right: 0; }
 .cmp-col.cmp-labels { flex: 0 0 110px; min-width: 110px; }
-.cmp-cell { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text); min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.cmp-cell { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text); min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .cmp-cell:last-child { border-bottom: none; }
 .cmp-name { align-items: flex-start; flex-direction: column; gap: 3px; padding-right: 8px; }
-.cmp-label-cell { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; font-family: var(--font-mono); align-items: center; }
+.cmp-label-cell { font-size: var(--fs-xs); font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; font-family: var(--font-mono); align-items: center; }
 
 /* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 600px) {
@@ -409,7 +409,7 @@
 }
 
 .wl-showing {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   text-align: center;
   padding: 12px 0 16px;
@@ -441,7 +441,7 @@
   gap: 10px;
 }
 .wl-rec-slim-text {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
 }
@@ -454,7 +454,7 @@
 }
 
 .wl-rec-panel-title {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text2);
   text-transform: uppercase;
@@ -464,7 +464,7 @@
 }
 
 .wl-rec-panel-badge {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--copper);
   background: var(--copper-soft);
@@ -474,7 +474,7 @@
 }
 
 .wl-rec-panel-subheader {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
   text-align: right;
@@ -498,7 +498,7 @@
   border: 0.5px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: background var(--d1) var(--eo), border-color var(--d1) var(--eo);
 }
 
 .wl-rec-row:hover {
@@ -515,7 +515,7 @@
 }
 
 .wl-rec-name {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
@@ -524,7 +524,7 @@
 }
 
 .wl-rec-url {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
   white-space: nowrap;
@@ -566,7 +566,7 @@
 .wl-rec-avatar-overlap:first-child { margin-left: 0; }
 
 .wl-rec-follower-names {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
   white-space: nowrap;
@@ -583,7 +583,7 @@
 }
 
 .wl-rec-reliability {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   font-weight: 700;
   border: 1px solid;
@@ -601,11 +601,11 @@
   border: 1px solid var(--accent-brd);
   border-radius: 5px;
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--action);
   cursor: pointer;
-  transition: background 150ms ease;
+  transition: background var(--d1) var(--eo);
   white-space: nowrap;
 }
 
@@ -621,22 +621,22 @@
 
 /* Phone text floor (2026-10-20): no HTML text below 12px at <=767px (docs/claude/mobile-and-tooltips.md). */
 @media (max-width: 767px) {
-  .wl-login-hint { font-size: 12px; }
-  .wl-summary { font-size: 12px; }
+  .wl-login-hint { font-size: var(--fs-xs); }
+  .wl-summary { font-size: var(--fs-xs); }
 }
 
 /* Logged-out gate: what the list gives and what Nostr is, under the button. */
-.wl-login-points { list-style: none; margin: 28px auto 0; padding: 0; max-width: 420px; text-align: left; font-size: 13px; line-height: 1.5; color: var(--text2); display: grid; gap: 8px; }
+.wl-login-points { list-style: none; margin: 28px auto 0; padding: 0; max-width: 420px; text-align: left; font-size: var(--fs-label); line-height: 1.5; color: var(--text2); display: grid; gap: 8px; }
 .wl-login-points li { position: relative; padding-left: 18px; }
 .wl-login-points li::before { content: ''; position: absolute; left: 2px; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.wl-login-what { margin: 20px auto 0; max-width: 420px; text-align: left; font-size: 13px; color: var(--text2); }
+.wl-login-what { margin: 20px auto 0; max-width: 420px; text-align: left; font-size: var(--fs-label); color: var(--text2); }
 .wl-login-what summary { cursor: pointer; color: var(--text); font-weight: 500; min-height: 28px; display: flex; align-items: center; gap: 6px; list-style: none; }
 .wl-login-what summary::-webkit-details-marker { display: none; }
 .wl-login-what summary::before { content: '▸'; color: var(--text3); }
 .wl-login-what[open] summary::before { content: '▾'; }
 .wl-login-what summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
-.wl-login-what p { margin: 6px 0 0; line-height: 1.55; font-size: 13px; }
-.wl-login-gate .wl-login-browse { margin: 20px 0 0; font-size: 13px; }
+.wl-login-what p { margin: 6px 0 0; line-height: 1.55; font-size: var(--fs-label); }
+.wl-login-gate .wl-login-browse { margin: 20px 0 0; font-size: var(--fs-label); }
 .wl-login-browse a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
 @media (pointer: coarse) { .wl-login-what summary { min-height: 44px; } .wl-login-browse a { display: inline-block; padding: 12px 0; } }
 
@@ -686,7 +686,7 @@
 }
 .wl-switch::after {
   content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%;
-  background: var(--text2); transition: transform .15s ease;
+  background: var(--text2); transition: transform var(--d1) var(--eo);
 }
 .wl-switch[aria-checked="true"] { background: var(--action); }
 .wl-switch[aria-checked="true"]::after { transform: translateX(14px); background: #1b0f08; }
@@ -703,7 +703,7 @@
 }
 .watchlist-page .mint-card .notify-more-toggle:hover { color: var(--action); }
 .watchlist-page .mint-card .notify-more-toggle[aria-expanded="true"] .notify-more-chevron { transform: rotate(180deg); }
-.watchlist-page .mint-card .notify-more-chevron { transition: transform .15s ease; }
+.watchlist-page .mint-card .notify-more-chevron { transition: transform var(--d1) var(--eo); }
 .watchlist-page .mint-card .notify-pill.on { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }
 
 
@@ -744,7 +744,7 @@
 
 /* Watchlist check 2026-12-16 (S4 of the UI/UX review): the "More alerts" choices are checkboxes, so they look like the
    Filters checkboxes (copper square with a tick) on a 32 px row with the button corner, not round pills with a grey box. */
-.watchlist-page .mint-card .notify-pill { height: var(--btn-h-sm); padding: 0 10px; border-radius: var(--btn-r); gap: 8px; font-size: 13px; color: var(--text2); }
+.watchlist-page .mint-card .notify-pill { height: var(--btn-h-sm); padding: 0 10px; border-radius: var(--btn-r); gap: 8px; font-size: var(--fs-label); color: var(--text2); }
 .watchlist-page .mint-card .notify-pill-icon { width: 14px; height: 14px; padding: 0; border: 1.5px solid var(--text3); border-radius: 4px; box-sizing: border-box; color: var(--btn-primary-ink); }
 .watchlist-page .mint-card .notify-pill.on { background: transparent; border-color: var(--border-strong); color: var(--text); }
 .watchlist-page .mint-card .notify-pill.on .notify-pill-icon { background: var(--action); border-color: var(--action); }
@@ -757,8 +757,8 @@
 .watchlist-page .wl-switch { width: 40px; height: 22px; }
 .watchlist-page .wl-switch::after { width: 16px; height: 16px; }
 .watchlist-page .wl-switch[aria-checked="true"]::after { transform: translateX(18px); }
-.watchlist-page .wl-switch-label { font-size: 13px; color: var(--text); }
-.watchlist-page .mint-card .notify-more-toggle { color: var(--action); font-size: 13px; }
+.watchlist-page .wl-switch-label { font-size: var(--fs-label); color: var(--text); }
+.watchlist-page .mint-card .notify-more-toggle { color: var(--action); font-size: var(--fs-label); }
 .watchlist-page .mint-card .notify-more-toggle:hover { color: var(--action-ink); }
 /* WL3: the status row is the same height with or without the compare button, so every Alerts row in a grid row lines up. */
 .watchlist-page .mint-card .card-foot { height: 44px; }

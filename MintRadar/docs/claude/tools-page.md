@@ -4,8 +4,9 @@
 
 ## Page layout and shared controls
 
-- **Columns:** desktop (>=901px) left column `.tools-col` (flex column) = Token inspector (`#token`), then Payment request inspector (`#payment-request`); right column = Best mint for me (`#pick`). Grid `align-items: start` (natural card heights, no stretching). DOM order is `#token`, `#payment-request`, `#pick` on every width.
-- **Phone/tablet (<=900px, one column, owner's choice M10):** Best mint for me first, then Token inspector, then Payment request inspector, done with CSS `order` only (`.tools-col { display: contents }`, `#pick.tool-anchor { order: -1 }`); the DOM order is unchanged.
+- **Columns (owner, review 2026-12-19: "Find a mint for me" first at every width):** desktop (>=901px) left column = Best mint for me (`#pick`); right column `.tools-col` (flex column) = Token inspector (`#token`), then Payment request inspector (`#payment-request`). Grid `align-items: start` (natural card heights, no stretching). DOM order is `#pick`, `#token`, `#payment-request` on every width (no CSS `order`).
+- **Phone/tablet (<=900px, one column, M10):** the same order as the DOM (`.tools-col { display: contents }`).
+- **Subtitles (X11, review 2026-12-19):** one short line each ("See the mint, amount and reliability before you redeem it." / "See what it asks for and which mints it accepts."); the formats are named by the field placeholders. The two fields grow with what is pasted (`field-sizing: content`, 84 to 240 px).
 - **Anchor highlight:** the tool a link opens (`#pick`, `#token`, `#payment-request`) gets `.tool-anchor-hl` for 2.8 s: copper (`--action` border, `--action-soft` ring); its focus ring is copper too (green is the colour of a mint's health).
 - **Primary action** (`.tool-btn-primary`): solid copper; **disabled = faded copper (opacity .45)** as in the mockup (owner's choice over the neutral grey of the 2026-11-15 audit). Styles of the 2026-11-19 redesign are in the "phase 6c" block of `Tools.css`; approved mockups in `~/Claude/refs/mintradar-redesign-1118/tools.html`, `mintradar-tools-mockup-1128`, `mintradar-inspectors-mockup-1128`.
 - **Privacy sentences are tooltips** (owner, 2026-11-28): the ⓘ right after each inspector's title (`TOKEN_PRIVACY_TEXT` "Where the token goes"; `PAYMENT_REQUEST_PRIVACY_TEXT` "Where the payment request goes"); no visible privacy rows. `.tool-title` has a 6 px gap before its ⓘ.
@@ -149,6 +150,9 @@ Rows: Mint (always a picture, name as link, host `.trc-host`), Mint status (dot 
 - **Targets are text, never links:** transport targets and mint URLs are plain text with a `CopyTextButton` (`Copy: <type> transport target`), no `<a>`, no icon, nothing requested. The only links are "View Mint Detail" for tracked mints.
 - Notes: "Open amount: the sender chooses how much to send." when no amount.
 - Tests: `paymentRequest.test.ts` (vectors built with the library plus a hand-written CBOR encoder; creqB vectors incl. the NUT-26 example, built with a test bech32m encoder), `paymentRequestExtras.test.ts` (both formats, bounds, a deterministic 1,200-call mutation test), `paymentRequestLink.test.ts`, `e2e/payment-request.spec.ts` (incl. "bitcoin: links with a creq parameter", dot colour equals the card dot's).
+
+## Detected-format pill (2026-12-20, report T2)
+Under each inspector's field a pill says what the pasted text was recognised as: "Detected: token (cashuB)" / "(cashuA)" in the Token inspector, "Detected: payment request (creqA)" / "(creqB)" / "bitcoin link" in the Payment request inspector, amber "Not recognised: ..." (or "looks like a payment request / a token: use the other inspector") otherwise. Prefix checks only (`utils/inputDetect.ts`, `components/DetectPill.tsx`): no decoding, no request, and the inspectors themselves still parse on the button and report the real errors. The pill replaces the "Paste a ... first." hint as soon as the field is not empty. The two inspectors stay separate.
 
 ## cashu-ts 5 (DRAFT, 2026-12-07; do not merge until 5.0.0 is stable)
 

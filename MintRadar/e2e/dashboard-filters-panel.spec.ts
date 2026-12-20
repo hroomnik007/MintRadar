@@ -137,11 +137,20 @@ test('phone: a bottom sheet dialog; "Show N mints" visible at its foot; Escape c
   expect(new URL(page.url()).searchParams.has('unit')).toBe(false)
 })
 
-test('phone: the checkboxes are 44 px rows in two columns', async ({ page }) => {
+test('phone: Unit and Software are 44 px chips in one wrapping row, "N active" and Reset sit in the header (2026-12-20)', async ({ page }) => {
   await openPanel(page, 390)
+  const dialog = page.getByRole('dialog', { name: /Filters/ })
   const sat = (await page.locator('.filter-unit-chip[data-unit="sat"]').boundingBox())!
   const usd = (await page.locator('.filter-unit-chip[data-unit="usd"]').boundingBox())!
   expect(sat.height).toBeGreaterThanOrEqual(44)
   expect(Math.abs(sat.y - usd.y)).toBeLessThan(1)
-  expect(usd.x).toBeGreaterThan(sat.x + 100)
+  expect(usd.x).toBeGreaterThan(sat.x + sat.width - 1)
+  expect(usd.x - (sat.x + sat.width)).toBeLessThan(16)
+  await expect(dialog.getByTestId('filters-active-count')).toHaveCount(0)
+  await page.locator('.filter-unit-chip[data-unit="usd"]').click()
+  await expect(dialog.getByTestId('filters-active-count')).toHaveText('1 active')
+  const head = (await dialog.locator('.fp-sheet-head').boundingBox())!
+  const reset = (await dialog.getByRole('button', { name: 'Reset' }).boundingBox())!
+  expect(reset.y).toBeGreaterThanOrEqual(head.y - 1)
+  expect(reset.y + reset.height).toBeLessThanOrEqual(head.y + head.height + 1)
 })

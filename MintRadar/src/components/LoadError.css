@@ -10,7 +10,7 @@
 .load-error-text {
   margin: 0 0 16px;
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 .load-error-btn {

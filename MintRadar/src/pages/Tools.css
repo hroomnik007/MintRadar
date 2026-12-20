@@ -13,8 +13,9 @@
   align-items: start;
 }
 
-/* Left column of the desktop layout: Token inspector, then Payment request inspector. The wizard is the right column;
-   cards keep their natural height (the grid aligns to start). One column <=900px, in DOM order. */
+/* Desktop: the wizard is the left column (owner 2026-12-19: "Find a mint for me" first), this right column holds the Token
+   inspector, then the Payment request inspector; cards keep their natural height (the grid aligns to start). One column
+   <=900px, in DOM order. */
 .tools-col {
   display: flex;
   flex-direction: column;
@@ -37,7 +38,7 @@
 .tool-anchor-hl .tool-card {
   border-color: var(--action);
   box-shadow: 0 0 0 3px var(--action-soft);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color var(--d1) var(--eo), box-shadow var(--d1) var(--eo);
 }
 
 .tool-card {
@@ -54,19 +55,19 @@
 .tool-header { display: flex; flex-direction: column; gap: 4px; }
 
 .tool-title {
-  font-size: 16px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   letter-spacing: -0.01em;
   font-family: var(--font-body);
 }
 .tool-subtitle {
-  font-size: 13px;
+  font-size: var(--fs-label);
   color: var(--t2, var(--text2));
   font-family: var(--font-body);
   line-height: 1.5;
 }
-.wizard-disclaimer { font-size: 12px; color: var(--text2); line-height: 1.45; }
+.wizard-disclaimer { font-size: var(--fs-xs); color: var(--text2); line-height: 1.45; }
 
 .tool-btn-primary {
   width: 100%;
@@ -76,7 +77,7 @@
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   font-family: var(--font-body);
 }
@@ -93,20 +94,23 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-family: var(--font-mono);
   color: var(--text);
   resize: vertical;
   outline: none;
   line-height: 1.5;
 }
+/* Review 2026-12-19: the field grows with a pasted token (up to 240 px, then it scrolls) where field-sizing is supported;
+   elsewhere it keeps its rows. */
+.token-input, .pr-input { field-sizing: content; min-height: 84px; max-height: 240px; }
 .token-input:focus, .pr-input:focus { border-color: var(--accent); }
 .token-input:focus-visible, .pr-input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 @media (max-width: 768px) { .token-input, .pr-input { resize: none; } }
 .token-input::placeholder, .pr-input::placeholder { color: var(--text3); }
 
 .token-error, .pr-error {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--red);
   font-family: var(--font-body);
   padding: 8px 12px;
@@ -132,7 +136,7 @@
   gap: 2px;
 }
 .trc-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text3);
   text-transform: uppercase;
@@ -140,7 +144,7 @@
   font-family: var(--font-mono);
 }
 .trc-value {
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 500;
   color: var(--text);
   font-family: var(--font-mono-data);
@@ -154,7 +158,7 @@
    data face; the hostname under it (.trc-sub) stays mono. */
 .trc-name {
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: var(--fs-md);
   font-weight: 500;
   color: var(--text);
   line-height: 1.25;
@@ -173,10 +177,10 @@
 @media (max-width: 700px) {
   .trc-mint-icon { width: 32px !important; height: 32px !important; min-width: 32px !important; }
 }
-.trc-sub { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.trc-sub { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 .token-memo-row {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text2);
   line-height: 1.5;
@@ -187,13 +191,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text2);
   flex-wrap: wrap;
 }
 .tdr-item { display: flex; align-items: center; gap: 4px; }
-.tdr-label { color: var(--text3); font-size: 12px; }
+.tdr-label { color: var(--text3); font-size: var(--fs-xs); }
 .tdr-sep { color: var(--border); }
 .token-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 /* Quiet by default (neutral hairline, secondary text); .token-action-accent marks the one
@@ -204,7 +208,7 @@
   background: var(--bg3);
   border: 0.5px solid var(--border);
   border-radius: 7px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-body);
   color: var(--text2);
   cursor: pointer;
@@ -227,7 +231,7 @@ a.token-action-btn:focus {
 
 .token-verify { display: flex; flex-direction: column; gap: 8px; }
 .token-verify-result, .token-fee-result {
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-family: var(--font-body);
   line-height: 1.5;
   padding: 8px 12px;
@@ -244,15 +248,15 @@ a.token-action-btn:focus {
 @media (prefers-reduced-motion: reduce) { .tv-spin { animation: none; } }
 .token-section-label {
   display: flex; align-items: center; gap: 5px;
-  font-size: 12px; font-weight: 600; color: var(--text3);
+  font-size: var(--fs-xs); font-weight: 600; color: var(--text3);
   text-transform: uppercase; letter-spacing: 0.02em;
 }
 .token-spent { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.token-spent-caption { font-size: 12px; line-height: 1.45; color: var(--text3); font-family: var(--font-body); }
+.token-spent-caption { font-size: var(--fs-xs); line-height: 1.45; color: var(--text3); font-family: var(--font-body); }
 
 /* Muted helper lines (privacy, spent check, wallet links) and the empty-input hint. */
-.token-note, .pr-note { font-size: 12px; line-height: 1.45; color: var(--text3); font-family: var(--font-body); }
-.token-hint, .pr-act-hint, .pr-hint { font-size: 12px; color: var(--text3); text-align: center; font-family: var(--font-body); }
+.token-note, .pr-note { font-size: var(--fs-xs); line-height: 1.45; color: var(--text3); font-family: var(--font-body); }
+.token-hint, .pr-act-hint, .pr-hint { font-size: var(--fs-xs); color: var(--text3); text-align: center; font-family: var(--font-body); }
 
 /* Actions: Redeem to Lightning, View Mint Detail and Open in cashu.me share one row. */
 
@@ -263,7 +267,7 @@ a.token-action-btn:focus {
 
 .wizard-step-body { display: flex; flex-direction: column; gap: 10px; }
 .wizard-q {
-  font-size: 16px; font-weight: 400; color: var(--text);
+  font-size: var(--fs-md); font-weight: 400; color: var(--text);
   letter-spacing: -0.01em; overflow-wrap: break-word;
 }
 .wizard-options { display: flex; flex-direction: column; gap: 7px; }
@@ -275,11 +279,11 @@ a.token-action-btn:focus {
 }
 .wizard-options-row .wizard-opt { flex: 1; min-width: 80px; }
 .wizard-opt.active { border-color: var(--accent); background: var(--green-soft); }
-.wizard-opt-label { font-size: 13px; color: var(--text); }
-.wizard-opt-sub { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.wizard-opt-label { font-size: var(--fs-label); color: var(--text); }
+.wizard-opt-sub { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
 .wizard-back-btn {
-  background: none; border: none; font-size: 12px; color: var(--text3);
+  background: none; border: none; font-size: var(--fs-xs); color: var(--text3);
   font-family: var(--font-mono); cursor: pointer; padding: 0; text-align: left;
 }
 .wizard-back-btn:hover { color: var(--text2); }
@@ -295,7 +299,7 @@ a.token-action-btn:focus {
   color: var(--action-ink);
   border-radius: var(--radius-m);
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 500;
   font-family: var(--font-body);
   cursor: pointer;
@@ -305,7 +309,7 @@ a.token-action-btn:focus {
 .wizard-results { display: flex; flex-direction: column; gap: 6px; }
 .wizard-no-results {
   text-align: center; padding: 24px; color: var(--text3);
-  font-family: var(--font-mono); font-size: 12px;
+  font-family: var(--font-mono); font-size: var(--fs-xs);
 }
 
 .wizard-rec-row {
@@ -333,7 +337,7 @@ a.token-action-btn:focus {
 }
 .wizard-rank {
   grid-area: rank; padding-top: 8px;
-  font-size: 13px; font-family: var(--font-mono); color: var(--text3);
+  font-size: var(--fs-label); font-family: var(--font-mono); color: var(--text3);
   text-align: left;
 }
 .wizard-rec-row > :nth-child(2) { grid-area: icon; }
@@ -342,21 +346,21 @@ a.token-action-btn:focus {
   display: flex; flex-direction: column; gap: 3px;
 }
 .wizard-rec-name {
-  font-size: 16px; font-weight: 600; color: var(--text);
+  font-size: var(--fs-md); font-weight: 600; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .wizard-rec-meta {
-  font-size: 13px; color: var(--text2); font-family: var(--font-body); line-height: 1.45;
+  font-size: var(--fs-label); color: var(--text2); font-family: var(--font-body); line-height: 1.45;
 }
-.wizard-rec-score { font-size: 14px; font-weight: 700; font-family: var(--font-mono); flex-shrink: 0; }
+.wizard-rec-score { font-size: var(--fs-sm); font-weight: 700; font-family: var(--font-mono); flex-shrink: 0; }
 .wizard-rec-badge-col { grid-area: badges; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
-.wizard-rec-reason { font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--green-bright); font-family: var(--font-body); }
+.wizard-rec-reason { font-size: var(--fs-label); font-weight: 500; line-height: 1.3; color: var(--green-bright); font-family: var(--font-body); }
 .wizard-rec-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .wizard-rec-reliability,
 .wizard-rec-rating,
 .wizard-rec-ln {
   display: inline-flex; align-items: center; gap: 3px;
-  font-size: 12px; font-family: var(--font-mono-data);
+  font-size: var(--fs-xs); font-family: var(--font-mono-data);
   background: var(--elevated); border: 1px solid var(--brd);
   border-radius: 4px; padding: 3px 8px; white-space: nowrap;
 }
@@ -366,30 +370,30 @@ a.token-action-btn:focus {
 .wizard-rec-rating-n { color: var(--text3); }
 .wizard-rec-view {
   grid-area: view; padding-top: 6px;
-  font-size: 13px; color: var(--text2); font-family: var(--font-body); flex-shrink: 0;
+  font-size: var(--fs-label); color: var(--text2); font-family: var(--font-body); flex-shrink: 0;
 }
 .wizard-rec-limits {
-  font-size: 13px; color: var(--text2); font-family: var(--font-body);
+  font-size: var(--fs-label); color: var(--text2); font-family: var(--font-body);
   line-height: 1.45; margin-top: 1px;
 }
 .wizard-rec-note,
 .wizard-latency-note {
-  margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--text3);
+  margin-top: 10px; font-size: var(--fs-xs); line-height: 1.5; color: var(--text3);
 }
 /* Reason line under a result (Task B2): facts the mint meets from what was selected. Muted, never below 12px. */
-.wizard-rec-facts { font-size: 12px; line-height: 1.4; color: var(--text3); font-family: var(--font-body); overflow-wrap: anywhere; }
+.wizard-rec-facts { font-size: var(--fs-xs); line-height: 1.4; color: var(--text3); font-family: var(--font-body); overflow-wrap: anywhere; }
 .token-unknown-keyset {
   display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 8px;
-  font-size: 13px; line-height: 1.5; color: var(--amber); background: var(--amber-soft); border: 1px solid var(--amber-soft-strong);
+  font-size: var(--fs-label); line-height: 1.5; color: var(--amber); background: var(--amber-soft); border: 1px solid var(--amber-soft-strong);
 }
 .token-unknown-keyset .tv-icon { flex: none; margin-top: 3px; }
 .token-unknown-keyset .token-keyset-id { font-size: inherit; }
 
 .wizard-rec-exclusion-note {
-  margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--text3);
+  margin-top: 10px; font-size: var(--fs-xs); line-height: 1.5; color: var(--text3);
 }
 .wizard-rec-count-note {
-  margin-bottom: 10px; font-size: 13px; line-height: 1.5; color: var(--text2);
+  margin-bottom: 10px; font-size: var(--fs-label); line-height: 1.5; color: var(--text2);
 }
 
 @media (min-width: 901px) {
@@ -397,10 +401,9 @@ a.token-action-btn:focus {
 }
 @media (max-width: 900px) {
   .tools-grid { grid-template-columns: 1fr; }
-  /* M10 (UI/UX report 2026-11-22): in one column "Find a mint for me" comes first (the homepage links to #pick), then
-     the Token and the Payment request inspectors. The left column dissolves into the grid so `order` can move the wizard. */
+  /* M10 (UI/UX report 2026-11-22): in one column "Find a mint for me" comes first (the homepage links to #pick; DOM order
+     since 2026-12-19), then the Token and the Payment request inspectors. */
   .tools-col { display: contents; }
-  #pick.tool-anchor { order: -1; }
 }
 /* Token Inspector, above the 700px mobile breakpoint: the primary button is centered like
    the wizard's "Find my mint", "Check if spent" is content-sized and left-aligned, and the
@@ -440,7 +443,7 @@ a.token-action-btn:focus {
   position: relative;
   flex: 1 1 0; min-width: 0; min-height: 36px; padding: 6px 6px;
   background: transparent; border: none; border-radius: 0;
-  color: var(--text3); font-family: var(--font-body); font-size: 13px; font-weight: 600;
+  color: var(--text3); font-family: var(--font-body); font-size: var(--fs-label); font-weight: 600;
   cursor: pointer;
 }
 .wizard-unit-opt + .wizard-unit-opt { border-left: 1px solid var(--border); }
@@ -455,12 +458,12 @@ a.token-action-btn:focus {
 /* Desktop: a compact joined control sized to its labels instead of stretching across the card. */
 @media (min-width: 701px) {
   .wizard-unit-seg { align-self: flex-start; }
-  .wizard-unit-opt { flex: 0 0 auto; min-width: 72px; padding: 6px 16px; font-size: 12px; }
+  .wizard-unit-opt { flex: 0 0 auto; min-width: 72px; padding: 6px 16px; font-size: var(--fs-xs); }
 }
 /* "Preferred software" / "Max latency": an option card like the others (same label and description), holding the segmented control.
    It is not a button, so no pointer cursor and no hover border. */
 .wizard-opt-group { cursor: default; gap: 2px; container: wizard-seg / inline-size; }
-.wizard-opt-group .wizard-opt-sub { font-family: var(--font-body); font-size: 12px; line-height: 1.4; }
+.wizard-opt-group .wizard-opt-sub { font-family: var(--font-body); font-size: var(--fs-xs); line-height: 1.4; }
 .wizard-opt-group .wizard-unit-seg { margin-top: 8px; }
 /* "Preferred software" / "Max latency": the same segmented control with more, longer labels; they shrink and wrap inside their segment. */
 .wizard-seg-multi { max-width: 100%; }
@@ -499,12 +502,12 @@ a.token-action-btn:focus {
 .wizard-opt-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .wizard-opt-mark { flex-shrink: 0; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--border2); border-radius: 5px; color: var(--bg); }
 .wizard-opt-check.active .wizard-opt-mark { background: var(--accent); border-color: var(--accent); }
-.wizard-opt-check .wizard-opt-sub { font-family: var(--font-body); font-size: 12px; line-height: 1.4; }
+.wizard-opt-check .wizard-opt-sub { font-family: var(--font-body); font-size: var(--fs-xs); line-height: 1.4; }
 
 .wizard-adv-toggle {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 44px; padding: 8px 2px; background: none; border: none;
-  color: var(--text2); font-family: var(--font-body); font-size: 13px; font-weight: 600;
+  color: var(--text2); font-family: var(--font-body); font-size: var(--fs-label); font-weight: 600;
   cursor: pointer; text-align: left;
 }
 .wizard-adv-toggle:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
@@ -514,11 +517,11 @@ a.token-action-btn:focus {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box;
   border-radius: 10px; border: 1px solid var(--accent-brd, var(--accent)); background: var(--accent-dim); color: var(--accent);
-  font-family: var(--font-mono); font-size: 12px; font-weight: 600; line-height: 1;
+  font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; line-height: 1;
 }
-.wizard-adv-chevron { transition: transform 150ms ease; }
+.wizard-adv-chevron { transition: transform var(--d1) var(--eo); }
 .wizard-adv-toggle[aria-expanded="true"] .wizard-adv-chevron { transform: rotate(180deg); }
-.wizard-hint { font-size: 12px; color: var(--text3); text-align: center; margin-top: -4px; }
+.wizard-hint { font-size: var(--fs-xs); color: var(--text3); text-align: center; margin-top: -4px; }
 
 /* Hover only where a pointer can really hover — on touch, :hover sticks after a tap and
    the accent border reads as "selected" on a card that was just deselected. */
@@ -531,10 +534,10 @@ a.token-action-btn:focus {
 
 /* Phone text floor (2026-10-20): no HTML text below 12px at <=767px (docs/claude/mobile-and-tooltips.md). */
 @media (max-width: 767px) {
-  .wizard-opt-sub { font-size: 12px; }
+  .wizard-opt-sub { font-size: var(--fs-xs); }
   /* Token inspector result (W7a follow-up): labels, sub lines, details row, memo/keyset/condition rows, section label. */
-  .trc-label, .trc-sub, .tdr-label, .token-details-row, .token-memo-row, .token-section-label, .token-keyset-id { font-size: 12px; }
-  .token-test-mint-badge { font-size: 12px !important; } /* the chip carries its size inline */
+  .trc-label, .trc-sub, .tdr-label, .token-details-row, .token-memo-row, .token-section-label, .token-keyset-id { font-size: var(--fs-xs); }
+  .token-test-mint-badge { font-size: var(--fs-xs) !important; } /* the chip carries its size inline */
 }
 
 /* Payment request inspector (W7a): plain facts; every value wraps, nothing is a link except "View Mint Detail". */
@@ -542,26 +545,26 @@ a.token-action-btn:focus {
 .pr-dl { margin: 0; display: flex; flex-direction: column; background: var(--bg3); border-radius: 8px; padding: 2px 14px; }
 .pr-row { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; padding: 9px 0; border-bottom: 1px solid var(--border); min-width: 0; }
 .pr-row:last-child { border-bottom: none; }
-.pr-label { flex: 0 0 190px; max-width: 100%; margin: 0; font-size: 12px; color: var(--text3); font-family: var(--font-body); }
-.pr-value { flex: 1 1 200px; min-width: 0; margin: 0; font-size: 14px; line-height: 1.45; color: var(--text); font-family: var(--font-body); overflow-wrap: anywhere; }
-.pr-text { font-family: var(--font-mono); font-size: 13px; line-height: 1.45; color: var(--text2); overflow-wrap: anywhere; min-width: 0; }
+.pr-label { flex: 0 0 190px; max-width: 100%; margin: 0; font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-body); }
+.pr-value { flex: 1 1 200px; min-width: 0; margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--text); font-family: var(--font-body); overflow-wrap: anywhere; }
+.pr-text { font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.45; color: var(--text2); overflow-wrap: anywhere; min-width: 0; }
 /* Section headings in sentence case like the token parts (2026-11-28, review P1; were all-caps labels). */
-.pr-section { font-size: 14px; font-weight: 600; color: var(--text); font-family: var(--font-body); margin-top: 4px; }
+.pr-section { font-size: var(--fs-sm); font-weight: 600; color: var(--text); font-family: var(--font-body); margin-top: 4px; }
 .pr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .pr-mint, .pr-transport { background: var(--bg3); border-radius: 8px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
 .pr-mint-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; max-width: 100%; }
 .pr-mint-name { font-size: 15px; font-weight: 500; color: var(--text); font-family: var(--font-body); overflow-wrap: anywhere; }
-.pr-mint-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text2); font-family: var(--font-body); }
+.pr-mint-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-label); color: var(--text2); font-family: var(--font-body); }
 /* Same 9px dot as the Dashboard card (.status-dot in Dashboard.css, a lazy chunk, so not reusable here); colour from statusDotColor(). */
 .pr-mint-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-.pr-mint-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; font-family: var(--font-body); min-width: 0; }
+.pr-mint-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: var(--fs-label); font-family: var(--font-body); min-width: 0; }
 .pr-score { display: inline-flex; align-items: center; gap: 5px; }
 .pr-muted { color: var(--text3); }
-.pr-link { color: var(--action); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+.pr-link { color: var(--action); font-size: var(--fs-label); text-decoration: underline; text-underline-offset: 2px; }
 .pr-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
-.pr-transport-type { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--font-mono); }
+.pr-transport-type { font-size: var(--fs-xs); font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--font-mono); }
 .pr-transport-nips { text-transform: none; letter-spacing: 0; }
-.pr-method { background: var(--bg3); border-radius: 8px; padding: 10px 14px; font-size: 14px; color: var(--text); font-family: var(--font-body); overflow-wrap: anywhere; min-width: 0; }
+.pr-method { background: var(--bg3); border-radius: 8px; padding: 10px 14px; font-size: var(--fs-sm); color: var(--text); font-family: var(--font-body); overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 700px) {
   .pr-label { flex-basis: 100%; }
   .pr-value { flex-basis: 100%; }
@@ -570,14 +573,14 @@ a.token-action-btn:focus {
 /* Token inspector result: "Decode" (local) and "Verify" (asks the mint) as two labelled parts. */
 .token-part { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .token-part-head { display: flex; flex-direction: column; gap: 2px; }
-.token-part-title { font-size: 14px; font-weight: 600; color: var(--text); font-family: var(--font-body); }
-.token-part-sub { font-size: 12px; line-height: 1.45; color: var(--text3); font-family: var(--font-body); }
-.token-source { font-size: 12px; line-height: 1.45; color: var(--text3); font-family: var(--font-body); overflow-wrap: anywhere; }
+.token-part-title { font-size: var(--fs-sm); font-weight: 600; color: var(--text); font-family: var(--font-body); }
+.token-part-sub { font-size: var(--fs-xs); line-height: 1.45; color: var(--text3); font-family: var(--font-body); }
+.token-source { font-size: var(--fs-xs); line-height: 1.45; color: var(--text3); font-family: var(--font-body); overflow-wrap: anywhere; }
 
 /* Token Inspector, Verify part: status and fee of each keyset the token's coins come from. */
 .token-keysets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.token-keyset { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 12px; line-height: 1.45; font-family: var(--font-body); color: var(--text2); }
-.token-keyset-id { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.token-keyset { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: var(--fs-xs); line-height: 1.45; font-family: var(--font-body); color: var(--text2); }
+.token-keyset-id { font-family: var(--font-mono); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .token-keyset-meta { color: var(--text3); }
 .tks-active { color: var(--green-bright); }
 .tks-inactive, .tks-unknown { color: var(--copper); }
@@ -592,7 +595,7 @@ a.token-action-btn:focus {
 .wizard-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 6px; }
 .wizard-step-text { font-size: var(--fs-sm); color: var(--text2); }
 .wizard-step-bar { height: 4px; border-radius: 2px; background: var(--bg4); overflow: hidden; }
-.wizard-step-bar > i { display: block; height: 100%; background: var(--action); border-radius: 2px; transition: width .2s ease; }
+.wizard-step-bar > i { display: block; height: 100%; background: var(--action); border-radius: 2px; transition: width var(--d2) var(--eo); }
 @media (prefers-reduced-motion: reduce) { .wizard-step-bar > i { transition: none; } }
 .wizard-opt-sub { font-family: var(--font-body) !important; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
 /* A chosen answer is an interactive selection: copper, not the green of a mint's state. */
@@ -653,7 +656,7 @@ a.token-action-btn:focus {
 @media (max-width: 560px) {
   .wizard-rec-row { grid-template-columns: 44px minmax(0, 1fr); }
   .wizard-rec-wallet { grid-column: 2; justify-self: start; margin-top: 6px; }
-  .wizard-rec-readout { font-size: 28px; }
+  .wizard-rec-readout { font-size: var(--fs-xl); }
 }
 .tool-header.wizard-head { flex-direction: row; flex-wrap: wrap; }
 .wizard-rec-meta .wizard-rec-rating, .wizard-rec-meta .wizard-rec-ln {
@@ -696,16 +699,16 @@ a.token-action-btn:focus {
 .trc-value { font: 560 17px/1.2 var(--font-body); letter-spacing: 0; display: flex; align-items: center; gap: 7px; }
 .trc-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .trc-sub { font: 400 13px var(--font-body); }
-.trc-sub.trc-host { font-family: var(--font-mono); font-size: 12px; }
-.token-details-row, .token-memo-row { font-family: var(--font-body); font-size: 13px; }
-.token-section-label { font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
-.token-action-btn { font-size: 13px; color: var(--text); border-color: var(--border-strong); background: transparent; padding: 8px 14px; }
+.trc-sub.trc-host { font-family: var(--font-mono); font-size: var(--fs-xs); }
+.token-details-row, .token-memo-row { font-family: var(--font-body); font-size: var(--fs-label); }
+.token-section-label { font-size: var(--fs-label); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.token-action-btn { font-size: var(--fs-label); color: var(--text); border-color: var(--border-strong); background: transparent; padding: 8px 14px; }
 .wizard-opt-check.active .wizard-opt-mark { background: var(--action); border-color: var(--action); color: #1a1006; }
 .wizard-opt-check.active .wizard-opt-icon { color: var(--action); }
 .wizard-rec-meta .nw { white-space: nowrap; }
 @media (max-width: 767px) {
-  .tvd-title { font-size: 16px; }
-  .trc-label, .token-section-label { font-size: 13px; }
+  .tvd-title { font-size: var(--fs-md); }
+  .trc-label, .token-section-label { font-size: var(--fs-label); }
 }
 
 /* ── Inspectors, second pass 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-inspectors-mockup-1128) ──
@@ -734,7 +737,7 @@ a.token-action-btn:focus {
 .tdt-label { display: flex; align-items: center; gap: 2px; font: 400 14px/1.4 var(--font-body); color: var(--text3); }
 .tdt-value { margin: 0; display: grid; gap: 3px; min-width: 0; font: 400 14px/1.45 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
 .tdt-sub { display: block; font: 400 13px/1.45 var(--font-body); color: var(--text3); }
-.tdt-sub.trc-host { font-family: var(--font-mono); font-size: 13px; }
+.tdt-sub.trc-host { font-family: var(--font-mono); font-size: var(--fs-label); }
 .tdt .trc-mint { display: flex; align-items: center; gap: 10px; }
 .tdt .trc-name { font: 560 15px/1.3 var(--font-body); color: var(--text); }
 .tdt .trc-name-link { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
@@ -748,7 +751,7 @@ a.token-action-btn:focus {
 .tdt .tv-unknown { color: var(--copper); }
 .tdt .tv-bad { color: var(--red); }
 .tdt .token-keysets { gap: 2px; }
-.tdt .token-keyset { display: block; font-size: 13px; }
+.tdt .token-keyset { display: block; font-size: var(--fs-label); }
 .tdt .token-keyset-meta, .tdt .token-keyset-id { color: var(--text3); }
 .tdt .tks-active { color: var(--text3); }
 .tdt .token-note { color: var(--amber); }
@@ -822,3 +825,7 @@ a.token-action-btn:focus {
   .wizard-rec-actions { grid-column: 2; flex-direction: row; margin-top: 6px; }
   .wizard-rec-actions .wizard-rec-wallet { margin-top: 0; }
 }
+
+/* T2 (report 2026-12-20): what the pasted text was recognised as. Green for a match, amber when it is not what the field takes. */
+.in-pill { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border: 1px solid var(--green-soft-strong); border-radius: 8px; background: var(--green-soft); color: var(--text); font-size: var(--fs-label); }
+.in-pill.is-warn { border-color: var(--amber-soft-strong); background: var(--amber-soft); color: var(--text); }

@@ -69,8 +69,9 @@ several of these exist because the same logic had drifted across components.
   in June 2026"), or `null`. Mint Detail header only. "by MintRadar" tells it apart from the NIP-87 announcement date:
   this is `discovered_at` (when MintRadar first indexed the mint), the other is the mint's own announcement, and the two
   can differ substantially. Since 2026-12-15 (review F3) a mint whose `discovered_at` falls in the tracking start month
-  (`TRACKING_START_YEAR` / `TRACKING_START_MONTH`, June 2026) or earlier reads "Tracked since MintRadar started (June
-  2026)": those 47 of 61 mints were indexed when MintRadar started, so the month said nothing about the mint.
+  (`TRACKING_START_YEAR` / `TRACKING_START_MONTH`, June 2026) or earlier shows no line at all (`firstSeenLabel` returns
+  null; review 2026-12-19, X3, owner; from 2026-12-15 it read "Tracked since MintRadar started (June 2026)"): those
+  mints were indexed when MintRadar started, so the month said nothing about the mint.
 - **"Shared keys" row (owner 2026-12-15, review N5, "factual wording")** under "Found through" in the Overview's Mint info, only when another mint shares a key: `relatedMints()` (`utils/relatedMints.ts`) from `/api/mints/known` alone — the same NUT-06 `pubkey` ("Reports the same mint key as <link> (host)") and/or the same NIP-87 announcer `nostrAnnouncePubkey` ("Announced on Nostr by the same key as …"; both: "Reports the same mint key and the same Nostr announcer as …"), both compared case-insensitively, only while BOTH mints answered within 7 days and neither is archived. Never "same operator" and never the contact list: either side can declare these facts alone (a copied key, an announcement by anyone). Live on 2026-12-15: mint.hashu.io ↔ mine.hashu.io (key + announcer), mint.nostrodomo.net ↔ mint.sharegap.net (key). Tests: `relatedMints.test.ts`.
 - **NIP-87 announcement row** ("Nostr announcement" row of the Overview's "Mint info", `.md-info-nip87`, built in
   `MintDetail.tsx` as `nip87Line` and passed to `OverviewTab`; `data-testid="md-nip87"`; the link is underlined, axe
@@ -143,7 +144,9 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
 - **Facts** (`dl.card-facts`): Latency (or "Last seen" for an offline mint), Uptime 24 h (`data-testid="card-uptime-24h"`,
   ochre below the recommendation limit), Reviews (★ rating (count), the `reviewSurge` ⚠ flag `.card-review-surge-flag`,
   or "None yet", `.card-reliability-no-reviews`; `e2e/mint-card-community-rating.spec.ts`). The data labels ("Latency", "Uptime 24 h", "Reviews"), the review count
-  and the foot line are 13px (`--fs-label`); "24 h" / "Now" and the chips stay 12px.
+  and the foot line are 13px (`--fs-label`); the chips stay 12px. No "24 h … Now" scale under the bars since review
+  2026-12-19 (X1): "Uptime 24 h" beside them says the window. No entry animation; a sort change moves the cards (M5,
+  `docs/claude/design-palette-and-chrome.md`). Under the grid "Showing N of M" only when some mints are not shown (X2).
 - **Latency location:** no "· Nuremberg" suffix on the card (it read as the mint's location). The probe location is said
   once above the cards: `cardsLatencyNote()` (`constants/probeLocation.ts`) in the Dashboard status strip ("last checked …
   · latency: 24 h median from Nuremberg") and in the Watchlist summary line.
@@ -273,6 +276,8 @@ remove the `MintDetail.css` copies unless it imports `WatchLoginModal.css`.
 Moved out of `MintDetail.tsx` on 2026-12-11 (no behaviour change) with `MintBackLink` and `httpErrorTooltip`; every value and setter still comes from `MintDetail.tsx` as props.
 
 Styles in the "phase 4a" and "Mockup alignment, 2026-11-19" blocks at the end of `MintDetail.css`.
+- **Phone status (T5, review 2026-12-19, owner):** below 768 px the state ("● Online") starts the URL line
+  (`.md-url-row`, `isMobile`), so the name line holds only the name and the star; desktop keeps the state after the name.
 - **Back:** "‹ All mints", a link to `/` on its own row; a mint opened from Stats shows "‹ Stats" instead (see
   `stats-dashboard-watchlist-ui.md`, D1).
 - **Icon** fixed 64px (48px on phones). **Name row:** `div.md-name` with `h1.md-name-h1` holding ONLY the mint name, then
@@ -358,8 +363,9 @@ without `uptimeDaily30`. Daily colours: green >= 99.5 %, amber >= 95 %, red belo
 ## Reliability Score breakdown ("How the N is made")
 
 - **Where:** the panel `.md-reliability-panel` in the Overview side column, and the breakdown dialog (opened by "How it is
-  made" in the strip, at every width). Title "How the <score> is made", "Methodology version N" (the dialog header has the link "Methodology
-  v{METHODOLOGY_VERSION}" instead), a "Methodology" link to `/methodology`, then the five rows with the limited-data / last-score / new-mint notes. No gauge and no band badge in the
+  made" in the strip, at every width). Title "How the <score> is made" with the link "Methodology v{METHODOLOGY_VERSION}" to `/methodology` beside it
+  (accessible name "Methodology version N"; review 2026-12-19, X4: the line under the title is gone; the dialog header
+  has the same link), then the five rows with the limited-data / last-score / new-mint notes. No gauge and no band badge in the
   panel: the score and its sentence are in the strip only.
 - **Rows:** `ReliabilityBreakdownRow` (`MintDetail.tsx`) renders one row (label + ⓘ `InfoTooltip` + measured value + score
   bar) from `reliabilityBreakdownRows`, so the panel and the dialog render the same data. The score formula tooltip lists
@@ -481,8 +487,8 @@ Styles in the "phase 4b" block of `MintDetail.css`.
 - **Units and methods** (`.md-methods-table`): Unit (`.unit-badge`) | "Mint (deposit)" | "Melt (withdraw)", since
   2026-12-13 (owner) the method names as the mint states them, one per line in the mono face (`methodNames()`,
   `<code class="md-method-name md-method-line">`: bolt11, bolt12, onchain, others by name; "Disabled by the mint" /
-  "None declared" as in Compare), the legend `MethodLegend` under the table ("bolt11 = Lightning invoice · bolt12 =
-  Lightning offer · onchain = Bitcoin transaction", known methods only, `methodLegend()` in `feesLimits.ts`), and a line
+  "None declared" as in Compare), each known name an `InfoTooltip` chip with its meaning (`PAYMENT_METHOD_MEANING`,
+  dotted underline; review 2026-12-19, X6: it replaced the `MethodLegend` line under this table), and a line
   pointing to the NUTs tab for limits and fees. Units in `sortUnits()` order. The MintCard "LN" chip, Compare and the
   wizard keep their words ("Lightning").
 - **Change dates** (`src/utils/changeDates.ts`, tests `changeDates.test.tsx`; render parts `components/mint/ChangeDate.tsx`:
@@ -503,7 +509,8 @@ Styles in the "phase 4b" block of `MintDetail.css`.
 
 ## Keysets panel
 
-One `keysetsPanel` (Overview side column at every width); heading hint `KEYSETS_HINT` (`.md-panel-hint`). Data: the live
+One `keysetsPanel` (Overview side column at every width); `KEYSETS_HINT` is the ⓘ after the title (review 2026-12-19,
+X5, owner; it was the visible `.md-panel-hint` line). Data: the live
 probe's `data.keysets`, else, for a mint whose latest probe is not online, the stored `lastKeysets` ([{id, unit, active,
 inputFeePpk}], with `offlineSince` and `lastKeysetsCheckedAt` on `/api/mints/known`; null / [] for online mints) captioned
 "from the last successful check on {date}"; neither: "Keyset data not available.". These names differ on purpose from
@@ -812,3 +819,12 @@ The two lines above (HI2, AU2) are superseded:
   Pinned by `e2e/report-1216c.spec.ts`.
 - **Audit (AU3):** the filter chips keep the desktop words on phones ("Withdrawals" cut to "Withdr." at 420 px and less); each swap is a two-line card on phones ("Withdrawal · 5 sat" with the result right, then the other mint and when).
 - **Reviews (RE1):** copy npub / open on Nostr / copy link are items of one ⋯ menu ("Review actions", role menu, Escape returns focus; hidden until hover/focus with a mouse, always shown on touch); a rating without a comment starts under the name like a comment; "Hide anonymous" is the copper check box of Filters; 10 reviews at once with "Showing 1–10 of N" and "Show 10 more" (`REVIEWS_PER_PAGE` 10; a review deep link shows every review up to it).
+
+## Lightning panel and Specification (2026-12-20, report D4)
+- Overview right column: How the score is made, **Lightning** (`pages/mintDetail/LightningPanel.tsx`, CSS `css/16-lightning-1220.css`), **Specification**. Specification is one card (`.md-spec`) holding Units and methods and Keysets (they were two cards); the panels inside keep their components and test ids.
+- Lightning reads `useLightningPublic()` (`GET /api/mints/lightning`, one request for all mints, 5 min stale time). It shows nothing for a mint without a check from the last 7 days; a failed request shows `LoadError`. Rows: the node (alias, else the short key; label "Reached through" when `via` is `hint`, i.e. the mint's own node is private behind it), channels, capacity (BTC), hosting network, short node key, a note when the node is not in the public graph or when other mints use the same node (chips link to them), a plain link to mempool.space (no request from our page). Facts only: no score, no colour verdict, no methodology change. The alias is untrusted text and is rendered as text. Formatting helpers: `utils/lightningFormat.ts`.
+- Get in touch and Network stay in the left card as before (owner, 2026-12-20: nothing is hidden behind a "Technical details" fold).
+
+## NUTs tab and Audit additions (2026-12-20, report D7, D8)
+- **NUTs tab:** the line under "Supported NUTs" adds " · network median N" (median count of tracked NUTs over the online, non-archived mints; `utils/networkNutMedian.ts`, hidden for fewer than 5 mints) and, when a tracked NUT is not offered, "Missing: NUT-15 (name), ...".
+- **Audit, Recent swaps:** under the All / Deposits / Withdrawals / Failed chips a second row "N failed: Lightning payment 2, Swap 1, ..." (`failedSwapStages` in `utils/auditCz.ts`, `.au-stage` chips). A stage chip sets the filter to Failed and shows only the rows that broke at that stage; the grey "not counted" rows are not in it.

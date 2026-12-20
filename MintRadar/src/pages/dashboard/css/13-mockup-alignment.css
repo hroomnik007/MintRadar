@@ -40,7 +40,7 @@
   padding: 0 12px; min-width: 190px; text-align: left;
 }
 .sort-menu .sort-select-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sort-menu .sort-select-chevron { position: static; transform: none; flex: none; color: var(--text2); transition: transform .15s ease; }
+.sort-menu .sort-select-chevron { position: static; transform: none; flex: none; color: var(--text2); transition: transform var(--d1) var(--eo); }
 .sort-menu .sort-select[aria-expanded="true"] .sort-select-chevron { transform: rotate(180deg); }
 .sort-menu-list {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; min-width: 100%; margin: 0; padding: 4px;
@@ -96,7 +96,7 @@
 }
 @media (pointer: coarse), (max-width: 600px) {
   /* 16px stops iOS from zooming the page when the field is tapped (the Single field already has it). */
-  .submit-modal .bulk-textarea { font-size: 16px; }
+  .submit-modal .bulk-textarea { font-size: var(--fs-md); }
 }
 .submit-modal-overlay { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); }
 .submit-modal { max-height: calc(var(--vv-h, 100dvh) - 24px); }
@@ -125,9 +125,9 @@
 .submit-modal-input:focus, .submit-modal-input:focus-visible,
 .bulk-textarea:focus, .bulk-textarea:focus-visible { outline: none; border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
 .submit-probe-preview.submit-probe-found { display: flex; align-items: center; gap: 12px; }
-.submit-probe-ok { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 13px; color: var(--accent); }
+.submit-probe-ok { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: var(--fs-label); color: var(--accent); }
 .submit-probe-ok-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
-.submit-open-link { margin-right: auto; font-size: 14px; color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+.submit-open-link { margin-right: auto; font-size: var(--fs-sm); color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
 .submit-open-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
 .submit-probe-preview.submit-probe-found { background: var(--bg3); border-color: var(--border); }
 .submit-probe-found .submit-probe-name { margin-bottom: 2px; font-size: 15px; }

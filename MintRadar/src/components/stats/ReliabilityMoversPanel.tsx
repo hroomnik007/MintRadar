@@ -1,3 +1,4 @@
+import { InfoTooltip } from '../InfoTooltip'
 import type { ReactNode } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -110,8 +111,8 @@ export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, 
     <div className="stats-panel stats-movers-panel">
       <div className="stats-panel-head">
         <div>
-          <div className="stats-panel-title">Score movers</div>
-          <div className="stats-panel-desc">Test mints are not included.</div>
+          {/* X9 (review 2026-12-19): behind the ⓘ, not a permanent line. */}
+          <div className="stats-panel-title">Score movers<InfoTooltip iconSize={12} width={200} about="Score movers" text="Test mints are not included." /></div>
         </div>
         <div className="stats-tab-toggle">
           <button type="button" className={`stats-tab-btn${period === '7d' ? ' active' : ''}`} onClick={() => onPeriodChange('7d')}>7d</button>

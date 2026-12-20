@@ -46,12 +46,13 @@ test.describe('MintCard — copy & reduced badge set', () => {
   })
 
   // The "up 24h" chip went with the 2026-11-19 redesign; since 2026-11-22 (owner) the card shows the last 24 hours:
-  // 24 hourly bars ("24 h" … "Now") and the Uptime 24 h fact. Mint Detail keeps the 30 daily bars.
+  // 24 hourly bars and the Uptime 24 h fact. Mint Detail keeps the 30 daily bars. The "24 h … Now" scale under the bars
+  // went with review 2026-12-19 (X1): the fact beside them already says "24 h".
   test('the card shows 24 hourly bars and the Uptime 24 h fact, no "up 24h" chip', async ({ page }) => {
     await page.goto('/?status=all')
     const alpha = card(page, 'Alpha Mint')
     await expect(alpha.locator('.uptime-bars i')).toHaveCount(24)
-    await expect(alpha.locator('.uptime-scale')).toHaveText('24 hNow')
+    await expect(alpha.locator('.uptime-scale')).toHaveCount(0)
     await expect(alpha.locator('.card-facts')).toContainText('Uptime 24 h')
     await expect(alpha.locator('.card-facts')).not.toContainText('30 d')
     await expect(alpha).not.toContainText('up 24h')
@@ -167,11 +168,9 @@ test.describe('MintCard — copy & reduced badge set', () => {
     await expect(page.locator('.mint-card')).toHaveCount(4)
     const statusText = await page.getByTestId('dash-showing').textContent()
     const tile = statusText?.match(/Showing (\d+) mints/)?.[1]
-    const footer = await page.locator('.grid-showing-note').textContent()
-    const footerN = footer?.match(/of (\d+)/)?.[1]
-    expect(footerN).toBe(tile)
-    // 4 mock mints, none degraded → "Showing 4 of 4", tile "4".
-    expect(footerN).toBe('4')
+    // 4 mock mints, all on screen → tile "4" and no "Showing 4 of 4" under the grid (X2, review 2026-12-19).
+    expect(tile).toBe('4')
+    await expect(page.locator('.grid-showing-note')).not.toContainText('Showing')
   })
 })
 

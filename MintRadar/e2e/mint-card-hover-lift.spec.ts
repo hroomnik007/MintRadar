@@ -7,6 +7,7 @@ const card = (page: import('@playwright/test').Page) => page.locator('.mint-card
 const lift = (page: import('@playwright/test').Page) => card(page).evaluate(e => getComputedStyle(e).translate)
 
 test('a mouse hover lifts the card 2px and adds a shadow', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' }) // the config runs every spec with reduced motion
   await installApiMocks(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')

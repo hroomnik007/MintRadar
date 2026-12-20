@@ -118,8 +118,9 @@ for (const phone of PHONES) {
       await page.setViewportSize(phone)
       await loadRoute(page, AUDIT_ROUTES.find(r => r.id === 'stats')!)
       await layoutReady(page)
+      // Five factor ⓘ, plus the title's ⓘ and the band word (review 2026-12-19, X8).
       const triggers = page.locator('.stats-nhi-panel [data-tooltip-trigger]')
-      await expect(triggers).toHaveCount(5)
+      await expect(triggers).toHaveCount(7)
       for (const box of await triggers.evaluateAll(els => els.map(e => e.getBoundingClientRect()))) {
         expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_PX)
         expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_PX)

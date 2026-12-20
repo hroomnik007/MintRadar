@@ -63,12 +63,13 @@ test.describe('Watchlist — "Showing X of Y" only when the list is cut short', 
     await expect(page.locator('.wl-showing')).toHaveText('Showing 20 of 60')
   })
 
-  test('the Dashboard keeps its own "Showing X of Y" note', async ({ page }) => {
+  test('the Dashboard follows the same rule: no "Showing X of Y" note with every mint on screen (X2, review 2026-12-19)', async ({ page }) => {
     await mockRelays(page)
     await installApiMocks(page)
     await loginAs(page)
     await page.goto('/?status=all')
-    await expect(page.locator('.grid-showing-note')).toHaveText(/^Showing 4 of 4/)
+    await expect(page.locator('.mint-card')).toHaveCount(4)
+    await expect(page.locator('.grid-showing-note')).not.toContainText('Showing')
   })
 
   for (const [width, height] of [[1440, 500], [390, 800]] as const) {

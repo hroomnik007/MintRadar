@@ -22,7 +22,7 @@
   font-weight: 500;
   color: var(--text3);
   cursor: pointer;
-  transition: color 150ms ease, border-color 150ms ease;
+  transition: color var(--d1) var(--eo), border-color var(--d1) var(--eo);
   margin-bottom: -1px;
 }
 
@@ -66,7 +66,7 @@
 }
 
 .md-panel-title {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -83,7 +83,7 @@
 }
 .md-vh-table th {
   text-align: left;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--t3);
   text-transform: uppercase;
@@ -111,19 +111,19 @@
   .md-vh-table th:last-child, .md-vh-table td:last-child { padding-right: 0; }
   .md-vh-table td { padding-top: 10px; padding-bottom: 10px; vertical-align: top; line-height: 1.4; }
   .md-vh-table .md-vh-date { padding: 10px 8px 10px 0 !important; }
-  .md-vh-table .md-vh-ver { font-size: 12px; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .md-vh-table .md-vh-ver { font-size: var(--fs-xs); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 }
 .md-vh-table tr:first-child td { border-top: none; }
 .md-vh-table th:last-child,
 .md-vh-table td:last-child { padding-right: 0; }
 .md-vh-date {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   font-family: var(--font-mono);
   white-space: nowrap;
 }
 .md-vh-ver {
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-family: var(--font-mono);
   white-space: nowrap;
   overflow: hidden;

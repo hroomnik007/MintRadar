@@ -54,6 +54,9 @@ test('the panel says that test mints are not included', async ({ page }) => {
   await page.goto('/stats')
   const panel = page.locator('.stats-movers-panel')
   await panel.scrollIntoViewIfNeeded()
-  await expect(panel.locator('.stats-panel-desc')).toHaveText('Test mints are not included.')
+  // Since review 2026-12-19 the sentence is the ⓘ after the title, not a line under it.
+  await expect(panel.locator('.stats-panel-desc')).toHaveCount(0)
+  await panel.locator('.stats-panel-title [data-tooltip-trigger]').click()
+  await expect(page.getByRole('tooltip')).toHaveText('Test mints are not included.')
 })
 

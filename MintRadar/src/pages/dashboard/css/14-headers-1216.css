@@ -74,16 +74,23 @@
 .fp-close::before { content: ''; position: absolute; inset: -4px; }
 .fp-sheet-body { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; padding-bottom: 8px; }
 .fp-sheet .fp-group { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 0; border-top: 1px solid var(--border); }
-.fp-sheet .fp-label { font-size: 13px; }
+.fp-sheet .fp-label { font-size: var(--fs-label); }
 .fp-sheet .fp-seg { justify-self: stretch; grid-auto-columns: 1fr; height: 40px; }
 .fp-sheet .fp-seg .filter-seg-opt { padding: 0 6px; }
-.fp-sheet .fp-checks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; }
-.fp-sheet .fp-check { height: 44px; }
+.fp-sheet .fp-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp-sheet .fp-check { height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 8px; }
+/* Mobile report 2026-12-20, M3: the many-choice groups are chips; the drawn box is hidden, a copper frame and tint say "on". */
+.fp-sheet .fp-check input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.fp-sheet .fp-check:has(input:checked) { border-color: var(--action); background: color-mix(in srgb, var(--action) 14%, transparent); color: var(--text); }
+.fp-sheet .fp-check:has(input:checked)::after { content: ''; width: 14px; height: 14px; background: var(--action); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; order: -1; }
+.fp-sheet .fp-check:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: 2px; }
+.fp-active { margin-left: 8px; font-size: var(--fs-sm); font-weight: 400; color: var(--action); }
+.fp-sheet-actions { display: flex; align-items: center; gap: 14px; }
 .fp-sheet .fp-hint { grid-column: 1 / -1; }
 .fp-sheet .fp-rel .filter-slider { flex: 1 1 auto; width: auto; }
-.fp-sheet .fp-on { margin: 4px 0 0; font-size: 13px; }
+.fp-sheet .fp-on { margin: 4px 0 0; font-size: var(--fs-label); }
 .fp-sheet .fp-foot {
-  flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center;
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: center;
   padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--surface);
 }
 .fp-sheet .fp-buttons { display: contents; }

@@ -62,6 +62,8 @@ import { KeysetsPanel } from './mintDetail/KeysetsPanel'
 import { lastKnownKeysetsOf } from './mintDetail/keysetsData'
 import { ScoreBreakdownPanel } from './mintDetail/ScoreBreakdownPanel'
 import { UnitsMethodsPanel } from './mintDetail/UnitsMethodsPanel'
+import { LightningPanel } from './mintDetail/LightningPanel'
+import { networkNutMedian } from '@/utils/networkNutMedian'
 import { WatchLoginModal } from './mintDetail/WatchLoginModal'
 import { ReliabilityBreakdownModal } from './mintDetail/ReliabilityBreakdownModal'
 import { MintNotTracked, MintInvalidUrl } from './mintDetail/MintNotTracked'
@@ -808,6 +810,7 @@ function MintDetailContent({ url }: { url: string }) {
                 changes: mintChanges,
               } : null}
               supportsBackupRestore={supportsBackupRestore}
+              networkMedian={networkNutMedian(knownMintsData)}
               supportedNuts={offeredNuts}
               disabledNuts={disabledNuts}
               onSelectNut={setSelectedNut}
@@ -897,15 +900,21 @@ function MintDetailContent({ url }: { url: string }) {
             isNew={isNew} reliabilityBreakdownRows={reliabilityBreakdownRows} auditCapNote={auditCapNote} auditQuoteNote={auditQuoteNote}
             excused={excused || null} storedAuditCapLine={storedAuditCapLine} storedCapLine={storedCapLine} onSelectTab={selectTab} />
 
-          {knownMint?.units && knownMint.units.length > 0 && (
-            <UnitsMethodsPanel knownMint={{ ...knownMint, units: knownMint.units }} nut4Disabled={nut4Disabled} nut5Disabled={nut5Disabled} onOpenNuts={() => selectTab('nuts')} />
-          )}
+          {/* Lightning (report 2026-12-20, D4): the public node this mint is reached through. */}
+          <LightningPanel url={url} now={now} />
 
-          <div className="md-keysets-at-overview md-um-panel md-um-panel-keysets">
-            <KeysetsPanel url={url} lastKnownKeysets={lastKnownKeysets} liveKeysets={liveKeysets} lastKeysetsCheckedAt={knownMint?.lastKeysetsCheckedAt}
-              mintChanges={mintChanges} now={now} copiedContact={copiedContact} setCopiedContact={setCopiedContact}
-              keysetsExpandedFor={keysetsExpandedFor} setKeysetsExpandedFor={setKeysetsExpandedFor} />
-          </div>
+          {/* One Specification card (D4): Units and methods, then Keysets. */}
+          <section className="md-panel md-spec" aria-labelledby="md-spec-title">
+            <h2 id="md-spec-title" className="md-panel-title">Specification</h2>
+            {knownMint?.units && knownMint.units.length > 0 && (
+              <UnitsMethodsPanel knownMint={{ ...knownMint, units: knownMint.units }} nut4Disabled={nut4Disabled} nut5Disabled={nut5Disabled} onOpenNuts={() => selectTab('nuts')} />
+            )}
+            <div className="md-keysets-at-overview md-um-panel md-um-panel-keysets">
+              <KeysetsPanel url={url} lastKnownKeysets={lastKnownKeysets} liveKeysets={liveKeysets} lastKeysetsCheckedAt={knownMint?.lastKeysetsCheckedAt}
+                mintChanges={mintChanges} now={now} copiedContact={copiedContact} setCopiedContact={setCopiedContact}
+                keysetsExpandedFor={keysetsExpandedFor} setKeysetsExpandedFor={setKeysetsExpandedFor} />
+            </div>
+          </section>
         </div>
         )}
       </div>

@@ -17,15 +17,15 @@
 .rv-star[data-preview="true"] svg { fill: color-mix(in srgb, var(--yellow) 45%, transparent); }
 .rv-star:hover { transform: none; }
 .rv-rate { gap: 10px 14px; }
-.rv-rate-label { font-family: var(--font-body); font-size: 14px; color: var(--text3); min-height: 20px; }
+.rv-rate-label { font-family: var(--font-body); font-size: var(--fs-sm); color: var(--text3); min-height: 20px; }
 .rv-rate-label b { color: var(--text); font-weight: 600; }
 .rv-rate-label[data-chosen="true"] { color: var(--text2); }
 /* S4: a neutral chip, radius 5 (was a green pill, read as a state). */
 .rv-signer-badge {
   border-radius: 5px; background: transparent; border: 1px solid var(--border2); color: var(--text2);
-  font-size: 12px; padding: 1px 8px; text-transform: none; letter-spacing: 0;
+  font-size: var(--fs-xs); padding: 1px 8px; text-transform: none; letter-spacing: 0;
 }
-.rv-field-label { font-size: 13px; color: var(--text); }
+.rv-field-label { font-size: var(--fs-label); color: var(--text); }
 .rv-field-opt { color: var(--text3); }
 .rv-charcount { font-family: var(--font-mono); }
 /* Above the buttons now: read before the choice. */

@@ -14,7 +14,7 @@
 | `knownMintsSnapshot.ts` | `knownMints` (SWR cache), `computeKnownMints`, `loadKnownMints`, `invalidateKnownMints` |
 | `routes/meta.ts` | `/health`, `/api`, `/sitemap.xml` |
 | `routes/mints.ts` | `/api/mint/probe`, history, version-history, outages, recommend, known, icon, nip05, og, swaps, audit-cz, changes, nostr-reviews |
-| `routes/stats.ts` | `/api/stats`, reliability-trend, reliability-movers and their caches |
+| `routes/stats.ts` | `/api/stats`, `/api/mints/lightning` (per-mint public Lightning node, `lightningPublic.ts`, SWR cache like stats, read bucket), reliability-trend, reliability-movers and their caches |
 | `routes/wallet.ts` | `/api/wallets/*` |
 | `routes/submit.ts` | `POST /api/mint/submit`, `POST /api/mints/discover` |
 | `routes/notifications.ts` | subscribe / unsubscribe / list, `validateRelays`, the per-pubkey caps |

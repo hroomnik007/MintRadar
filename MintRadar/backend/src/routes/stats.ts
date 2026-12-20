@@ -13,6 +13,8 @@ import { timedSnapshot } from '../snapshotTiming.js'
 import { IS_DEV } from '../serverConfig.js'
 import { peekLatestReport } from '../monthlyReportStore.js'
 import { computeConcentration } from '../concentration.js'
+import { computeLightningPublic } from '../lightningPublic.js'
+import { createSwrCache } from '../knownMintsCache.js'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '../shared/methodology.js'
 
 export const router = Router()
@@ -156,6 +158,47 @@ export async function computeStats(): Promise<object> {
   const data = { totalMints: rows.length, onlineMints: online.length, offlineMints: offline.length, avgReliabilityScore, avgLatency24h, reliabilityDistribution: { low, moderate, high }, nutAdoption, top5ByReliabilityScore: top5, latestReport, keysetsV3, concentration }
   return data
 }
+
+// Per-mint Lightning node (lightningPublic.ts), for the Mint Detail panel, Compare and the Watchlist check. Same holder as
+// /api/stats; the query is one indexed join over `mints`, so a cold first request is cheap anyway.
+export const lightningPublic = createSwrCache<object>({
+  compute: timedSnapshot('lightning', async () => {
+    const result = await pool.query(`
+      SELECT m.url, m.name, m.ln_payee, m.ln_hint_nodes, m.ln_checked_at,
+        lnn.in_graph, lnn.alias, lnn.capacity_sat, lnn.channels, lnn.as_number, lnn.as_org, lnn.country
+      FROM mints m
+      LEFT JOIN ln_nodes lnn ON lnn.pubkey = COALESCE(m.ln_hint_nodes[1], m.ln_payee)
+      WHERE m.ln_payee IS NOT NULL AND m.ln_checked_at IS NOT NULL
+    `)
+    return computeLightningPublic((result.rows as Array<Record<string, unknown>>).map(r => ({
+      url: r['url'] as string,
+      name: publicMintNameOrHost(r['name'] as string | null, r['url'] as string),
+      isTest: isTestMint(r['url'] as string),
+      lnPayee: (r['ln_payee'] as string | null) ?? null,
+      lnHintNodes: (r['ln_hint_nodes'] as string[] | null) ?? null,
+      lnCheckedAt: (r['ln_checked_at'] as string | Date | null) ?? null,
+      lnNode: r['in_graph'] === null || r['in_graph'] === undefined ? null : {
+        inGraph: r['in_graph'] as boolean,
+        alias: (r['alias'] as string | null) ?? null,
+        capacitySat: r['capacity_sat'] === null || r['capacity_sat'] === undefined ? null : Number(r['capacity_sat']),
+        channels: (r['channels'] as number | null) ?? null,
+        asNumber: r['as_number'] === null || r['as_number'] === undefined ? null : Number(r['as_number']),
+        asOrg: (r['as_org'] as string | null) ?? null,
+        country: (r['country'] as string | null) ?? null,
+      },
+    })), Date.now())
+  }),
+  ttlMs: STATS_CACHE_TTL,
+})
+
+router.get('/api/mints/lightning', (_req: Request, res: Response): void => {
+  lightningPublic.get()
+    .then(data => sendCachedBody(res, cachedBodyOf(data), Math.floor(STATS_CACHE_TTL / 1000)))
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/mints/lightning]', err)
+      res.status(500).json({ error: 'Internal server error' })
+    })
+})
 
 router.get('/api/stats', (_req: Request, res: Response): void => {
   stats.get()

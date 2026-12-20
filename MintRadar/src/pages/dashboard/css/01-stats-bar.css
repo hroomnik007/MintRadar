@@ -63,7 +63,7 @@
 .stat-figure .stat-note { flex-shrink: 0; }
 
 .stat-unit {
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 500;
   color: var(--text-faint);
   font-family: var(--font-mono-data);
@@ -80,7 +80,7 @@
 .stat-card-btn:hover { border-color: var(--border-strong); }
 
 .stat-sub {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
   margin-top: 0;
   letter-spacing: 0.01em;
@@ -109,7 +109,7 @@
   color: var(--text-dim);
   cursor: default;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   text-align: left;
 }
 .dash-status-live {
@@ -122,7 +122,7 @@
 .dash-status-item b {
   font-family: var(--font-mono-data);
   font-weight: 650;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: var(--text);
   margin-right: 4px;
   /* Reserves the width of a two-digit count: the "—" shown while /api/mints/known is pending and the numbers that
@@ -157,7 +157,7 @@
 
 .grid-score-explainer {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-label);
   line-height: 1.45;
   font-weight: 500;
   color: var(--t2);
@@ -167,7 +167,7 @@
   .grid-score-explainer { white-space: nowrap; }
 }
 @media (max-width: 600px) {
-  .grid-score-explainer { flex-basis: 100%; font-size: 13px; }
+  .grid-score-explainer { flex-basis: 100%; font-size: var(--fs-label); }
 }
 
 .dash-actions {
@@ -182,11 +182,11 @@
   border-radius: 8px;
   padding: 6px 13px;
   color: var(--action-ink);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 500;
   cursor: pointer;
   font-family: var(--font-body);
-  transition: all var(--transition);
+  transition: var(--tr-ui);
   white-space: nowrap;
 }
 .dash-action:hover {
@@ -214,7 +214,7 @@
 .stat-icon.gray   { background: rgba(139, 148, 158, 0.1); color: var(--text-faint); }
 
 .stat-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   /* Token tweak: was --text-faint (--t3), which read muddy against --surface at
      10px uppercase. --text-dim (--t2) is the next tier up and already a token. */
   color: var(--text-dim);
@@ -225,7 +225,7 @@
 }
 
 .stat-value {
-  font-size: 20px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--text);
   font-family: var(--font-mono-data);
@@ -246,7 +246,7 @@
 /* Muted note on the value line (matches the Stats hero's density): "of all
    known", "from Nuremberg". Sits after the value / unit inside .stat-figure. */
 .stat-note {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text-faint);
   font-family: var(--font-body); /* a note, not code (was mono until 2026-11-18) */

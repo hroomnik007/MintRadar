@@ -13,17 +13,17 @@
 .mint-card:hover { border-color: var(--border-strong); }
 /* Hover lift (owner, 2026-11-22, after cashu.info's Mints cards: translateY(-2px) + a 2px accent-wash ring, 150ms):
    2px up, a soft drop shadow and a faint copper ring, mouse only (a tap must not leave a card lifted) and never with
-   reduced motion. `translate`, not `transform`: the fadein entry animation keeps its `transform` (fill: both) and
-   would win over a hover transform. */
+   reduced motion. `translate`, not `transform` (the card had a fadein entry animation that held `transform`; removed
+   2026-12-19, M5). */
 @media (hover: hover) and (pointer: fine) {
-  .mint-card { transition: box-shadow 150ms ease, border-color 150ms ease, translate 150ms ease; }
+  .mint-card { transition: box-shadow var(--d1) var(--eo), border-color var(--d1) var(--eo), translate var(--d1) var(--eo); }
   .mint-card:hover {
     translate: 0 -2px;
     box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.75), 0 0 0 2px var(--copper-soft);
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-  .mint-card { transition: box-shadow 150ms ease, border-color 150ms ease; }
+  .mint-card { transition: box-shadow var(--d1) var(--eo), border-color var(--d1) var(--eo); }
   .mint-card:hover { translate: none; }
 }
 .card-link::after { border-radius: 12px; }
@@ -59,7 +59,7 @@
 .mint-card .latency-unit { font-size: var(--fs-xs); margin-left: 2px; }
 .card-fact-reviews { justify-items: end; text-align: right; }
 .mint-card .card-reliability-rating { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 560; color: var(--text); min-height: 0; line-height: 1.25; gap: 4px; }
-.mint-card .card-reliability-star { font-size: 14px; color: var(--amber); }
+.mint-card .card-reliability-star { font-size: var(--fs-sm); color: var(--amber); }
 .mint-card .card-reliability-rating-n { font-size: var(--fs-label); font-weight: 400; color: var(--text2); }
 .mint-card .card-reliability-no-reviews { font-size: var(--fs-sm); color: var(--text3); min-height: 0; line-height: 1.25; }
 .card-foot { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: var(--fs-label); color: var(--text2); min-width: 0; }
@@ -188,3 +188,10 @@
   .card-foot:has(.card-payout-pill) { gap: 4px; }
   .card-foot .card-payout-pill { padding-inline: 4px; }
 }
+
+/* M5 (review 2026-12-19): when the sort order changes, each card moves to its new place over --d3; the page around it
+   does not cross-fade. Reduced motion: --d3 is 0. The card's name (--vt-name, set in MintCard) applies only while a
+   transition runs: a named element is a stacking context, which would trap the z-index of anything inside the card. */
+:root:active-view-transition .mint-card { view-transition-name: var(--vt-name); }
+::view-transition-group(*) { animation-duration: var(--d3); animation-timing-function: var(--eo); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }

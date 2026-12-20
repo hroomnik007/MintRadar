@@ -91,12 +91,12 @@ describe('mint card', () => {
     // No exact figure (older snapshot): the whole percent.
     expect(facts({ ...STEADY, uptimePct24h: 98, uptimePct24hExact: null })).toContain('Uptime 24 h98.0%')
   })
-  it('24 hourly bars, labelled "24 h" and "Now"', () => {
+  it('24 hourly bars, no "24 h" / "Now" scale under them (review 2026-12-19, X1)', () => {
     const hours = Array<number | null>(24).fill(100); hours[20] = 50
     const { container } = render(wrap(<MintCard mint={{ ...STEADY, uptimeHourly24: hours }} />))
     expect(container.querySelectorAll('.uptime-bars i')).toHaveLength(24)
     expect(container.querySelector('.uptime-bars')?.getAttribute('aria-label')).toBe('Uptime per hour, last 24 hours: 23 of 24 checked hours 99.5 % or more, lowest 50 %')
-    expect(container.querySelector('.uptime-scale')?.textContent).toBe('24 hNow')
+    expect(container.querySelector('.uptime-scale')).toBeNull()
   })
 })
 

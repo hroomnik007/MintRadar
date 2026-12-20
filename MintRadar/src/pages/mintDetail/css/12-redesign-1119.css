@@ -133,7 +133,7 @@
   .mint-detail .md-tabs .md-tab { padding: 12px 2px; text-align: center; font-size: var(--fs-sm); white-space: nowrap; min-width: 0; }
 }
 @media (max-width: 374px) {
-  .mint-detail .md-tabs .md-tab { font-size: 13px; letter-spacing: -0.01em; }
+  .mint-detail .md-tabs .md-tab { font-size: var(--fs-label); letter-spacing: -0.01em; }
 }
 /* "Open in Cashu.me" reads "Cashu.me" on phones, so the three actions fit one row. */
 .md-qb-short { display: none; }
@@ -172,7 +172,7 @@
 .mint-detail .md-panel-title { font-size: var(--fs-md); font-weight: 600; color: var(--text); margin: 0 0 12px; letter-spacing: 0; text-transform: none; }
 .mint-detail .md-info-label { font-family: var(--font-body); font-size: var(--fs-sm); color: var(--text2); }
 .mint-detail .md-info-value { font-family: var(--font-body); font-size: var(--fs-sm); word-break: normal; overflow-wrap: anywhere; }
-.mint-detail .md-info-value.md-info-code { font-family: var(--font-mono); font-size: 13px; }
+.mint-detail .md-info-value.md-info-code { font-family: var(--font-mono); font-size: var(--fs-label); }
 .mint-detail .md-mint-alert-title { font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-weight: 600; }
 
 /* Side column panels */
@@ -188,7 +188,7 @@
   margin: -4px 0 10px; padding: 8px 10px; border-radius: 8px;
   background: color-mix(in srgb, var(--amber) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
-  font-size: 13px; line-height: 1.45; color: var(--text2);
+  font-size: var(--fs-label); line-height: 1.45; color: var(--text2);
 }
 .md-rb-excused strong { color: var(--text); font-weight: 600; }
 .md-rb-excused-ic { color: var(--amber); }
@@ -264,7 +264,7 @@
 .md-ev-mark { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--action); justify-self: center; }
 .md-ev-outage .md-ev-mark { background: var(--red); }
 .md-ev-text b { font-weight: 600; }
-.md-ev-code { font-family: var(--font-mono); font-size: 13px; }
+.md-ev-code { font-family: var(--font-mono); font-size: var(--fs-label); }
 .md-ev-why { display: block; color: var(--text2); font-size: var(--fs-xs); margin-top: 2px; }
 .md-ev-kind { color: var(--text2); font-size: var(--fs-xs); white-space: nowrap; }
 /* The outage of the day picked on the "Last 30 days" bars (owner, 2026-11-26): a red wash and a red rule on the left,
@@ -389,7 +389,7 @@
 /* Results as text (the coloured chips are gone): green for a success, amber for a failure, muted when neutral. */
 .mint-detail .md-audit .au-res { font-family: var(--font-body); font-size: var(--fs-sm); padding: 0; min-height: 0; border-radius: 0; background: none; }
 .mint-detail .md-audit .audit-swaps-table td, .mint-detail .md-audit .audit-swaps-table th { font-family: var(--font-body); }
-.mint-detail .md-audit .audit-swaps-table td.au-mono { font-family: var(--font-mono); font-size: 13px; }
+.mint-detail .md-audit .audit-swaps-table td.au-mono { font-family: var(--font-mono); font-size: var(--fs-label); }
 
 @media (max-width: 900px) {
   .mint-detail .md-audit .au-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -408,13 +408,13 @@
 /* The narrowest phones: two figures per row leave ~110px of text, so the tiles pad less and the labels may wrap. */
 @media (max-width: 400px) {
   .mint-detail .md-audit .au-dir { padding: 12px 10px 12px 12px; }
-  .mint-detail .md-audit .au-dir-label { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+  .mint-detail .md-audit .au-dir-label { font-size: var(--fs-label); white-space: normal; overflow-wrap: anywhere; }
 }
 
 /* ── 2026-11-19 redesign, phase 4f: Reviews ────────────────────────────────────────────────────────────────────────
    A summary (average, counts, one bar per star, what a signed review means, the write button) beside the list. */
 .md-rv { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
-.md-rv-avg { font-family: var(--font-display); font-size: 64px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; }
+.md-rv-avg { font-family: var(--font-display); font-size: var(--fs-display); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; }
 .md-rv-stars { color: var(--amber); font-size: var(--fs-lg); letter-spacing: 1px; margin-top: 4px; }
 .md-rv-counts { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text2); }
 .md-rv-hist { display: grid; gap: 6px; margin-top: 14px; }

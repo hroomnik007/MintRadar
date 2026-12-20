@@ -197,7 +197,8 @@ export function isNewMint(
 // MintRadar started tracking in June 2026 and indexed every mint it could find then (47 of 61 on 2026-12-15), so for
 // those mints the month says when MintRadar started, not that the mint is new: they get "Tracked since MintRadar
 // started (June 2026)" instead (review 2026-12-15, F3). A discovered_at before the start month (test fixtures) counts
-// as the start month.
+// as the start month. Since review 2026-12-19 (X3, owner) those mints get no line at all: it said nothing about the
+// mint, and the History tab still has the date.
 export const TRACKING_START_YEAR = 2026
 export const TRACKING_START_MONTH = 6 // 1-12, UTC
 export function firstSeenLabel(discoveredAt: string | null | undefined): string | null {
@@ -205,7 +206,7 @@ export function firstSeenLabel(discoveredAt: string | null | undefined): string 
   const d = new Date(discoveredAt)
   if (!Number.isFinite(d.getTime())) return null
   if (d.getUTCFullYear() * 12 + d.getUTCMonth() + 1 <= TRACKING_START_YEAR * 12 + TRACKING_START_MONTH) {
-    return 'Tracked since MintRadar started (June 2026)'
+    return null
   }
   const month = d.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })
   return `First seen by MintRadar in ${month} ${d.getUTCFullYear()}`

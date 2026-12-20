@@ -13,15 +13,15 @@ const TOLERANCE = 12 // a reservation may differ from the loaded height by at mo
 
 // Loaded heights of the fixture (px), measured with the scratch script described in the docs. `stack` = Most reliable.
 const LOADED: Record<number, { head: number; board: number; nhi: number; stack: number }> = {
-  // Re-measured 2026-12-17 (movers top 5, the movers' methodology note removed, NUT coverage rows fill their card): 1 px
-  // sweep. From 1280 the movers card is as tall as Most reliable beside it.
-  1440: { head: 93.6, board: 2361.8, nhi: 345.8, stack: 427.6 },
+  // Re-measured 2026-12-20 after review 1219 (Stats explanations into ⓘ, 13 px small text, the fifth figure on its own
+  // row up to 1023 px): 1 px sweep. From 1280 the movers card is as tall as Most reliable beside it.
+  1440: { head: 93.6, board: 2342.9, nhi: 328.7, stack: 420 },
   // 768-1279: Most reliable shares its row with the (taller) movers card, so it is that card's height.
-  1024: { head: 93.6, board: 2826.3, nhi: 410, stack: 855.5 },
-  // 768: CI's Chromium 159 lays the board out 16.8 px taller than the cloud sandbox's 158 (2527.5); the table follows CI.
-  768: { head: 93.6, board: 2544.3, nhi: 492.4, stack: 780.7 },
-  390: { head: 104.8, board: 3820.8, nhi: 418.3, stack: 376.8 },
-  320: { head: 104.8, board: 4031, nhi: 442.3, stack: 393.6 },
+  1024: { head: 93.6, board: 2807.4, nhi: 392.9, stack: 847.9 },
+  768: { head: 93.6, board: 2523.8, nhi: 452.1, stack: 775.9 },
+  // Phones since 2026-12-20: the band legend is back under the factors (two lines up to 400 px).
+  390: { head: 104.8, board: 3813.7, nhi: 402, stack: 372 },
+  320: { head: 104.8, board: 3966.7, nhi: 402, stack: 382 },
 }
 const WIDTHS = Object.keys(LOADED).map(Number)
 

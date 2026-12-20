@@ -40,7 +40,7 @@ test.describe('phone: first 10 mints + "Show all N"', () => {
     await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(14)
     await expect(page.locator('.card-name', { hasText: 'Offline Mint' })).toBeVisible()
     await expect(showAll).toHaveCount(0)
-    await expect(page.locator('.grid-showing-note')).toHaveText('Showing 15 of 15')
+    await expect(page.locator('.grid-showing-note')).not.toContainText('Showing') // X2 (review 2026-12-19): no "Showing N of N" when every mint is on screen.
     // Stays expanded on a reload of the same tab (Back from a mint page needs the same rows).
     await page.reload()
     await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(14)
@@ -115,7 +115,7 @@ test.describe('tablet and desktop never cut the list', () => {
       await expect(page.locator('.mint-grid .card-name')).toHaveCount(15)
       await expect(page.getByTestId('show-all-mints')).toHaveCount(0)
       await expect(page.getByTestId('show-less-mints')).toHaveCount(0)
-      await expect(page.locator('.grid-showing-note')).toHaveText('Showing 15 of 15')
+      await expect(page.locator('.grid-showing-note')).not.toContainText('Showing') // X2 (review 2026-12-19): no "Showing N of N" when every mint is on screen.
     })
   }
 })

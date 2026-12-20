@@ -44,3 +44,39 @@
     border-radius: 2px; background: var(--border2); pointer-events: none;
   }
 }
+
+/* M3 (UI/UX review 2026-12-19): a dialog arrives instead of appearing in one frame. The backdrop fades in over --d2; the
+   dialog fades and grows from .96 on desktop and slides up as a sheet on phones over --d3. @starting-style only runs
+   when the element is inserted, so nothing moves while a dialog is open; browsers without it show the dialog at once.
+   Closing stays instant (the dialogs unmount). Reduced motion: the tokens are 0 ms. */
+.nostr-modal-overlay, .rv-modal-overlay, .submit-modal-overlay, .qr-modal-overlay, .rb-overlay, .nm-overlay, .cmp-overlay,
+.nut-modal-overlay, .fp-overlay { transition: opacity var(--d2) var(--eo); }
+.nostr-modal, .rv-modal, .submit-modal, .qr-modal, .rb-modal, .nm, .md-picker-modal, .cmp-modal, .nut-modal, .fp-sheet {
+  transition: opacity var(--d2) var(--eo), scale var(--d2) var(--eo), translate var(--d3) var(--eo);
+}
+@starting-style {
+  .nostr-modal-overlay, .rv-modal-overlay, .submit-modal-overlay, .qr-modal-overlay, .rb-overlay, .nm-overlay, .cmp-overlay,
+  .nut-modal-overlay, .fp-overlay { opacity: 0; }
+  .nostr-modal, .rv-modal, .submit-modal, .qr-modal, .rb-modal, .nm, .md-picker-modal, .cmp-modal, .nut-modal, .fp-sheet { opacity: 0; scale: .96; }
+}
+@media (max-width: 767px) {
+  @starting-style {
+    .nostr-modal, .rv-modal, .submit-modal, .qr-modal, .rb-modal, .nm, .md-picker-modal, .cmp-modal, .nut-modal, .fp-sheet { opacity: 1; scale: 1; translate: 0 100%; }
+  }
+}
+
+/* M4 (review 2026-12-19): what a "Show …" / "More …" / Filters control reveals fades and slides in over --d2 instead of
+   appearing in one frame. Only content that does not exist at page load is listed (inactive keysets, the rows of a
+   phone column past its first five, the three alert pills, the desktop Filters panel), so nothing animates on load. */
+.md-keyset-row.is-inactive, .notify-more-pills, .filter-panel.fp:not(.fp-sheet) {
+  transition: opacity var(--d2) var(--eo), translate var(--d2) var(--eo);
+}
+@starting-style {
+  .md-keyset-row.is-inactive, .notify-more-pills, .filter-panel.fp:not(.fp-sheet) {
+    opacity: 0; translate: 0 -4px;
+  }
+}
+@media (max-width: 767px) {
+  .stats-run-list > li:nth-child(n+6) { transition: opacity var(--d2) var(--eo), translate var(--d2) var(--eo); }
+  @starting-style { .stats-run-list > li:nth-child(n+6) { opacity: 0; translate: 0 -4px; } }
+}

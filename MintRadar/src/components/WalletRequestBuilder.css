@@ -19,7 +19,7 @@
   padding: 0;
   color: var(--text2);
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: var(--fs-label);
   line-height: 1.4;
 }
 /* Scoped under .wg-builder: the page's `.about-text code { font-size: 0.9em }` has the same specificity, loads later
@@ -28,10 +28,10 @@
   margin-left: 4px;
   color: var(--text3);
   font-family: var(--mono-data);
-  font-size: 12px; /* the 12px floor of every phone text (e2e/mobile-polish.spec.ts) */
+  font-size: var(--fs-xs); /* the 12px floor of every phone text (e2e/mobile-polish.spec.ts) */
 }
-.wg-hint { margin: 0; color: var(--text3); font-size: 13px; line-height: 1.4; }
-.wg-error { margin: 0; color: var(--copper); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.wg-hint { margin: 0; color: var(--text3); font-size: var(--fs-label); line-height: 1.4; }
+.wg-error { margin: 0; color: var(--copper); font-size: var(--fs-label); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* Segmented radio group: the native radio covers its segment. */
 .wg-seg {
@@ -60,7 +60,7 @@
   padding: 0 12px;
   background: var(--surface-3);
   color: var(--text2);
-  font-size: 13px;
+  font-size: var(--fs-label);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -97,7 +97,7 @@
   border: 1px solid var(--border2);
   border-radius: 8px;
   color: var(--text2);
-  font-size: 13px;
+  font-size: var(--fs-label);
   cursor: pointer;
 }
 .wg-chip::before { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
@@ -144,7 +144,7 @@
   background: var(--accent);
 }
 .wg-range:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 8px; }
-.wg-readout { flex: 0 0 auto; min-width: 3.5ch; color: var(--text); font-family: var(--mono-data); font-size: 13px; text-align: right; }
+.wg-readout { flex: 0 0 auto; min-width: 3.5ch; color: var(--text); font-family: var(--mono-data); font-size: var(--fs-label); text-align: right; }
 
 /* Text and number inputs */
 .wg-input {
@@ -158,7 +158,7 @@
   border-radius: 8px;
   color: var(--text);
   font-family: var(--mono-data);
-  font-size: 16px; /* 16px keeps phones from zooming in on focus */
+  font-size: var(--fs-md); /* 16px keeps phones from zooming in on focus */
 }
 .wg-input-short { max-width: 220px; }
 .wg-input::placeholder { color: var(--text3); }
@@ -181,26 +181,26 @@
   border: 0;
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .wg-more-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
 .wg-chevron { flex: 0 0 auto; transition: transform var(--transition); }
 .wg-more-btn[aria-expanded='true'] .wg-chevron { transform: rotate(180deg); }
-.wg-more-count { color: var(--accent); font-size: 13px; }
+.wg-more-count { color: var(--accent); font-size: var(--fs-label); }
 .wg-more-panel { display: flex; flex-direction: column; gap: 16px; padding-top: 4px; min-width: 0; }
 .wg-more-panel[hidden] { display: none; }
 
 /* Checkboxes */
 .wg-checks { display: flex; flex-direction: column; gap: 0; }
-.wg-check { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text2); font-size: 14px; cursor: pointer; }
+.wg-check { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text2); font-size: var(--fs-sm); cursor: pointer; }
 .wg-check input { position: static; width: 20px; height: 20px; flex: 0 0 auto; opacity: 1; accent-color: var(--accent); }
 .wg-check:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: -2px; border-radius: 6px; }
 
 /* Pretty-print option under the curl block: reuses the .wg-check control (44px row, native checkbox, focus ring). */
 .wg-pretty { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .wg-pretty .wg-hint { padding-left: 30px; }
-.wg-pretty .wg-hint code { color: var(--text2); font-family: var(--mono-data); font-size: 12px; }
+.wg-pretty .wg-hint code { color: var(--text2); font-family: var(--mono-data); font-size: var(--fs-xs); }
 .wg-pretty .wg-check { align-self: flex-start; }
 
 /* Actions */
@@ -213,11 +213,11 @@
   border-radius: 8px;
   color: var(--text2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-label);
   cursor: pointer;
 }
 .wg-reset:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.wg-note { margin: 0; color: var(--text2); font-size: 14px; }
+.wg-note { margin: 0; color: var(--text2); font-size: var(--fs-sm); }
 
 @media (hover: hover) {
   .wg-seg-opt:not(.is-active):hover { background-image: linear-gradient(var(--border), var(--border)); color: var(--text); }

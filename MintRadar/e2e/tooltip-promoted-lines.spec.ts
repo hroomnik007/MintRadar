@@ -3,10 +3,11 @@ import { installTooltipMocks, mintPath, ALPHA, NEW_MINT, OPERATOR_MINT } from '.
 import { openWatchlist, mockNotifyApi } from './fixtures/watchlistNotify'
 import { mockRelays, installApiMocks } from './fixtures/mocks'
 
-// Three explanations that used to live only in a tooltip (or nowhere) are visible text now: the Keysets hint, "Capped
+// Explanations that used to live only in a tooltip (or nowhere) are visible text now: "Capped
 // at 75" under a new mint's score and the Operator note above the reviews. Each one shows where it belongs, only when it
 // applies, and fits at 320 / 390 / 1440 px without widening the page or being cut. The More alerts note was a visible
-// line from 2026-10-14 and is behind an ⓘ after the pills since 2026-12-11 (owner: the open card grew too tall).
+// line from 2026-10-14 and is behind an ⓘ after the pills since 2026-12-11 (owner: the open card grew too tall). The
+// Keysets hint was a visible line too and is an ⓘ after the title again since review 2026-12-19 (X5, owner).
 
 const VIEWPORTS = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]
 
@@ -22,15 +23,13 @@ for (const vp of VIEWPORTS) {
   test.describe(`${vp.width}px`, () => {
     test.use({ viewport: vp })
 
-    test('Keysets: the explanation is a visible line under the title', async ({ page }) => {
+    test('Keysets: the explanation is an ⓘ after the title, no line under it', async ({ page }) => {
       await installTooltipMocks(page)
       await page.goto(mintPath(ALPHA, '#overview'))
       const panel = page.locator('.md-keysets-at-overview') // every width since the 2026-11-19 redesign
-      const hint = panel.locator('.md-panel-hint')
-      await expect(hint).toBeVisible()
-      await expect(hint).toHaveText('Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.')
-      await expect(panel.locator('.md-panel-title [data-tooltip-trigger]')).toHaveCount(0)
-      expect(await hint.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
+      await expect(panel.locator('.md-panel-title')).toBeVisible()
+      await expect(panel.locator('.md-panel-hint')).toHaveCount(0)
+      await expect(panel.locator('.md-panel-title [data-tooltip-trigger]')).toHaveCount(1)
       expect(await noSideScroll(page)).toBe(true)
     })
 

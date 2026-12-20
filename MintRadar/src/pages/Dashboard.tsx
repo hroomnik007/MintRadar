@@ -510,10 +510,12 @@ function MintListView({
       {!collapsed && onShowLess && collapseTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
       <div className="grid-foot-line">
         <div className="grid-showing-note" style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-          {showingNoteText(shown, totalAll || sortedFiltered.length)}
+          {/* X2 (review 2026-12-19): "Showing 59 of 59" repeats the line above the grid; the count stays only while some
+              mints are not on screen (a collapsed phone list, a filter). */}
+          {shown.length < (totalAll || sortedFiltered.length) && showingNoteText(shown, totalAll || sortedFiltered.length)}
           <UnitHiddenNote excluded={unitExcluded} selected={unitSelected} search={search} />
         </div>
-        <CsvDownload mints={sortedFiltered} />
+        <CsvDownload mints={sortedFiltered} sep={shown.length < (totalAll || sortedFiltered.length)} />
       </div>
     </>
   )
@@ -521,11 +523,11 @@ function MintListView({
 
 // "Download CSV" (2026-12-14, owner-approved): every mint the current filters and search show, not only the cards on
 // screen (a collapsed phone list included). Built in the browser from the list already loaded (utils/mintsCsv.ts).
-function CsvDownload({ mints }: { mints: readonly KnownMint[] }) {
+function CsvDownload({ mints, sep }: { mints: readonly KnownMint[]; sep: boolean }) {
   if (mints.length === 0) return null
   return (
     <>
-      <span className="grid-csv-sep" aria-hidden="true">·</span>
+      {sep && <span className="grid-csv-sep" aria-hidden="true">·</span>}
       <button type="button" className="grid-csv-btn" onClick={() => downloadMintsCsv(mints)}>
         <Download size={14} aria-hidden="true" />
         Download CSV
@@ -604,10 +606,12 @@ function MintGrid({
       {!collapsed && onShowLess && collapseTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
       <div className="grid-foot-line">
         <div className="grid-showing-note" style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>
-          {showingNoteText(shown, totalAll || sortedFiltered.length)}
+          {/* X2 (review 2026-12-19): "Showing 59 of 59" repeats the line above the grid; the count stays only while some
+              mints are not on screen (a collapsed phone list, a filter). */}
+          {shown.length < (totalAll || sortedFiltered.length) && showingNoteText(shown, totalAll || sortedFiltered.length)}
           <UnitHiddenNote excluded={unitExcluded} selected={unitSelected} search={search} />
         </div>
-        <CsvDownload mints={sortedFiltered} />
+        <CsvDownload mints={sortedFiltered} sep={shown.length < (totalAll || sortedFiltered.length)} />
       </div>
     </>
   )
@@ -629,7 +633,7 @@ export default function Dashboard() {
 
   function commitFilters(
     next: { search?: string; sortBy?: SortByValue; sortDir?: 'asc' | 'desc'; filters?: FilterState; compareUrls?: string[] },
-    opts?: { replace?: boolean }
+    opts?: { replace?: boolean; viewTransition?: boolean }
   ) {
     const merged = {
       search: next.search ?? search,
@@ -923,11 +927,13 @@ export default function Dashboard() {
     try { localStorage.setItem('mintRadar_viewMode', mode) } catch { /* blocked or full storage: the choice lasts for this page view */ }
   }
 
+  // M5 (review 2026-12-19): a new sort order moves the cards to their new places (View Transitions, via the router;
+  // browsers without them just re-render). Filters and search still re-render at once.
   function handleSortClick(s: typeof sortBy) {
     if (s === sortBy) {
-      commitFilters({ sortDir: sortDir === 'asc' ? 'desc' : 'asc' })
+      commitFilters({ sortDir: sortDir === 'asc' ? 'desc' : 'asc' }, { viewTransition: true })
     } else {
-      commitFilters({ sortBy: s, sortDir: DEFAULT_SORT_DIRS[s] })
+      commitFilters({ sortBy: s, sortDir: DEFAULT_SORT_DIRS[s] }, { viewTransition: true })
     }
   }
 

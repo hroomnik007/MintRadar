@@ -1,3 +1,5 @@
+import { DetectPill } from '@/components/DetectPill'
+import { detectPaymentRequest } from '@/utils/inputDetect'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { InfoTooltip } from '@/components/InfoTooltip'
@@ -163,7 +165,8 @@ export function PaymentRequestInspector({ knownMints, list }: { knownMints: Know
     <div className="tool-card" data-testid="payment-request-inspector" ref={cardRef}>
       <div className="tool-header">
         <div className="tool-title">Payment request inspector<InfoTooltip label="Where the payment request goes" text={PAYMENT_REQUEST_PRIVACY_TEXT} iconSize={13} width={260} /></div>
-        <div className="tool-subtitle">Paste a Cashu payment request (NUT-18 creqA, NUT-26 creqB or a bitcoin: link that contains one) to read what it asks for and which mints it accepts.</div>
+        {/* X11 (review 2026-12-19): one short line; the formats (creqA, creqB, bitcoin:) are in the field's placeholder. */}
+        <div className="tool-subtitle">See what it asks for and which mints it accepts.</div>
       </div>
 
       <textarea
@@ -181,7 +184,9 @@ export function PaymentRequestInspector({ knownMints, list }: { knownMints: Know
         <button type="button" className="tool-btn-primary inspect-request-btn" onClick={inspect}>Inspect request</button>
         {/* Kept in the layout while hidden: on a phone it wraps under the button, and removing it on the first keystroke
             moved the page by a line. */}
-        <span className="pr-act-hint" style={isEmpty ? undefined : { visibility: 'hidden' }} aria-hidden={isEmpty ? undefined : true}>Paste a payment request first.</span>
+        {isEmpty
+          ? <span className="pr-act-hint">Paste a payment request first.</span>
+          : (() => { const d = detectPaymentRequest(input); return d ? <DetectPill d={d} /> : null })()}
       </div>
       {parsed.ok && parsed.link && <div className="pr-note" data-testid="pr-link-note">{bitcoinLinkNote(parsed.link)}</div>}
 

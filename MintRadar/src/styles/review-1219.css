@@ -1,0 +1,30 @@
+/* UI/UX review 2026-12-19 (owner approved), the parts in the initial bundle. T1: data people read is at least --fs-label (13px); 12px (--fs-xs) stays only
+   for chart axis ends, timestamps and chips; links inside data are --fs-sm (14px). Imported by App.tsx after the page CSS
+   of the initial bundle; the Stats page (lazy chunk) carries its part at the end of Stats.css. */
+.mint-card .card-host,
+.mint-card .card-reliability-label,
+.mint-detail .md-strip .md-sc-sub,
+.mint-detail .md-reliability-panel .rb-row-display,
+.md-panel-sub,
+.mint-detail .md-um-panel-methods .md-panel-hint,
+.mint-detail .md-nuts-works .md-panel-hint,
+.md-methods-table thead th,
+.md-hr-dev-note { font-size: var(--fs-label); }
+.md-strip-link { font-size: var(--fs-sm); }
+
+/* T3: prose lines stop at 68 characters (Methodology measured 98-120). Tables and code blocks keep their width. */
+.doc-page p, .doc-page li, .md-about-text, .md-about-more { max-width: 68ch; }
+
+/* T4: headings, mint names and page intros break into even lines (no lone "your sats."). */
+.page-head-title, .card-name, .md-name-h1, .md-panel-title { text-wrap: balance; }
+.page-head-desc { max-width: 64ch; }
+
+/* X5: a panel title with its ⓘ right after the words. */
+.md-title-tip { display: flex; align-items: center; gap: 6px; }
+/* X6: each method name of "Units and methods" opens its meaning; one per line, dotted underline = there is more. */
+.md-methods-table .info-tooltip--chip { display: flex; width: fit-content; }
+.md-methods-table .info-tooltip--chip .md-method-name { text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* T5: the line under the mint name: on phones "● Online" then the URL to copy (the status left the name line). */
+.md-url-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+.md-url-row > .md-url-copy { min-width: 0; }

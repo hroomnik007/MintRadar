@@ -561,6 +561,17 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/stats.html` (phone: `mobi
   the tiles have 14 px sides at 1024-1279 px (18 px before). New Stats CSS picks one of these tokens; the reservations
   were re-measured (`Stats.css` comment, the spec's `LOADED`).
 
+**Review 2026-12-19 (owner, supersedes parts of the mockup alignment below and of ST3):** the explanation lines under
+the panel titles are ⓘ now: "average uptime" (`avgUptimeLeftOutText`, the tile note says "last 24 h"), Network health
+(`nhiSubtitle()` + `NHI_REFRESH_TEXT` after the title; the band legend `.nhi-legend` is a line of dots under the factors: X8 moved it behind the band word on 2026-12-19, the owner put it back 2026-12-20),
+Most reliable (the ranking per tab), Score movers ("Test mints are not included."), Lightning node hosting ("Network of
+the public Lightning node behind each mint."; the line keeps "N of M on X"), and the sources ⓘ of Where the mints run
+gained "When a provider or node goes down, all its mints do." (shortened to stay within 220 characters; the foot keeps only the
+Lightning check). Small data text is 13 px (`--fs-label`, the movers' "before → now" keeps its 18 px line so the
+reserved card does not grow when /api/mints/known lands), the fifth figure of The network right now takes a whole row up
+to 1023 px, and on phones the Network health number stands beside its band word. Reservations re-measured 2026-12-20
+(`Stats.css` comment, the spec's `LOADED`). Overview of the review: `docs/claude/design-palette-and-chrome.md`.
+
 **Mockup alignment:**
 `stats.html`: "Five factors, weighted." with "Updated every 5 minutes." beside it from 768 px (`NHI_REFRESH_TEXT`, hidden
 on phones so the index panel keeps its measured height); "Average Reliability Score"; "The network right now" says
@@ -924,3 +935,11 @@ Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, ve
 - **NUT coverage:** the panel is a flex column and `.stats-nut-rows-grid` takes the rest of its height with
   `grid-auto-rows: 1fr`, so the rows spread over the card when Software in use beside it is taller (no empty block).
 - Reservations re-measured (Stats.css comment, `LOADED` in `e2e/stats-layout-shift.spec.ts`).
+
+## Compare "Shared fate" and phone Filters chips (2026-12-20)
+- **Compare:** a "Shared fate" panel (`components/CompareSharedFate.tsx`, `utils/sharedFate.ts`) between Operator and History. Rows: hosting network (`netAsn`/`netOrg`), Lightning node, node hosting, node size (from `/api/mints/lightning`). Equal values are amber; one sentence per shared node or network. It is always shown (not hidden by "Only differences", since equal values are its point). Test: `sharedFate.test.ts`.
+- **Phone Filters sheet (M3):** Unit, Software and Hide are chips (the checkbox is visually hidden, `:has(input:checked)` gives the copper frame and check mark), the header shows "N active" and "Reset" (the footer holds only "Show N mints"). Reliability stays a slider (owner). Desktop panel unchanged.
+
+## NUT coverage rows and the 404 page (2026-12-20)
+- **Stats NUT coverage (S7):** rows are 6 px tighter from 769 px; a NUT under 80 % coverage has its name and count in amber, the others are quieter. The tag pill (`.snr-nut-tag`) is unchanged (owner).
+- **404 page (G4):** a search field (goes to `/?q=<text>`) and links to Mints, Stats, Learn and About.

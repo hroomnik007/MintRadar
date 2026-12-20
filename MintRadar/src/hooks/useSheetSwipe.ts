@@ -9,8 +9,14 @@ const CLOSE_PX = 80
 
 export function useSheetSwipe(onClose: () => void) {
   const drag = useRef<{ y: number; el: HTMLElement } | null>(null)
+  // A released sheet glides back (M3, review 2026-12-19) instead of jumping; the drag itself follows the finger.
   const reset = () => {
-    if (drag.current) drag.current.el.style.transform = ''
+    const el = drag.current?.el
+    if (el) {
+      el.style.transition = 'transform var(--d2) var(--eo)'
+      el.style.transform = ''
+      el.addEventListener('transitionend', () => { el.style.transition = '' }, { once: true })
+    }
     drag.current = null
   }
   return {
@@ -19,6 +25,7 @@ export function useSheetSwipe(onClose: () => void) {
       if (!t || !window.matchMedia('(max-width: 767px)').matches) return
       const el = e.currentTarget
       if (t.clientY - el.getBoundingClientRect().top > GRIP_PX) return
+      el.style.transition = 'none'
       drag.current = { y: t.clientY, el }
     },
     onTouchMove: (e: TouchEvent<HTMLElement>) => {

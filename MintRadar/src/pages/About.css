@@ -28,7 +28,7 @@
 .about-toc-title {
   margin-bottom: 8px;
   color: var(--text3);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -60,7 +60,7 @@
 .about-h1 {
   margin-bottom: 20px;
   color: var(--text);
-  font-size: 28px;
+  font-size: var(--fs-xl);
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.015em;
@@ -83,7 +83,7 @@
 .about-updated {
   margin-bottom: 14px;
   color: var(--text3);
-  font-size: 13px;
+  font-size: var(--fs-label);
 }
 .about-text p { margin-bottom: 14px; }
 .about-text strong { color: var(--text); font-weight: 600; }
@@ -131,7 +131,7 @@
   border-bottom: 1px solid var(--border);
 }
 .about-card dl > div:last-child { border-bottom: 0; }
-.about-card dt { color: var(--text3); font-size: 13px; }
+.about-card dt { color: var(--text3); font-size: var(--fs-label); }
 .about-card dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 
 /* ── Narrow: pill navigation above the text ── */
@@ -183,7 +183,7 @@
     border: 1px solid var(--border-strong);
     border-radius: 999px;
     background: var(--bg2);
-    font-size: 13px;
+    font-size: var(--fs-label);
     text-decoration: none;
   }
   .about-toc-link:hover { border-color: var(--action); }

@@ -1,3 +1,5 @@
+import { DetectPill } from '@/components/DetectPill'
+import { detectToken } from '@/utils/inputDetect'
 import { SIGNATURE_CHECK_TEXT, CLAIM_FEE_TEXT, TEST_MINT_TEXT, TOKEN_PRIVACY_TEXT, CHECK_SPENT_NOTE, OPEN_IN_WALLET_NOTE } from '@/utils/tooltipTexts'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { passesWizardNutChecks } from '@/utils/nutFilters'
@@ -386,7 +388,8 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     <div className="tool-card">
       <div className="tool-header">
         <div className="tool-title">Token inspector<InfoTooltip label="Where the token goes" text={TOKEN_PRIVACY_TEXT} iconSize={13} width={260} /></div>
-        <div className="tool-subtitle">Paste a Cashu token (cashuB or cashuA) to see its mint, amount and reliability before you redeem it.</div>
+        {/* X11 (review 2026-12-19): one short line; the formats are in the field's placeholder. */}
+        <div className="tool-subtitle">See the mint, amount and reliability before you redeem it.</div>
       </div>
 
       <textarea
@@ -412,7 +415,7 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
             : phase === 'verifying' ? <><ShieldCheck size={14} aria-hidden="true" /> Verifying with mint…</>
             : 'Inspect token'}
         </button>
-        {!cleanToken && <span className="token-hint">Paste a token first.</span>}
+        {!cleanToken ? <span className="token-hint">Paste a token first.</span> : (() => { const d = detectToken(cleanToken); return d ? <DetectPill d={d} /> : null })()}
       </div>
 
       {parseError && inspected && (
@@ -1149,7 +1152,11 @@ export default function Tools() {
         title="Tools"
         description="Check a token before you redeem it, or find the mint that fits what you need."
       />
+      {/* Owner 2026-12-19: "Find a mint for me" first at every width (left column on desktop, top on phones). */}
       <div className="tools-grid">
+        <div id="pick" tabIndex={-1} className="tool-anchor">
+          <BestMintWizard knownMints={mints} />
+        </div>
         <div className="tools-col">
           <div id="token" tabIndex={-1} className="tool-anchor">
             <TokenInspector knownMints={mints} list={listState} />
@@ -1157,9 +1164,6 @@ export default function Tools() {
           <div id="payment-request" tabIndex={-1} className="tool-anchor">
             <PaymentRequestInspector knownMints={mints} list={listState} />
           </div>
-        </div>
-        <div id="pick" tabIndex={-1} className="tool-anchor">
-          <BestMintWizard knownMints={mints} />
         </div>
       </div>
     </div>

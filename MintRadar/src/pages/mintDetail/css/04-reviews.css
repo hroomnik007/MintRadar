@@ -2,7 +2,7 @@
 .reviews-header  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 
 .reviews-disclaimer {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   line-height: 1.5;
   margin: -2px 0 4px;
@@ -28,11 +28,11 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text3);
   cursor: pointer;
-  transition: all var(--transition);
+  transition: var(--tr-ui);
   white-space: nowrap;
 }
 .reviews-filter-chip:hover { border-color: var(--border2); color: var(--text2); }
@@ -64,11 +64,11 @@
   border-radius: var(--radius-m);
   padding: 9px 18px;
   color: var(--action-ink);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 600;
   cursor: pointer;
   font-family: var(--font-mono);
-  transition: all var(--transition);
+  transition: var(--tr-ui);
   letter-spacing: 0.03em;
   flex-shrink: 0;
 }
@@ -119,7 +119,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
@@ -132,13 +132,13 @@
 }
 .review-author-nip05 {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   color: var(--copper);
 }
 .review-author-nip05-claimed {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   color: var(--text2);
 }
@@ -146,7 +146,7 @@
   flex-shrink: 0;
   margin-left: 6px;
   padding: 1px 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
@@ -157,13 +157,13 @@
   border: 1px solid color-mix(in srgb, var(--text2) 45%, transparent);
 }
 .review-author-npub {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text3);
 }
 /* Neutral fact line under the npub of a review whose author key the mint lists as its contact (not an operator review). */
 .review-contact-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.35;
   color: var(--text3);
   overflow-wrap: anywhere;
@@ -175,8 +175,8 @@
   gap: 3px;
   flex-shrink: 0;
 }
-.review-stars { color: var(--yellow); font-size: 12px; letter-spacing: 1px; }
-.review-date { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.review-stars { color: var(--yellow); font-size: var(--fs-xs); letter-spacing: 1px; }
+.review-date { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 .review-comment {
   font-size: 15px;
   color: var(--text);
@@ -203,10 +203,10 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text3);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   cursor: pointer;
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 .reviews-page-btn:hover:not(:disabled):not(.active) { border-color: var(--border2); color: var(--text2); }
 .reviews-page-btn.active {
@@ -219,7 +219,7 @@
   min-width: 18px;
   text-align: center;
   color: var(--text3);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
 }
 
@@ -252,7 +252,7 @@
 }
 .rv-modal-heading { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .rv-modal-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); line-height: 1.3; }
-.rv-modal-sub { font-size: 13px; color: var(--text3); line-height: 1.35; }
+.rv-modal-sub { font-size: var(--fs-label); color: var(--text3); line-height: 1.35; }
 .rv-modal-close {
   background: none;
   border: 1px solid var(--border);
@@ -287,7 +287,7 @@
 .rv-star:hover { transform: scale(1.12); }
 .rv-star:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
 .rv-rate-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text3);
 }
@@ -315,20 +315,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   /* colour comes inline from avatarTextColor() (per tile) */
 }
 .rv-signer-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .rv-signer-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text3);
 }
 .rv-signer-id { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rv-signer-name {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text);
   font-weight: 500;
@@ -340,7 +340,7 @@
   flex-shrink: 0;
   margin-left: auto;
   align-self: center;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -354,7 +354,7 @@
 }
 
 .rv-field { margin-top: 14px; }
-.rv-field-label { display: block; margin-bottom: 6px; font-family: var(--font-body); font-size: 12px; color: var(--text2); }
+.rv-field-label { display: block; margin-bottom: 6px; font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); }
 .rv-textarea {
   width: 100%;
   background: var(--bg3);
@@ -362,7 +362,7 @@
   border-radius: 8px;
   padding: 8px 12px;
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   outline: none;
   font-family: var(--font-body);
   resize: vertical;
@@ -370,14 +370,14 @@
 }
 .rv-textarea:focus { border-color: var(--green); }
 .rv-charcount {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-family: var(--font-mono);
   color: var(--text3);
   text-align: right;
   margin-top: 4px;
 }
 
-.rv-msg { font-size: 12px; margin-top: 10px; }
+.rv-msg { font-size: var(--fs-xs); margin-top: 10px; }
 .rv-msg-error { color: var(--red); }
 .rv-msg-success { color: var(--accent); }
 
@@ -393,10 +393,10 @@
   border-radius: 8px;
   padding: 8px 16px;
   color: var(--text3);
-  font-size: 13px;
+  font-size: var(--fs-label);
   cursor: pointer;
   font-family: var(--font-body);
-  transition: all var(--transition);
+  transition: var(--tr-ui);
 }
 .rv-btn-cancel:hover { border-color: var(--border2); color: var(--text2); }
 .rv-btn-submit {
@@ -405,7 +405,7 @@
   border: none;
   border-radius: 8px;
   padding: 8px 18px;
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
   cursor: pointer;
   font-family: var(--font-body);
@@ -413,7 +413,7 @@
 }
 .rv-btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 .rv-permanence-note {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text3);
   text-align: right;
   margin: 8px 0 0 0;
@@ -426,7 +426,7 @@
   .rv-permanence-note { text-align: center; }
 }
 .unit-badge {
-  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700;
   color: var(--green-bright); background: var(--green-soft);
   border: 1px solid var(--green-soft-strong);
   padding: 3px 10px; border-radius: 100px;
@@ -436,7 +436,7 @@
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--amber);
 }

@@ -9,7 +9,7 @@
 @media (max-width: 900px) {
   .dashboard-controls { flex-wrap: wrap; gap: 6px; }
   .sort-segment { flex: 1 1 100%; }
-  .sort-btn { flex: 1; justify-content: center; padding: 5.5px 6px; font-size: 12px; }
+  .sort-btn { flex: 1; justify-content: center; padding: 5.5px 6px; font-size: var(--fs-xs); }
 }
 
 /* 901–1000px: search + Filters + sort + view toggle + reset + Submit mint need 991px on one row
@@ -34,7 +34,7 @@
    ~285px; 350–370px keep the 3px padding above. The scroll fallback stays for anything narrower. */
 @media (max-width: 349px) {
   .sort-segment { gap: 1px; }
-  .sort-btn { padding-inline: 1px; font-size: 12px; }
+  .sort-btn { padding-inline: 1px; font-size: var(--fs-xs); }
 }
 
 /* Search + Filters stay one row on landscape phones (~800–1000px) too. */
@@ -115,29 +115,29 @@
 
 
 .card-reliability-rating-val {
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-family: var(--font-mono-data);
   color: var(--text2);
 }
 .card-reliability-rating-n {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text3);
   font-family: var(--font-mono);
 }
 .card-reliability-star {
-  font-size: 13px;
+  font-size: var(--fs-label);
   color: var(--yellow);
   line-height: 1;
 }
 
 .dash-status-btn { gap: 28px; }
 .dash-action {
-  font-size: 13px;
+  font-size: var(--fs-label);
   padding: 8px 14px;
 }
-.grid-score-explainer { font-size: 14px; }
+.grid-score-explainer { font-size: var(--fs-sm); }
 
 .dash-status-end {
   margin-left: auto;
@@ -153,7 +153,7 @@
     margin-left: 0;
     flex: 1 0 100%;
     padding-top: 2px;
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
   .dash-intro {
     gap: 10px;

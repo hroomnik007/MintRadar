@@ -42,8 +42,8 @@ export function KeysetsPanel({ url, lastKnownKeysets, liveKeysets, lastKeysetsCh
     const shownKeysets = keysets && hiddenCount > 0 && !keysetsExpanded ? keysets.slice(0, activeCount) : keysets
     return (
       <div className="md-panel">
-        <div className="md-panel-title">Keysets</div>
-        <div className="md-panel-hint">{KEYSETS_HINT}</div>
+        {/* X5 (review 2026-12-19): what a keyset is sits behind the ⓘ, not as two permanent lines. */}
+        <div className="md-panel-title md-title-tip">Keysets<InfoTooltip iconSize={13} width={240} about="Keysets" text={KEYSETS_HINT} /></div>
         {lastKnown && <div className="md-panel-hint">from the last successful check on {formatDate(lastKeysetsCheckedAt)}</div>}
         {!keysets || keysets.length === 0 ? (
           <div style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-mono)'}}>Keyset data not available.</div>

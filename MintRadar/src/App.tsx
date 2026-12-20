@@ -13,6 +13,7 @@ import '@/pages/MintDetail.css'
 // UI/UX review 2026-12-16 (S7): one dialog family; after the page CSS above so it wins over older per-dialog rules.
 import '@/styles/dialogs-1216.css'
 import '@/styles/controls-1216.css'
+import '@/styles/review-1219.css'
 import Learn from '@/pages/Learn'
 import LearnModule from '@/pages/LearnModule'
 import Wallets from '@/pages/Wallets'

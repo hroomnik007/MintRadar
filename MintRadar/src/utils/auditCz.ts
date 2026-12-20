@@ -363,6 +363,22 @@ export function filterAuditSwaps(rows: AuditSwapRow[], filter: AuditSwapFilter):
   return rows
 }
 
+/** The failed swaps (not the grey ones) grouped by the stage they broke at, most first (report 2026-12-20, D8). */
+export function failedSwapStages(rows: AuditSwapRow[]): Array<{ key: string; label: string; count: number }> {
+  const by = new Map<string, number>()
+  for (const r of rows) {
+    if (r.state === 'OK' || r.neutral) continue
+    const k = r.stage ?? ''
+    by.set(k, (by.get(k) ?? 0) + 1)
+  }
+  return [...by.entries()]
+    .map(([key, count]) => {
+      const text = key === '' ? 'unknown stage' : auditCzStageText(key).replace(/^at /, '')
+      return { key, label: text.charAt(0).toUpperCase() + text.slice(1), count }
+    })
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+}
+
 export const AUDIT_SWAPS_MAX_DAYS = 30
 
 /** Swaps whose time falls in the last `days` days (rows without a time are kept). */

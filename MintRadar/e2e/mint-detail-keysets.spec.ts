@@ -49,13 +49,17 @@ test.describe('Mint Detail — Keysets panel placement (desktop)', () => {
     await expect(page.locator('.md-keysets-at-overview')).toHaveCount(0)
   })
 
-  test('the keyset explanation is visible text under the heading, not a tooltip', async ({ page }) => {
+  // X5 (review 2026-12-19, owner): the explanation moved from a line under the heading into an ⓘ after it.
+  test('the keyset explanation is an ⓘ after the heading, not a line under it', async ({ page }) => {
     await page.route('**/api/mint/probe**', route => route.fulfill({ json: probeWith(KS) }))
     await page.goto(`/mint/${encodeURIComponent(ALPHA)}`)
     const panel = page.locator('.md-keysets-at-overview')
     await expect(panel.locator('.md-panel-title', { hasText: 'Keysets' })).toBeVisible()
-    await expect(panel.locator('.md-panel-hint')).toHaveText('Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.')
-    await expect(panel.locator('.md-panel-title [data-tooltip-trigger]')).toHaveCount(0)
+    await expect(panel.locator('.md-panel-hint')).toHaveCount(0)
+    const tip = panel.locator('.md-panel-title [data-tooltip-trigger]')
+    await expect(tip).toHaveCount(1)
+    await tip.click()
+    await expect(page.getByRole('tooltip')).toHaveText('Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.')
   })
 
   test('lists active / inactive state and copies the full id', async ({ page }) => {
@@ -109,11 +113,11 @@ test.describe('Mint Detail — Keysets panel placement (mobile)', () => {
     await expect(page.locator('.md-keysets-at-overview')).toHaveCount(0)
   })
 
-  test('visible hint under the heading + active/inactive badges + copy still work', async ({ page }) => {
+  test('ⓘ after the heading + active/inactive badges + copy still work', async ({ page }) => {
     await page.route('**/api/mint/probe**', route => route.fulfill({ json: probeWith(KS) }))
     await openNutsTab(page)
     const panel = page.locator('.md-keysets-at-overview')
-    await expect(panel.locator('.md-panel-hint')).toHaveText(/tokens from old keys can still be spent/)
+    await expect(panel.locator('.md-panel-title [data-tooltip-trigger]')).toHaveCount(1)
     await panel.getByRole('button', { name: 'Show 1 inactive keyset' }).click()
     await expect(panel.getByText('Active', { exact: true })).toHaveCount(2)
     await expect(panel.getByText('Inactive', { exact: true })).toHaveCount(1)
