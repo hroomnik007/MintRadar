@@ -156,3 +156,5 @@ Under each inspector's field a pill says what the pasted text was recognised as:
 
 ## Wizard result line (2026-12-20, report T1)
 Above the recommendations: "N online mints match your answers. The best 3, with the reasons: Why these?" (`data-testid="wizard-match-line"`, N = the candidates before ranking; the link goes to `/methodology#components`). The one-sentence reasons per row existed already.
+
+- **Best Mint result cards (owner review 2026-12-20):** the three recommendations are separate cards, the best one with a green border and gradient (`wizard-rec-row--best`), a heading "Also good" before the other two (`wizard-rec-also`). The old bottom notes (`wizard-rec-exclusion-note`, `wizard-rec-note`) are gone; their text is in an `InfoTooltip about="the ranking"` in the best-match reason line.

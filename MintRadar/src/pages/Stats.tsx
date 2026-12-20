@@ -1,7 +1,7 @@
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
-import { outdatedSoftwareText, TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
+import { TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
 import { Fragment, useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
@@ -296,6 +296,11 @@ function SoftwareModal({ sw, versions, total, latest, allMints, onClose, duplica
 
 // A list of mints in one dialog: a city or the CDN bucket (highest score first), or the mints with a failed check in
 // the last 24 h (N1, lowest uptime first, the row ends with the 24 h uptime).
+/** The host of a mint URL for the second line under a name another row shares; the raw text when it does not parse. */
+function hostnameOf(url: string): string {
+  try { return new URL(url).hostname } catch { return url }
+}
+
 function MintListModal({ label, flag, heading, countText, note, mints, row, foot, onClose }: {
   label: string
   flag?: ReactNode
@@ -762,6 +767,19 @@ export default function Stats() {
     const outdated = new Set(versionDist.flatMap(d => d.versions.filter(v => v.badge === 'outdated').map(v => v.fullVersion)))
     return (knownMintsData ?? []).filter(m => m.online === true && m.version && outdated.has(m.version)).sort(BY_SCORE)
   }, [versionDist, knownMintsData])
+  // Report 2026-12-20: the outdated dialog groups the mints by software (the bigger group first), the furthest behind first,
+  // with the newest line of each software in the group heading and "N behind" on the row.
+  const outdatedInfo = useMemo(() => {
+    const behind = new Map<string, { sw: string; behind: number | null; latest: string | null; rank: number }>()
+    versionDist.forEach((d, rank) => d.versions.forEach(v => { if (v.badge === 'outdated') behind.set(v.fullVersion, { sw: d.sw, behind: v.minorsBehind, latest: d.latest, rank }) }))
+    const sorted = [...outdatedMints].sort((a, b) => {
+      const x = behind.get(a.version ?? ''); const y = behind.get(b.version ?? '')
+      return (x?.rank ?? 0) - (y?.rank ?? 0) || (y?.behind ?? 0) - (x?.behind ?? 0)
+    })
+    const sizes = new Map<string, number>()
+    for (const m of sorted) { const sw = behind.get(m.version ?? '')?.sw ?? ''; sizes.set(sw, (sizes.get(sw) ?? 0) + 1) }
+    return { sorted, behind, sizes }
+  }, [versionDist, outdatedMints])
 
   // Cashu Network Health Index: composite 0-100 score across 5 weighted
   // components. All inputs are already fetched by this page (no new backend
@@ -1305,10 +1323,23 @@ export default function Stats() {
           label="Mints running outdated software"
           heading="Outdated software"
           countText={pluralize(outdatedMints.length, 'online mint')}
-          note={outdatedSoftwareText()}
-          mints={outdatedMints}
-          row={m => <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={m.version?.split('/').pop() ?? '—'} valueColor="var(--amber)" />}
-          foot="Two or more minor versions behind the newest stable release of their software."
+          note="Two or more minor versions behind the newest stable release. Not a security score."
+          mints={outdatedInfo.sorted}
+          row={m => {
+            const info = outdatedInfo.behind.get(m.version ?? '')
+            const first = outdatedInfo.sorted.find(x => outdatedInfo.behind.get(x.version ?? '')?.sw === info?.sw) === m
+            const nm = displayName(m, duplicateDisplayNames)
+            const dup = outdatedInfo.sorted.filter(x => displayName(x, duplicateDisplayNames) === nm).length > 1 ? hostnameOf(m.url) : undefined
+            return (
+              <Fragment key={m.url}>
+                {info && first && <div className="nut-modal-grp"><b>{info.sw}</b>{info.latest ? ` · newest ${info.latest}` : ''} · {pluralize(outdatedInfo.sizes.get(info.sw) ?? 0, 'mint')}</div>}
+                <StatsMintRow mint={m} name={nm} sub={dup} bars={false}
+                  chip={info?.behind != null ? { text: `${info.behind} behind`, tone: info.behind >= 5 ? 'bad' : 'warn' } : undefined}
+                  value={m.version?.split('/').pop() ?? '—'} valueColor="var(--amber)" />
+              </Fragment>
+            )
+          }}
+          foot="Test mints and mints that are offline are not counted."
           onClose={() => setOutdatedModal(false)}
         />
       )}
@@ -1316,16 +1347,20 @@ export default function Stats() {
         <MintListModal
           label="Mints with a failed check"
           heading="Failed checks, last 24 h"
-          countText={pluralize(failedCheckMints.length, 'mint')}
+          countText={`${pluralize(failedCheckMints.length, 'mint')} · lowest uptime first`}
           mints={failedCheckMints}
           row={m => {
             const up = mintUptime24h(m)
-            return <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} value={up !== null ? formatUptimePct(up) : '—'} valueColor={up !== null && up < 95 ? 'var(--amber)' : 'var(--text)'} />
+            const hours = (m.uptimeHourly24 ?? []).filter(v => typeof v === 'number' && v < 100).length
+            return <StatsMintRow key={m.url} mint={m} name={displayName(m, duplicateDisplayNames)} bars={false}
+              sub={hours > 0 ? `Checks failed in ${hours} of the last 24 hours` : 'A check failed in the last 24 hours'}
+              value={up !== null ? formatUptimePct(up) : '—'} valueColor={up !== null && up < 95 ? 'var(--amber)' : 'var(--text)'} />
           }}
-          foot="Lowest uptime first. Mints offline for more than 24 h are left out."
+          foot="Mints offline for more than 24 h are left out."
           onClose={() => setFailedModal(false)}
         />
       )}
+
       {nutModal !== null && (
         <NutMintsModal
           nut={nutModal}

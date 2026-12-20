@@ -17,12 +17,18 @@ export interface StatsMintRowMint {
   uptimeDaily30?: ReadonlyArray<number | null> | null
 }
 
-export function StatsMintRow({ mint, name, value, valueColor }: {
+export function StatsMintRow({ mint, name, value, valueColor, sub, chip, bars = true }: {
   mint: StatsMintRowMint
   name: string
   /** What the row ends with: the Reliability Score, or the 24 h uptime in the failed-checks dialog. */
   value: string
   valueColor: string
+  /** A second line under the name (the host of a mint whose name another mint shares, or what failed). */
+  sub?: string | undefined
+  /** Report 2026-12-20: a short state word in the place of the bars ("2 behind"). */
+  chip?: { text: string; tone: 'warn' | 'bad' } | undefined
+  /** False in the dialogs where the 30 daily bars say nothing about the question (outdated software, failed checks). */
+  bars?: boolean
 }) {
   return (
     <Link
@@ -32,8 +38,8 @@ export function StatsMintRow({ mint, name, value, valueColor }: {
       className="nut-modal-row stats-mrow"
     >
       <MintFavicon url={mint.url} name={name} iconUrl={mint.iconUrl ?? null} size={22} />
-      <span className="stats-mrow-name"><MintNameWithDot name={name} online={mint.online ?? null} /></span>
-      <UptimeBars days={mint.uptimeDaily30} className="stats-top5-bars" />
+      <span className="stats-mrow-name"><MintNameWithDot name={name} online={mint.online ?? null} />{sub && <span className="stats-mrow-sub">{sub}</span>}</span>
+      {bars ? <UptimeBars days={mint.uptimeDaily30} className="stats-top5-bars" /> : chip ? <span className={`stats-mrow-chip stats-mrow-chip--${chip.tone}`}>{chip.text}</span> : <span />}
       <span className="stats-mrow-value" style={{ color: valueColor }}>{value}</span>
     </Link>
   )

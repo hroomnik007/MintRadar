@@ -836,3 +836,5 @@ The two lines above (HI2, AU2) are superseded:
 Built (N6) and removed the same day on the owner's decision ("does not fit there").
 
 - **Supported NUTs chips (2026-12-20):** supported NUTs first, the missing and the disabled ones last (each group by number).
+
+- **Lightning panel and Fees and limits (owner review 2026-12-20):** the node name links to mempool.space (`.md-ln-namelink`), the two explanatory paragraphs live in the ⓘ, Channels and Capacity stay separate rows, shared mints show a `Share2` icon with "Shared with N other mints" and amber chips without underline. Fees and limits: the limits table is a raised block with the method as a green chip (`.md-limits-table`), tighter cell padding at 480 px and below (320 px no-overflow spec).

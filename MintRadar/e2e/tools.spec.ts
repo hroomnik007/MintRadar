@@ -648,7 +648,8 @@ test.describe('Tools', () => {
     const alpha = page.locator('.wizard-rec-row', { hasText: 'Alpha Mint' })
     await expect(alpha).toBeVisible({ timeout: 15_000 })
     await expect(alpha.locator('.wizard-rec-rating')).toHaveText(/4\.2\s*\(12\)/)
-    await expect(page.locator('.wizard-rec-note')).toContainText('count only slightly')
+    await page.getByRole('button', { name: 'More information about the ranking' }).click()
+    await expect(page.getByRole('tooltip')).toContainText('count only slightly')
   })
 
   // U5 (2026-11-22): the line under #1 names up to two concrete reasons it is ahead of #2 (whyBestReasons).
@@ -717,7 +718,8 @@ test.describe('Tools', () => {
     await expect(page.locator('.wizard-rec-limits').first()).toContainText('1–1M sat')
     await expect(page.locator('.wizard-rec-limits').first()).toContainText('1–500k sat')
     // ...and the whole-mint caveat is spelled out next to them.
-    await expect(page.locator('.wizard-rec-note')).toContainText('reflects the whole mint')
+    await page.getByRole('button', { name: 'More information about the ranking' }).click()
+    await expect(page.getByRole('tooltip')).toContainText('reflects the whole mint')
   })
 
   test('Best Mint Wizard offers only the units online mints actually advertise', async ({ page }) => {

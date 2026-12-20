@@ -1,7 +1,7 @@
 import { DetectPill } from '@/components/DetectPill'
 import { detectToken } from '@/utils/inputDetect'
 import { SIGNATURE_CHECK_TEXT, CLAIM_FEE_TEXT, TEST_MINT_TEXT, TOKEN_PRIVACY_TEXT, CHECK_SPENT_NOTE, OPEN_IN_WALLET_NOTE } from '@/utils/tooltipTexts'
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { Fragment, useState, useMemo, useEffect, useRef } from 'react'
 import { passesWizardNutChecks } from '@/utils/nutFilters'
 import { Link } from 'react-router-dom'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
@@ -1043,7 +1043,9 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
                 // Mockup alignment (2026-11-19): the score as a readout, the name a link to the mint, its facts under it, and
                 // "Open in Cashu.me" (owner's choice of name: it opens Cashu.me with this mint, as on Mint Detail). The row
                 // itself is no longer one big link, so the button is not a control inside a link.
-                <div key={rec.url} className="wizard-rec-row">
+                <Fragment key={rec.url}>
+                {idx === 1 && <div className="wizard-rec-also">Also good</div>}
+                <div className={`wizard-rec-row${idx === 0 ? ' wizard-rec-row--best' : ''}`}>
                   <span
                     className={`wizard-rec-reliability wizard-rec-readout tier-${reliabilityNum == null ? 'none' : reliabilityNum >= SCORE_BAND_HIGH ? 'high' : reliabilityNum >= SCORE_BAND_MODERATE ? 'mod' : 'low'}`}
                     style={{ color: reliabilityCol }}
@@ -1055,7 +1057,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
                       <MintFavicon url={rec.url} name={mintDisplayName(rec.mint, duplicateDisplayNames)} iconUrl={rec.mint.iconUrl ?? null} size={24} radius={6} />
                       <Link className="wizard-rec-name" to={`/mint/${encodeURIComponent(rec.url)}`}>{mintDisplayName(rec.mint, duplicateDisplayNames)}</Link>
                     </div>
-                    {idx === 0 && <div className="wizard-rec-reason" data-testid="wizard-why-best">{whyBestText(whyBestReasons(rec, recs[1] ?? null))}</div>}
+                    {idx === 0 && <div className="wizard-rec-reason" data-testid="wizard-why-best">{whyBestText(whyBestReasons(rec, recs[1] ?? null))}<InfoTooltip iconSize={12} width={260} about="the ranking" text={`Reliability Score reflects the whole mint, not this specific currency: uptime, NUT support and version freshness are measured per mint. Only the limits below are ${recsUnit}-specific. Community ratings are self-published on Nostr and count only slightly toward the order. Test mints are never recommended here.`} /></div>}
                     {reason && <div className="wizard-rec-facts">{reason}</div>}
                     <div className="wizard-rec-meta">
                       {/* Review 2026-11-28 (W3): each fact in one piece (.nw), the line breaks only between facts. */}
@@ -1095,20 +1097,13 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
                     </button>
                   </div>
                 </div>
+                </Fragment>
               )
             })}
             </>
           )}
           {recsCtx?.limit != null && recsCtx.total > 0 && (
             <div className="wizard-latency-note" data-testid="wizard-latency-note">{latencyLimitNote(recsCtx.measured, recsCtx.total)}</div>
-          )}
-          <div className="wizard-rec-exclusion-note">Test mints are never recommended here.</div>
-          {recs.length > 0 && (
-            <div className="wizard-rec-note">
-              Reliability Score reflects the whole mint, not this specific currency — uptime, NUT support and
-              version freshness are measured per mint. Only the limits above are {recsUnit}-specific.
-              Community ratings are self-published on Nostr and count only slightly toward the order.
-            </div>
           )}
           <button type="button" className="wizard-start-over-btn"
             onClick={() => { setStep(1); setSize(null); setChecks(new Set()); setPreferredSoftware(null); setLatencyLimit(null); setRecs(null); setRecsCtx(null); setRecsUnit(null) }}>
