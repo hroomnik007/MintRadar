@@ -16,7 +16,7 @@ export interface ModalCase {
   name: RegExp
   /** Session the page needs before it loads. */
   login?: boolean
-  /** Stats pages: many mints with distinct locations, so the geo / "other locations" modals exist. */
+  /** Stats pages: many mints with distinct locations, so the location modals exist. */
   statsMints?: boolean
   viewport?: { width: number; height: number }
   /** Loads the page. */
@@ -150,16 +150,12 @@ export const CASES: ModalCase[] = [
   },
   {
     id: 'Stats: location mints', name: /city00/i, statsMints: true,
-    prepare: p => goto(p, '/stats', '[data-testid="stats-run-cities"] .stats-run-row'),
+    // Stats C (2026-12-20): the city rows sit behind the Cities tab of Where the mints run.
+    prepare: async p => { await goto(p, '/stats', '#stats-run-tab-cities'); await p.locator('#stats-run-tab-cities').click(); await expect(p.locator('[data-testid="stats-run-cities"] .stats-run-row').first()).toBeVisible() },
     trigger: p => p.locator('[data-testid="stats-run-cities"] .stats-run-row', { hasText: 'City00' }), open: clickTrigger,
     dialog: css('.nut-modal'), close: '.nut-modal-close',
   },
-  {
-    id: 'Stats: other locations', name: /other locations/i, statsMints: true,
-    prepare: p => goto(p, '/stats', '.stats-run-link'),
-    trigger: p => p.locator('.stats-run-link', { hasText: /more place/ }), open: clickTrigger,
-    dialog: css('.nut-modal'), close: '.nut-modal-close',
-  },
+  // (Stats "other locations" went with Stats C, 2026-12-20: Where the mints run lists every place.)
   // (The Stats Network Health breakdown dialog went with the 2026-11-19 redesign: the factors are on the page at every width.)
 ]
 

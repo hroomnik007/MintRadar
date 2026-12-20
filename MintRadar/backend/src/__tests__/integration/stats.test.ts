@@ -345,7 +345,7 @@ describe('GET /api/stats', () => {
         { asn: 24940, org: 'Hetzner Online GmbH', country: 'DE', mints: 2, percent: 67, mintList: [{ url: 'https://a.example', name: 'A' }, { url: 'https://b.example', name: 'B' }] },
         { asn: 16276, org: 'OVH SAS', country: 'FR', mints: 1, percent: 33, mintList: [{ url: 'https://c.example', name: 'C' }] },
       ],
-      other: { mints: 0, networks: 0 },
+      other: { mints: 0, networks: 0, hosts: [] },
       torOnly: 1,
       torOnlyList: [{ url: 'https://d.example', name: 'D' }],
     })

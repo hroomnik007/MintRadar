@@ -427,46 +427,6 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, onClose, dupl
   )
 }
 
-function MoreLocationsModal({ locations, onClose, onSelectLocation }: {
-  locations: { loc: string; count: number; pct: number }[]
-  onClose: () => void
-  onSelectLocation: (loc: string) => void
-}) {
-  const dialogRef = useModalFocus()
-  const swipe = useSheetSwipe(onClose)
-  useEscape(onClose)
-  const total = locations.reduce((sum, l) => sum + l.count, 0)
-
-  return (
-    <div className="nut-modal-overlay" onClick={onClose}>
-      <div className="nut-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Other locations" ref={dialogRef} {...swipe}>
-        <button type="button" className="nut-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
-        <div className="nut-modal-header">
-          <div className="nut-modal-head-row nut-modal-head-row--plain">
-            <span className="nut-modal-title">Other locations</span>
-            <span className="nut-modal-count">{pluralize(locations.length, 'location')}</span>
-          </div>
-        </div>
-        <div className="nut-modal-list" role="group" aria-label="Locations">
-          {/* Buttons (B3): they were click-only rows the keyboard could not reach. */}
-          {locations.map(({ loc, count }) => {
-            const { display, flag } = geoLabel(loc)
-            return (
-              <button key={loc} type="button" className="stats-vrow stats-locrow" onClick={() => onSelectLocation(loc)}>
-                <span className="stats-vrow-ver">{flag ? <>{flag} {display}</> : display}</span>
-                <span className="stats-vrow-count">{count}</span>
-                <ChevronRight size={16} aria-hidden="true" className="stats-vrow-chev" />
-              </button>
-            )
-          })}
-          {locations.length === 0 && <div className="nut-modal-empty">No locations</div>}
-        </div>
-        <div className="nut-modal-foot1">{pluralize(total, 'mint')} across {pluralize(locations.length, 'location')}</div>
-      </div>
-    </div>
-  )
-}
-
 interface NetworkHealthComponent { label: string; value: number; weight: number; tooltip: string }
 
 // Single source of truth for rendering one Network Health Index breakdown row
@@ -508,7 +468,6 @@ function StatDeltaLine({ d, testId }: { d: StatDelta | null; testId: string }) {
 export default function Stats() {
   const navigate = useNavigate()
   const [cityModal, setCityModal] = useState<string | null>(null)
-  const [showMoreLocations, setShowMoreLocations] = useState(false)
   const [softwareModal, setSoftwareModal] = useState<string | null>(null)
   const [nutModal, setNutModal] = useState<string | null>(null)
   const [reliableTab, setReliableTab] = useState<'reliable' | 'reliability'>('reliability')
@@ -628,10 +587,12 @@ export default function Stats() {
   //
   // Same cut on every width (24 places; "View others" lists the rest). The CDN / anycast bucket is not a place:
   // it is the last cell of the two balanced columns, next to the odd city.
-  const geoTopN = 24
+  // Stats C (owner-approved mockup 2026-12-20): the panel lists every place, no "more places".
+  const geoTopN = 10_000
   const geoDist = useMemo(() => computeGeoDistribution(knownMintsData ?? [], geoTopN), [knownMintsData])
   const geoCdn = geoDist.top.find(e => e.loc === CDN_BUCKET) ?? null
-  const geoCities = geoDist.top.filter(e => e.loc !== CDN_BUCKET)
+  const geoCities = geoDist.top.filter(e => e.loc !== CDN_BUCKET && e.loc !== 'Unknown')
+  const geoUnknown = geoDist.top.find(e => e.loc === 'Unknown')?.count ?? 0
   // Review 2026-11-28 (S3): one sentence over the list; the CDN row stays in it (owner), with its bar.
   // ST5 (2026-12-16): the cities of "Where the mints run" (the panel cuts them to 5 on phones, "Show all N cities").
   const geoCitiesAll = useMemo(() => geoCities.map(({ loc, count }) => ({ loc, count, ...geoLabel(loc) })), [geoCities])
@@ -1041,8 +1002,6 @@ export default function Stats() {
                     <div style={{flex:1,minWidth:0}}>
                       <div className="stats-top5-name">{displayName(mint, duplicateDisplayNames)}</div>
                     </div>
-                    {/* The mint's last 30 days, the site's own bar strip (G-D, review 2026-11-27): in the row, so its height stays. */}
-                    <UptimeBars days={mint.uptimeDaily30} className="stats-top5-bars" />
                     <span className="stats-top5-value" style={{color}}>{uptime}%</span>
                   </Link>
                 )
@@ -1061,8 +1020,6 @@ export default function Stats() {
                     <div style={{flex:1,minWidth:0}}>
                       <div className="stats-top5-name">{displayName(mint, duplicateDisplayNames)}</div>
                     </div>
-                    {/* The mint's last 30 days, the site's own bar strip (G-D, review 2026-11-27): in the row, so its height stays. */}
-                    <UptimeBars days={mint.uptimeDaily30} className="stats-top5-bars" />
                     <span className="stats-top5-value" style={{color}}>{score}</span>
                   </Link>
                 )
@@ -1238,12 +1195,9 @@ export default function Stats() {
         <WhereMintsRunPanel
           cities={geoCitiesAll}
           cdn={geoCdn}
-          moreLocations={geoDist.moreCount}
-          unknownCount={geoDist.unknownCount > 0 && !geoDist.unknownShownInTop ? geoDist.unknownCount : 0}
+          unknownCount={geoUnknown}
           conc={data.concentration}
-          isMobile={isMobile}
           onCity={setCityModal}
-          onMoreLocations={() => setShowMoreLocations(true)}
           onHost={setHostModal}
           onNode={setNodeModal}
           onLnHost={setLnHostModal}
@@ -1370,13 +1324,6 @@ export default function Stats() {
           onlineTotal={nutModalBreakdown?.online ?? 0}
           onClose={() => setNutModal(null)}
           duplicateDisplayNames={duplicateDisplayNames}
-        />
-      )}
-      {showMoreLocations && (
-        <MoreLocationsModal
-          locations={geoDist.more}
-          onClose={() => setShowMoreLocations(false)}
-          onSelectLocation={loc => { setShowMoreLocations(false); setCityModal(loc) }}
         />
       )}
       {softwareModal !== null && (() => {

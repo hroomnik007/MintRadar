@@ -13,7 +13,8 @@ export interface LnHosts {
   mints: number
   /** mintList since 2026-12-17 (owner: the rows must open like Hosting providers); absent from an older cached answer. */
   top: LnHostRow[]
-  other: { mints: number; networks: number }
+  /** hosts: the rows below the top ones (Stats C, 2026-12-20); absent from an older cached answer. */
+  other: { mints: number; networks: number; hosts?: LnHostRow[] }
   torOnly: number
   /** The Tor-only mints (since 2026-12-17). */
   torOnlyList?: Array<{ url: string; name: string }>
@@ -43,6 +44,8 @@ export interface StatsConcentration {
   sharedNodes: Array<{ node: string; via: 'hint' | 'payee'; mints: Array<{ url: string; name: string }>; info?: LnNodeInfo | null }>
   mintsOnSharedNodes: number
   sharedNodeCount: number
+  /** Every node behind the checked mints, most mints first (Stats C, 2026-12-20); absent from an older cached answer. */
+  nodes?: StatsConcentration['sharedNodes']
   /** Since 2026-12-16 (ST3); absent from an older cached answer. */
   lnHosts?: LnHosts
 }

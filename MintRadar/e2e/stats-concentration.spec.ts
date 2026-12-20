@@ -33,26 +33,37 @@ async function openStats(page: Page, stats: object, width = 1440) {
 const M = (n: string) => ({ url: `https://${n.toLowerCase()}.mint.example`, name: `${n} Mint` })
 const panel = (page: Page) => page.getByTestId('stats-where-run')
 
-test('Stats: one panel, three columns; hosting share and shared-node figures in the column heads; no chips', async ({ page }) => {
-  await openStats(page, { ...MOCK_STATS, concentration: MOCK_CONCENTRATION })
+const tab = (page: Page, id: 'host' | 'ln' | 'lnh' | 'cities') => page.locator(`#stats-run-tab-${id}`)
+
+// Stats C (owner-approved mockup 2026-12-20): the four concentration figures are the tabs; every row of the picked list,
+// no "Show all"; Lightning nodes (every node, not only shared ones) is open first when there is one.
+test('Stats C: four figure tabs, every row listed, Lightning nodes open first; no chips', async ({ page }) => {
+  const single = { node: K('c3'), via: 'payee', mints: [M('Echo')], info: { inGraph: true, alias: 'Solo Node', capacitySat: 4_200_000_000, channels: 9 } }
+  await openStats(page, { ...MOCK_STATS, concentration: { ...MOCK_CONCENTRATION, nodes: [...MOCK_CONCENTRATION.sharedNodes, single] } })
   await expect(panel(page).getByRole('heading', { name: 'Where the mints run' })).toBeVisible()
-  await expect(page.getByTestId('stats-concentration')).toHaveCount(0)
-  await expect(page.getByText('Where the mints are', { exact: true })).toHaveCount(0)
-  await expect(panel(page).locator('.stats-run-sub')).toHaveText(['Cities', 'Hosting providers', 'Shared Lightning nodes'])
-  await expect(page.getByTestId('stats-run-hosts')).toContainText('50% on one host')
-  await expect(page.getByTestId('stats-run-hosts').locator('.stats-run-row')).toHaveCount(3)
-  await expect(page.getByTestId('stats-run-hosts').locator('.stats-run-row').nth(1)).toContainText('Hetzner Online')
-  await expect(page.getByTestId('stats-run-nodes')).toContainText('3 mints on 1 node')
-  await expect(page.getByTestId('stats-run-node')).toContainText('03a1…a1a1')
-  await expect(panel(page).locator('.stats-conc-chip, a')).toHaveCount(0)
-  // S8: three numbers first, then one list at a time behind tabs (Cities is open)
-  await expect(page.getByTestId('stats-run-tiles').locator('.stats-run-tile')).not.toHaveCount(0)
-  await expect(page.getByRole('tab')).toHaveText(['Cities', 'Hosting', 'Lightning nodes'])
-  await expect(page.getByTestId('stats-run-cities')).toBeVisible()
-  await expect(page.getByTestId('stats-run-hosts')).toBeHidden()
-  await page.getByRole('tab', { name: 'Hosting' }).click()
-  await expect(page.getByTestId('stats-run-hosts')).toBeVisible()
-  await expect(page.getByTestId('stats-run-cities')).toBeHidden()
+  await expect(page.getByTestId('stats-where-conc')).toHaveCount(0)
+  await expect(page.getByTestId('stats-run-tiles').getByRole('tab')).toHaveCount(4)
+  await expect(page.getByTestId('stats-run-tiles').locator('.stats-run-st-lab')).toHaveText(['Web hosting', 'Lightning nodes', 'Node hosting', 'Cities'])
+  await expect(tab(page, 'host')).toContainText('50%')
+  await expect(tab(page, 'host')).toContainText('of online mints on one host')
+  await expect(tab(page, 'ln')).toContainText('3mints on 1 shared node')
+  await expect(tab(page, 'ln')).toHaveAttribute('aria-selected', 'true')
+  const nodes = page.getByTestId('stats-run-nodes')
+  await expect(nodes).toBeVisible()
+  await expect(nodes.locator('.stats-run-lead')).toHaveText('2 nodes behind 4 mints. 3 mints share 1 of them.')
+  await expect(nodes.getByTestId('stats-run-node')).toHaveCount(2)
+  await expect(nodes.getByTestId('stats-run-node').nth(1)).toContainText('Solo Node42 BTC')
+  await expect(panel(page).locator('.stats-conc-chip, a, .stats-run-all')).toHaveCount(0)
+  await tab(page, 'host').click()
+  const hosts = page.getByTestId('stats-run-hosts')
+  await expect(hosts).toBeVisible()
+  await expect(nodes).toBeHidden()
+  await expect(hosts.locator('.stats-run-lead')).toHaveText('2 of 4 online mints on Cloudflare.')
+  await expect(hosts.locator('.stats-run-row')).toHaveCount(3)
+  await expect(hosts.locator('.stats-run-row').nth(1)).toContainText('Hetzner Online')
+  await tab(page, 'host').press('ArrowRight')
+  await expect(tab(page, 'ln')).toBeFocused()
+  await expect(nodes).toBeVisible()
 })
 
 test('Stats: a shared node opens its mints, with name, channels, capacity and the mempool.space link in the dialog', async ({ page }) => {
@@ -60,7 +71,6 @@ test('Stats: a shared node opens its mints, with name, channels, capacity and th
   const named = { node: key, via: 'payee', mints: MOCK_CONCENTRATION.sharedNodes[0]!.mints, info: { inGraph: true, alias: 'minibits.cash', capacitySat: 297713563, channels: 28 } }
   const priv = { node: K('b2'), via: 'payee', mints: MOCK_CONCENTRATION.sharedNodes[0]!.mints.slice(0, 2), info: { inGraph: false, alias: null, capacitySat: null, channels: null } }
   await openStats(page, { ...MOCK_STATS, concentration: { ...MOCK_CONCENTRATION, sharedNodes: [named, priv], sharedNodeCount: 2 } })
-  await page.getByRole('tab', { name: 'Lightning nodes' }).click()
   const rows = page.getByTestId('stats-run-node')
   await expect(rows.first()).toContainText('minibits.cash')
   await expect(rows.nth(1)).toContainText('03b2…b2b2')
@@ -78,10 +88,12 @@ test('Stats: a shared node opens its mints, with name, channels, capacity and th
 
 test('Stats: no shared node says so; an API without concentration still shows cities', async ({ page }) => {
   await openStats(page, { ...MOCK_STATS, concentration: { ...MOCK_CONCENTRATION, sharedNodes: [], mintsOnSharedNodes: 0, sharedNodeCount: 0 } })
+  await tab(page, 'ln').click()
   await expect(page.getByTestId('stats-run-nodes')).toContainText('No two of the 4 checked mints share a Lightning node.')
   await openStats(page, MOCK_STATS)
-  await expect(page.getByTestId('stats-run-hosts')).toContainText('No hosting data yet.')
   await expect(page.getByTestId('stats-run-cities')).toBeVisible()
+  await tab(page, 'host').click()
+  await expect(page.getByTestId('stats-run-hosts')).toContainText('No hosting data yet.')
 })
 
 for (const width of [390, 320]) {
@@ -92,14 +104,16 @@ for (const width of [390, 320]) {
     expect(overflow).toBeLessThanOrEqual(0)
     const box = await panel(page).boundingBox()
     expect(box!.x + box!.width).toBeLessThanOrEqual(width)
-    await page.getByRole('tab', { name: 'Hosting' }).click()
+    await tab(page, 'host').click()
     await expect(page.getByTestId('stats-run-hosts')).toBeVisible()
-    const tabs = await page.getByRole('tab').evaluateAll(els => els.map(e => e.getBoundingClientRect().right))
+    const tabs = await page.getByTestId('stats-run-tiles').getByRole('tab').evaluateAll(els => els.map(e => e.getBoundingClientRect().right))
     expect(Math.max(...tabs)).toBeLessThanOrEqual(width)
+    const xs = await page.getByTestId('stats-run-hosts').locator('.stats-run-row').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().x)))
+    expect(new Set(xs).size).toBe(1)
   })
 }
 
-test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones list 5 rows, then "Show all"', async ({ page }) => {
+test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones list every row too', async ({ page }) => {
   const hosts = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((n, i) => ({ asn: 64500 + i, org: `${n} Hosting`, country: 'SK', mints: 1, percent: 10, mintList: [M(n)] }))
   const conc = {
     ...MOCK_CONCENTRATION,
@@ -108,25 +122,17 @@ test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones l
     liveMints: 46, lnCheckedMints: 2, sharedNodes: [], mintsOnSharedNodes: 0, sharedNodeCount: 0,
   }
   await openStats(page, { ...MOCK_STATS, concentration: conc }, 390)
-  await page.getByRole('tab', { name: 'Hosting' }).click()
+  await tab(page, 'host').click()
   const col = page.getByTestId('stats-run-hosts')
-  await expect(col.locator('.stats-run-row')).toHaveCount(5)
-  await col.getByRole('button', { name: 'Show all 7 providers' }).click()
   await expect(col.locator('.stats-run-row')).toHaveCount(7)
-  // 2026-12-17: an open column offers "Show less", which cuts it back to 5.
-  await col.getByRole('button', { name: 'Show less' }).click()
-  await expect(col.locator('.stats-run-row')).toHaveCount(5)
-  await col.getByRole('button', { name: 'Show all 7 providers' }).click()
-  await expect(col.locator('.stats-run-row')).toHaveCount(7)
+  await expect(col.getByRole('button', { name: /Show all|Show less/ })).toHaveCount(0)
   await col.getByTestId('stats-run-host').first().click()
   const dialog = page.getByRole('dialog', { name: 'Cloudflare' })
   await expect(dialog).toContainText('AS13335 · US · 2 online mints')
   await expect(dialog).toContainText('If Cloudflare goes down, these mints go down with it.')
   await expect(dialog.getByText('Alpha Mint')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByTestId('stats-run-foot')).toHaveText('Lightning nodes are checked once a day: 2 of 46 online mints so far.') // ST3: the progress line moved to the foot; X10 (2026-12-19): the "goes down too" sentence is in the sources ⓘ
-  await expect(page.getByTestId('stats-run-nodes')).toContainText('No two of the 2 checked mints share a Lightning node so far.')
-  await resize(page, 1440, 900)
-  await expect(col.locator('.stats-run-row')).toHaveCount(7)
-  await expect(col.getByRole('button', { name: /Show all/ })).toHaveCount(0)
+  await tab(page, 'ln').click()
+  await expect(page.getByTestId('stats-run-foot')).toHaveText('Lightning nodes are checked once a day: 2 of 46 online mints so far. Capacity from mempool.space.')
+  await expect(page.getByTestId('stats-run-nodes')).toContainText('No two of the 2 checked mints share a Lightning node.')
 })

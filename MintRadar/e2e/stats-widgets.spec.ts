@@ -115,8 +115,10 @@ test('Where the mints run: CDN / cloud / anycast labels are one "behind a CDN" c
     { ...base, url: 'https://e.example', name: 'E', online: true, serverLocation: 'Frankfurt, DE' },
   ])
   await page.goto('/stats')
+  await page.locator('#stats-run-tab-cities').click()
   const cities = page.getByTestId('stats-run-cities')
-  await expect(page.getByTestId('stats-run-cdn')).toHaveText('3 behind a CDN, city unknown')
+  // Stats C (2026-12-20): the CDN bucket is a grey row of the list, "Behind a CDN · city unknown".
+  await expect(page.getByTestId('stats-run-cdn')).toHaveText(/^Behind a CDNcity unknown\s*3$/)
   await expect(cities.locator('.stats-run-row', { hasText: 'Cloudflare' })).toHaveCount(0)
   await expect(cities.locator('.stats-run-row', { hasText: 'Frankfurt' }).locator('.stats-run-n')).toHaveText('2')
 })
@@ -125,13 +127,14 @@ test('Where the mints run: the CDN count opens its mint list with the explanatio
   const base = MOCK_KNOWN_MINTS[0]!
   await knownMints(page, ['Cloudflare CDN', 'anycast', 'Linz, AT'].map((serverLocation, i) => ({ ...base, url: `https://h${i}.example`, name: `H${i}`, online: true, serverLocation })))
   await page.goto('/stats')
+  await page.locator('#stats-run-tab-cities').click()
   await page.getByTestId('stats-run-cdn').click()
   await expect(page.locator('.nut-modal .nut-modal-note').first()).toHaveText('CDN / anycast addresses are not a city')
   await expect(page.locator('.nut-modal-count')).toHaveText('2 online mints')
   await expect(page.locator('.nut-modal-foot1')).toHaveText('Highest score first. Offline mints are not counted.')
 })
 
-test('Where the mints run: title, one sentence, three columns side by side from 1024 px and stacked below, city rows open the list', async ({ page }) => {
+test('Where the mints run: title, one sentence, four figure tabs, one list at a time, city rows open the list', async ({ page }) => {
   const base = MOCK_KNOWN_MINTS[0]!
   const locs = ['Cloudflare CDN', 'Frankfurt am Main, DE', 'Frankfurt am Main, DE', 'Linz, AT', 'Tokyo, JP']
   await knownMints(page, locs.map((serverLocation, i) => ({ ...base, url: `https://g${i}.example`, name: `G${i}`, online: true, serverLocation })))
@@ -139,9 +142,9 @@ test('Where the mints run: title, one sentence, three columns side by side from 
   const panel = page.getByTestId('stats-where-run')
   await expect(panel.locator('.stats-panel-title')).toContainText('Where the mints run')
   await expect(panel.locator('.stats-panel-desc')).toHaveText('Online mints by city, hosting provider and Lightning node.')
-  await expect(panel.locator('.stats-run-sub')).toHaveText(['Cities', 'Hosting providers', 'Shared Lightning nodes'])
-  // S8: Cities is the open tab; one list at a time at every width.
-  await expect(panel.getByRole('tab')).toHaveText(['Cities', 'Hosting', 'Lightning nodes'])
+  // Stats C (2026-12-20): the four concentration figures are the tabs; without Lightning or hosting data Cities is open.
+  await expect(panel.locator('.stats-run-st-lab')).toHaveText(['Web hosting', 'Lightning nodes', 'Node hosting', 'Cities'])
+  await expect(panel.locator('#stats-run-tab-cities')).toHaveAttribute('aria-selected', 'true')
   await expect(panel.locator('.stats-run-col:visible')).toHaveCount(1)
   const row = panel.locator('.stats-run-row', { hasText: 'Frankfurt' })
   await expect(row.locator('.stats-geo-flag')).toHaveText('🇩🇪')
@@ -206,8 +209,8 @@ test('Where the mints run at 320 px: no city name breaks inside a word', async (
   const locs = ['Germany', 'Germany', 'Netherlands', 'Singapore', 'San Francisco, US', 'Kuala Lumpur, MY', 'Frankfurt am Main, DE', 'Linz, AT', 'Tokyo, JP']
   await knownMints(page, locs.map((serverLocation, i) => ({ ...base, url: `https://g${i}.example`, name: `G${i}`, online: true, serverLocation })))
   await page.goto('/stats')
-  await page.getByRole('button', { name: /^Show all \d+ cities$/ }).click()
-  const labels = page.getByTestId('stats-run-cities').locator('.stats-run-name')
+  // Stats C (2026-12-20): every city is listed (no "Show all"); the name is its own span.
+  const labels = page.getByTestId('stats-run-cities').locator('.stats-run-nm')
   await expect(labels.first()).toBeVisible()
   const broken = await labels.evaluateAll(els => els.flatMap(el => {
     const text = el.firstChild as Text

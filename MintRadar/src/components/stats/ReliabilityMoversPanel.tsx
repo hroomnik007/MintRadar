@@ -4,7 +4,7 @@ import { TrendingUp, TrendingDown } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { FROM_STATS, rememberStatsScroll } from '../../utils/statsReturn'
 import { MintFavicon } from '../mint/MintFavicon'
-import { reasonsText } from '../../utils/moverReasons'
+import { reasonParts } from '../../utils/moverReasons'
 
 export interface ReliabilityMover {
   url: string
@@ -112,12 +112,22 @@ export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, 
               <span className="stats-movers-nm">{name}</span>
               {cur?.online != null && <span className="sr-only">{cur.online ? 'online' : 'offline'}</span>}
             </div>
-            {now !== null && (
-              <div className="stats-movers-fromto" data-testid="movers-from-to">{now - m.delta} → {now}
-                {cur?.online === false && offlineFor(cur.lastOnlineAt) !== null && <span className="stats-movers-off" data-testid="movers-offline"> · offline {offlineFor(cur.lastOnlineAt)}</span>}
+            {/* Stats D1 (owner-approved mockup 2026-12-20): one line under the name, "70 → 90 · offline 6 d · Audit +15 · Uptime +5",
+                each reason in the colour of its direction; it wraps on phones instead of being cut off. */}
+            {(now !== null || reasonParts(m.reasons).length > 0) && (
+              <div className="stats-movers-l2">
+                {now !== null && <span className="stats-movers-fromto" data-testid="movers-from-to">{now - m.delta} → {now}</span>}
+                {now !== null && cur?.online === false && offlineFor(cur.lastOnlineAt) !== null && <span className="stats-movers-off" data-testid="movers-offline"> · offline {offlineFor(cur.lastOnlineAt)}</span>}
+                {reasonParts(m.reasons).length > 0 && (
+                  <span className="stats-movers-why" data-testid="movers-why">
+                    {now !== null && ' · '}
+                    {reasonParts(m.reasons).map((r, i) => (
+                      <span key={r.label}>{i > 0 && ' · '}{r.label} <span className={r.delta > 0 ? 'is-up' : 'is-down'}>{r.text}</span></span>
+                    ))}
+                  </span>
+                )}
               </div>
             )}
-            {reasonsText(m.reasons) && <div className="stats-movers-why" data-testid="movers-why">{reasonsText(m.reasons)}</div>}
           </div>
           <span className={`stats-movers-delta ${direction}`}>{direction === 'up' ? '+' : ''}{m.delta}</span>
         </Link>
@@ -142,14 +152,15 @@ export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, 
         style={{ opacity: refreshing ? 0.5 : 1, transition: 'opacity 0.15s ease' }}
         aria-busy={refreshing || loading}
       >
-        <div className="stats-movers-section-label up"><TrendingUp size={15} aria-hidden="true" /> Up</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--stats-row-gap)' }}>
-          {renderRows(data?.risers ?? [], 'up')}
-        </div>
-
-        <div className="stats-movers-section-label down"><TrendingDown size={15} aria-hidden="true" /> Down</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--stats-row-gap)' }}>
-          {renderRows(data?.fallers ?? [], 'down')}
+        <div className="stats-movers-cols">
+          <div>
+            <div className="stats-movers-section-label up"><TrendingUp size={15} aria-hidden="true" /> Up</div>
+            <div className="stats-movers-rows">{renderRows(data?.risers ?? [], 'up')}</div>
+          </div>
+          <div>
+            <div className="stats-movers-section-label down"><TrendingDown size={15} aria-hidden="true" /> Down</div>
+            <div className="stats-movers-rows">{renderRows(data?.fallers ?? [], 'down')}</div>
+          </div>
         </div>
       </div>
       {footer}
