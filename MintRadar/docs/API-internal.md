@@ -135,6 +135,12 @@ Network-wide statistics. `totalMints` counts **all mints known to the server, ar
 
 ---
 
+### `GET /api/mints/lightning`
+
+The public Lightning node each mint's deposit invoice is reached through (since 2026-12-20; Mint Detail panel, Compare, Watchlist check). One object for all mints with a fresh check (younger than 7 days): `{ "mints": { "<mint url>": { node, via, inGraph, alias, channels, capacitySat, asNumber, asOrg, country, checkedAt, sharedWith } } }`. `node` is the first route-hint hop when the mint's invoice has one (`via: "hint"`, usually a liquidity provider; the mint's own node is private behind it), else the payee (`via: "payee"`). `inGraph`, `alias`, `channels`, `capacitySat` and the hosting fields come from the public Lightning graph (mempool.space, hourly) and are `null` until looked up; `inGraph: false` means the node has no public announcement. `sharedWith`: the other non-test mints reached through the same node. Facts only, no score. `alias` is untrusted text. Cache like `/api/stats` (`max-age=60`, ETag), read bucket (150/min/IP).
+
+---
+
 ### `GET /api/mints/history`
 
 Bucketed uptime/latency/reliability history for a single mint.
