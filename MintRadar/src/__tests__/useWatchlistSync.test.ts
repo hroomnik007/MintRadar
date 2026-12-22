@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 
 // ── Fake stores (real zustand, so selector subscriptions / getState / setState
@@ -15,8 +15,9 @@ const stores = vi.hoisted(async () => {
     nip65Relays: undefined as { read: string[]; write: string[] } | null | undefined,
     dmRelays: undefined as string[] | null | undefined,
   }))
-  const useWatchlistStore = create(() => ({ mints: [] as string[], loadFromDb, setSyncStatus }))
-  return { useAuthStore, useWatchlistStore, setSyncStatus, loadFromDb }
+  const pushNotice = vi.fn()
+  const useWatchlistStore = create(() => ({ mints: [] as string[], loadFromDb, setSyncStatus, pushNotice }))
+  return { useAuthStore, useWatchlistStore, setSyncStatus, loadFromDb, pushNotice }
 })
 
 vi.mock('@/stores/auth.store', async () => ({ useAuthStore: (await stores).useAuthStore }))
@@ -24,10 +25,11 @@ vi.mock('@/stores/watchlist.store', async () => ({ useWatchlistStore: (await sto
 
 // ── Mocked I/O ───────────────────────────────────────────────────────────────
 const io = vi.hoisted(() => ({
-  fetchRemoteWatchlist: vi.fn<(pk: string, relays: unknown) => Promise<{ urls: string[]; failed: boolean }>>(),
+  fetchRemoteWatchlist: vi.fn<(pk: string, relays: unknown, opts?: { retry?: boolean }) => Promise<{ urls: string[]; failed: boolean; unreadable?: boolean }>>(),
   publishWatchlist: vi.fn<(pk: string, mints: string[], relays: unknown) => Promise<void>>(async () => {}),
   refreshAllSubscriptions: vi.fn(async () => {}),
-  dbMetaGet: vi.fn(async () => undefined as { value?: string } | undefined),
+  dbMetaDelete: vi.fn<(key: string) => Promise<void>>(async () => {}),
+  dbMetaGet: vi.fn<(key: string) => Promise<{ value?: string } | undefined>>(async () => undefined as { value?: string } | undefined),
   dbMetaPut: vi.fn<(e: { key: string; value: string }) => Promise<void>>(async () => {}),
   dbWatchlistClear: vi.fn(async () => {}),
   dbWatchlistToArray: vi.fn(async () => [] as unknown[]),
@@ -47,7 +49,7 @@ vi.mock('@/hooks/useUserRelays', () => {
 vi.mock('@/core/nostr/notificationSubscription', () => ({ refreshAllSubscriptions: io.refreshAllSubscriptions, restoreServerSettings: vi.fn(async () => ({ ok: true, updated: 0 })) }))
 vi.mock('@/db', () => ({
   db: {
-    meta: { get: io.dbMetaGet, put: io.dbMetaPut },
+    meta: { get: io.dbMetaGet, put: io.dbMetaPut, delete: io.dbMetaDelete },
     watchlist: { clear: io.dbWatchlistClear, toArray: io.dbWatchlistToArray, put: io.dbWatchlistPut, get: io.dbWatchlistGet, delete: io.dbWatchlistDelete },
   },
 }))
@@ -55,7 +57,7 @@ vi.mock('@/db', () => ({
 import { useWatchlistSync } from '@/hooks/useWatchlistSync'
 import { clearWatchlistEdits, recordWatchlistEdit, watchlistEditsOf } from '@/stores/watchlistEdits'
 
-const { useAuthStore, useWatchlistStore, setSyncStatus } = await stores
+const { useAuthStore, useWatchlistStore, setSyncStatus, loadFromDb, pushNotice } = await stores
 const { fetchRemoteWatchlist, publishWatchlist, dbMetaPut, dbWatchlistPut } = io
 
 const PK_A = 'a'.repeat(64)
@@ -206,5 +208,79 @@ describe('useWatchlistSync — stars changed while the sync is running', () => {
     expect(dbWatchlistPut).not.toHaveBeenCalledWith(expect.objectContaining({ url: 'https://added.mint' }))
     expect(io.dbWatchlistDelete).not.toHaveBeenCalled()
     expect(publishWatchlist).not.toHaveBeenCalled()
+  })
+})
+
+describe('useWatchlistSync — a list the relays may still hold is never replaced unseen', () => {
+  const ADDED = 'https://added.mint'
+  type R = { urls: string[]; failed: boolean; unreadable?: boolean }
+  /** Login sync fails, then the user stars a mint; the second look at the relays answers `retry`. */
+  const starAfterFailure = async (retry: R) => {
+    loadFromDb.mockImplementation(async () => { useWatchlistStore.setState(s => ({ mints: [...s.mints] })) })
+    fetchRemoteWatchlist.mockResolvedValueOnce({ urls: [], failed: true }).mockResolvedValue(retry)
+    useAuthStore.setState({ profile: { pubkey: PK_A } })
+    const { unmount } = renderHook(() => useWatchlistSync())
+    await waitFor(() => expect(setSyncStatus).toHaveBeenCalledWith('error'))
+    await new Promise(r => setTimeout(r, 10))
+    expect(fetchRemoteWatchlist).toHaveBeenCalledTimes(1) // no own change yet: no second look, nothing published
+    expect(publishWatchlist).not.toHaveBeenCalled()
+    const star = async (url: string) => {
+      recordWatchlistEdit(PK_A, url, 'add')
+      await act(async () => { useWatchlistStore.setState(s => ({ mints: [...s.mints, url] })); await new Promise(r => setTimeout(r, 20)) })
+    }
+    await star(ADDED)
+    return { unmount, star }
+  }
+  afterEach(() => { loadFromDb.mockImplementation(async () => {}) })
+
+  it('1. the list is found: merged in, then published once', async () => {
+    const { unmount } = await starAfterFailure({ urls: ['https://old.mint'], failed: false })
+    expect(fetchRemoteWatchlist).toHaveBeenLastCalledWith(PK_A, expect.anything(), { retry: true })
+    expect(dbWatchlistPut).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://old.mint' }))
+    expect(publishWatchlist).toHaveBeenCalledTimes(1)
+    expect(setSyncStatus).toHaveBeenLastCalledWith('done')
+    expect(watchlistEditsOf(PK_A)).toEqual([])
+    unmount()
+  })
+
+  it('2. the list exists but cannot be decrypted: nothing published, one notice, the change is stored', async () => {
+    const { unmount, star } = await starAfterFailure({ urls: [], failed: true, unreadable: true })
+    await star('https://second.mint')
+    expect(publishWatchlist).not.toHaveBeenCalled()
+    expect(pushNotice).toHaveBeenCalledTimes(1)
+    expect(pushNotice).toHaveBeenCalledWith('Your saved watchlist could not be read, so this change is only on this device.')
+    const stored = dbMetaPut.mock.calls.map(c => c[0]).filter(e => e.key === 'watchlistEdits').at(-1)!
+    expect(JSON.parse(stored.value)).toEqual({ pubkey: PK_A, edits: [[ADDED, 'add'], ['https://second.mint', 'add']] })
+    unmount()
+  })
+
+  it('3. most relays answered and none has a list: the local one is published', async () => {
+    const { unmount } = await starAfterFailure({ urls: [], failed: false })
+    expect(publishWatchlist).toHaveBeenCalledTimes(1)
+    expect(publishWatchlist.mock.calls[0]![1]).toEqual([ADDED])
+    unmount()
+  })
+
+  it('4. too few relays answered: nothing published, no notice, the next change asks again', async () => {
+    const { unmount, star } = await starAfterFailure({ urls: [], failed: true })
+    expect(publishWatchlist).not.toHaveBeenCalled()
+    expect(pushNotice).not.toHaveBeenCalled()
+    fetchRemoteWatchlist.mockResolvedValue({ urls: [], failed: false })
+    await star('https://second.mint')
+    expect(publishWatchlist).toHaveBeenCalledTimes(1)
+    unmount()
+  })
+
+  it('a change stored before a reload is applied by the next successful sync and published', async () => {
+    io.dbMetaGet.mockImplementation(async key => key === 'watchlistOwner' ? { value: PK_A }
+      : { value: JSON.stringify({ pubkey: PK_A, edits: [[ADDED, 'add'], [42, 'add'], ['https://x.mint', 'bad']] }) })
+    fetchRemoteWatchlist.mockResolvedValue({ urls: ['https://old.mint'], failed: false })
+    useAuthStore.setState({ profile: { pubkey: PK_A } })
+    const { unmount } = renderHook(() => useWatchlistSync())
+    await waitFor(() => expect(publishWatchlist).toHaveBeenCalledTimes(1))
+    expect(dbWatchlistPut.mock.calls.map(c => c[0].url)).toEqual(['https://old.mint', ADDED])
+    expect(io.dbMetaDelete).toHaveBeenCalledWith('watchlistEdits')
+    io.dbMetaGet.mockImplementation(async () => undefined)
+    unmount()
   })
 })

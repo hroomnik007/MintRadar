@@ -43,7 +43,7 @@ export const useWatchlistStore = create<WatchlistState>()(
   // Called before the first await of an edit, so the login sync sees every edit whose Dexie write its clear() may undo.
   const noteEdit = (url: string, edit: WatchlistEdit) => {
     const pubkey = useAuthStore.getState().profile?.pubkey
-    if (pubkey && get().syncStatus === 'pending') recordWatchlistEdit(pubkey, url, edit)
+    if (pubkey && get().syncStatus !== 'done') recordWatchlistEdit(pubkey, url, edit)
   }
   return {
     mints: [],

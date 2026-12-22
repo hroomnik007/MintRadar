@@ -7,11 +7,22 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const { querySync } = vi.hoisted(() => ({ querySync: vi.fn() }))
 const { publish } = vi.hoisted(() => ({ publish: vi.fn() }))
-vi.mock('@/core/nostr/pool', () => ({ sharedPool: { querySync, publish } }))
+// The real subscribeManyEose reports a refused connection only through the close reason; a rejected mock stands for that.
+vi.mock('@/core/nostr/pool', () => ({
+  sharedPool: {
+    publish,
+    subscribeManyEose: (relays: string[], filter: unknown, params: { onevent: (e: unknown) => void; onclose: (c: { url: string; reason: string }[]) => void }) => {
+      void (querySync(relays, filter) as Promise<unknown[]>).then(
+        evs => { evs.forEach(e => params.onevent(e)); params.onclose([{ url: relays[0]!, reason: 'closed automatically on eose' }]) },
+        (err: unknown) => params.onclose([{ url: relays[0]!, reason: String(err) }]),
+      )
+    },
+  },
+}))
 vi.mock('@/core/nostr/client', () => ({ detectLoginMethod: () => 'nsec' }))
 vi.mock('nostr-tools', () => ({ verifyEvent: vi.fn(() => true) }))
 
-import { fetchRemoteWatchlist, publishWatchlist, WATCHLIST_D } from '@/core/nostr/watchlistSync'
+import { fetchRemoteWatchlist, publishWatchlist, WATCHLIST_D, WATCHLIST_RELAYS } from '@/core/nostr/watchlistSync'
 
 const PK = 'a'.repeat(64)
 const OTHER_PK = 'b'.repeat(64)
@@ -140,10 +151,31 @@ describe('fetchRemoteWatchlist — newest-wins across relays (audit finding M5)'
     debug.mockRestore()
   })
 
-  it('surfaces a connection error (failed: true) when a relay errors and none returned data', async () => {
-    configureRelays({ 'wss://relay.damus.io': new Error('ECONNREFUSED') })
-    const res = await fetchRemoteWatchlist(PK)
-    expect(res).toEqual({ urls: [], failed: true })
+  it('one relay refusing the connection does not hide that the user has no list', async () => {
+    configureRelays({ 'wss://relay.damus.io': new Error('503') })
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: [], failed: false })
+  })
+
+  it('half or more of the relays refusing is a failure, never "no list"', async () => {
+    const refuse = (n: number) => Object.fromEntries(WATCHLIST_RELAYS.slice(0, n).map(r => [r, new Error('503')]))
+    const half = WATCHLIST_RELAYS.length / 2
+    configureRelays(refuse(half))
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: [], failed: true })
+    expect(await fetchRemoteWatchlist(PK, null, { retry: true })).toEqual({ urls: [], failed: true })
+    configureRelays(refuse(half - 1))
+    expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: [], failed: false })
+  })
+
+  it('retry: a silent relay is tolerated when most answered, and a legacy list is still found', async () => {
+    vi.useFakeTimers()
+    configureRelays({ 'wss://relay.damus.io': 'never' })
+    let p = fetchRemoteWatchlist(PK, null, { retry: true })
+    await vi.advanceTimersByTimeAsync(3100)
+    expect(await p).toEqual({ urls: [], failed: false })
+    configureRelays({ 'wss://relay.damus.io': 'never', 'wss://nos.lol': [evt(2000, ['https://legacy.mint'])] })
+    p = fetchRemoteWatchlist(PK, null, { retry: true })
+    await vi.advanceTimersByTimeAsync(3100)
+    expect(await p).toEqual({ urls: ['https://legacy.mint'], failed: false })
   })
 
   it('times out to failed: true when a relay never responds and no event arrived', async () => {
@@ -161,7 +193,7 @@ describe('fetchRemoteWatchlist — newest-wins across relays (audit finding M5)'
       vi.fn(async () => { throw new Error('bad ciphertext') })
 
     const res = await fetchRemoteWatchlist(PK)
-    expect(res).toEqual({ urls: [], failed: true })
+    expect(res).toEqual({ urls: [], failed: true, unreadable: true })
   })
 })
 

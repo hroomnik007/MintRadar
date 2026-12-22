@@ -357,6 +357,8 @@ export function watchlistNotifyExplainer(dailyCap: number = DM_DAILY_CAP): strin
   // once-an-hour limit per direction is an anti-spam rule of the server, not something to read before turning one on.
   return `Optional alerts come as Nostr private messages, at most ${dailyCap} a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.`
 }
+/** Notice when a star changed but the list on the relays exists and could not be read, so nothing was published. */
+export const WATCHLIST_UNREADABLE_NOTICE = 'Your saved watchlist could not be read, so this change is only on this device.'
 /** Notice after a failed unsubscribe on removing a watched mint. */
 export function notifyStopNotice(name: string, days: number = NOTIFICATION_RETENTION_DAYS): string {
   return `Couldn't turn off notifications for ${name}. They stop within ${days} days.`

@@ -439,7 +439,18 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
   - Different pubkey → Dexie cleared (different user on same device), then load from remote
   - A star set or removed while Phase 1 still runs (up to seconds with a slow signer or relay) is recorded in
     `src/stores/watchlistEdits.ts`, per account, and applied on top of the loaded list; the merged list is then published
-    once, except after a failed fetch (the relays may hold a list we have not seen). Until 2026-12-22 the sync dropped it.
+    once. Until 2026-12-22 the sync dropped it.
+- **Our list never replaces one we have not read (2026-12-22, owner):** relays keep only the newest event, so a publish
+  after a failed fetch wiped the saved list. `SimplePool.querySync()` resolves `[]` for a refused connection, so
+  `fetchRemoteWatchlist` reads the close reason (`queryRelay`) and believes "no list" only when more than half of the
+  relays answered; refused ones are then ignored, a silent one is still `failed`. After a failed Phase 1 nothing is
+  published until the user changes a star; `publishCurrent` then asks again (`retry`: silent relays tolerated too):
+  1. list found → union with the local one minus mints unstarred meanwhile, published once;
+  2. list exists, decryption failed (`unreadable`) → nothing published, `WATCHLIST_UNREADABLE_NOTICE` once per login;
+  3. most relays answered, no list → the local one is published (new users);
+  4. too few answered → nothing, the next change asks again.
+  Unpublished changes are kept in Dexie `meta` (`watchlistEdits`, with the account), so a later successful sync applies
+  them instead of dropping them. Tests: `watchlistSync.test.ts`, `useWatchlistSync.test.ts`, `watchlist-load-more.spec.ts`.
 - `handleLogout` in `AppShell.tsx` calls `resetInMemory()` (in-memory Zustand reset only)
 
 ## Watchlist notification toggles

@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useUserRelays } from '@/hooks/useUserRelays'
 import { deriveUserRelays, waitForRelayLists } from '@/core/nostr/userRelayLists'
 import { loadDb, whenBunkerRestored } from '@/core/nostr/lazy'
-import { clearWatchlistEdits, watchlistEditsOf } from '@/stores/watchlistEdits'
+import { WATCHLIST_UNREADABLE_NOTICE } from '@/utils/tooltipTexts'
+import { clearWatchlistEdits, restoreWatchlistEdits, serializeWatchlistEdits, watchlistEditsOf } from '@/stores/watchlistEdits'
 
 // Runs on every page (AppShell), so the relay/signer/Dexie modules are loaded only once someone is logged in
 // (src/core/nostr/lazy.ts): nothing here is in the initial bundle.
@@ -12,6 +13,7 @@ const loadWatchlistSync = () => import('@/core/nostr/watchlistSync')
 const loadNotificationSubscription = () => import('@/core/nostr/notificationSubscription')
 
 const WATCHLIST_OWNER_KEY = 'watchlistOwner'
+const WATCHLIST_EDITS_KEY = 'watchlistEdits'
 
 export function useWatchlistSync() {
   const profile = useAuthStore(s => s.profile)
@@ -29,6 +31,61 @@ export function useWatchlistSync() {
 
   const syncedForPubkey = useRef<string | null>(null)
   const isSyncing = useRef(false)
+  // The account whose relay list has been read (or is known not to exist): only then may ours replace it.
+  const mayReplaceFor = useRef<string | null>(null)
+  const retryingFor = useRef<string | null>(null)
+  const unreadableNoticeFor = useRef<string | null>(null)
+
+  // Publishes the current list. After a failed sync the relays may hold a list we have not seen, and publishing would
+  // replace it for good, so the relays are asked once more first and what they hold is merged in.
+  const publishCurrent = useCallback(async (pubkey: string) => {
+    const isStale = () => useAuthStore.getState().profile?.pubkey !== pubkey
+    const { fetchRemoteWatchlist, publishWatchlist } = await loadWatchlistSync()
+    if (isStale()) return
+    if (mayReplaceFor.current === pubkey) {
+      await publishWatchlist(pubkey, useWatchlistStore.getState().mints, userWriteRelaysRef.current)
+      return
+    }
+    // Phase 2 also runs when a page only re-reads the list; without an own change there is nothing to send. A retry that
+    // is already running sends the latest list when it ends.
+    if (watchlistEditsOf(pubkey).length === 0 || retryingFor.current === pubkey) return
+    retryingFor.current = pubkey
+    try {
+      const db = await loadDb()
+      // Stored first: until the list is published, a reload must not lose the change to the next successful sync.
+      const store = () => db.meta.put({ key: WATCHLIST_EDITS_KEY, value: serializeWatchlistEdits(pubkey) })
+      if (isStale()) return
+      await store()
+      const remote = await fetchRemoteWatchlist(pubkey, userWriteRelaysRef.current, { retry: true })
+      if (isStale()) return
+      if (remote.failed) {
+        await store() // with what changed meanwhile
+        if (isStale()) return
+        if (remote.unreadable && unreadableNoticeFor.current !== pubkey) {
+          unreadableNoticeFor.current = pubkey
+          useWatchlistStore.getState().pushNotice(WATCHLIST_UNREADABLE_NOTICE)
+        }
+        return // kept on this device; the next change asks again
+      }
+      for (const url of remote.urls) {
+        if (isStale()) return
+        const removed = watchlistEditsOf(pubkey).some(([u, edit]) => u === url && edit === 'remove')
+        if (!removed && !(await db.watchlist.get(url))) {
+          await db.watchlist.put({ url, addedAt: new Date(), notifyOnDown: false, notifyOnUp: false })
+        }
+      }
+      if (isStale()) return
+      mayReplaceFor.current = pubkey
+      clearWatchlistEdits()
+      await db.meta.delete(WATCHLIST_EDITS_KEY)
+      setSyncStatus('done')
+      await loadFromDb() // a new list in the store: Phase 2 publishes it
+    } catch (err) {
+      console.warn('sync: retry before publishing failed:', err)
+    } finally {
+      if (retryingFor.current === pubkey) retryingFor.current = null
+    }
+  }, [loadFromDb, setSyncStatus])
 
   // Reset ALL sync state on logout so the next login triggers a fresh sync
   useEffect(() => {
@@ -36,6 +93,9 @@ export function useWatchlistSync() {
       if (import.meta.env.DEV) { console.log('sync: logout detected — resetting all sync state') }
       syncedForPubkey.current = null
       isSyncing.current = false
+      mayReplaceFor.current = null
+      retryingFor.current = null
+      unreadableNoticeFor.current = null
       setSyncStatus('pending')
     }
   }, [profile?.pubkey, setSyncStatus])
@@ -48,6 +108,7 @@ export function useWatchlistSync() {
     // Set isSyncing IMMEDIATELY (synchronously) before any async work
     // so Phase 2 is blocked from the moment this effect fires
     isSyncing.current = true
+    mayReplaceFor.current = null
     setSyncStatus('pending')
 
     const doSync = async () => {
@@ -81,7 +142,11 @@ export function useWatchlistSync() {
         if (dexieOwner !== pubkey) {
           if (import.meta.env.DEV) { console.log('sync: different owner in Dexie — clearing before load') }
           await db.watchlist.clear()
+          await db.meta.delete(WATCHLIST_EDITS_KEY)
+        } else {
+          restoreWatchlistEdits(pubkey, (await db.meta.get(WATCHLIST_EDITS_KEY))?.value)
         }
+        if (isStale()) { console.warn('sync: pubkey changed mid-sync — aborting'); return }
 
         if (import.meta.env.DEV) { console.log('sync: fetching watchlist (kind 30078, legacy 10003) from relays') }
         const { urls: remote, failed: remoteFetchFailed } = await fetchRemoteWatchlist(pubkey, userWriteRelaysRef.current)
@@ -139,15 +204,15 @@ export function useWatchlistSync() {
         if (isStale()) { console.warn('sync: pubkey changed before commit — not marking synced / not publishing'); return }
 
         syncedForPubkey.current = pubkey
-        // Phase 2 was blocked while those edits were made, so send the merged list once here. Not after a failed fetch:
-        // the relays may hold a list we have not seen, and this would replace it.
+        // Phase 2 was blocked while those edits were made, so send the merged list once here (after a failed fetch only
+        // once a retry has read the relays, see publishCurrent).
         const edited = watchlistEditsOf(pubkey).some(([url, edit]) => remote.includes(url) !== (edit === 'add'))
-        clearWatchlistEdits()
-        if (edited && !remoteFetchFailed) {
-          void loadWatchlistSync().then(m => {
-            if (!isStale()) return m.publishWatchlist(pubkey, useWatchlistStore.getState().mints, userWriteRelaysRef.current)
-          })
+        if (!remoteFetchFailed) {
+          mayReplaceFor.current = pubkey
+          clearWatchlistEdits()
+          void db.meta.delete(WATCHLIST_EDITS_KEY)
         }
+        if (edited) void publishCurrent(pubkey)
         setSyncStatus(remoteFetchFailed ? 'error' : 'done')
         if (import.meta.env.DEV) { console.log('sync: complete —', useWatchlistStore.getState().mints.length, 'mints in store') }
 
@@ -172,7 +237,6 @@ export function useWatchlistSync() {
         if (isStale()) { console.warn('sync: error after pubkey change — ignoring', err); return }
         console.warn('sync: error during Phase 1:', err)
         // Mark complete even on error to avoid getting stuck; Phase 2 can resume
-        clearWatchlistEdits()
         syncedForPubkey.current = pubkey
         setSyncStatus('error')
       } finally {
@@ -188,7 +252,7 @@ export function useWatchlistSync() {
     }
 
     void doSync()
-  }, [profile?.pubkey, loadFromDb, setSyncStatus])
+  }, [profile?.pubkey, loadFromDb, setSyncStatus, publishCurrent])
 
   // Phase 2: publish current state to relays on any mint change,
   // but ONLY after sync has completed and is not currently running.
@@ -200,7 +264,6 @@ export function useWatchlistSync() {
     if (syncedForPubkey.current !== pubkey) return
     if (isSyncing.current) return
     if (import.meta.env.DEV) { console.log('sync: Phase 2 publishing', mints.length, 'mints to relays') }
-    const relays = userWriteRelaysRef.current
-    void loadWatchlistSync().then(m => m.publishWatchlist(pubkey, mints, relays))
-  }, [mints, profile?.pubkey])
+    void publishCurrent(pubkey)
+  }, [mints, profile?.pubkey, publishCurrent])
 }

@@ -1,4 +1,4 @@
-import type { NostrEvent } from 'nostr-tools'
+import type { Filter, NostrEvent } from 'nostr-tools'
 import { verifyEvent } from 'nostr-tools'
 import { sharedPool } from '@/core/nostr/pool'
 import { detectLoginMethod } from '@/core/nostr/client'
@@ -50,6 +50,26 @@ export interface RemoteWatchlistResult {
    * same as "user has nothing watched".
    */
   failed: boolean
+  /** true when a list exists on the relays but the signer could not decrypt it (or its content is broken). */
+  unreadable?: boolean
+}
+
+// SimplePool.querySync() resolves with [] when the connection was refused, exactly as for "nothing stored". Here the
+// difference decides whether our list may replace the one on the relays, so the close reason is read: only a relay that
+// finished the query counts as having answered.
+const EOSE_CLOSE_REASON = 'closed automatically on eose' // nostr-tools SimplePool.subscribeEose
+function queryRelay(relay: string, filter: Filter): Promise<NostrEvent[]> {
+  return new Promise((resolve, reject) => {
+    const events: NostrEvent[] = []
+    sharedPool.subscribeManyEose([relay], filter, {
+      onevent: e => { events.push(e) },
+      onclose: closes => {
+        const reason = closes[0]?.reason
+        if (events.length > 0 || reason === EOSE_CLOSE_REASON) resolve(events)
+        else reject(new Error(reason ?? 'closed'))
+      },
+    })
+  })
 }
 
 // Overall ceiling for the remote fetch (unchanged from the old Promise.race
@@ -59,7 +79,12 @@ export interface RemoteWatchlistResult {
 const MAX_WAIT_MS = 3000
 const GRACE_AFTER_FIRST_MS = 1200
 
-export async function fetchRemoteWatchlist(pubkey: string, userWriteRelays?: string[] | null): Promise<RemoteWatchlistResult> {
+/**
+ * "No list" is believed only when more than half of the relays really answered. A relay that refuses the connection is
+ * then ignored (some always do); one that stays silent still means `failed`, except with `retry`, the second look before
+ * a list is published after a failed sync: otherwise a new user could never sync while one relay hangs.
+ */
+export async function fetchRemoteWatchlist(pubkey: string, userWriteRelays?: string[] | null, opts: { retry?: boolean } = {}): Promise<RemoteWatchlistResult> {
   const pk = pubkey.slice(0, 8)
   const method = detectLoginMethod()
 
@@ -78,6 +103,8 @@ export async function fetchRemoteWatchlist(pubkey: string, userWriteRelays?: str
   const legacy: NostrEvent[] = []
   let currentAnswered = 0
   let legacyAnswered = 0
+  let currentRefused = 0
+  let legacyRefused = 0
 
   // Replaceable events: the authoritative copy is the one with the highest created_at. A lagging or malicious relay
   // can still hold an OLDER revision, and taking the first responder rolled the watchlist back for good (2026-09-07
@@ -100,21 +127,21 @@ export async function fetchRemoteWatchlist(pubkey: string, userWriteRelays?: str
   }
 
   const queries = relays.flatMap(relay => [
-    sharedPool.querySync([relay], { kinds: [WATCHLIST_KIND], authors: [pubkey], '#d': [WATCHLIST_D], limit: 1 })
+    queryRelay(relay, { kinds: [WATCHLIST_KIND], authors: [pubkey], '#d': [WATCHLIST_D], limit: 1 })
       .then(evs => {
         currentAnswered++
         const e = newestValid(evs, x => x.kind === WATCHLIST_KIND && x.tags.some(t => t[0] === 'd' && t[1] === WATCHLIST_D))
         if (e) { current.push(e); noteEvent() }
       })
-      .catch(err => { errors.push(err) }),
-    sharedPool.querySync([relay], { kinds: [LEGACY_WATCHLIST_KIND], authors: [pubkey], limit: 1 })
+      .catch(err => { currentRefused++; errors.push(err) }),
+    queryRelay(relay, { kinds: [LEGACY_WATCHLIST_KIND], authors: [pubkey], limit: 1 })
       .then(evs => {
         legacyAnswered++
         // MintRadar always published it with no tags; a list with tags is the user's real bookmarks.
         const e = newestValid(evs, x => x.kind === LEGACY_WATCHLIST_KIND && x.tags.length === 0)
         if (e) legacy.push(e)
       })
-      .catch(err => { errors.push(err) }),
+      .catch(err => { legacyRefused++; errors.push(err) }),
   ])
 
   let hardCap: ReturnType<typeof setTimeout> | undefined
@@ -132,13 +159,15 @@ export async function fetchRemoteWatchlist(pubkey: string, userWriteRelays?: str
   if (current.length > 0) {
     const newest = newestOf(current)
     const list = await decryptList(newest, decrypt, pk, method)
-    if (list === 'undecryptable' || list === 'malformed') return { urls: [], failed: true }
+    if (list === 'undecryptable' || list === 'malformed') return { urls: [], failed: true, unreadable: true }
     if (list.length === 0) console.debug(`[watchlist-sync] remote list genuinely empty (pubkey=${pk}, method=${method})`)
     return { urls: list, failed: false }
   }
 
-  if (currentAnswered < total) {
-    // Without a full answer to the 30078 query, a newer list may exist on a relay that did not answer.
+  const complete = (answered: number, refused: number) => answered * 2 > total && (opts.retry === true || answered + refused === total)
+
+  if (!complete(currentAnswered, currentRefused)) {
+    // Without these answers to the 30078 query, a newer list may exist on a relay that did not answer.
     console.warn(`[watchlist-sync] relay fetch incomplete after ${MAX_WAIT_MS}ms, ${currentAnswered}/${total} relays answered (pubkey=${pk}, method=${method})`, errors[0])
     return { urls: [], failed: true }
   }
@@ -152,12 +181,12 @@ export async function fetchRemoteWatchlist(pubkey: string, userWriteRelays?: str
     return { urls: [], failed: false }
   }
 
-  if (legacyAnswered < total) {
+  if (!complete(legacyAnswered, legacyRefused)) {
     console.warn(`[watchlist-sync] legacy list fetch incomplete, ${legacyAnswered}/${total} relays answered (pubkey=${pk}, method=${method})`, errors[0])
     return { urls: [], failed: true }
   }
 
-  // Every relay answered both queries and none held a matching event: genuinely empty.
+  // Enough relays answered both queries and none held a matching event: genuinely empty.
   console.debug(`[watchlist-sync] remote list genuinely empty: no relay returned a watchlist (pubkey=${pk}, method=${method}, ${total} relays)`)
   return { urls: [], failed: false }
 }
