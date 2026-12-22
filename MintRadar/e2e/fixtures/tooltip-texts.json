@@ -513,11 +513,12 @@
       "Last synced from cashu.info: <DATE>.",
       "Mint also advertises a .onion URL",
       "MintRadar",
-      "The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The Audit tab can also show the last 30 days of swaps; that view is not an input to the score.",
+      "The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.",
+      "The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The 30-day view is not an input to the score. Swaps per day: UTC, as stored by MintRadar.",
       "Withdrawals from this mint (melt operations) in the last 7 days, counted by cashu.info: successful of all.",
       "melt quote failed"
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "mint-alpha-audit@390": {
     "texts": [
@@ -531,11 +532,12 @@
       "Last synced from cashu.info: <DATE>.",
       "Mint also advertises a .onion URL",
       "MintRadar",
-      "The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The Audit tab can also show the last 30 days of swaps; that view is not an input to the score.",
+      "The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.",
+      "The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The 30-day view is not an input to the score. Swaps per day: UTC, as stored by MintRadar.",
       "Withdrawals from this mint (melt operations) in the last 7 days, counted by cashu.info: successful of all.",
       "melt quote failed"
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "mint-alpha-history@1440": {
     "texts": [
@@ -630,18 +632,20 @@
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
       "Add Alpha Mint to watchlist",
       "Mint also advertises a .onion URL",
-      "MintRadar"
+      "MintRadar",
+      "Reviews are signed Nostr events (NIP-87): you can check who wrote one and that nobody changed it, not that it is true. Anyone can create a key, so ratings can be inflated."
     ],
-    "triggers": 1
+    "triggers": 2
   },
   "mint-alpha-reviews@390": {
     "texts": [
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
       "Add Alpha Mint to watchlist",
       "Mint also advertises a .onion URL",
-      "MintRadar"
+      "MintRadar",
+      "Reviews are signed Nostr events (NIP-87): you can check who wrote one and that nobody changed it, not that it is true. Anyone can create a key, so ratings can be inflated."
     ],
-    "triggers": 1
+    "triggers": 2
   },
   "mint-alpha-score-dialog@1440": {
     "texts": [
@@ -853,17 +857,19 @@
     "texts": [
       "Add Operator Mint to watchlist",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
-      "MintRadar"
+      "MintRadar",
+      "Reviews are signed Nostr events (NIP-87): you can check who wrote one and that nobody changed it, not that it is true. Anyone can create a key, so ratings can be inflated."
     ],
-    "triggers": 1
+    "triggers": 2
   },
   "mint-operator-reviews@390": {
     "texts": [
       "Add Operator Mint to watchlist",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
-      "MintRadar"
+      "MintRadar",
+      "Reviews are signed Nostr events (NIP-87): you can check who wrote one and that nobody changed it, not that it is true. Anyone can create a key, so ratings can be inflated."
     ],
-    "triggers": 1
+    "triggers": 2
   },
   "mint-test-audit@1440": {
     "texts": [
@@ -934,6 +940,7 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
+      "City from the IP address of the mint’s API server.",
       "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
       "Five factors, weighted. Updated every 5 minutes.",
@@ -944,7 +951,7 @@
       "Test mints are not included.",
       "Top five by Reliability Score."
     ],
-    "triggers": 10
+    "triggers": 11
   },
   "stats-software-modal@390": {
     "texts": [
@@ -953,6 +960,7 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
+      "City from the IP address of the mint’s API server.",
       "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
       "Five factors, weighted. Updated every 5 minutes.",
@@ -963,7 +971,7 @@
       "Test mints are not included.",
       "Top five by Reliability Score."
     ],
-    "triggers": 10
+    "triggers": 11
   },
   "stats@1440": {
     "texts": [
@@ -972,6 +980,7 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
+      "City from the IP address of the mint’s API server.",
       "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
       "Five factors, weighted. Updated every 5 minutes.",
@@ -982,7 +991,7 @@
       "Test mints are not included.",
       "Top five by Reliability Score."
     ],
-    "triggers": 10
+    "triggers": 11
   },
   "stats@390": {
     "texts": [
@@ -991,6 +1000,7 @@
       "Average Reliability Score (0-100) of online mints. An online mint without a score counts as 0. Test mints are included.",
       "Average share of online mints offering each of: P2PK, DLEQ, HTLCs, WebSocket, clear auth, blind auth, BOLT12, on-chain. BOLT12 and on-chain are read from mint and melt methods. A feature no mint offers counts as 0%.",
       "Bravo Mint",
+      "City from the IP address of the mint’s API server.",
       "City from the server's IP, not where the operator is. Hosting from its network (ASN), Lightning node from a daily invoice (never paid). Online, non-test mints only. When a provider or node goes down, all its mints do.",
       "Echo Mint",
       "Five factors, weighted. Updated every 5 minutes.",
@@ -1001,7 +1011,7 @@
       "Test mints are not included.",
       "Top five by Reliability Score."
     ],
-    "triggers": 10
+    "triggers": 11
   },
   "submit-modal@1440": {
     "texts": [

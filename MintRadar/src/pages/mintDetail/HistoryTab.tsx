@@ -8,14 +8,16 @@ import { InfoTooltip } from '@/components/InfoTooltip'
 import { formatDate } from '@/utils/formatDate'
 import { reliabilityScoreInfo } from '@/utils/mintFormatting'
 import type { OutagesResponse } from '@/utils/mintDetailFacts'
-import { NO_OUTAGES_ROW_TEXT, OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
+import { OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
 import { buildHistoryEvents, compareSentence, outageFigureForPeriod, outageHeadline, PERIOD_WORDS, versionText } from '@/utils/historyTimeline'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
 import { MAINTENANCE_PANEL_SUB, MAINTENANCE_PANEL_TITLE, maintenanceRowText, type MaintenanceWindow } from '@/utils/maintenanceText'
 import type { HistoryChartPoint } from '../MintDetailHistoryChart'
+import { loadHistoryChart } from './loadHistoryChart'
+import { useScrollSettled } from '@/hooks/useScrollSettled'
 
 // The chart (recharts, ~350 kB) loads on demand, only when the History tab is opened.
-const MintDetailHistoryChart = lazy(() => import('../MintDetailHistoryChart'))
+const MintDetailHistoryChart = lazy(loadHistoryChart)
 // Chart height (220 since the chart has the full width, 2026-11-19 redesign); the Suspense placeholder uses the same value so the History tab does not jump when the chunk arrives.
 const HISTORY_CHART_HEIGHT = 220
 
@@ -77,9 +79,9 @@ export function HistoryTab({
   const ongoing = outagesData?.ongoing === true
   // HI1 (2026-12-16): the outage figure follows the chosen period like the other three.
   const outageFig = outageFigureForPeriod(outagesData, chartInterval, now, OUTAGES_WINDOW_DAYS)
-  // H1 (report 1216c, 2026-12-16): the filter All · Outages · Software (with counts) and the kind column are always there
-  // (they were only shown when the list held both kinds, so a mint without outages had rows over half the panel). No
-  // outage in the window is the first row, with a green check, kind "Outage"; "Outages 0" shows that row.
+  // H1 (report 1216c, 2026-12-16): the filter All · Outages · Software (with counts) is always there. No outage in the
+  // window is the first row, with a green check; "Outages 0" shows that row. X3 (2026-12-22): no kind column, the mark and
+  // the words of a row say what it is.
   const [kind, setKind] = useState<'all' | 'outage' | 'software'>('all')
   const noOutages = count === 0
   const outageN = events.filter(e => e.kind === 'outage').length
@@ -99,6 +101,7 @@ export function HistoryTab({
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
   }, [focusSeq, hasFocused])
+  const scrollDone = useScrollSettled()
   const metricLabel = chartMetric === 'latency' ? 'Latency' : chartMetric === 'uptime' ? 'Uptime' : 'Reliability Score'
   return (<>
     <div className="md-hist-bar">
@@ -171,6 +174,8 @@ export function HistoryTab({
         <p className="md-hist-empty">No latency samples, the mint was offline this period.</p>
       ) : histLineData.filter(d => d[chartMetric] !== null).length === 0 ? (
         <p className="md-hist-empty">Not enough data for this period.</p>
+      ) : !scrollDone ? (
+        <div style={{ height: HISTORY_CHART_HEIGHT }} />
       ) : (
         <Suspense fallback={<div style={{ height: HISTORY_CHART_HEIGHT }} />}>
           <MintDetailHistoryChart data={histLineData} metric={chartMetric} interval={chartInterval} height={HISTORY_CHART_HEIGHT} narrow={narrow} />
@@ -183,7 +188,7 @@ export function HistoryTab({
       <div className="md-panel-h">
         <div>
           <h2 id="md-hist-events-title" className="md-panel-title">What happened</h2>
-          <p className="md-panel-sub">Outages in the last {OUTAGES_WINDOW_DAYS} days and software changes, newest first.</p>
+          <p className="md-panel-sub">Outages cover the last {OUTAGES_WINDOW_DAYS} days.</p>
         </div>
         <div className="md-seg md-ev-filter" role="group" aria-label="Show">
           {([['all', 'All', events.length], ['outage', 'Outages', outageN], ['software', 'Software', softwareN]] as const).map(([k, label, n]) => (
@@ -203,9 +208,7 @@ export function HistoryTab({
               <span className="md-ev-mark" aria-hidden="true" />
               <span className="md-ev-text">
                 <b>No outages</b>
-                <span className="md-ev-why">{NO_OUTAGES_ROW_TEXT}</span>
               </span>
-              <span className="md-ev-kind">Outage</span>
             </li>
           )}
           {shownEvents.map((ev, i) => (
@@ -232,7 +235,6 @@ export function HistoryTab({
                   <><b>Updated</b> <span className="md-ev-code">{versionText(ev.from)}</span> to <span className="md-ev-code">{ev.to.split('/').pop()}</span></>
                 )}
               </span>
-              <span className="md-ev-kind">{ev.kind === 'outage' ? 'Outage' : 'Software'}</span>
             </li>
           ))}
         </ol>

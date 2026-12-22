@@ -19,6 +19,7 @@
 .mint-detail .md-strip .md-sc-latency .md-sc-label-aside { margin-left: 0; }
 @media (max-width: 768px) {
   .mint-detail .md-strip .md-sc-from { display: none; }
+  .mint-detail .md-strip .md-sc-value:not(.md-strip-readout) .md-strip-unit { font-size: var(--fs-sm); }
 }
 
 /* E1: one card. The strip keeps its frame; the 30-day row joins it below with the strip's bottom rule between them. */

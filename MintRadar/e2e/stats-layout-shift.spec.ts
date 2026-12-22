@@ -13,14 +13,14 @@ const TOLERANCE = 12 // a reservation may differ from the loaded height by at mo
 
 // Loaded heights of the fixture (px), measured with the scratch script described in the docs. `stack` = Most reliable.
 const LOADED: Record<number, { head: number; board: number; nhi: number; stack: number }> = {
-  // Re-measured 2026-12-20 (Stats C + D1: Where the mints run lists every row under four figure tabs; Most reliable 4 |
+  // Re-measured 2026-12-22 (13-44px type scale, shorter texts). Layout since 2026-12-20 (Stats C + D1: Where the mints run lists every row under four figure tabs; Most reliable 4 |
   // Score movers 8 from 1280, each on its own row at 768-1279, so Most reliable is its own height there).
-  1440: { head: 93.6, board: 2174.4, nhi: 328.7, stack: 420 },
-  1024: { head: 93.6, board: 2711.5, nhi: 428.1, stack: 420 },
-  768: { head: 93.6, board: 2899.6, nhi: 487.3, stack: 372 },
+  1440: { head: 93.6, board: 2134.4, nhi: 330.2, stack: 420 },
+  1024: { head: 93.6, board: 2674.7, nhi: 432.8, stack: 420 },
+  768: { head: 93.6, board: 2867.8, nhi: 491.3, stack: 372 },
   // Phones since 2026-12-20: the band legend is back under the factors (two lines up to 400 px).
-  390: { head: 104.8, board: 4668.7, nhi: 402, stack: 372 },
-  320: { head: 104.8, board: 4771.8, nhi: 402, stack: 382 },
+  390: { head: 100, board: 4610.8, nhi: 402, stack: 372 },
+  320: { head: 100, board: 4694.3, nhi: 402, stack: 382 },
 }
 const WIDTHS = Object.keys(LOADED).map(Number)
 

@@ -374,7 +374,7 @@
    Stats-only heading style. */
 .stats-panel-title {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 680;
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -450,7 +450,7 @@
 
 .stats-top5-rank {
   font-size: var(--fs-xs);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   color: var(--text3);
   width: 20px;
   text-align: right;
@@ -663,7 +663,7 @@
    .dist-label/.dist-count (Geographic Distribution's row text) below. */
 .snr-nut-tag {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 680;
   font-family: var(--font-mono);
   color: var(--accent);
   background: var(--green-soft);
@@ -957,7 +957,7 @@
 /* ── snc-nut-tag used in modal ───────────────────────────────── */
 .snc-nut-tag {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 680;
   font-family: var(--font-mono);
   color: var(--accent);
   background: var(--green-soft);
@@ -1280,9 +1280,9 @@
 .stats-top5-row:hover, .sw-row:hover { background: var(--surface-2); border-color: var(--border); }
 .stats-top5-rank { width: 20px; text-align: left; }
 .stats-top5-name { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stats-top5-value { font-family: var(--font-mono-data); font-weight: 700; font-size: var(--fs-sm); flex-shrink: 0; }
+.stats-top5-value { font-family: var(--font-mono-data); font-weight: 680; font-size: var(--fs-sm); flex-shrink: 0; }
 .sw-row .dist-label { flex: 1; min-width: 0; font-size: var(--fs-sm) !important; font-family: var(--font-mono-data); }
-.sw-row .dist-count { font-weight: 700; font-size: var(--fs-sm); color: var(--text) !important; }
+.sw-row .dist-count { font-weight: 680; font-size: var(--fs-sm); color: var(--text) !important; }
 
 /* NUT coverage: one column of 14 rows, same height as the Top + Software stack next to it. */
 .stats-nut-rows-grid {
@@ -1352,7 +1352,7 @@
 /* Trend chart axis and marker labels (2026-11-18): 12px with the face's width axis at 85 %, so the right-aligned newest
    date keeps 8px to its neighbour at the 56px desktop tick spacing (the labels were 9px before the 12px text floor). */
 .stats-trend-panel .recharts-text,
-.stats-trend-panel .stats-trend-marker text { font-stretch: 85%; }
+.stats-trend-panel .stats-trend-marker text { font-stretch: 75%; }
 
 /* ── 2026-11-19 redesign, phase 5 ──────────────────────────────────────────────────────────────────────────────────
    Approved mockup ~/Claude/refs/mintradar-redesign-1118/stats.html. Numbers in the condensed readout face, labels in
@@ -1393,7 +1393,7 @@
 /* Rankings and movers: readout numbers, colour-only deltas. */
 .stats-page .stats-top5-value { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; }
 .stats-page .stats-movers-delta {
-  background: none; border: 0; padding: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 650; font-stretch: 85%;
+  background: none; border: 0; padding: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; font-stretch: 75%;
 }
 .stats-page .stats-host-line { font-family: var(--font-mono) !important; }
 
@@ -1467,7 +1467,7 @@
    S2 movers: the name may wrap (no host line), the status dot right after it, "before → now" under it. S3/S4 geography:
    one sentence over the list, the CDN row with its bar, phones show the first 8 cities. S5 NUT rows in the mockup's
    type. S7 the modal lists grow to most of the window. */
-.stats-movers-name { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 560; color: var(--text); line-height: 1.3; min-width: 0; }
+.stats-movers-name { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); line-height: 1.3; min-width: 0; }
 .stats-movers-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stats-movers-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; background: var(--red); }
 .stats-movers-name .stats-movers-dot { margin-left: 0; }
@@ -1479,10 +1479,10 @@
 }
 .stats-geo-all:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .trend-summary-axis { margin-left: auto; font-size: var(--fs-xs); color: var(--text3); }
-.snr-nut-tag { font: 600 12px var(--font-mono); color: var(--text2); border-color: var(--border-strong); padding: 0 6px; }
+.snr-nut-tag { font: 600 var(--fs-label) var(--font-mono); color: var(--text2); border-color: var(--border-strong); padding: 0 6px; }
 .stats-page .snr-nut-name > span:first-child { font-size: var(--fs-sm); color: var(--text); }
 .stats-page .snr-nut-count { font-size: var(--fs-sm); color: var(--text3); }
-.stats-page .snr-nut-count b { font-size: var(--fs-md); font-weight: 620; color: var(--text); margin-right: 2px; }
+.stats-page .snr-nut-count b { font-size: var(--fs-md); font-weight: 600; color: var(--text); margin-right: 2px; }
 .nut-modal-list { max-height: calc(80vh - 150px); }
 /* The summary sits right above the list; any spare height goes under the list (before "View others"), not between them. */
 .stats-geo-fill { justify-content: flex-start; }
@@ -1514,7 +1514,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 /* M3: dialog head, count, "Show all", one line of foot. */
 .nut-modal-head-row--plain { align-items: center; flex-wrap: wrap; column-gap: 10px; row-gap: 2px; }
 .nut-modal-flag { font-size: var(--fs-lg); line-height: 1; }
-.nut-modal-count { font: 500 14px var(--font-body); color: var(--text3); white-space: nowrap; }
+.nut-modal-count { font: 500 var(--fs-sm) var(--font-body); color: var(--text3); white-space: nowrap; }
 .nut-modal-head-row:not(.nut-modal-head-row--plain) .nut-modal-count { margin-top: 3px; }
 .stats-showall {
   align-self: flex-start; flex-shrink: 0; margin: 10px 0 4px; min-height: 36px; padding: 0 14px; border-radius: 8px; cursor: pointer;
@@ -1530,7 +1530,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
   padding: 9px 6px; color: inherit; text-decoration: none; cursor: pointer;
 }
 .stats-mrow:hover { background: var(--surface-2); }
-.stats-mrow-name { font-size: var(--fs-sm); font-weight: 560; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
+.stats-mrow-name { font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
 .stats-mrow:hover .stats-mrow-name { color: var(--action); }
 .stats-mrow .stats-top5-bars.uptime-bars { margin-inline: 0; }
 .stats-mrow-sub { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--text3); }
@@ -1553,7 +1553,7 @@ a.stats-top5-row:focus-visible, .stats-mrow:focus-visible, .stats-vrow:focus-vis
 .stats-vrow {
   display: grid; grid-template-columns: 84px minmax(0, 1fr) 28px 12px; gap: 12px; align-items: center; width: 100%;
   padding: 9px 6px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); cursor: pointer;
-  font: 400 14px var(--font-body); font-variant-numeric: tabular-nums; text-align: left; flex-shrink: 0;
+  font: 400 var(--fs-sm) var(--font-body); font-variant-numeric: tabular-nums; text-align: left; flex-shrink: 0;
 }
 .stats-vrow:hover { background: var(--surface-2); }
 .stats-vrow-ver { overflow-wrap: anywhere; }
@@ -1652,13 +1652,13 @@ button.stats-conc-more:focus-visible { outline: 2px solid var(--action); outline
   .stats-conc { padding: 16px; }
   .stats-conc-cols { grid-template-columns: minmax(0, 1fr); }
   .stats-conc-figs { gap: 12px 24px; }
-  .stats-conc-fig b { font-size: 22px; }
+  .stats-conc-fig b { font-size: var(--fs-lg); }
 }
 
 /* ── UI/UX review 2026-12-16 (approved report) ───────────────────────────────────────────────────────────────────────
    S7: the Stats dialogs are the same family as every other dialog: 440px, title 17px/600, the one backdrop
    (src/styles/dialogs-1216.css; the sheet on phones stays as it was). S3: the segment cells are 36px. */
-.nut-modal-overlay { background: var(--overlay-bg); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur)); }
+.nut-modal-overlay { background: var(--overlay-bg); }
 @media (min-width: 768px) { .nut-modal { width: var(--modal-w); } }
 .nut-modal-title { font-size: var(--modal-title-fs); font-weight: 600; }
 .stats-tab-btn { min-height: 36px; }
@@ -1776,7 +1776,7 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-run-row.is-static:hover { background: none; }
 .stats-run-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--text); }
 .stats-run-name small { margin-left: 6px; font-size: var(--fs-xs); color: var(--text3); }
-.stats-run-name small.mono, .stats-run-key { font-family: var(--font-mono); font-size: var(--fs-xs); }
+.stats-run-key { font-family: var(--font-mono); font-size: var(--fs-xs); }
 .stats-run-key { color: var(--text); }
 .stats-run-n { text-align: right; font: 600 var(--fs-sm) var(--font-mono-data); color: var(--text); }
 .stats-run-extra { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
@@ -1786,7 +1786,6 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 }
 .stats-run-link:hover, .stats-run-all:hover { color: var(--action-ink); }
 .stats-run-all { display: block; margin-top: 4px; }
-.stats-run-foot { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text2); }
 .stats-run-node-link { color: var(--action); }
 @media (pointer: coarse) { .stats-run-row, .stats-run-link, .stats-run-all, .stats-run-meta.is-button { min-height: 44px; } }
 .stats-nut-all { margin-top: 6px; }
@@ -1806,11 +1805,11 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
    nhi 376.5 at 401-767 and 402 up to 400 (the legend takes two lines), board 3637.9 to 3966.7 up to 767.
    S8 (Where the mints run as tabs, one list at a time): board 2394.9 at 1440, 2859.4 at 1024, 2409.9 at 768, 3678.7 at 390,
    3835.7 at 320; the 768 and phone reservations are lowered to 2409 and 3500 (not a full sweep). */
-.stats-page { --stats-reserve-board: 2174px; --stats-reserve-nhi: 328px; --stats-reserve-stack: 420px; --stats-reserve-sw: 0px; }
-@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2694px; --stats-reserve-nhi: 427.1px; --stats-reserve-stack: 420px; } }
-@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 2914px; --stats-reserve-nhi: 470px; } }
-@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2899px; --stats-reserve-nhi: 487.2px; --stats-reserve-stack: 372px; } }
-@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 4426px; --stats-reserve-nhi: 376.5px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
+.stats-page { --stats-reserve-board: 2131px; --stats-reserve-nhi: 330px; --stats-reserve-stack: 420px; --stats-reserve-sw: 0px; }
+@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2653px; --stats-reserve-nhi: 432px; --stats-reserve-stack: 420px; } }
+@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 2872px; --stats-reserve-nhi: 474px; } }
+@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2857px; --stats-reserve-nhi: 491px; --stats-reserve-stack: 372px; } }
+@media (max-width: 767px)  { .stats-page { --stats-reserve-board: 4400px; --stats-reserve-nhi: 376.5px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
 @media (max-width: 413px)  { .stats-page { --stats-reserve-sw: 432.8px; } }
 @media (max-width: 400px)  { .stats-page { --stats-reserve-nhi: 402px; } }
 @media (max-width: 403px)  { .stats-page { --stats-reserve-sw: 451.6px; } }
@@ -1885,6 +1884,13 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
   }
   .stats-now-panel .stat-card:nth-child(5) > .stat-figure { grid-row: 1 / span 2; }
 }
+/* C2 (2026-12-22): on phones the label and the note sit under the number like in the four figures above, and "See which
+   mints" is at the right end of the row. */
+@media (max-width: 767px) {
+  .stats-now-panel .stat-card:nth-child(5) { grid-template-columns: minmax(0, 1fr); }
+  .stats-now-panel .stat-card:nth-child(5) > .stat-figure { grid-row: auto; }
+  .stats-now-panel .stat-card:nth-child(5) .stat-tile-btn { width: 100%; justify-content: space-between; }
+}
 /* Phones: Network health's number and its band word side by side (they were two rows above the factors). */
 @media (max-width: 767px) {
   .stats-page .nhi-big { display: flex; align-items: baseline; gap: 12px; }
@@ -1948,8 +1954,8 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-run-st-lab { margin-bottom: 8px; font-size: var(--fs-label); color: var(--text3); }
 .stats-run-stab[aria-selected="true"] .stats-run-st-lab { color: var(--text); }
 .stats-run-st-ct { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
-.stats-run-st-num { flex: none; font-family: var(--font-display); font-size: 36px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; color: var(--text); }
-.stats-run-st-num small { margin-left: 1px; font-size: 18px; }
+.stats-run-st-num { flex: none; font-family: var(--font-display); font-size: var(--fs-num); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; color: var(--text); }
+.stats-run-st-num small { margin-left: 1px; font-size: var(--fs-md); }
 .stats-run-st-num.is-warn { color: var(--amber); }
 .stats-run-st-t { font-size: var(--fs-sm); line-height: 1.3; color: var(--text2); }
 .stats-run-stab:hover .stats-run-st-t, .stats-run-stab[aria-selected="true"] .stats-run-st-t { color: var(--text); }
@@ -1958,6 +1964,8 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-run-st-lg { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-label); color: var(--text3); }
 .stats-run-st-lg b { font-weight: 500; color: var(--text2); }
 .stats-run-lead { margin: 2px 0 6px; font-size: var(--fs-sm); color: var(--text2); }
+/* Touch: the 44px band of the ⓘ ends above the first row, which opens on a tap. */
+@media (pointer: coarse) { .stats-run-lead { margin-bottom: 14px; } }
 .stats-run-lead b { color: var(--text); font-weight: 600; }
 .stats-run-col[hidden] { display: none; }
 .stats-run-grid {
@@ -1973,7 +1981,7 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-run-row .stats-run-name { display: flex; align-items: baseline; gap: 8px; }
 .stats-run-row .stats-run-name .stats-geo-flag { flex: none; width: auto; align-self: center; font-size: var(--fs-md); line-height: 1; }
 .stats-run-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.stats-run-row .stats-run-name small { flex: none; margin-left: 0; font-family: var(--font-mono); }
+.stats-run-row .stats-run-name small { flex: none; margin-left: 0; font-variant-numeric: tabular-nums; }
 .stats-run-panel .stats-meter { height: 5px; border-radius: 9px; background: var(--elevated); }
 .stats-run-panel .stats-meter > i { border-radius: 9px; background: var(--green); opacity: 1; }
 .stats-run-row.is-warn .stats-meter > i { background: var(--amber); }
@@ -1982,7 +1990,6 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-run-chev { color: var(--text3); transition: transform var(--d1, .15s) ease, color var(--d1, .15s) ease; }
 .stats-run-row:not(.is-static):hover .stats-run-nm { color: var(--accent); }
 .stats-run-row:not(.is-static):hover .stats-run-chev { color: var(--accent); transform: translateX(2px); }
-.stats-run-panel .stats-run-foot { margin-top: 12px; padding-top: 10px; font-size: var(--fs-label); color: var(--text3); }
 @media (max-width: 1023px) {
   .stats-run-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows2), auto); }
 }
@@ -1995,7 +2002,7 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
   .stats-run-grid { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .stats-run-panel .stats-run-row { grid-template-columns: minmax(0, 1fr) 40px 22px 14px; gap: 10px; height: 44px; }
   .stats-run-st-ct { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .stats-run-st-num { font-size: 32px; }
+  .stats-run-st-num { font-size: var(--fs-xl); }
   .stats-run-st-t { font-size: var(--fs-label); }
   .stats-run-st-lg { display: none; }
   .stats-run-stab { padding: 12px 14px 10px; }
@@ -2007,7 +2014,7 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-reliable-panel .stats-top5-row { flex: 1; min-height: 44px; }
 .stats-movers-rows { display: flex; flex-direction: column; }
 .stats-movers-l2 { margin-top: 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-label); line-height: 18px; color: var(--text3); }
-.stats-movers-l2 .stats-movers-fromto { font-family: var(--font-mono); font-size: inherit; margin: 0; }
+.stats-movers-l2 .stats-movers-fromto { font-variant-numeric: tabular-nums; font-size: inherit; margin: 0; }
 .stats-movers-l2 .stats-movers-why { font-size: inherit; overflow-wrap: normal; }
 .stats-movers-why .is-up { font-family: var(--font-mono); color: var(--accent); }
 .stats-movers-why .is-down { font-family: var(--font-mono); color: color-mix(in srgb, var(--red) 75%, var(--text)); }

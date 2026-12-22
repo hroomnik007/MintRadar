@@ -161,8 +161,9 @@ export const PAYMENT_REQUEST_PRIVACY_TEXT = 'Decoded in your browser. Nothing yo
 /** Compare modal, Backup row. */
 export const COMPARE_BACKUP_TEXT = 'Whether this mint supports NUT-09, letting wallets restore coins after data loss.'
 
-/** Reviews tab: Reviews · NIP-87. */
-export const REVIEWS_NIP87_TEXT = 'Anyone can create a key, so ratings can be inflated. Treat them as a hint, not proof.'
+/** Reviews tab: the visible sentence of the summary (X1, 2026-12-22) and the ⓘ beside it. */
+export const REVIEWS_HINT_TEXT = 'Anyone can post a review. Treat ratings as a hint, not proof.'
+export const REVIEWS_NIP87_TEXT = 'Reviews are signed Nostr events (NIP-87): you can check who wrote one and that nobody changed it, not that it is true. Anyone can create a key, so ratings can be inflated.'
 
 /** Tools: the signature check of the Token Inspector. */
 export const SIGNATURE_CHECK_TEXT = "Checks each proof's signature proof (NUT-12 DLEQ), when it has one. A pass means this mint signed it. It does not show the token is unspent or the mint is reliable."
@@ -220,7 +221,7 @@ export function withdrawalsTileText(days: number = AUDIT_WINDOW_DAYS): string {
 
 /** Audit tab: the ⓘ of the cashu.info view. */
 export function cashuInfoViewText(): string {
-  return `The Reliability Score takes the worse result of two cashu.info windows: the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days. The Audit tab can also show the last 30 days of swaps; that view is not an input to the score.`
+  return `The Reliability Score takes the worse result of two cashu.info windows: the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days. The 30-day view is not an input to the score. Swaps per day: UTC, as stored by MintRadar.`
 }
 
 /** Audit tab: the ⓘ of the "No audit data" panel. */
@@ -337,8 +338,6 @@ export function auditTooOldDetail(days: number = AUDIT_WINDOW_DAYS): string {
 export function outagesCountLabel(count: number | null, days: number = OUTAGES_WINDOW_DAYS): string {
   return `${count === 1 ? 'Outage' : 'Outages'} in ${days} days`
 }
-/** H1 (report 1216c, 2026-12-16): the second line of the "No outages" row in History > What happened. */
-export const NO_OUTAGES_ROW_TEXT = 'The mint answered every 5-minute check that counts as an outage.'
 
 export function noOutagesText(days: number = OUTAGES_WINDOW_DAYS): string {
   return `No outages in the last ${days} days.`

@@ -44,7 +44,7 @@ It is a React 19 callback ref (works for dialogs rendered conditionally inside a
 
 **One dialog family (UI/UX review 2026-12-16, S7, owner approved):** every dialog above is 440 px wide on desktop
 (`--modal-w`; Compare keeps its own width), title 17px/600 in sentence case with the subtitle under it, one backdrop
-(`--overlay-bg` + `--overlay-blur`), and on phones (767 px and below) EVERY dialog is a bottom sheet with a grip that is
+(`--overlay-bg`, no blur since 2026-12-22, M2: it made sheets stutter on phones), and on phones (767 px and below) EVERY dialog is a bottom sheet with a grip that is
 pulled down to close (`useSheetSwipe` on each dialog element; `src/styles/dialogs-1216.css` for the shared rules, the
 Stats sheets keep theirs in `Stats.css`). The login dialog is "Log in with Nostr" (was "Connect with Nostr"), the score
 breakdown "How the N is made" (was "Reliability Score Breakdown") with "Methodology version N" under it, and from 1024 px
@@ -110,7 +110,7 @@ assumption that the same fix covers it.
   "Login via Nostr"). Copper is kept for the one primary action of a page.
 - **Phones (<=640px): a menu button** (`.navbar-menu-btn`, `aria-expanded`, `aria-controls="navbar-links"`, name "Menu" /
   "Close menu") left of Log in replaces the row of links. Open, `.navbar-inner.menu-open` shows `.navbar-tabs` as a column
-  under the bar (in flow, rows 44px+, the current page in copper). It closes on a new page (the state is "open on this
+  under the bar (over the page since 2026-12-22, M3: absolute, `--surface`, rows 44px+, the current page in copper; nothing moves). It closes on a new page (the state is "open on this
   pathname", so no effect is needed), on Escape (focus back to the button) and on a pointer down outside the navbar.
   The old two-row layout (logo + Login, then the six links wrapped below) and its <=430 / <=359 px tweaks are gone.
 - Above 640px everything below still applies (one row, the shrink steps by width and login state).
@@ -222,7 +222,7 @@ Most reliable, Score movers and Lightning node hosting. Counts in `e2e/fixtures/
   when neither fits, kept inside when the trigger has scrolled away (the component closes then). One rectangle read per placement.
   `position: fixed` in a portal: the nearest enclosing `[role="dialog"]` when the trigger is inside one (above the dialog's content and
   inside its focus trap — `useModalFocus` makes nothing inert, it traps Tab and locks scroll — and the Escape stays with the tooltip),
-  else `document.body`; `z-index: 2000`. The dialog overlays have a `backdrop-filter`, which makes them the containing block of fixed
+  else `document.body`; `z-index: 2000`. An ancestor with a `transform` or a `backdrop-filter` is the containing block of fixed
   descendants: the component lays the box out at 0/0 first and corrects by where that landed, so the result is right wherever the
   containing block sits. Width: the `width` prop (default 220), capped at `min(320px, 100vw − 16px)`.
 - **Hit area:** the visible icon stays 10–13 px; the button is padded by 7 px per side with the same negative margin (24+ px square, the

@@ -13,18 +13,19 @@
 }
 .learn-mod:first-child { border-top: 0; padding-top: 4px; }
 .learn-mod-num {
-  font-family: var(--font-display); font-size: 56px; font-weight: 700; font-stretch: 75%; line-height: .9; color: var(--text3);
+  font-family: var(--font-display); font-size: var(--fs-readout); font-weight: 680; font-stretch: 75%; line-height: .9; color: var(--text3);
 }
 .learn-mod:hover .learn-mod-num { color: var(--action); }
 .learn-mod-body { min-width: 0; }
-.learn-mod-title { font-size: var(--fs-lg); font-weight: 620; margin: 0; }
+.learn-mod-title { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
 .learn-mod-link { color: var(--text); text-decoration: none; }
 .learn-mod-link::after { content: ''; position: absolute; inset: 0; }
 .learn-mod-link:focus-visible { outline: none; }
 .learn-mod:has(.learn-mod-link:focus-visible) { outline: 2px solid var(--action); outline-offset: 4px; border-radius: 6px; }
 .learn-mod:hover .learn-mod-link { color: var(--action); }
 .learn-mod-summary { margin: 4px 0 0; color: var(--text2); max-width: 62ch; font-size: var(--fs-md); line-height: 1.5; }
-.learn-mod-go { display: inline-block; margin-top: 10px; color: var(--action); font-size: var(--fs-sm); }
+/* X5 (2026-12-22): only on phones (below); on a desktop the title is the link and the time is at the right. */
+.learn-mod-go { display: none; }
 .learn-mod-len { color: var(--text3); font-size: var(--fs-xs); white-space: nowrap; padding-top: 6px; }
 .learn-aside {
   position: sticky; top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
@@ -37,9 +38,14 @@
   .learn-aside { position: static; }
 }
 @media (max-width: 760px) {
-  .learn-mod { grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
-  .learn-mod-num { font-size: 40px; }
-  .learn-mod-len { grid-column: 2; padding: 0; }
+  /* X5: "Read module 1 · 2 min" is one line under the summary. */
+  .learn-mod { grid-template-columns: 44px auto minmax(0, 1fr); gap: 0 14px; }
+  .learn-mod-num { font-size: var(--fs-num); grid-row: 1 / span 3; }
+  .learn-mod-body { display: contents; }
+  .learn-mod-title, .learn-mod-summary { grid-column: 2 / -1; }
+  .learn-mod-go { display: block; grid-column: 2; margin-top: 10px; color: var(--action); font-size: var(--fs-sm); }
+  .learn-mod-len { grid-column: 3; margin: 10px 0 0 -8px; padding: 0; font-size: var(--fs-sm); }
+  .learn-mod-len::before { content: '· '; }
 }
 
 /* LR1 (report 2026-12-20): reading progress kept in this browser. */

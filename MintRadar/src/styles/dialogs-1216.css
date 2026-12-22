@@ -8,8 +8,6 @@
 
 .nostr-modal-overlay, .rv-modal-overlay, .submit-modal-overlay, .qr-modal-overlay, .rb-overlay, .nm-overlay, .cmp-overlay {
   background: var(--overlay-bg);
-  backdrop-filter: blur(var(--overlay-blur));
-  -webkit-backdrop-filter: blur(var(--overlay-blur));
 }
 
 .nostr-modal, .rv-modal, .submit-modal, .qr-modal, .rb-modal, .nm, .md-picker-modal {

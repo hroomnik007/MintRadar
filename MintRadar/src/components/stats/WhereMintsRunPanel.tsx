@@ -31,7 +31,6 @@ interface RunRow {
   key: string
   name: ReactNode
   small?: string | undefined
-  smallMono?: boolean
   flag?: ReactNode
   n: number
   warn?: boolean
@@ -86,7 +85,7 @@ function Rows({ rows }: { rows: RunRow[] }) {
               <span className="stats-run-name">
                 {r.flag ? <span className="stats-geo-flag" aria-hidden="true">{r.flag}</span> : null}
                 <span className="stats-run-nm">{r.name}</span>
-                {r.small && <small className={r.smallMono ? 'mono' : undefined}>{r.small}</small>}
+                {r.small && <small>{r.small}</small>}
               </span>
               <span className="stats-meter" aria-hidden="true"><i style={{ width: `${(r.n / max) * 100}%` }} /></span>
               <span className="stats-run-n">{r.n}</span>
@@ -182,7 +181,7 @@ export function WhereMintsRunPanel({
       key: n.node,
       name: alias ?? <code className="stats-run-key">{shortNodeKey(n.node)}</code>,
       small: n.info?.inGraph ? (btcShort(n.info.capacitySat) ?? (alias ? shortNodeKey(n.node) : undefined)) : n.info ? 'private' : undefined,
-      smallMono: true, n: n.mints.length, warn: n.mints.length > 1, open: () => onNode(n), testId: 'stats-run-node',
+      n: n.mints.length, warn: n.mints.length > 1, open: () => onNode(n), testId: 'stats-run-node',
     }
   })
   const lnhRows: RunRow[] = [
@@ -222,6 +221,9 @@ export function WhereMintsRunPanel({
     cities: 'City from the IP address of the mint\u2019s API server.',
   }
 
+  // X4 (2026-12-22): how a list is made sits in the ⓘ of its lead sentence (it was a line under the list).
+  const info = (k: RunTab) => <InfoTooltip iconSize={12} width={240} about={figures[k].label} text={foots[k]} />
+
   return (
     <section className="stats-panel stats-run-panel" aria-labelledby="stats-run-title" data-testid="stats-where-run">
       <div className="stats-panel-head">
@@ -258,9 +260,8 @@ export function WhereMintsRunPanel({
         const l = lists[k]
         return (
           <div key={k} className="stats-run-col" role="tabpanel" id={`stats-run-panel-${k}`} aria-labelledby={`stats-run-tab-${k}`} hidden={tab !== k} data-testid={l.testId}>
-            {leads[k] && <p className="stats-run-lead">{leads[k]}</p>}
-            {l.rows.length === 0 ? <p className="stats-run-empty">{l.empty}</p> : <Rows rows={l.rows} />}
-            <p className="stats-run-foot" data-testid={tab === k ? 'stats-run-foot' : undefined}>{foots[k]}</p>
+            {leads[k] && <p className="stats-run-lead">{leads[k]} {info(k)}</p>}
+            {l.rows.length === 0 ? <p className="stats-run-empty">{l.empty}{!leads[k] && <> {info(k)}</>}</p> : <Rows rows={l.rows} />}
           </div>
         )
       })}

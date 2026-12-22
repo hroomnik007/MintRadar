@@ -28,6 +28,13 @@ for (const width of [1440, 390, 320]) {
         await expect(row.locator('.learn-mod-summary')).toHaveText(mod.summary)
         await expect(row.locator('.learn-mod-go')).toHaveText(`Read module ${mod.order}`)
         await expect(row.locator('.learn-mod-len')).toHaveText(`${mod.readingMinutes} min`)
+        // X5 (2026-12-22): phones have "Read module N · 2 min" on one line; on a desktop the title is the link.
+        const go = row.locator('.learn-mod-go')
+        if (width === 1440) await expect(go).toBeHidden()
+        else {
+          const [g, l] = await Promise.all([go.boundingBox(), row.locator('.learn-mod-len').boundingBox()])
+          expect(Math.abs(g!.y + g!.height / 2 - l!.y - l!.height / 2)).toBeLessThanOrEqual(2)
+        }
         await expect(row.locator('a')).toHaveCount(1)
         const [n, t] = await Promise.all([row.locator('.learn-mod-num').boundingBox(), row.locator('.learn-mod-title').boundingBox()])
         expect(n!.x + n!.width).toBeLessThanOrEqual(t!.x)

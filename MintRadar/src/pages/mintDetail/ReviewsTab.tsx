@@ -11,7 +11,8 @@ import { Copy, Check, ExternalLink, Link2, User, MoreHorizontal } from 'lucide-r
 import { REVIEWS_PER_PAGE } from './useReviewsState'
 import { njumpEventUrl, npubFromPubkey } from '@/utils/nostrLinks'
 import { REVIEW_READ_RELAYS } from '@/core/nostr/relays'
-import { REVIEWS_NIP87_TEXT, OPERATOR_REVIEW_NOTE } from '@/utils/tooltipTexts'
+import { InfoTooltip } from '@/components/InfoTooltip'
+import { REVIEWS_HINT_TEXT, REVIEWS_NIP87_TEXT, OPERATOR_REVIEW_NOTE } from '@/utils/tooltipTexts'
 import { showContactLabel, CONTACT_LISTED_LABEL } from '@/utils/reviewUtils'
 import { reviewAvatarColor, avatarTextColor } from '@/utils/avatarColors'
 import { avatarInitial } from '@/utils/npub'
@@ -93,7 +94,7 @@ export function ReviewsTab({
             ))}
           </div>
         )}
-        <p className="reviews-disclaimer md-rv-note">Reviews are signed Nostr events (NIP-87): you can check who wrote one and that nobody changed it, not that it is true. {REVIEWS_NIP87_TEXT}</p>
+        <p className="reviews-disclaimer md-rv-note">{REVIEWS_HINT_TEXT} <InfoTooltip iconSize={12} width={240} about="reviews" text={REVIEWS_NIP87_TEXT} /></p>
         {operatorListedCount > 0 && <p className="reviews-disclaimer md-rv-note">{OPERATOR_REVIEW_NOTE}</p>}
         {writeButton}
       </section>
@@ -180,8 +181,7 @@ export function ReviewsTab({
                             <span className="review-date">{formatReviewDate(r.createdAt)}</span>
                           </div>
                         </div>
-                        {r.comment ? <p className="review-comment">{r.comment}</p>
-                          : r.rating !== null ? <p className="review-no-comment">Rated without a comment.</p> : null}
+                        {r.comment && <p className="review-comment">{r.comment}</p>}
                         {/* RE1 (owner-approved review 2026-12-16): the three actions in one ⋯ menu at the end of the header line
                             (three bare icons on every review read as noise); shown on hover / focus, always on touch. */}
                         <ReviewMenu

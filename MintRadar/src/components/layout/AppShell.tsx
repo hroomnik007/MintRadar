@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { prefetchStats, scheduleStatsWarmup } from '@/core/mint/prefetch'
+import { preloadMintDetailPage, prefetchStats, savesData, scheduleStatsWarmup } from '@/core/mint/prefetch'
 import { keepsScroll } from '@/utils/statsReturn'
 import { QRCodeSVG } from 'qrcode.react'
 import { KeyRound, TriangleAlert, Menu, X, ChevronDown, ChevronRight } from 'lucide-react'
@@ -126,6 +126,13 @@ export function AppShell() {
     if (statsWarmed.current) return
     return scheduleStatsWarmup(queryClient, () => { statsWarmed.current = true; warmStats() }, pathname !== '/stats')
   }, [pathname, queryClient, warmStats])
+  // M1 (2026-12-22): the first mint opened from the list waited ~320 ms on a blank page for the Mint Detail chunk. Fetched
+  // at the same idle moment, once, only from the Mints page and not when the visitor asked the browser to save data.
+  const detailWarmed = useRef(false)
+  useEffect(() => {
+    if (detailWarmed.current || pathname !== '/' || savesData()) return
+    return scheduleStatsWarmup(queryClient, () => { detailWarmed.current = true; preloadMintDetailPage() })
+  }, [pathname, queryClient])
   // A new page starts at the top, except the way back to Stats from a mint opened there (D1, utils/statsReturn.ts):
   // Stats restores its own position.
   const keepScroll = keepsScroll(locationState)

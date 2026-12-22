@@ -116,7 +116,7 @@ describe('numbers in the built texts equal their sources', () => {
     expect(numbers(T.withdrawalsTileText())).toEqual([T.AUDIT_WINDOW_DAYS])
   })
   it('cashu.info view text: the score takes the worse of two windows; the 30-day tab view is not a score input', () => {
-    expect(T.cashuInfoViewText()).toBe('The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The Audit tab can also show the last 30 days of swaps; that view is not an input to the score.')
+    expect(T.cashuInfoViewText()).toBe('The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The 30-day view is not an input to the score. Swaps per day: UTC, as stored by MintRadar.')
     expect(numbers(T.cashuInfoViewText())).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_LONG_WINDOW_DAYS, 30])
   })
   it('Audit tab texts do not name audit.8333.space (no longer shown)', () => {
@@ -153,7 +153,7 @@ const BUILT: Record<string, string> = {
   versionRowText: T.versionRowText(), contactRowText: T.contactRowText(), reviewSurgeText: T.reviewSurgeText(),
   HIDE_TEST_MINTS_TEXT: T.HIDE_TEST_MINTS_TEXT, outdatedSoftwareText: T.outdatedSoftwareText(),
   TRACKING_HISTORY_TEXT: T.TRACKING_HISTORY_TEXT,
-  REVIEWS_NIP87_TEXT: T.REVIEWS_NIP87_TEXT, SIGNATURE_CHECK_TEXT: T.SIGNATURE_CHECK_TEXT, INPUT_FEE_TEXT: T.INPUT_FEE_TEXT, FEE_PER_COIN_TEXT: T.FEE_PER_COIN_TEXT, KEYSET_FEE_TEXT: T.KEYSET_FEE_TEXT,
+  REVIEWS_HINT_TEXT: T.REVIEWS_HINT_TEXT, REVIEWS_NIP87_TEXT: T.REVIEWS_NIP87_TEXT, SIGNATURE_CHECK_TEXT: T.SIGNATURE_CHECK_TEXT, INPUT_FEE_TEXT: T.INPUT_FEE_TEXT, FEE_PER_COIN_TEXT: T.FEE_PER_COIN_TEXT, KEYSET_FEE_TEXT: T.KEYSET_FEE_TEXT,
   compareAuditSuccessText: T.compareAuditSuccessText(), sameOperatorText: T.sameOperatorText(['alpha.mint.example', 'twin.mint.example']),
   depositsTileText: T.depositsTileText(), withdrawalsTileText: T.withdrawalsTileText(),
   cashuInfoViewText: T.cashuInfoViewText(), auditNoDataText: T.auditNoDataText(),

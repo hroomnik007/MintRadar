@@ -990,7 +990,7 @@ export default function Stats() {
           <div className="stats-top5-list">
             {reliableTab === 'reliable' ? (
               top5ByUptime.length === 0 ? (
-                <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)'}}>No data yet</div>
+                <div style={{color:'var(--text3)',fontSize:13,fontFamily:'var(--font-body)'}}>No data yet</div>
               ) : top5ByUptime.map((mint, idx) => {
                 const uptime = mint.uptimePct7d ?? 0
                 const color = uptimeColor(uptime)
@@ -1008,7 +1008,7 @@ export default function Stats() {
               })
             ) : (
               top5ByReliability.length === 0 ? (
-                <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)'}}>No data yet</div>
+                <div style={{color:'var(--text3)',fontSize:13,fontFamily:'var(--font-body)'}}>No data yet</div>
               ) : top5ByReliability.map((mint, idx) => {
                 const score = mint.reliabilityScore ?? 0
                 const color = score >= SCORE_BAND_HIGH ? 'var(--accent)' : score >= SCORE_BAND_MODERATE ? 'var(--amber)' : 'color-mix(in srgb, var(--red) 80%, var(--text))'
@@ -1088,7 +1088,7 @@ export default function Stats() {
             </div>
           )}
           {trendCoverage && (
-            <div className="trend-coverage" style={{marginTop:6,fontSize:12,color:'var(--text3)',fontFamily:'var(--font-body)'}}>{trendCoverage}</div>
+            <div className="trend-coverage" style={{marginTop:6,fontSize:13,color:'var(--text3)',fontFamily:'var(--font-body)'}}>{trendCoverage}</div>
           )}
         </div>
         {/* Card 1: Software in Use — stretched to match its row's tallest
@@ -1107,7 +1107,7 @@ export default function Stats() {
               <div>
                 <div style={{display:'flex',flexDirection:'column',gap:'var(--stats-row-gap)'}}>
                   {versionDist.length === 0 ? (
-                    <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)'}}>No data</div>
+                    <div style={{color:'var(--text3)',fontSize:13,fontFamily:'var(--font-body)'}}>No data</div>
                   ) : versionDist.map(({sw, total, versions, latest}) => {
                     // ST2 (report 1216c, 2026-12-16): how current the implementation's online mints are, as a bar and one
                     // sentence (the rule of the version badges: outdated = 2 or more minor versions behind).
@@ -1156,7 +1156,6 @@ export default function Stats() {
           <div className="stats-panel-head">
             <div>
               <div className="stats-panel-title">NUT coverage</div>
-              <div className="stats-panel-desc">How many of the {data.onlineMints} online mints support each feature.</div>
             </div>
           </div>
           {/* ST4 (owner-approved review 2026-12-16): two columns of 7 from 769 px; on phones the 6 NUTs with the lowest

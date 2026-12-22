@@ -205,6 +205,9 @@ chip count (`All`, `5★`, `Critical`) derives from `reviewCountBase` so the num
 chips always match what's actually visible. The "Hide anon" chip's own count is always the
 full anonymous-review count (`reviewFilterAnonCount`), independent of its own on/off state.
 **Empty reviews are omitted (2026-09-30 collapsed line → replaced by omission, commits `df06678`/`c99cc56`; `isEmptyReview`/`visibleReviews` in `reviewUtils.ts`):** a kind:38000 event with `rating === null` AND an empty/whitespace-only comment is not a review. `processReviewEvents` and the Mint Detail list (`visibleReviews(mergeStoredAndLiveReviews(...))` in `MintDetail.tsx`) drop it, so it is in no card, no chip count (`All · N` etc.) and no pagination, and there is no "N reviews without a rating or comment · Show|Hide" line any more (the `.reviews-empty-line` button and its CSS are gone; `splitEmptyReviews` is still exported and unit-tested but unused by the UI). The backend does the same: `review_count` excludes empty events and the average is over rated reviews only (`reviewsSync.ts`). Rated-only and text-only reviews stay visible. Tests: `e2e/mint-detail-empty-reviews.spec.ts` (asserts no `.reviews-empty-line`, 3 cards + `All · 3` for a mixed set), `reviewUtils.test.ts`.
+**Current text (X1, 2026-12-22):** `REVIEWS_HINT_TEXT` "Anyone can post a review. Treat ratings as a hint, not proof." in the
+summary panel, with `REVIEWS_NIP87_TEXT` in the ⓘ after it; a rating without a comment has no filler line. History of the line:
+
 A `.reviews-disclaimer` line sits above the chip row, unconditionally. As of 2026-09-08
 (sybil Community Rating mitigation, step 1) it reads: "Reviews are self-published Nostr
 events (NIP-87). Anyone can create a new key, so a rating can be artificially inflated —

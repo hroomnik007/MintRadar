@@ -66,6 +66,13 @@ const onlyCz = (swaps: ReturnType<typeof czSwapList>, extra: Record<string, unkn
   ({ alpha: NO_8333, cz: auditCzResponse({ swaps, ...extra }) })
 
 // ── a) cz is the only source ────────────────────────────────────
+/** X2 (2026-12-22): what the score counts is in the ⓘ after the headline (it was a line under it). */
+async function expectScoreHint(page: Page, text: string) {
+  await page.getByTestId('audit-verdict').getByRole('button').click()
+  await expect(page.getByRole('tooltip')).toHaveText(text)
+  await page.keyboard.press('Escape')
+}
+
 test('only cz has data: header, verdict, bar, directions, one swap list with a filter, safe link, no switch', async ({ page }) => {
   // 7 OK, 2 failed melts, 1 below-minimum row = 10 swaps from this mint, plus 2 swaps to it.
   const swaps = [
@@ -90,7 +97,7 @@ test('only cz has data: header, verdict, bar, directions, one swap list with a f
   await expect(rateTile.getByTestId('audit-success-all')).toHaveText('84.9% counting failures elsewhere')
   await expectNeutralRate(page)
   await expect(rateTile).toHaveAttribute('aria-label', 'Success, this mint · 7 days: 100%, 84.9% counting failures elsewhere')
-  await expect(page.getByTestId('audit-score-hint')).toHaveText('The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.')
+  await expectScoreHint(page, 'The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.')
   await expect(page.getByTestId('audit-legend').locator('span')).toHaveText(['107 succeeded', '19 failed elsewhere', '0 caused by this mint'])
   // No long window in the response: the longer-window line is hidden.
   await expect(page.getByTestId('audit-longer-line')).toHaveCount(0)
@@ -390,7 +397,7 @@ test.describe('verdict and directions from the stored detail', () => {
       await expect(page.getByRole('tooltip')).toHaveText(text)
       // A standard tooltip: sentence case and normal spacing.
       const pop = await page.getByRole('tooltip').evaluate(e => { const c = getComputedStyle(e); return { t: c.textTransform, l: c.letterSpacing, f: c.fontSize } })
-      expect(pop).toEqual({ t: 'none', l: 'normal', f: '12px' }) // 12px text floor since 2026-11-18
+      expect(pop).toEqual({ t: 'none', l: 'normal', f: '13px' }) // 13px text floor since 2026-12-22
       await page.mouse.move(0, 0)
     }
     // Average swap time has no ⓘ: its label says it, and the window and source are in the sibling tooltips.

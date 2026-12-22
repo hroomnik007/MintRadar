@@ -1,6 +1,6 @@
 /* ── New language: Add a mint modal ──
    Surface instead of bg2, 14px sans copy and results, outlined green primary like the other modals. */
-.submit-modal-overlay { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
+.submit-modal-overlay { background: rgba(0, 0, 0, 0.7); }
 .submit-modal { background: var(--surface); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55); padding: 24px; }
 .submit-modal-title { margin-bottom: 14px; }
 .submit-modal-desc { font-size: var(--fs-sm); line-height: 1.5; color: var(--text3); }
@@ -17,7 +17,7 @@
 .submit-probe-error { background: var(--red-soft); }
 .submit-found-url { font-family: var(--font-body); }
 .submit-probe-preview { border-radius: 10px; }
-.submit-probe-name { font-size: 15px; }
+.submit-probe-name { font-size: var(--fs-md); }
 .submit-probe-meta { font-size: var(--fs-label); font-family: var(--font-body); }
 .submit-tab-btn { font-size: var(--fs-label); border-radius: 7px; padding: 5px 16px; }
 
@@ -130,7 +130,7 @@
 }
 .no-mints-match-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   overflow-wrap: anywhere;

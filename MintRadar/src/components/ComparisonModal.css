@@ -11,8 +11,8 @@
   margin-left: 6px;
   padding: 1px 5px;
   font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: var(--fs-label);
+  font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -61,7 +61,7 @@
 @media (max-width: 768px) {
   .cmp-modal.cx { min-width: 0; max-width: 100%; max-height: 92vh; max-height: 92dvh; }
 }
-.cx-title { font-size: 17px; font-weight: 620; letter-spacing: -0.01em; color: var(--text); }
+.cx-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
 .cx-body { padding: 0 20px 18px; }
 .cx-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 12px 0 0; }
 .cx-cols { display: grid; grid-template-columns: repeat(var(--cx-n, 2), minmax(0, 1fr)); column-gap: 16px; }
@@ -73,7 +73,7 @@
 .cx-card { display: flex; flex-direction: column; align-items: stretch; min-width: 0; padding: 12px 14px; background: var(--elevated); border: 1px solid var(--border); border-radius: 12px; }
 .cx-card > :first-child { align-self: flex-start; }
 .cx-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; margin-top: 10px; }
-.cx-name-text { font-size: 15px; font-weight: 620; color: var(--text); min-width: 0; overflow-wrap: break-word; }
+.cx-name-text { font-size: var(--fs-sm); font-weight: 600; color: var(--text); min-width: 0; overflow-wrap: break-word; }
 .cx-name-tail { white-space: nowrap; }
 .cx-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; vertical-align: 2px; border-radius: 50%; background: var(--red); }
 .cx-dot-online { background: var(--accent); }
@@ -83,38 +83,38 @@
 .cx-host { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-host { margin-top: 2px; }
 .cx-score { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 3px; margin-top: auto; padding-top: 12px; }
-.cx-score-num { font-size: 34px; font-weight: 700; font-stretch: 85%; line-height: 1; font-variant-numeric: tabular-nums; }
+.cx-score-num { font-size: var(--fs-num); font-weight: 680; font-stretch: 75%; line-height: 1; font-variant-numeric: tabular-nums; }
 .cx-score-lbl { font-size: var(--fs-label); color: var(--text3); }
 .cx-score .cmp-best { margin-left: 6px; align-self: center; }
 .cx-days { margin-top: 10px; }
 .cx-bars.uptime-bars { height: 18px; }
 .cx-bars.uptime-bars i { animation: none; }
-.cx-days-lbl { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--text3); }
+.cx-days-lbl { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-label); color: var(--text3); }
 
 /* The slim bar with the names: stuck under the header, visible once the cards have scrolled away. It takes no room of
    its own (negative margin), so nothing moves when it appears. */
 .cx-key { position: sticky; top: var(--cx-head, 64px); z-index: 2; background: var(--surface); padding: 9px 17px 8px; border-bottom: 1px solid var(--border2); margin-bottom: -38px; visibility: hidden; }
 .cx-key.on { visibility: visible; }
 .cx-key-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.cx-key-name { font-size: var(--fs-label); font-weight: 620; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-key-name { font-size: var(--fs-label); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Sections: panels, the label of each row above its values. The heading is a band with its own background (C2), so it
    reads apart from the row labels. */
 .cx-sections { display: grid; gap: 12px; margin-top: 12px; }
 .cx-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 6px 16px 4px; }
 section.cx-panel { padding: 0; overflow: hidden; }
-.cx-h { margin: 0; padding: 10px 16px; background: var(--raised); border-bottom: 1px solid var(--border2); font-size: var(--fs-md); font-weight: 650; letter-spacing: -0.005em; color: var(--text); }
+.cx-h { margin: 0; padding: 10px 16px; background: var(--raised); border-bottom: 1px solid var(--border2); font-size: var(--fs-md); font-weight: 600; letter-spacing: -0.005em; color: var(--text); }
 .cx-panel-body { padding: 0 16px 2px; }
 .cx-row { border-top: 1px solid var(--border); padding: 10px 0; }
 .cx-panel-body > .cx-row:first-child, summary + .cx-row { border-top: 0; }
 .cx-lbl { display: flex; align-items: center; gap: 4px; color: var(--text3); font-size: var(--fs-label); margin-bottom: 3px; }
-.cx-val { font-family: var(--font-body); font-size: 15px; font-weight: 560; color: var(--text); min-width: 0; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+.cx-val { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; color: var(--text); min-width: 0; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
 .cx-best-value { color: var(--accent); }
 .cx-val .cmp-best { margin-left: 4px; vertical-align: 1px; }
 /* C5: words in a value cell ("not offered", "no limits declared", "—") have the weight of the numbers, a tone quieter. */
 .cx-muted { color: var(--text2); font-weight: inherit; }
 .cx-lines { display: grid; gap: 2px; }
-.cx-side { color: var(--text3); font-weight: 450; }
+.cx-side { color: var(--text3); font-weight: 400; }
 .cx-sub { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--text3); }
 .cx-star { color: var(--amber); }
 .cx-count { font-size: 0.85em; color: var(--text3); font-weight: 500; }
@@ -142,7 +142,7 @@ section.cx-panel { padding: 0; overflow: hidden; }
 .cx-legend-line { width: 14px; height: 3px; border-radius: 2px; }
 .cx-versions { display: grid; gap: 6px; align-content: start; font-size: var(--fs-label); font-weight: 500; }
 .cx-versions .cmp-vh-entry { display: grid; }
-.cx-more { justify-self: start; background: none; border: 0; padding: 2px 0; color: var(--action); font: 500 13px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cx-more { justify-self: start; background: none; border: 0; padding: 2px 0; color: var(--action); font: 500 var(--fs-label) var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .cx-more:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
 
 /* Phones: the same columns, tighter. */
@@ -157,17 +157,17 @@ section.cx-panel { padding: 0; overflow: hidden; }
   .cx-panel.cx-fold { padding: 0; }
   .cx-fold summary { padding: 14px 10px; }
   .cx-fold > :not(summary) { margin-inline: 10px; }
-  .cx-h { padding: 9px 10px; font-size: 15px; }
+  .cx-h { padding: 9px 10px; font-size: var(--fs-sm); }
   .cx-panel-body { padding: 0 10px 2px; }
   .cx-name-text { font-size: var(--fs-sm); }
-  .cx-host { font-size: 11px; }
-  .cx-score-num { font-size: 26px; }
+  .cx-host { font-size: var(--fs-label); }
+  .cx-score-num { font-size: var(--fs-xl); }
   .cx-val { font-size: var(--fs-sm); }
   .cx-key-name { font-size: var(--fs-xs); }
   /* Three or four mints: a column is about 80 px, so the card keeps icon, name and score, and BEST goes under its value. */
   .cmp-modal.cx[data-mints="4"] .cx-val, .cmp-modal.cx[data-mints="3"] .cx-val { font-size: var(--fs-label); }
   .cmp-modal.cx:is([data-mints="3"], [data-mints="4"]) .cx-name-text { font-size: var(--fs-label); }
-  .cmp-modal.cx:is([data-mints="3"], [data-mints="4"]) .cx-score-num { font-size: 22px; }
+  .cmp-modal.cx:is([data-mints="3"], [data-mints="4"]) .cx-score-num { font-size: var(--fs-lg); }
   .cmp-modal.cx:is([data-mints="3"], [data-mints="4"]) :is(.cx-host, .cx-days, .cx-score-lbl) { display: none; }
   .cmp-modal.cx:is([data-mints="3"], [data-mints="4"]) .cx-val .cmp-best { display: block; width: fit-content; margin: 3px 0 0; }
 }

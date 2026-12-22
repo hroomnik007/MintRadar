@@ -25,7 +25,7 @@
   border-radius: 99px;
   padding: 0 5px;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 680;
   min-width: 15px;
   text-align: center;
   line-height: 1.6;
@@ -351,7 +351,7 @@
   display: inline-block;
   min-width: 4ch; /* "100%" — the label doesn't change width while the slider moves */
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 680;
 }
 /* The Reliability label is as wide as its widest form ("Reliability ≥ 100" or "Reliability: any", whichever the font
    makes wider): the sizers sit hidden in the same grid cell as the text, so the slider never shifts sideways. */
@@ -437,7 +437,7 @@
   border: none;
   padding: 0 10px;
   color: var(--bg);
-  font-weight: 700;
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
   /* "Show 120 of 120" at 12px is ~124px wide (since the 2026-11-18 type change) — the button never resizes with the count */
   min-width: 134px;

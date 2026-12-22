@@ -70,7 +70,7 @@
 }
 
 .card-name {
-  font-size: 17px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--t1);
   line-height: 1.2;
@@ -313,8 +313,8 @@
 }
 
 .card-reliability-score {
-  font-size: 32px;
-  font-weight: 700;
+  font-size: var(--fs-xl);
+  font-weight: 680;
   line-height: 1;
   font-family: var(--font-mono-data);
 }
@@ -352,7 +352,7 @@
    the left, the Reliability column flush right. No stacking of Reliability above latency. */
 @media (max-width: 600px) {
   .card-reliability { min-width: 64px; }
-  .card-reliability-score { font-size: 26px; }
+  .card-reliability-score { font-size: var(--fs-xl); }
 }
 
 .latency-block {
@@ -403,8 +403,8 @@
 }
 
 .latency-value {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: var(--fs-md);
+  font-weight: 680;
   color: var(--t1);
   line-height: 1;
   font-family: var(--font-mono-data);
@@ -417,7 +417,7 @@
   margin-left: 3px;
 }
 
-.latency-value.muted { color: var(--t3); font-size: 17px; }
+.latency-value.muted { color: var(--t3); font-size: var(--fs-md); }
 
 /* "· Nuremberg" — makes clear the value is a measurement from our probe
    server, not a property of the mint itself (same framing as the Stats

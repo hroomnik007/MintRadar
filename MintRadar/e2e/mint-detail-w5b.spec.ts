@@ -65,7 +65,7 @@ test.describe('W5b A: the score rows (no source lines since 2026-11-28, owner)',
     await expect(page.getByText(/uses this same cashu\.info window/)).toHaveCount(0)
     await expect(page.getByText(/These rows are the same data split by direction/)).toHaveCount(0)
     await page.locator('.md-audit-header-main .md-audit-info').hover()
-    await expect(page.getByRole('tooltip')).toContainText('The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The Audit tab can also show the last 30 days of swaps; that view is not an input to the score.')
+    await expect(page.getByRole('tooltip')).toContainText('The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The 30-day view is not an input to the score. Swaps per day: UTC, as stored by MintRadar.')
   })
 
   test('320 px: the rows fit the dialog, no source lines there either', async ({ page }) => {

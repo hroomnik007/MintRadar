@@ -140,12 +140,11 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('Mint Detail — Reviews filters (large corpus)', () => {
-  // Visible text in the summary since the 2026-11-19 redesign (it was a "Reviews · NIP-87" label with a tooltip).
-  test('the NIP-87 sentence and the caveat are visible in the summary beside the list', async ({ page }) => {
+  // X1 (2026-12-22): the caveat is one visible sentence; what a signed review proves is in the ⓘ beside it.
+  test('the caveat is visible in the summary beside the list, the NIP-87 explanation in its tooltip', async ({ page }) => {
     const note = page.locator('.md-rv-sum .reviews-disclaimer').first()
-    await expect(note).toContainText('signed Nostr events (NIP-87)')
-    await expect(note).toContainText(/ratings can be inflated\. Treat them as a hint, not proof/i)
-    await expect(note.locator('.info-tooltip')).toHaveCount(0)
+    await expect(note).toContainText('Anyone can post a review. Treat ratings as a hint, not proof.')
+    await expect(note.locator('.info-tooltip')).toHaveCount(1)
   })
 
   // A check box since the 2026-11-19 redesign; on a phone it wraps under the filter switch, flush left with it.

@@ -57,7 +57,7 @@
   .md-fee-head { height: 40px; align-items: center; padding-top: 0; padding-bottom: 0; color: var(--text2); font-size: var(--fs-label); font-weight: 600; }
   .md-fee-head span:not(:first-child) { text-align: right; }
   .md-fees-limits .md-fee-row .md-info-value { display: contents; }
-  .md-fees-limits .md-fee-row .md-fee-rate { text-align: right; font-family: var(--font-mono); }
+  .md-fees-limits .md-fee-row .md-fee-rate { text-align: right; }
   .md-fees-limits .md-fee-row .md-fee-examples { text-align: right; margin-top: 0; font-size: inherit; color: var(--text); font-family: var(--font-mono); }
   /* U4 (2026-12-22): the value on the first line, what it means under it; the header already says "Per coin" / "You pay", so
      those words stay for screen readers only. */

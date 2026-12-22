@@ -67,7 +67,7 @@ export interface AuditTabProps {
 
 export function AuditTab({ auditCzLoading, czView, czSyncNote, now }: AuditTabProps) {
   if (auditCzLoading) {
-    return <div className="md-audit-loading" style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-mono)'}} role="status">Loading audit data…</div>
+    return <div className="md-audit-loading" style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-body)'}} role="status">Loading audit data…</div>
   }
   if (czView === null) {
     return (
@@ -76,7 +76,7 @@ export function AuditTab({ auditCzLoading, czView, czSyncNote, now }: AuditTabPr
           <span className="md-panel-title" style={{marginBottom:0}}>Audit stats</span>
           <AuditSourceInfoIcon text={auditNoDataText()} />
         </div>
-        <div style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-mono)'}}>No audit data available for this mint.</div>
+        <div style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-body)'}}>No audit data available for this mint.</div>
       </div>
     )
   }

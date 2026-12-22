@@ -52,7 +52,9 @@ import { sanitizeLastError, unavailableHeadline, offlineForText } from '@/utils/
 import { healthRecordFor } from '@/utils/healthRecord'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { NutsTab } from './mintDetail/NutsTab'
-import { MINT_TABS, MINT_TAB_LABELS, type MintTab } from './mintDetail/mintTabs'
+import { MINT_TABS, MINT_TAB_LABELS, scrollTabsToTop, type MintTab } from './mintDetail/mintTabs'
+import { loadHistoryChart } from './mintDetail/loadHistoryChart'
+import { savesData } from '@/core/mint/prefetch'
 import { useTabDeepLink } from './mintDetail/useTabDeepLink'
 import { useReviewsState } from './mintDetail/useReviewsState'
 import { useMintDetailQueries } from './mintDetail/useMintDetailQueries'
@@ -200,7 +202,13 @@ function MintDetailContent({ url }: { url: string }) {
     const t = window.setTimeout(() => setHistoryFocus(null), HISTORY_FOCUS_MS)
     return () => window.clearTimeout(t)
   }, [historyFocusSeq])
-  const selectTab = (tab: MintTab) => {
+  // M4: the panel fades in on a switch (120 ms, CSS), not when the page opens.
+  const [tabSwitched, setTabSwitched] = useState(false)
+  // `reveal`: a tap on a tab or on a link to a tab brings the tabs under the navbar on phones (P1). A pick on the uptime bars
+  // does not: History scrolls to that day's outage itself.
+  const selectTab = (tab: MintTab, reveal = true) => {
+    if (tab !== activeTab) setTabSwitched(true)
+    if (reveal) scrollTabsToTop()
     if (tab !== 'history') setHistoryFocus(null)
     setActiveTab(tab)
     const newHash = `#${tab}`
@@ -225,6 +233,17 @@ function MintDetailContent({ url }: { url: string }) {
   const closeNut = useCallback(() => setSelectedNut(null), [])
 
   useEffect(() => { void loadFromDb() }, [loadFromDb])
+  // M5: the History chart's chunk once the page is idle, so the first tap on History has it.
+  useEffect(() => {
+    if (savesData()) return
+    const load = () => { void loadHistoryChart().catch(() => { /* offline: the tab tries again */ }) }
+    if (typeof window.requestIdleCallback !== 'function') {
+      const t = window.setTimeout(load, 2000)
+      return () => window.clearTimeout(t)
+    }
+    const id = window.requestIdleCallback(load)
+    return () => window.cancelIdleCallback(id)
+  }, [])
 
   useEscapeKey(selectedNut !== null, closeNut)
 
@@ -711,7 +730,7 @@ function MintDetailContent({ url }: { url: string }) {
             onSelect={i => {
               const day = utcDayOfBar(i, knownMint.uptimeDaily30!.length, now)
               setHistoryFocus(f => ({ ...day, seq: (f?.seq ?? 0) + 1 }))
-              selectTab('history')
+              selectTab('history', false)
             }}
           />
           <div className="uptime-scale" aria-hidden="true">
@@ -752,7 +771,7 @@ function MintDetailContent({ url }: { url: string }) {
       </div>
 
       <div className={`md-body md-body-${activeTab}`}>
-        <div className="md-left" role="tabpanel" id="md-tabpanel" aria-labelledby={`md-tab-${activeTab}`}>
+        <div key={activeTab} className={`md-left${tabSwitched ? ' md-tab-in' : ''}`} role="tabpanel" id="md-tabpanel" aria-labelledby={`md-tab-${activeTab}`}>
 
           {activeTab === 'overview' && (
             <OverviewTab

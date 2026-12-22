@@ -20,8 +20,18 @@ const HISTORY_STALE_MS = 5 * 60 * 1000
 const VERSION_HISTORY_STALE_MS = 10 * 60 * 1000
 const NOSTR_REVIEWS_STALE_MS = 2 * 60 * 1000
 
+/** M1 (2026-12-22): the Mint Detail page's lazy chunk. The same import as routerLazy.tsx, so it is one download. */
+export function preloadMintDetailPage(): void {
+  void import('@/pages/MintDetail').catch(() => { /* offline: the click tries again */ })
+}
+
+/** The visitor asked the browser to save data: nothing is fetched ahead for a page that may never be opened. */
+export const savesData = (): boolean =>
+  (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true
+
 export function prefetchMintDetail(queryClient: QueryClient, url: string): void {
   if (!url) return
+  preloadMintDetailPage()
 
   void queryClient.prefetchQuery(mintProbeQueryOptions(url))
 

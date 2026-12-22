@@ -266,6 +266,15 @@ remove the `MintDetail.css` copies unless it imports `WatchLoginModal.css`.
   phone). It waits while the tab shows "Loading …" and then until the page has not resized for 250ms, capped at 2.5s
   (`scrollTabsWhenSettled`), so content that arrives later does not shift the screen. Any input before that cancels it
   (pointer, key, wheel, touch, scroll, focus, click; `onFirstInput`). Pinned by `e2e/mint-detail-hash-scroll.spec.ts`.
+- **Phones, a tap on a tab (P1, P2, 2026-12-22):** `.md-tabs` is sticky under the navbar up to 768px (`top: --navbar-h`, 57px
+  up to 640px, 51px above), and every tap on a tab, Overview included, scrolls smoothly so the tabs sit right under it
+  (`scrollTabsToTop`; instant under reduced motion, no move when already there). Opening a mint never scrolls. The links in
+  the score breakdown do the same; a pick on the uptime bars does not (History scrolls to that day's outage). `.md-body` is
+  at least one screen tall there, so a short tab can be scrolled up too. The panel fades in 120ms on a switch (M4), never on
+  load. Wider screens: nothing scrolls. Pinned by `e2e/uiux-1222.spec.ts`.
+- **First opening (M1, M5, 2026-12-22):** the page's chunk is fetched at the first idle moment of the Mints page (and on a
+  card hover), the History chart's chunk at the first idle moment of Mint Detail; not with Save-Data. On phones the chart is
+  drawn only when the scroll has stopped (`useScrollSettled`; its height is reserved).
 - **Segmented controls** (period, metric, review filter, audit swap filter): a frame, 36 px options, the chosen one a step
   lighter with a copper line under it.
 - Every "All mints" / "All modules" back link is one component, `BackLink` (chevron + label).
@@ -716,7 +725,7 @@ the page).
 ### Audit deep link
 
 On a phone (stacked layout, 768px and below) the right column (`.md-right`) sits BELOW the tab. While `/api/mints/audit-cz` loads, the
-placeholder `md-audit-loading` has `min-height: 480px` (stacked layout only, `@media (max-width: 768px)`): below the fold
+placeholder `md-audit-loading` has `min-height: 480px` (every width since 2026-12-22, M4: on a desktop the page collapsed for a moment): below the fold
 of every phone and smaller than the smallest loaded audit card, so the right column never enters and leaves the first
 screen (it caused a 0.137 shift on a `#audit` deep link at 390 x 844). Cost: a mint WITHOUT audit data shows blank space
 under the loading line for the load time (shift still below 0.05). Test: `e2e/layout-shift-tools-mint.spec.ts` ("#audit
@@ -757,7 +766,7 @@ dialog"), `e2e/copy-buttons.spec.ts`, `e2e/mint-detail-qr-warn.spec.ts`.
 
 `Learn.tsx` / `Learn.css`, `LearnModule.tsx` / `LearnModule.css`, mockups `learn.html` and `learn-module.html`.
 - **Index:** the five modules are an ordered list (`.learn-mod`): number | title (the row's one link, stretched over it) +
-  summary + "Read module N" (copper) | "N min". Beside it (below 860px under it) **The short version**: three sentences
+  summary | "N min"; phones have "Read module N · 2 min" on one line under the summary (X5, 2026-12-22). Beside it (below 860px under it) **The short version**: three sentences
   for a reader who will not take the course. The page description says "Five short modules, about N minutes in all"
   (summed from `readingMinutes`). No module icons. Learn and Wallets grids use `minmax(340px, 1fr)`.
   Layout spec: `e2e/learn-cards.spec.ts`.
@@ -795,11 +804,11 @@ Owner-approved second review (artifact WzgoLDRrDeVCpE7KU3zU9M); specs in `e2e/re
 ### Report 1216c (owner-approved 2026-12-16, artifact QnAd9FE1ET4VnZoFYGsCLr; `mintDetail/css/15-report-1216c.css`)
 
 The two lines above (HI2, AU2) are superseded:
-- **History › What happened (H1):** the All · Outages · Software switch (with counts) and the kind column are ALWAYS there. With
-  `outageCount === 0` (a real answer, not a failed request) the first row is "30 days ✓ **No outages** / The mint answered
-  every 5-minute check that counts as an outage." (`data-testid="md-ev-none"`, green check, kind "Outage",
-  `NO_OUTAGES_ROW_TEXT`); "Outages 0" shows that row. The old `.md-hist-none` sentence above the list is gone. Phones (≤640
-  px) hide the kind column.
+- **History › What happened (H1):** the All · Outages · Software switch (with counts) is ALWAYS there. With
+  `outageCount === 0` (a real answer, not a failed request) the first row is "30 days ✓ **No outages**" (`data-testid="md-ev-none"`, green check);
+  "Outages 0" shows that row. The old `.md-hist-none` sentence above the list is gone. X3 (2026-12-22): no kind column and
+  no second line there (an outage is two failed probes in a row, so "answered every check" could be false); the panel says
+  "Outages cover the last 30 days.".
 - **Audit (AU1):** ONE panel (`.md-audit-one`, `data-testid="audit-panel"`): head = "Audit stats", "via cashu.info", ⓘ, sync
   time, the 7 days / 30 days switch on the right; body = verdict + bar + legend left, the small chart right (`AuditDays` with
   `today` → `.is-today`, or `AuditWeeks` on 30 days): columns 84 px tall (`BAR_MAX_PX` 84), at most 26 px wide, count

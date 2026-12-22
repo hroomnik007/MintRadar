@@ -141,7 +141,7 @@ test('Where the mints run: title, one sentence, four figure tabs, one list at a 
   await page.goto('/stats')
   const panel = page.getByTestId('stats-where-run')
   await expect(panel.locator('.stats-panel-title')).toContainText('Where the mints run')
-  await expect(panel.locator('.stats-panel-desc')).toHaveText('Online mints by city, hosting provider and Lightning node.')
+  await expect(panel.locator('.stats-panel-desc')).toHaveText('Online mints, test mints left out.')
   // Stats C (2026-12-20): the four concentration figures are the tabs; without Lightning or hosting data Cities is open.
   await expect(panel.locator('.stats-run-st-lab')).toHaveText(['Web hosting', 'Lightning nodes', 'Node hosting', 'Cities'])
   await expect(panel.locator('#stats-run-tab-cities')).toHaveAttribute('aria-selected', 'true')

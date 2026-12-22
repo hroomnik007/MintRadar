@@ -44,5 +44,5 @@ test('the not-found h1s do not move the visible layout: the title text is still 
   const h1 = page.locator('h1')
   await expect(h1).toHaveText('Not a tracked mint')
   const m = await h1.evaluate(e => { const cs = getComputedStyle(e); return { size: cs.fontSize, weight: cs.fontWeight, mt: cs.marginTop, mb: cs.marginBottom } })
-  expect(m).toEqual({ size: '18px', weight: '700', mt: '0px', mb: '8px' })
+  expect(m).toEqual({ size: '20px', weight: '680', mt: '0px', mb: '8px' })
 })

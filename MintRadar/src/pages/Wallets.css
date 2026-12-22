@@ -36,7 +36,7 @@
 .wallet-card:hover { border-color: var(--border-strong); text-decoration: none; } /* the whole card is one link: copper name, no underline (owner 2026-12-16) */
 .wallet-card:hover .wallet-name { color: var(--action); }
 .wallet-card:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.wallet-name { font-size: var(--fs-lg); font-weight: 620; color: var(--text); letter-spacing: -0.01em; }
+.wallet-name { font-size: var(--fs-lg); font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
 .wallet-platforms { display: flex; gap: 6px; flex-wrap: wrap; }
 .wallet-platform-tag {
   font-size: var(--fs-xs); color: var(--text2); border: 1px solid var(--border2); border-radius: 5px; padding: 1px 7px;
@@ -49,7 +49,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start;
 }
 .wallets-selfhost > * { min-width: 0; }
-.wallets-selfhost-title { font-size: var(--fs-lg); font-weight: 620; margin: 0; }
+.wallets-selfhost-title { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
 .wallets-selfhost-sub { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--text2); }
 .wallets-selfhost-rows { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px 20px; }
 .wallets-selfhost-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }

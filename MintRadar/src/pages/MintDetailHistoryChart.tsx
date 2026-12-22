@@ -28,7 +28,7 @@ function MintDetailHistoryChart({ data, metric, interval, height, narrow = false
         <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
         <XAxis
           dataKey="label"
-          tick={{ fontSize: 12, fill: 'var(--text3)' }}
+          tick={{ fontSize: 13, fill: 'var(--text3)' }}
           axisLine={false} tickLine={false}
           // M9 (UI/UX report 2026-11-22): on a phone the last date label ("22 Nov") was cut at the right edge; the
           // review of 2026-11-27 (D-C) found "27 No" cut on the desktop too, so the padding is the same at every width.
@@ -41,7 +41,7 @@ function MintDetailHistoryChart({ data, metric, interval, height, narrow = false
           })()}
         />
         <YAxis
-          tick={{ fontSize: 12, fill: 'var(--text3)' }}
+          tick={{ fontSize: 13, fill: 'var(--text3)' }}
           axisLine={false} tickLine={false}
           width={60}
           domain={latency ? latency.domain : [0, 100]}
@@ -49,7 +49,7 @@ function MintDetailHistoryChart({ data, metric, interval, height, narrow = false
           tickFormatter={(v: number) => metric === 'latency' ? `${Math.round(v)} ms` : metric === 'uptime' ? `${Math.round(v)}%` : `${Math.round(v)}`}
         />
         <Tooltip
-          contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 12 }}
+          contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 13 }}
           formatter={(value) => [metric === 'latency' ? `${String(value)} ms` : metric === 'uptime' ? `${String(value)}%` : String(value), metric === 'latency' ? 'Latency' : metric === 'uptime' ? 'Uptime' : 'Reliability Score']}
         />
         <Line

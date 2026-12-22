@@ -36,8 +36,8 @@ async function setup(page: Page, width: number) {
 }
 
 // The date follows the 12 px phone floor (MintDetail.css, max-width 767px since cf79605e); desktop keeps 11 / 10 px.
-// 12px text floor at every width since 2026-11-18 (the date was 10px on desktop).
-const SMALL_TEXT: Record<number, { date: string }> = { 1440: { date: '12px' }, 390: { date: '12px' } }
+// 13px text floor at every width since 2026-12-22 (the date was 10px on desktop).
+const SMALL_TEXT: Record<number, { date: string }> = { 1440: { date: '13px' }, 390: { date: '13px' } }
 
 for (const width of [1440, 390]) {
   test(`review comment at ${width}px: 16px (2026-11-19 redesign), line height 1.55, contrast at least 7:1; the rest of the item unchanged`, async ({ page }) => {
@@ -69,7 +69,7 @@ for (const width of [1440, 390]) {
     // These reviewers have no profile name: the name line is the short npub, so there is no second npub line under it.
     await expect(card.locator('.review-author-npub')).toHaveCount(0)
     expect(await px('.review-date')).toBe(SMALL_TEXT[width]!.date)
-    expect(await px('.review-stars')).toBe('12px')
+    expect(await px('.review-stars')).toBe('13px')
     await expect(card.getByRole('button', { name: 'Review actions' })).toHaveCount(1) // RE1 (2026-12-16): one ⋯ menu
   })
 }

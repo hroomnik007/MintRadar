@@ -247,7 +247,7 @@ test.describe('Watchlist alerts', () => {
     await expect(explainer).toHaveText('Alerts come as Nostr private messages')
     await page.getByRole('button', { name: 'How alerts work' }).hover()
     await expect(page.getByRole('tooltip')).toHaveText("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.")
-    expect(await explainer.evaluate(el => getComputedStyle(el).fontSize)).toBe('12px')
+    expect(await explainer.evaluate(el => getComputedStyle(el).fontSize)).toBe('13px')
     const e = (await explainer.boundingBox())!
     const first = (await page.locator('.wl-grid .mint-card').first().boundingBox())!
     expect(e.y + e.height).toBeLessThanOrEqual(first.y + 1)

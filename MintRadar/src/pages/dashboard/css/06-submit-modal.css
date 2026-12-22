@@ -4,7 +4,7 @@
   --submit-error-text: color-mix(in srgb, var(--red) 55%, var(--text));
   --submit-field-border: color-mix(in srgb, var(--text3) 62%, var(--bg2));
   position: fixed; inset: 0; z-index: 100;
-  background: rgba(0,0,0,0.78); backdrop-filter: blur(10px);
+  background: rgba(0,0,0,0.78);
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
   overflow-y: auto;
@@ -51,9 +51,9 @@
 }
 .submit-modal-desc code { font-family: var(--font-mono); }
 .submit-modal-input {
-  width: 100%; background: var(--bg3); border: 1px solid var(--submit-field-border);
+  width: 100%; background: var(--bg3); border: 1px solid var(--field-border);
   border-radius: 8px; padding: 10px 14px; color: var(--text);
-  font-size: 15px; outline: none; font-family: var(--font-body);
+  font-size: var(--fs-md); outline: none; font-family: var(--font-body);
   margin-bottom: 6px; box-sizing: border-box;
   transition: border-color var(--transition);
 }
@@ -79,7 +79,7 @@
 .submit-ok-btn {
   background: var(--action); color: var(--bg); border: 1px solid var(--action);
   border-radius: 12px; padding: 9px 20px; font-size: var(--fs-sm);
-  font-weight: 700; cursor: pointer; font-family: var(--font-body);
+  font-weight: 680; cursor: pointer; font-family: var(--font-body);
   transition: var(--tr-ui);
   letter-spacing: 0.03em;
 }

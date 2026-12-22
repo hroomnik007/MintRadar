@@ -20,7 +20,7 @@
 }
 
 .md-motd-text {
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--text2);
   font-style: italic;
   font-family: var(--font-mono);
@@ -47,7 +47,7 @@
 .md-mint-alert-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .md-mint-alert-title {
   font-size: var(--fs-label);
-  font-weight: 700;
+  font-weight: 680;
   color: var(--amber);
   font-family: var(--font-mono);
   line-height: 1.4;
@@ -155,7 +155,7 @@
   font-family: var(--font-mono);
   margin-bottom: 10px;
 }
-.nut-summary-line strong { color: var(--text); font-weight: 700; }
+.nut-summary-line strong { color: var(--text); font-weight: 680; }
 
 .nut-grid {
   display: grid;

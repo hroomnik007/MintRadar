@@ -12,6 +12,12 @@ interface Props {
   className?: string
 }
 
+/** The initials at about 0.42 of the tile, in a size of the type scale (T2, 2026-12-22); never under 13px. */
+function letterSize(size: number): number {
+  const target = size * 0.42
+  return [13, 14, 16, 20, 28].reduce((best, s) => (Math.abs(s - target) < Math.abs(best - target) ? s : best))
+}
+
 export function MintFavicon({ url, name, iconUrl, size = 22, radius = 5, className = '' }: Props) {
   const hostname = mintHostname(url)
   // Seeded from the failure cache so a mint whose icon recently failed (204 / error)
@@ -67,8 +73,8 @@ export function MintFavicon({ url, name, iconUrl, size = 22, radius = 5, classNa
         // card / raised surfaces; this mix is >= 5.3:1 on every surface token and keeps the copper tint.
         color: 'color-mix(in srgb, var(--copper) 60%, var(--text))',
         fontFamily: 'var(--font-mono)',
-        fontWeight: 700,
-        fontSize: Math.max(12, Math.round(size * 0.42)), // 12px text floor (2026-11-18)
+        fontWeight: 600,
+        fontSize: letterSize(size),
         lineHeight: 1,
         letterSpacing: '0.02em',
         userSelect: 'none',

@@ -75,7 +75,7 @@ export function MintDetailHeader({
     <span className="md-hdr-error" style={{display:'inline-flex',alignItems:'center',gap:4}}>
       <span
         className="md-error-badge"
-        style={{fontSize:12,color:'color-mix(in srgb, var(--red) 75%, var(--text))',fontFamily:'var(--font-mono)',background:'var(--red-soft)',border:'0.5px solid var(--red-soft-strong)',borderRadius:5,padding:'2px 7px',whiteSpace:'nowrap'}}
+        style={{fontSize:13,color:'color-mix(in srgb, var(--red) 75%, var(--text))',fontFamily:'var(--font-mono)',background:'var(--red-soft)',border:'0.5px solid var(--red-soft-strong)',borderRadius:5,padding:'2px 7px',whiteSpace:'nowrap'}}
       >
         {knownMint.lastError}
       </span>

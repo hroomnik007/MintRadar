@@ -38,7 +38,7 @@ const viewportFallback = (
 const statsFallback = (
   <div style={{ minHeight: '100vh' }}>
     <StatsPageHead />
-    <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text3)', fontFamily: 'var(--font-mono)', fontSize: 13, maxWidth: 'var(--dash-chrome-max)', marginInline: 'auto', width: '100%', boxSizing: 'content-box' }}>Loading…</div>
+    <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text3)', fontFamily: 'var(--font-body)', fontSize: 13, maxWidth: 'var(--dash-chrome-max)', marginInline: 'auto', width: '100%', boxSizing: 'content-box' }}>Loading…</div>
   </div>
 )
 

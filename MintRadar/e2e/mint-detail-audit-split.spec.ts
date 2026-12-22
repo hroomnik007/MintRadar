@@ -72,7 +72,7 @@ test.describe('no source line; header tooltip', () => {
   test('the Audit stats ⓘ names the two windows of the score', async ({ page }) => {
     await gotoAuditTab(page, czOnly(auditCzResponse()))
     await page.locator('.md-audit-header-main .md-audit-info').hover()
-    await expect(page.getByRole('tooltip')).toHaveText('The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The Audit tab can also show the last 30 days of swaps; that view is not an input to the score.')
+    await expect(page.getByRole('tooltip')).toHaveText('The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The 30-day view is not an input to the score. Swaps per day: UTC, as stored by MintRadar.')
   })
 })
 
@@ -88,10 +88,10 @@ test.describe('header sync note', () => {
     await expect(page.locator('.md-audit-header-main .md-audit-via').first()).toHaveText('via cashu.info')
     await expect(page.locator('.md-audit-header-main .md-audit-info').locator('xpath=following-sibling::*[1]')).toHaveAttribute('data-testid', 'audit-cz-sync')
     await expect(page.locator('[data-testid="audit-cz-sync"], [data-testid="audit-cz-sync"] *').and(page.locator('[title]'))).toHaveCount(0)
-    // the same look as the "fetched …" time: muted 12 px body font, dotted underline on the time
+    // the same look as the "fetched …" time: muted 13 px body font, dotted underline on the time
     const time = note.locator('.md-audit-sync-time')
     const style = await time.evaluate(e => { const c = getComputedStyle(e); return { line: c.textDecorationLine, deco: c.textDecorationStyle, size: c.fontSize } })
-    expect(style).toEqual({ line: 'underline', deco: 'dotted', size: '12px' })
+    expect(style).toEqual({ line: 'underline', deco: 'dotted', size: '13px' })
   })
 
   test('the time opens a tooltip with the exact sync time', async ({ page }) => {

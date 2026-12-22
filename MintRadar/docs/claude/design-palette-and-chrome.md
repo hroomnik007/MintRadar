@@ -61,7 +61,7 @@ the measured difference (none open at the moment). The ≤640px footer rule uses
 
 **2d) Learn article column (L1, 2026-10-29)**
 
-The Learn index (`/learn`) is, since the 2026-11-19 redesign, a numbered list of the modules beside "The short version" (`card-and-mint-detail-ui.md`, "Learn index and article"); the article is 17px / 1.62 in a column of at most 68 characters (the 780px below is history). The five module pages (`LearnModule.css`, `KeyTakeaway.css`, `LearnDiagrams.css`) keep the chrome-width page shell (`.learn-module-page`), with the article `.learn-module` centred at `max-width: 780px` (was 720px; the same column as `.about-text` on /about, /methodology, /for-wallets, which have their own `.about-*` rules and were not touched). Body text (`.learn-content p`, `li`, the Key takeaway quote) is 16px / line-height 1.7 (was 14px); h1 28px (22px ≤700px), h2 18px, inline code 14px, CTA 15px, module footer title 15px, diagram labels 13–14px. 16px in 780px gives about 100 characters per line at 1440px (14px in 720px gave about 108); a 70–80 character line would need a column of roughly 560px, which was not chosen. Phones keep full width minus `--page-pad`; the small mono labels (`.learn-nav-dir`, `.key-takeaway-label`, `.risk-link-label`) are 12px at ≤767px / ≤620px. Tests: `Learn article column` in `e2e/learn-module.spec.ts`.
+The Learn index (`/learn`) is, since the 2026-11-19 redesign, a numbered list of the modules beside "The short version" (`card-and-mint-detail-ui.md`, "Learn index and article"); the article is 16px / 1.62 (17px on desktop until the type scale of 2026-12-22) in a column of at most 68 characters (the 780px below is history). The five module pages (`LearnModule.css`, `KeyTakeaway.css`, `LearnDiagrams.css`) keep the chrome-width page shell (`.learn-module-page`), with the article `.learn-module` centred at `max-width: 780px` (was 720px; the same column as `.about-text` on /about, /methodology, /for-wallets, which have their own `.about-*` rules and were not touched). Body text (`.learn-content p`, `li`, the Key takeaway quote) is 16px / line-height 1.7 (was 14px); h1 28px (22px ≤700px), h2 18px, inline code 14px, CTA 15px, module footer title 15px, diagram labels 13–14px. 16px in 780px gives about 100 characters per line at 1440px (14px in 720px gave about 108); a 70–80 character line would need a column of roughly 560px, which was not chosen. Phones keep full width minus `--page-pad`; the small mono labels (`.learn-nav-dir`, `.key-takeaway-label`, `.risk-link-label`) are 12px at ≤767px / ≤620px. Tests: `Learn article column` in `e2e/learn-module.spec.ts`.
 
 **3) State before this wave**
 
@@ -598,7 +598,7 @@ Report with before/after mockups: `~/Claude/refs/mintradar-uiux-1219/index.html`
 
 - **Type (T1-T4):** readable data is at least `--fs-label` (13px); `--fs-xs` (12px) only for chart axis ends, timestamps and
   chips; links inside data `--fs-sm`. CSS uses the tokens, not literal pixel values (12/13/14/16/20/28/44 were replaced
-  one to one). New `--fs-display` (64px) for the one hero number of a page (Network health, report month, review
+  one to one). New `--fs-display` (64px then, 44px since 2026-12-22) for the one hero number of a page (Network health, report month, review
   average). Prose stops at 68ch (`.doc-page`, Mint Detail About); headings, mint names and panel titles
   `text-wrap: balance`; the page intro 64ch with `text-wrap: pretty` (U2).
 - **Motion (M1-M5):** `--d1` 120ms (hover/focus colours), `--d2` 200ms (dialog, menu, reveal), `--d3` 280ms (bottom
@@ -620,3 +620,30 @@ Report with before/after mockups: `~/Claude/refs/mintradar-uiux-1219/index.html`
   Stats ≤1023px: the fifth figure takes a whole row; phones: Network health number beside its band word. Tools token
   fields grow with the content (`field-sizing`, 84-240px).
 - Kept on purpose (owner): Mints search field and Filters button sizes unchanged; card hover lift.
+
+## UI/UX round 2 (2026-12-22, owner approved)
+
+Report with before/after mockups: `~/Claude/refs/mintradar-report-1222b/`. F4: the page background stays.
+
+- **Type scale (T2), replaces the sizes of 2026-12-19:** 13, 14, 16, 20, 28, 36, 44 px and nothing else: `--fs-xs` and
+  `--fs-label` (13), `--fs-sm`, `--fs-md`, `--fs-lg`, `--fs-xl`, `--fs-num` (36, the figures of a desktop strip),
+  `--fs-readout` and `--fs-display` (44). Exceptions: dialog titles 17px, the wordmark, glyphs. Weights 400, 500, 600 and
+  680 (figures); widths 100% and 75%. No text is smaller than 13px, chart axes and chips included. CSS uses the tokens.
+- **Mint Detail strip (T1):** up to 768px three rows of two in the desktop order (Score | Latency, Uptime | Rating,
+  NUTs | Swaps), score 36px, the others 28px in the narrow face, units 14px: 315px tall at 390px (it was 412), so the
+  tabs are on the first screen of a 390 x 844 phone. Wider: six equal columns, 36px narrow, the score 44px.
+
+- **Mono only for code (T3):** URLs, hosts, keys, versions, tokens and NUT tags. Sentences ("No data yet", "Loading…"),
+  amounts (BTC capacity), counts and ranks use the text face.
+- **Fields (F3):** `--field-border` (3.3:1) outlines every field you type in, the operator picker and the radio rows of the
+  wizard; buttons and panels keep `--border` / `--border-strong`.
+- **Audit colours (F1, F2):** a failure whose cause is not known has the same grey hatch as "failed elsewhere" (it was
+  amber), legend "failed, any cause"; in Recent swaps "Succeeded" is plain text and only failures are coloured. What the
+  score counts is in the ⓘ after the headline.
+- **Text (X1, X4):** Reviews "Anyone can post a review. Treat ratings as a hint, not proof." + ⓘ, no "Rated without a
+  comment."; Stats NUT coverage has no description, Where the mints run "42 online mints, test mints left out." with the
+  notes in the ⓘ of each list's lead sentence.
+- **States (C1, C2):** the wizard tells loading, failed (with Try again) and empty apart; on phones the outdated-software
+  figure has its label under the number and "See which mints" at the right.
+- **Motion (M1-M5):** see "Phones, a tap on a tab" in `card-and-mint-detail-ui.md` and the dialog and menu rules in
+  `mobile-and-tooltips.md`.

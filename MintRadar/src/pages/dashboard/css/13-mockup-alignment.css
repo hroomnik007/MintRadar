@@ -3,7 +3,7 @@
    the sort select, the view switch (copper line under the chosen view) and "Add a mint" (neutral, not copper). */
 .dashboard-controls { gap: 8px; }
 .dashboard-controls .search-input {
-  height: 40px; background: transparent; border: 1px solid var(--border-strong); border-radius: 8px;
+  height: 40px; background: transparent; border: 1px solid var(--field-border); border-radius: 8px;
   font-size: var(--fs-sm); color: var(--text);
 }
 .dashboard-controls .search-input::placeholder { color: var(--text3); }
@@ -130,7 +130,7 @@
 .submit-open-link { margin-right: auto; font-size: var(--fs-sm); color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
 .submit-open-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
 .submit-probe-preview.submit-probe-found { background: var(--bg3); border-color: var(--border); }
-.submit-probe-found .submit-probe-name { margin-bottom: 2px; font-size: 15px; }
+.submit-probe-found .submit-probe-name { margin-bottom: 2px; font-size: var(--fs-md); }
 .submit-probe-found .submit-probe-meta { display: block; color: var(--text2); font-family: var(--font-body); overflow-wrap: anywhere; }
 
 /* ── UI/UX review 2026-12-16, S10: the filter checkboxes look like the Tools wizard's (18px, --border-strong frame, copper

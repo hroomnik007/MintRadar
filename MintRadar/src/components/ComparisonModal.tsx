@@ -658,17 +658,17 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
                     <LineChart data={chartData} margin={{ top: 6, right: 12, left: 4, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
                       <XAxis
-                        dataKey="label" tick={{ fontSize: 12, fill: 'var(--text3)' }} axisLine={false} tickLine={false}
+                        dataKey="label" tick={{ fontSize: 13, fill: 'var(--text3)' }} axisLine={false} tickLine={false}
                         padding={{ left: 0, right: 12 }}
                         interval={historyPeriod === '24h' ? (isMobile ? 7 : 3) : chartData.length <= 7 ? (isMobile ? 1 : 0) : Math.ceil(chartData.length / (isMobile ? 4 : 7)) - 1}
                       />
                       <YAxis
-                        tick={{ fontSize: 12, fill: 'var(--text3)' }} axisLine={false} tickLine={false} width={52}
+                        tick={{ fontSize: 13, fill: 'var(--text3)' }} axisLine={false} tickLine={false} width={52}
                         domain={metric === 'latency' ? [0, 'auto'] : [0, 100]}
                         tickFormatter={unitOf}
                       />
                       <Tooltip
-                        contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 12 }}
+                        contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 13 }}
                         formatter={(v, name) => [typeof v === 'number' ? unitOf(v) : String(v), name]}
                       />
                       {mints.map((mint, i) => (

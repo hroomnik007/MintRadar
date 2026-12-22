@@ -3,7 +3,7 @@
    Header + figure strip are desktop/tablet (>768px); the mobile grid below keeps its own tiles. */
 .md-panel { border-radius: 12px; padding: 20px; border-color: var(--border); }
 .md-panel-title {
-  font-size: 15px;
+  font-size: var(--fs-md);
   font-weight: 600;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -65,7 +65,7 @@
 
 .md-motd { background: var(--green-soft); border-radius: 8px; }
 .md-motd-label { font-family: var(--font-body); font-size: var(--fs-xs); text-transform: none; letter-spacing: 0; margin-bottom: 2px; }
-.md-motd-text { font-family: var(--font-body); font-style: normal; font-size: 15px; color: var(--text); }
+.md-motd-text { font-family: var(--font-body); font-style: normal; font-size: var(--fs-md); color: var(--text); }
 
 /* Get in touch: label | value | copy, one row per contact. */
 .md-contact-grid { display: flex; flex-direction: column; gap: 0; }
@@ -148,7 +148,7 @@
 .md-hist-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px; padding: 4px 0; }
 .md-hist-fig { padding: 0 20px; border-left: 1px solid var(--border); min-width: 0; }
 .md-hist-fig:first-child { border-left: 0; padding-left: 0; }
-.md-hist-fig-value { font-family: var(--font-mono-data); font-weight: 700; font-size: 26px; line-height: 1.15; letter-spacing: -0.03em; }
+.md-hist-fig-value { font-family: var(--font-mono-data); font-weight: 680; font-size: var(--fs-xl); line-height: 1.15; letter-spacing: -0.03em; }
 .md-hist-fig-tip { display: inline-flex; vertical-align: middle; margin-left: 6px; letter-spacing: 0; }
 .md-hist-fig-label { font-size: var(--fs-label); color: var(--text2); margin-top: 2px; }
 .md-hist-fig-delta { font-size: var(--fs-xs); color: var(--text3); margin-top: 2px; }
@@ -167,7 +167,7 @@
 .nut-card.supported:hover { background: var(--surface-2); }
 .nut-card.nut-disabled { background: var(--amber-soft); border-color: var(--amber-soft-strong); }
 .nut-icon { display: none; }
-.nut-name { font-size: var(--fs-label); font-weight: 700; color: var(--accent); }
+.nut-name { font-size: var(--fs-label); font-weight: 680; color: var(--accent); }
 .nut-card.unsupported .nut-name,
 .nut-card.unsupported .nut-desc { color: var(--text3); }
 /* Up to two lines ("Cached responses", "Batched minting" were cut with an ellipsis in narrow tiles). */
@@ -186,7 +186,7 @@
   gap: 2px;
 }
 .audit-summary-cell:first-child { border-left: 0; padding-left: 0; }
-.audit-summary-value { justify-content: flex-start; font-size: 24px; letter-spacing: -0.03em; }
+.audit-summary-value { justify-content: flex-start; font-size: var(--fs-lg); letter-spacing: -0.03em; }
 .audit-summary-label { justify-content: flex-start; font-size: var(--fs-label); color: var(--text2); letter-spacing: 0; }
 .md-audit-via { font-family: var(--font-body); font-size: var(--fs-label); }
 .audit-cz-card {
@@ -197,7 +197,7 @@
   padding: 16px 0 0;
   margin-top: 16px;
 }
-.audit-cz-card-title { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; text-transform: none; color: var(--text); margin-bottom: 10px; }
+.audit-cz-card-title { font-size: var(--fs-md); font-weight: 600; letter-spacing: -0.005em; text-transform: none; color: var(--text); margin-bottom: 10px; }
 .md-audit-collapsible, .md-audit-collapsible .md-panel { background: none; }
 .audit-swaps-table th { font-weight: 400; font-size: var(--fs-label); }
 .audit-swaps-table td { padding: 8px 8px 8px 0; }

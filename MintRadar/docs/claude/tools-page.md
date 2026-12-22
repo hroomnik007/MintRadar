@@ -18,6 +18,10 @@
 
 Pure logic: `src/utils/wizardScoring.ts` (tests `wizardScoring.test.ts`), `src/utils/wizardPick.ts` (tests `wizardPick.test.ts`), `src/utils/wizardUnits.ts`. e2e: `e2e/tools.spec.ts`, `e2e/tools-wizard-b2.spec.ts`, `e2e/ux-audit-1115-tools.spec.ts`.
 
+**While the mint list is missing (C1, 2026-12-22):** the unit question shows "Loading the mints…" while the request runs and
+`LoadError` "Could not load the mints. The server did not answer." with Try again when it failed; "No unit data available yet"
+is only for a list that loaded without units. Pinned by `e2e/uiux-1222.spec.ts`.
+
 ### Candidates (who can be recommended)
 
 - Candidates = online, freshly probed, non-test (`!isNotRecommendedMint(m)` = `isTestMint`; see "Not recommended" in discovery-and-relays.md) mints that issue the chosen unit and pass the filters, **plus the recommendation gates**: `.filter(m => isEligibleForRecommendation(m.discoveredAt))` (the 14-day minimum-age gate shared with backend `top5ByReliabilityScore` / frontend `top5ByReliability`) and `hasSteadyUptime(uptimePct30d)` (at least 95 % uptime in 30 days, Methodology 7; see `scoring-and-probing.md`, "Recommendation gate: 95 % uptime in 30 days").

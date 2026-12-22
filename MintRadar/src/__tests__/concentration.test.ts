@@ -60,9 +60,9 @@ describe('readableAlias (D7, 2026-12-22)', () => {
 
 describe('runDescText (D6, 2026-12-22)', () => {
   it('says how many mints the panel covers and how many test mints it leaves out', () => {
-    expect(runDescText(42, 46)).toBe('42 online mints by city, hosting provider and Lightning node. The 4 online test mints are left out.')
-    expect(runDescText(42, 43)).toContain('The one online test mint is left out.')
-    expect(runDescText(42, 42)).toBe('42 online mints by city, hosting provider and Lightning node.')
-    expect(runDescText(undefined, 46)).toBe('Online mints by city, hosting provider and Lightning node.')
+    expect(runDescText(42, 46)).toBe('42 online mints, test mints left out.')
+    expect(runDescText(42, 43)).toBe('42 online mints, test mints left out.')
+    expect(runDescText(42, 42)).toBe('42 online mints.')
+    expect(runDescText(undefined, 46)).toBe('Online mints, test mints left out.')
   })
 })

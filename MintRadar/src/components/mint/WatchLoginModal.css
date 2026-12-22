@@ -6,7 +6,6 @@
   inset: 0;
   z-index: 100;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -66,7 +65,7 @@
   border-radius: 8px;
   padding: 8px 18px;
   font-size: var(--fs-label);
-  font-weight: 700;
+  font-weight: 680;
   cursor: pointer;
   font-family: var(--font-body);
   transition: opacity var(--transition);
@@ -91,6 +90,6 @@
 
 /* Logged-out watch prompt: "Log in with Nostr" is the filled copper action everywhere (D3, UI/UX report 2026-11-22: it
    was outlined here and filled on /watchlist and under the reviews). */
-.rv-btn-login { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--action); color: #04120d; border: 1px solid var(--action); border-radius: 10px; font-size: var(--fs-sm); font-weight: 700; padding: 9px 18px; transition: background var(--transition), border-color var(--transition); }
+.rv-btn-login { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--action); color: #04120d; border: 1px solid var(--action); border-radius: 10px; font-size: var(--fs-sm); font-weight: 680; padding: 9px 18px; transition: background var(--transition), border-color var(--transition); }
 .rv-btn-login:hover { background: color-mix(in srgb, var(--action) 85%, #fff); border-color: var(--action); }
 .rv-btn-login:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }

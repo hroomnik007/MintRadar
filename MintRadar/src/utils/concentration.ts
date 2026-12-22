@@ -110,10 +110,9 @@ export function lnHostsLead(h: LnHosts): { n: number; rest: string } | null {
   return { n: top.mints, rest: `of ${h.mints} on ${hostLabel(top.org, top.asn)}` }
 }
 
-/** "42 online mints by city, hosting provider and Lightning node. The 4 online test mints are left out." */
+/** "42 online mints, test mints left out." (X4, 2026-12-22: the three tabs under it name what is counted.) */
 export function runDescText(live: number | undefined, online: number | undefined): string {
-  if (live === undefined) return 'Online mints by city, hosting provider and Lightning node.'
+  if (live === undefined) return 'Online mints, test mints left out.'
   const tests = online === undefined ? 0 : online - live
-  return `${live} online ${live === 1 ? 'mint' : 'mints'} by city, hosting provider and Lightning node.`
-    + (tests > 0 ? ` The ${tests === 1 ? 'one online test mint is' : `${tests} online test mints are`} left out.` : '')
+  return `${live} online ${live === 1 ? 'mint' : 'mints'}${tests > 0 ? ', test mints left out' : ''}.`
 }

@@ -46,7 +46,7 @@ export function KeysetsPanel({ url, lastKnownKeysets, liveKeysets, lastKeysetsCh
         <div className="md-panel-title md-title-tip">Keysets<InfoTooltip iconSize={13} width={240} about="Keysets" text={KEYSETS_HINT} /></div>
         {lastKnown && <div className="md-panel-hint">from the last successful check on {formatDate(lastKeysetsCheckedAt)}</div>}
         {!keysets || keysets.length === 0 ? (
-          <div style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-mono)'}}>Keyset data not available.</div>
+          <div style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-body)'}}>Keyset data not available.</div>
         ) : (
           <div className="md-keyset-list">
             {/* One keyset (variant A of the 2026-11-27 keyset mockup, owner): line 1 the unit with a state dot (filled =

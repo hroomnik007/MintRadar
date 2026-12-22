@@ -204,7 +204,7 @@
   border-radius: 99px;
   padding: 1px 6px;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 680;
   line-height: 1.4;
   min-width: 18px;
   text-align: center;
@@ -343,7 +343,7 @@
 .navbar-account-name {
   min-width: 0;
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   overflow-wrap: anywhere;
@@ -438,13 +438,24 @@
   /* Phones: the links are a menu under the bar, shown by the menu button (AppShell: .menu-open). */
   .navbar-tabs { display: none; }
   .navbar-inner.menu-open .navbar-tabs {
+    /* M3 (2026-12-22): over the page, under the bar (it was in the bar's flow and pushed the page down by 310 px). */
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
-    order: 3;
-    flex: 0 0 100%;
     gap: 0;
-    padding: 2px 0 6px;
+    padding: 2px var(--page-pad) 6px;
+    background: var(--surface);
     border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    transition: opacity var(--d2) var(--eo), translate var(--d2) var(--eo);
+  }
+  @starting-style {
+    .navbar-inner.menu-open .navbar-tabs { opacity: 0; translate: 0 -8px; }
   }
   .navbar-inner.menu-open .nav-tab {
     justify-content: space-between;
@@ -563,8 +574,6 @@
 .nostr-modal-overlay {
   position: fixed; inset: 0; z-index: 200;
   background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
 }
@@ -658,12 +667,12 @@
   color: var(--action);
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 17px;
+  font-size: var(--fs-md);
   flex-shrink: 0;
 }
 
 .nostr-modal-title {
-  font-size: 15px; font-weight: 700; color: var(--text);
+  font-size: var(--fs-md); font-weight: 680; color: var(--text);
   margin-bottom: 4px; font-family: var(--font-display);
 }
 
@@ -883,7 +892,7 @@
 .nostr-nsec-input {
   width: 100%;
   background: var(--bg3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: 8px;
   padding: 10px 12px;
   color: var(--text);
@@ -968,7 +977,7 @@
   padding: 7px 20px;
   color: var(--action-ink);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 680;
   cursor: pointer;
   font-family: var(--font-body);
   display: flex;
@@ -986,7 +995,7 @@
    Same shapes as the review / NUT modals: one surface, 14px radius, the three
    sign-in methods as rows of a single bordered panel instead of three cards,
    outlined green action, no monospace outside the pairing link. */
-.nostr-modal-overlay { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.nostr-modal-overlay { background: rgba(0, 0, 0, 0.7); }
 .nostr-modal { background: var(--surface); border-color: var(--border2); max-width: 440px; padding: 24px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55); }
 
 .nostr-modal-header { gap: 14px; margin-bottom: 20px; }
@@ -1006,7 +1015,7 @@
 .nostr-method-card:hover .nostr-method-chevron { color: var(--text2); transform: translateX(2px); }
 .nostr-method-card:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
 .nostr-method-icon { width: 34px; height: 34px; border-radius: 9px; }
-.nostr-method-title { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.nostr-method-title { font-size: var(--fs-md); font-weight: 600; margin-bottom: 2px; }
 .nostr-method-desc { font-size: var(--fs-label); line-height: 1.4; color: var(--text3); }
 .nostr-method-chevron { font-size: var(--fs-lg); transition: transform var(--transition), color var(--transition); }
 .nostr-method-card--muted .nostr-method-icon { background: transparent; border-color: var(--border2); color: var(--text2); }
@@ -1121,7 +1130,7 @@
   background: var(--action);
   border-color: var(--action);
   color: #04120d;
-  font-weight: 700;
+  font-weight: 680;
 }
 .nostr-remote-wrap-mobile .nostr-open-signer:hover:not(:disabled) { background: var(--action); color: #04120d; }
 .nostr-remote-wrap-mobile .nostr-qr-wrap { margin-top: 12px; }

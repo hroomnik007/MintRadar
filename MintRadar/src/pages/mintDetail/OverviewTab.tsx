@@ -141,7 +141,7 @@ export function OverviewTab({
           <div className="md-panel">
             <div className="md-panel-title">About</div>
             {infoLastSeenAt && (motdShown || description) && (
-              <div className="md-info-lastseen" data-testid="info-lastseen" style={{ fontSize: '0.75rem', color: 'var(--text3)', marginBottom: 8 }}>
+              <div className="md-info-lastseen" data-testid="info-lastseen" style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 8 }}>
                 MOTD and description last seen {formatTimeAgo(new Date(infoLastSeenAt))}
               </div>
             )}
@@ -178,7 +178,7 @@ export function OverviewTab({
         <div className="md-panel">
           <div className="md-panel-title">Mint info</div>
         {probeLoading && (
-          <div style={{fontSize:12,color:'var(--text3)',fontFamily:'var(--font-mono)',marginBottom:12}}>
+          <div style={{fontSize:13,color:'var(--text3)',marginBottom:12}}>
             Loading live mint data (MOTD, description, contact)…
           </div>
         )}
@@ -313,7 +313,7 @@ export function OverviewTab({
                 return (
                   <div key={u} style={{display:'flex', alignItems:'center', gap:6, justifyContent:'space-between'}}>
                     <span style={{
-                      fontSize:12, color: isActive ? 'var(--accent)' : 'var(--text3)',
+                      fontSize:13, color: isActive ? 'var(--accent)' : 'var(--text3)',
                       fontFamily:'var(--font-mono)', wordBreak:'break-all', flex:1
                     }}>
                       {isActive ? '● ' : '○ '}{u}
@@ -353,7 +353,7 @@ export function OverviewTab({
             <>
               <div className="md-panel-title">Get in touch</div>
               {contactsAreLastSeen && lastContactsAt && (
-                <div className="md-contact-lastseen" style={{ fontSize: '0.75rem', color: 'var(--text3)', marginBottom: 8 }}>
+                <div className="md-contact-lastseen" style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 8 }}>
                   last seen {formatTimeAgo(new Date(lastContactsAt))}
                 </div>
               )}

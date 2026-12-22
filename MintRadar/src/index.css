@@ -108,6 +108,9 @@
   --border2:      rgba(255,255,255,.13);
   --border-hi:    var(--border-strong);
   --border-strong: rgba(255,255,255,.18);
+  /* F3 (2026-12-22): the outline of a field you type in and of a radio row, 3.3:1 on the page (buttons and panels keep
+     --border / --border-strong). */
+  --field-border: rgba(255,255,255,.36);
 
   /* Text — new names */
   --t1:           var(--text);
@@ -168,15 +171,16 @@
   --font-mono-data: var(--sans);
 
   /* Type scale: six sizes, nothing below 12px */
-  --fs-xs:      12px;
+  --fs-xs:      13px;
   /* Data labels on the mint cards ("Latency", "Uptime 24 h", the foot line); 12px stays for times and axis ends (G-A, review 2026-11-27). */
   --fs-label:   13px;
   --fs-sm:      14px;
   --fs-md:      16px;
   --fs-lg:      20px;
   --fs-xl:      28px;
+  --fs-num:     36px;  /* the figures of a desktop strip */
   --fs-readout: 44px;
-  --fs-display: 64px;  /* the one hero number of a page (Network health, report month, review average); review 2026-12-19 T2 */
+  --fs-display: 44px;  /* the hero number of a page: the same size as a score (T2, 2026-12-22; it was 64px) */
 
   /* Something you can act on: links, focus, the active tab. Copper, the blip in the logo.
      Green, amber and red mean the health of a mint only. */
@@ -194,6 +198,8 @@
   --radius-lg:    16px;
 
   --nav-h:        50px;
+  /* The navbar's real height with its border: the sticky tabs of Mint Detail sit right under it. */
+  --navbar-h:     51px;
   --header-h:     56px;
 
   /* Motion (UI/UX review 2026-12-19, M1): three durations, two curves. d1 hover/focus colour changes and closing,
@@ -244,7 +250,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   min-height: 100dvh;
@@ -333,11 +339,14 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* T2 (2026-12-22): four weights, 400, 500, 600 and 680 (figures); the browser's bold (700) is 600 here. */
+:where(b, strong, th, h1, h2, h3, h4, h5, h6) { font-weight: 600; }
+
 /* ── Input base ───────────────────────────────────── */
 input, textarea {
   font-family: var(--font-mono);
   background: var(--bg3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
   color: var(--text);
   padding: 10px 12px;
@@ -414,9 +423,8 @@ a:hover { text-decoration: underline; }
   --modal-w-lg: 940px;
   --modal-title-fs: 17px;
   --overlay-bg: rgba(5, 10, 8, 0.72);
-  --overlay-blur: 4px;
 }
-@media (max-width: 640px) { :root { --btn-h-primary: 44px; } }
+@media (max-width: 640px) { :root { --btn-h-primary: 44px; --navbar-h: 57px; } }
 
 /* S5: one disclosure row: label left, chevron-down right (turns when open), 44px high. */
 .disclosure-row {

@@ -967,7 +967,7 @@ test.describe('Token Inspector result grid, labels and mobile actions', () => {
     await expect(page.getByRole('button', { name: 'Check if spent' })).toBeVisible()
   })
 
-  test('amount uses the normal text colour, not the accent; the mint name is the UI font at weight 560 (a link to its page)', async ({ page }) => {
+  test('amount uses the normal text colour, not the accent; the mint name is the UI font at weight 600 (a link to its page)', async ({ page }) => {
     await run(page)
     const colours = await page.evaluate(() => {
       const probe = (v: string) => {
@@ -987,8 +987,8 @@ test.describe('Token Inspector result grid, labels and mobile actions', () => {
     })
     expect(colours.amount).not.toBe(colours.accent)
     expect(colours.amount).toBe(colours.text)
-    expect(colours.nameWeight).toBe('560')
-    expect(colours.nameSize).toBe('15px')
+    expect(colours.nameWeight).toBe('600')
+    expect(colours.nameSize).toBe('16px')
     expect(colours.nameFont).toBe(colours.bodyFont)
     expect(colours.subFont).toMatch(/MintRadar Sans Mono/)
     // 2026-11-18 type change: numbers are set in the body face with tabular figures, no longer in a monospace face.
@@ -1001,7 +1001,7 @@ test.describe('Token Inspector result grid, labels and mobile actions', () => {
       els.map(e => Number(getComputedStyle(e).fontWeight)))
     expect(weights.length).toBeGreaterThanOrEqual(4)
     for (const w of weights) expect(w).toBeLessThan(600)
-    expect(Number(await page.getByTestId('token-amount').evaluate(e => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(700)
+    expect(Number(await page.getByTestId('token-amount').evaluate(e => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(680)
   })
 
   test('390px: Check if spent and Redeem take their own rows; Open in cashu.me shares the last row with the ⓘ, 44px tall', async ({ page }) => {

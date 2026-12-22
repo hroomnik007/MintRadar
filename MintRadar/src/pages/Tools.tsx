@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { InfoTooltip } from '@/components/InfoTooltip'
+import { LoadError } from '@/components/LoadError'
 import { useNow } from '@/hooks/useNow'
 import { parseCashuToken, formatTokenAmount, decodeTokenWithMint, checkTokenSpentState, classifySignatureCheck, classifySpentCheck, tokenActionState, amountCarriesCurrencySymbol, stripTokenWhitespace, InvalidMintUrlError, UnsupportedKeysetError, tokenFeeFacts, localProofKeysetIds, unspentConfidence, unknownKeysetIds, type SignatureCheck, type TokenInfo, type TokenSpentCheck, type TokenFeeFacts } from '@/utils/cashuToken'
 import { feeUnitLabel, formatFeeRate } from '@/utils/feesLimits'
@@ -693,7 +694,7 @@ const ADVANCED_CHECKS: { id: WizardCheck; label: string; sub: string; Icon: Luci
   { id: 'ws', label: 'Live updates', sub: 'Balance updates instantly, no manual refresh', Icon: Satellite },
 ]
 
-function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
+function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]; list: ListState; onRetry: () => void }) {
   // Computed over the full known-mints list — see Dashboard.tsx's own
   // duplicateDisplayNames for the rationale.
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMints), [knownMints])
@@ -903,7 +904,12 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
       {step === 1 && (
         <div className="wizard-step-body">
           <div className="wizard-q">Which currency do you want to hold?</div>
-          {availableUnits.length === 0 ? (
+          {/* C1 (2026-12-22): a failed or running request is not "no data". */}
+          {availableUnits.length === 0 && list === 'error' ? (
+            <LoadError message="Could not load the mints. The server did not answer." onRetry={onRetry} />
+          ) : availableUnits.length === 0 && list === 'loading' ? (
+            <div className="wizard-no-results" role="status">Loading the mints…</div>
+          ) : availableUnits.length === 0 ? (
             <div className="wizard-no-results">No unit data available yet — mints report their units on the next probe cycle.</div>
           ) : (
             <div className="wizard-unit-seg" role="radiogroup" aria-label="Currency unit">
@@ -1123,7 +1129,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
 }
 
 export default function Tools() {
-  const { data: knownMintsData, isError: knownMintsError } = useKnownMints()
+  const { data: knownMintsData, isError: knownMintsError, refetch: refetchMints } = useKnownMints()
   const mints = knownMintsData ?? []
   const listState: ListState = knownMintsData ? 'ready' : knownMintsError ? 'error' : 'loading'
 
@@ -1157,7 +1163,7 @@ export default function Tools() {
       {/* Owner 2026-12-19: "Find a mint for me" first at every width (left column on desktop, top on phones). */}
       <div className="tools-grid">
         <div id="pick" tabIndex={-1} className="tool-anchor">
-          <BestMintWizard knownMints={mints} />
+          <BestMintWizard knownMints={mints} list={listState} onRetry={() => { void refetchMints() }} />
         </div>
         <div className="tools-col">
           <div id="token" tabIndex={-1} className="tool-anchor">

@@ -48,12 +48,8 @@ test.describe('Mint Detail', () => {
     await page.locator('.md-tab', { hasText: 'Reviews' }).click()
     // Relays are stubbed empty and /api/mints/nostr-reviews returns [] → empty state.
     await expect(page.getByText('No Nostr reviews found for this mint yet.')).toBeVisible({ timeout: 15_000 })
-    // The summary's NIP-87 sentence with the sybil-inflation caveat is shown even with zero reviews (visible text since
-    // the 2026-11-19 redesign; it was a tooltip).
-    await expect(page.locator('.reviews-disclaimer').first()).toContainText('signed Nostr events (NIP-87)')
-    await expect(page.locator('.reviews-disclaimer').first()).toContainText(
-      /Anyone can create a key, so ratings can be inflated\. Treat them as a hint, not proof\./i
-    )
+    // The caveat is shown even with zero reviews (X1, 2026-12-22: one short sentence, the NIP-87 explanation in its ⓘ).
+    await expect(page.locator('.reviews-disclaimer').first()).toContainText('Anyone can post a review. Treat ratings as a hint, not proof.')
     // No filter chips when there is nothing to filter.
     await expect(page.locator('.reviews-filter-chip')).toHaveCount(0)
   })
@@ -218,7 +214,8 @@ test.describe('Mint Detail — What happened', () => {
       await page.locator('.md-tab', { hasText: 'History' }).click()
       const rows = page.locator('.md-events > .md-ev')
       await expect(rows).toHaveCount(4)
-      await expect(rows.locator('.md-ev-kind')).toHaveText(['Outage', 'Outage', 'Software', 'Software'])
+      await expect(rows.nth(0)).toHaveClass(/md-ev-outage/)
+      await expect(rows.nth(2)).toHaveClass(/md-ev-software/)
       await expect(rows.nth(0)).toContainText('Not answering for 1h 30m')
       await expect(rows.nth(1)).toContainText('Not answering for 35 min')
       await expect(rows.nth(2)).toContainText('Updated Nutshell 0.18.3 to 0.19.2')

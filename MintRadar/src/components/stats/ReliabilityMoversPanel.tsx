@@ -88,7 +88,7 @@ export function ReliabilityMoversPanel({ period, onPeriodChange, data, loading, 
       // Skeleton while the request is still in flight; "No data yet" only once
       // the query has settled without ever producing data (e.g. a failed fetch).
       if (loading) return <SkeletonRows />
-      return <div style={{ color: 'var(--text3)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>No data yet</div>
+      return <div style={{ color: 'var(--text3)', fontSize: 13, fontFamily: 'var(--font-body)' }}>No data yet</div>
     }
     if (movers.length === 0) {
       return <div className="stats-movers-empty">No significant changes this period</div>

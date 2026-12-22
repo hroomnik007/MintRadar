@@ -14,7 +14,8 @@ import { formatDateTimeUtc, DATE_MONTHS } from '@/utils/formatDate'
 // Swaps per day (7 days) or Swaps per week (30 days), and one swap list with a filter. Every string from the source is rendered as plain text (React escapes it).
 //
 // Colours: red is only the failures cashu.info attributes to THIS mint (a 7-day total, the verdict and the bar).
-// A single failed swap is amber: the source does not say per swap who caused it.
+// A failed swap whose cause is not known has the grey hatch of "failed elsewhere" in the bars (F1, 2026-12-22) and an amber
+// word in the swap list; a swap that succeeded is plain text there (F2), so only the failures stand out.
 
 const ROWS_DEFAULT = 8
 
@@ -25,8 +26,10 @@ export function AuditVerdictBlock({ verdict, days }: { verdict: AuditVerdict; da
     <div className="au-verdict au-headline" data-testid="audit-verdict">
       <span className={`au-headline-n ${verdict.blamed > 0 ? 'au-verdict-bad' : 'au-verdict-ok'}`} role="img" aria-label={auditVerdictHeadline(verdict, days)} data-testid="audit-verdict-n">{auditVerdictSentence(verdict, days).number}</span>
       <div className="au-verdict-text">
-        <strong className={verdict.blamed > 0 ? 'au-verdict-bad' : undefined} data-testid="audit-verdict-headline" aria-hidden="true">{auditVerdictSentence(verdict, days).words}</strong>
-        <span className="au-verdict-hint" data-testid="audit-score-hint">{AUDIT_SCORE_HINT}</span>
+        <span>
+          <strong className={verdict.blamed > 0 ? 'au-verdict-bad' : undefined} data-testid="audit-verdict-headline" aria-hidden="true">{auditVerdictSentence(verdict, days).words}</strong>
+          {' '}<InfoTooltip iconSize={12} width={240} about="failures and the score" text={AUDIT_SCORE_HINT} />
+        </span>
       </div>
     </div>
   )
@@ -172,7 +175,7 @@ export function AuditDays({ daily, today }: { daily: AuditDay[]; today?: string 
   const unit = BAR_MAX_PX / max
   return (
     <div className="au-days-wrap" data-testid="audit-days">
-      <div className="au-days-title">Swaps per day <span>UTC, as stored by MintRadar</span></div>
+      <div className="au-days-title">Swaps per day</div>
       <div className="au-days" {...rootProps}>
         {daily.map((d, i) => {
           const t = new Date(`${d.day}T00:00:00Z`)
@@ -198,7 +201,7 @@ export function AuditDays({ daily, today }: { daily: AuditDay[]; today?: string 
       </div>
       <div className="au-legend au-legend-small">
         <span><i className="au-seg-ok" />succeeded</span>
-        <span><i className="au-seg-fail" />failed, whoever caused it</span>
+        <span><i className="au-seg-fail" />failed, any cause</span>
       </div>
     </div>
   )
@@ -277,7 +280,7 @@ export function AuditWeeks({ weeks }: { weeks: AuditCzWeek[] }) {
             <span><i className="au-seg-mint" />caused by this mint</span>
           </>
         ) : (
-          <span><i className="au-seg-fail" />failed, whoever caused it</span>
+          <span><i className="au-seg-fail" />failed, any cause</span>
         )}
       </div>
     </div>

@@ -4,8 +4,6 @@
   inset: 0;
   z-index: 200;
   background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -37,8 +35,8 @@
   text-align: center;
 }
 .md-not-tracked-title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--fs-lg);
+  font-weight: 680;
   color: var(--text);
   margin-bottom: 8px;
 }
@@ -133,7 +131,7 @@ a.review-action-btn { color: var(--text3); }
 }
 .audit-cz-card-title {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 680;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-dim);
@@ -158,7 +156,7 @@ a.review-action-btn { color: var(--text3); }
 .audit-cz-tile-tail { white-space: nowrap; }
 .audit-cz-tile-tail .info-tooltip { vertical-align: middle; --tt-ml: 3px; }
 .audit-cz-tiles .audit-summary-cell { justify-content: flex-start; }
-.audit-cz-tiles .audit-summary-value { font-size: 19px; }
+.audit-cz-tiles .audit-summary-value { font-size: var(--fs-lg); }
 .audit-cz-tiles { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 
 /* ── Overview info cards: one column of label-left / value-right rows (Mint info + Network) ── */
