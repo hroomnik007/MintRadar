@@ -98,7 +98,7 @@
 .about-text a:hover { color: var(--text); }
 .about-text code {
   font-family: var(--mono-data);
-  font-size: 0.9em;
+  font-size: var(--fs-sm);
   color: var(--text);
 }
 

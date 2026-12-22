@@ -117,7 +117,7 @@ section.cx-panel { padding: 0; overflow: hidden; }
 .cx-side { color: var(--text3); font-weight: 400; }
 .cx-sub { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--text3); }
 .cx-star { color: var(--amber); }
-.cx-count { font-size: 0.85em; color: var(--text3); font-weight: 500; }
+.cx-count { font-size: var(--fs-sm); color: var(--text3); font-weight: 500; }
 .cx-code { font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 500; color: var(--text2); }
 .cx-outdated { justify-self: start; font-size: var(--fs-xs); font-weight: 500; color: color-mix(in srgb, var(--red) 75%, var(--text)); background: var(--red-soft); border: 0.5px solid var(--red-soft-strong); border-radius: 3px; padding: 0 4px; }
 .cx-nut-tag { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); }

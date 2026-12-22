@@ -22,7 +22,7 @@
   font-size: var(--fs-label);
   line-height: 1.4;
 }
-/* Scoped under .wg-builder: the page's `.about-text code { font-size: 0.9em }` has the same specificity, loads later
+/* Scoped under .wg-builder: the page's `.about-text code { font-size: 14px }` has the same specificity, loads later
    and made these 11.7px. */
 .wg-builder .wg-label code, .wg-builder .wg-check code {
   margin-left: 4px;

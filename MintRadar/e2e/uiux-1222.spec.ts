@@ -113,7 +113,7 @@ for (const w of [390, 320]) {
 // T2: the type scale. Every visible text of these pages has one of its sizes (17px dialog titles are not on them).
 test('no text outside the type scale', async ({ page }) => {
   await open(page, 1440, 900, '/')
-  for (const path of ['/', '/stats', '/tools', '/learn', DETAIL, `${DETAIL}#audit`]) {
+  for (const path of ['/', '/stats', '/tools', '/learn', '/methodology', '/about', '/for-wallets', '/for-operators', DETAIL, `${DETAIL}#audit`]) {
     await page.goto(path)
     await expect(page.locator('main')).toBeVisible()
     await page.waitForTimeout(500)
