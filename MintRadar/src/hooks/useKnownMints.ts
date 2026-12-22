@@ -50,6 +50,9 @@ export interface KnownMint {
   auditCzLongBlamed?: number | null
   auditCzLongTotal?: number | null
   auditCzLongDays?: number | null
+  // Withdrawals tried / through in the long window (methodology 16).
+  auditCzLongWithdrawals?: number | null
+  auditCzLongWithdrawalsOk?: number | null
   discoveredAt?: string | null
   nostrAnnouncedAt?: string | null
   nostrAnnounceId?: string | null

@@ -251,6 +251,15 @@ export function auditFailingCapText(blamed: number, total: number, days: number 
   }
 }
 
+/** The same red line when no withdrawal of the long window went through (methodology 16). */
+export function noWithdrawalText(tried: number, days: number): { strong: string; rest: string; link: string } {
+  return {
+    strong: `0 of ${tried} test withdrawals succeeded`,
+    rest: ` in the last ${days} days. When no withdrawal goes through, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
+    link: 'See them on Audit',
+  }
+}
+
 /**
  * Mint Detail, under the Audit row (methodology 13): the audit part comes from our own quote check because cashu.info has
  * nothing usable. `ageDays`: how old the stored cashu.info detail is (null = cashu.info has no data for the mint).

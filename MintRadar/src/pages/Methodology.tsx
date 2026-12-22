@@ -307,7 +307,9 @@ export default function Methodology() {
               {M.audit.failingShare * 100} % of at least {M.audit.minSwaps} cashu.info swaps in the last{' '}
               {M.audit.windowDays} days, or in the long window of up to {M.audit.longWindowDays} days, failed on the mint&apos;s side, the score is the lower of the computed sum and{' '}
               {M.audit.failingCapPoints} (shown in red), whatever the other components give. Good uptime and many NUTs do not make
-              a mint that fails most swaps a moderate choice.
+              a mint that fails most swaps a moderate choice. The same cap applies when none of at least {M.audit.minSwaps} withdrawals in
+              that long window went through and at least {M.audit.minSwaps} failures there are blamed on the mint: money that goes in
+              and cannot come out is worse than a deposit that fails.
             </li>
             <li>
               <strong>Recommendations need {M.recommendation.minAgeDays} days.</strong> A mint is eligible to appear in a

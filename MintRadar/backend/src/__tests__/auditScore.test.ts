@@ -44,6 +44,18 @@ describe('auditFailingCapApplies', () => {
     expect(auditFailingWindow(1, 12, hoursAgo(169), NOW, long)).toBeNull()
     expect(auditFailingWindow(1, 12, hoursAgo(1), NOW, null)).toBeNull()
   })
+  it('methodology 16: no withdrawal through in the long window applies, whatever the deposits', () => {
+    const lnw = { blamed: 24, total: 62, days: 28, withdrawals: 24, withdrawalsOk: 0 }
+    const w = (over: object) => auditFailingWindow(6, 14, hoursAgo(1), NOW, { ...lnw, ...over })
+    expect(w({})).toEqual({ blamed: 24, total: 24, days: 28, withdrawals: true })
+    expect(w({ withdrawals: 10 })?.total).toBe(10)
+    expect(w({ withdrawals: 9 })).toBeNull()
+    expect(w({ withdrawalsOk: 1 })).toBeNull()
+    expect(w({ blamed: 9 })).toBeNull()
+    expect(w({ withdrawals: null, withdrawalsOk: null })).toBeNull()
+    expect(w({ days: 7 })).toBeNull()
+    expect(auditFailingWindow(6, 14, hoursAgo(169), NOW, lnw)).toBeNull()
+  })
   it('stale, missing or invalid data does not apply', () => {
     expect(applies(10, 10, hoursAgo(169))).toBe(false)
     expect(applies(10, 10, null)).toBe(false)

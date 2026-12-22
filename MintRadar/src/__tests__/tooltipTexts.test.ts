@@ -100,6 +100,8 @@ describe('numbers in the built texts equal their sources', () => {
     const t = T.auditFailingCapText(7, 12)
     expect(t.strong).toBe("7 of 12 test swaps failed on the mint's side")
     expect(numbers(t.rest)).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_FAILING_CAP])
+    expect(T.noWithdrawalText(24, 28).strong).toBe('0 of 24 test withdrawals succeeded')
+    expect(numbers(T.noWithdrawalText(24, 28).rest)).toEqual([28, AUDIT_FAILING_CAP])
     expect(numbers(T.auditFailingCapText(30, 40, 28).rest)).toEqual([28, AUDIT_FAILING_CAP])
     expect(T.failedPayoutsPillText(6, 'deposit')).toEqual({ lead: '6 failed', tail: 'deposits' })
     expect(T.failedPayoutsPillText(1, 'payout')).toEqual({ lead: '1 failed', tail: 'payout' })

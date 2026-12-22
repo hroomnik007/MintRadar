@@ -8,11 +8,13 @@ export interface AuditLongFields {
   auditCzLongBlamed?: number | null
   auditCzLongTotal?: number | null
   auditCzLongDays?: number | null
+  auditCzLongWithdrawals?: number | null
+  auditCzLongWithdrawalsOk?: number | null
 }
 
 /** The long window of a mint; every field null while the server has not stored one. */
 export function auditLongOf(m: AuditLongFields | null | undefined): AuditLongWindow {
-  return { blamed: m?.auditCzLongBlamed ?? null, total: m?.auditCzLongTotal ?? null, days: m?.auditCzLongDays ?? null }
+  return { blamed: m?.auditCzLongBlamed ?? null, total: m?.auditCzLongTotal ?? null, days: m?.auditCzLongDays ?? null, withdrawals: m?.auditCzLongWithdrawals ?? null, withdrawalsOk: m?.auditCzLongWithdrawalsOk ?? null }
 }
 
 export interface AuditWindowFigures { blamed: number; total: number; days: number }

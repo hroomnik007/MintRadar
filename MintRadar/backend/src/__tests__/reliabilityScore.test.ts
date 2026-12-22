@@ -115,6 +115,11 @@ describe('computeServerReliabilityScore', () => {
       expect(full({ blamed: 0, total: 20, fetchedAt: fresh, long: { blamed: 20, total: 40, days: 28 } })).toBe(75)
       expect(full({ blamed: 0, total: 20, fetchedAt: fresh, long: { blamed: 9, total: 9, days: 28 } })).toBe(100)
     })
+    it('methodology 16: 0 of 24 withdrawals through is capped although under half of all swaps failed', () => {
+      const long = { blamed: 24, total: 62, days: 28, withdrawals: 24, withdrawalsOk: 0 }
+      expect(full({ blamed: 6, total: 14, fetchedAt: fresh, long })).toBe(39)
+      expect(full({ blamed: 6, total: 14, fetchedAt: fresh, long: { ...long, withdrawalsOk: 1 } })).toBe(75)
+    })
     it('a score already below 39 is unchanged; the new-mint cap is applied after it', () => {
       expect(applyAuditFailingCap(30, { blamed: 7, total: 12, fetchedAt: fresh }, NOW)).toBe(30)
       expect(full({ blamed: 7, total: 12, fetchedAt: fresh }, new Date(NOW - 5 * 86_400_000).toISOString())).toBe(39)

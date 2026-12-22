@@ -557,6 +557,9 @@ export async function initDb(): Promise<void> {
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_cz_long_total INTEGER',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_cz_long_blamed INTEGER',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_cz_long_days SMALLINT',
+    // Withdrawals tried / through in the same long window (methodology 16); null until the next detail run stores them.
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_cz_long_wd_total INTEGER',
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_cz_long_wd_ok INTEGER',
     // Backfill from the stored detail rows so scores don't drop to neutral between a deploy and the
     // next detail cron run. Idempotent (a second run matches nothing); a mint with no detail row stays NULL.
     AUDIT_CZ_BACKFILL_SQL,

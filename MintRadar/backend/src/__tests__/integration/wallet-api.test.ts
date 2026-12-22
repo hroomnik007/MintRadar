@@ -174,6 +174,8 @@ describe('contract', () => {
         "auditCzLongBlamed",
         "auditCzLongDays",
         "auditCzLongTotal",
+        "auditCzLongWithdrawals",
+        "auditCzLongWithdrawalsOk",
         "auditCzTotal",
         "auditNErrors",
         "auditNMelts",

@@ -13,7 +13,7 @@ import { infoDates, infoTitle } from '@/utils/changeDates'
 import { useMintProbe } from '@/hooks/useMintProbe'
 import {
   uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT, versionRowText, contactRowText, operatorExcludedText,
-  auditFailingCapText, auditQuoteFallbackText,
+  auditFailingCapText, noWithdrawalText, auditQuoteFallbackText,
   UPTIME_ROW_LABEL, AUDIT_ROW_LABEL, NUT_ROW_LABEL, VERSION_ROW_LABEL, CONTACT_ROW_LABEL,
   UPTIME_POINTS, AUDIT_POINTS, NUT_POINTS, VERSION_POINTS, CONTACT_POINTS,
   auditTooFewDetail, auditTooOldDetail, AUDIT_WINDOW_DAYS,
@@ -485,7 +485,8 @@ function MintDetailContent({ url }: { url: string }) {
     : null
   // Methodology 12: the red line under the Audit row while most swaps of the 7-day or the long window failed on the mint's side.
   const failingWindow = auditFailingWindow(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now, auditLong)
-  const auditCapNote = failingWindow ? auditFailingCapText(failingWindow.blamed, failingWindow.total, failingWindow.days) : null
+  const auditCapNote = failingWindow?.withdrawals ? noWithdrawalText(failingWindow.total, failingWindow.days)
+    : failingWindow ? auditFailingCapText(failingWindow.blamed, failingWindow.total, failingWindow.days) : null
   // Methodology 13: the amber line under the Audit row while the part comes from the quote check.
   const auditQuoteNote = auditQuotes
     ? auditQuoteFallbackText(auditQuotes.ok, auditQuotes.total, auditState === 'too-old' && auditAgeH !== null ? Math.floor(auditAgeH / 24) : null)

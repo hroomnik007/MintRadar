@@ -14,13 +14,13 @@ const H = 3_600_000
 const D = 24 * H
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
 
-async function openBreakdown(page: Page, audit: { total: number | null; blamed: number | null; fetchedAt: string | null }) {
+async function openBreakdown(page: Page, audit: { total: number | null; blamed: number | null; fetchedAt: string | null; more?: Record<string, unknown> }) {
   await mockRelays(page)
   await installApiMocks(page)
   // reliabilityScore: null makes the page compute the score from the same parts it displays (a server value
   // would be shown as-is and could not be compared with the parts).
   const rows = MOCK_KNOWN_MINTS.map((m, i) => (i === 0
-    ? { ...m, reliabilityScore: null, auditCzTotal: audit.total, auditCzBlamed: audit.blamed, auditCzFetchedAt: audit.fetchedAt }
+    ? { ...m, reliabilityScore: null, auditCzTotal: audit.total, auditCzBlamed: audit.blamed, auditCzFetchedAt: audit.fetchedAt, ...audit.more }
     : m))
   await page.route('**/api/mints/known', route => route.fulfill({ json: rows }))
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -121,6 +121,12 @@ test.describe('Reliability breakdown: failed-swaps cap (methodology 12, 15)', ()
     await expect.poll(capped, { message: 'the score equals the sum of the parts capped at 39' }).toBe(0)
     await note.getByRole('button', { name: 'See them on Audit' }).click()
     await expect(page).toHaveURL(/#audit$/)
+  })
+
+  test('methodology 16: no withdrawal of 24 through in 28 days: the note names them, score capped at 39', async ({ page }) => {
+    const panel = await openBreakdown(page, { total: 14, blamed: 6, fetchedAt: ago(H), more: { auditCzLongBlamed: 24, auditCzLongTotal: 62, auditCzLongDays: 28, auditCzLongWithdrawals: 24, auditCzLongWithdrawalsOk: 0 } })
+    await expect(panel.getByTestId('md-rb-capnote')).toContainText('0 of 24 test withdrawals succeeded in the last 28 days.')
+    await expect.poll(async () => (await readParts(panel)).total).toBe(39)
   })
 
   test('exactly half blamed (6 of 12): 0 points but no cap and no note', async ({ page }) => {

@@ -855,7 +855,7 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
       `SELECT
         m.nut_count, m.version, m.contact_count,
         m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
-        m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days,
+        m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days, m.audit_cz_long_wd_total, m.audit_cz_long_wd_ok,
         m.discovered_at,
         -- Methodology 13: our own quote checks of the last 7 days (quoteCheck.ts), the audit fallback.
         (SELECT COUNT(*)::int FROM mint_quote_checks q WHERE q.url = $1 AND q.checked_at > NOW() - INTERVAL '7 days') AS quote_total,
@@ -867,7 +867,7 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
          ON h.url = m.url AND h.checked_at > NOW() - INTERVAL '24 hours'
        WHERE m.url = $1
        GROUP BY m.nut_count, m.version, m.contact_count, m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
-                m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days, m.discovered_at`,
+                m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days, m.audit_cz_long_wd_total, m.audit_cz_long_wd_ok, m.discovered_at`,
       [url]
     )
     const row = statsRes.rows[0]
@@ -892,6 +892,8 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
           blamed: row.audit_cz_long_blamed as number | null,
           total: row.audit_cz_long_total as number | null,
           days: row.audit_cz_long_days as number | null,
+          withdrawals: row.audit_cz_long_wd_total as number | null,
+          withdrawalsOk: row.audit_cz_long_wd_ok as number | null,
         },
         quotes: { ok: row.quote_ok as number | null, total: row.quote_total as number | null },
       }
