@@ -240,13 +240,13 @@ export function newMintCapNote(): string {
 }
 
 /**
- * Mint Detail "How the N is made": the red line under the Audit row when most of the 7-day swaps failed on the mint's
+ * Mint Detail "How the N is made": the red line under the Audit row when most swaps of a window (`days`) failed on the mint's
  * side (methodology 12, owner-approved mockup 2026-12-14). `blamed` is already clamped to `total`.
  */
-export function auditFailingCapText(blamed: number, total: number): { strong: string; rest: string; link: string } {
+export function auditFailingCapText(blamed: number, total: number, days: number = AUDIT_WINDOW_DAYS): { strong: string; rest: string; link: string } {
   return {
     strong: `${blamed} of ${total} test swaps failed on the mint's side`,
-    rest: ` in the last ${AUDIT_WINDOW_DAYS} days. When most payouts fail, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
+    rest: ` in the last ${days} days. When most swaps fail, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
     link: 'See them on Audit',
   }
 }
@@ -266,8 +266,8 @@ export function auditQuoteFallbackText(ok: number, total: number, ageDays: numbe
  * Mints card: the red pill after the units when cashu.info blamed swaps on the mint in the last 7 days (2026-12-14).
  * Two parts: the card drops `tail` from view when the foot has no room for it (the tooltip says it in full).
  */
-export function failedPayoutsPillText(blamed: number): { lead: string; tail: string } {
-  return { lead: `${blamed} failed`, tail: blamed === 1 ? 'payout' : 'payouts' }
+export function failedPayoutsPillText(blamed: number, kind: 'deposit' | 'payout' | 'swap' = 'swap'): { lead: string; tail: string } {
+  return { lead: `${blamed} failed`, tail: blamed === 1 ? kind : `${kind}s` }
 }
 export function failedPayoutsTooltip(blamed: number, total: number): string {
   return `${blamed} of ${total} cashu.info test swaps in the last ${AUDIT_WINDOW_DAYS} days failed on the mint's side. Details on the mint's Audit tab.`

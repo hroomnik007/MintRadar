@@ -765,7 +765,9 @@
 .watchlist-page .wl-switch::before { inset: -11px -6px; } /* 22 + 2 x 11 = 44 px tap band */
 
 /* N3 (report 2026-12-20): which watched mints can fail together. */
-.wl-risk { margin: 0 0 14px; }
-.wl-risk-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--amber-soft-strong); border-radius: 8px; background: var(--amber-soft); color: var(--text); font-size: var(--fs-sm); }
+.wl-risk { margin: 12px 0 14px; }
+.wl-risk-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--amber-soft-strong); border-radius: 8px; background: var(--amber-soft); color: var(--text); font-size: var(--fs-sm); }
+.wl-risk-note p { margin: 0; }
+.wl-risk-note p + p { margin-top: 6px; }
 .wl-risk-note svg { flex: none; margin-top: 2px; color: var(--amber); }
 .wl-risk-none { margin: 0; color: var(--text2); font-size: var(--fs-sm); }

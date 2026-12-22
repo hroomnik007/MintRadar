@@ -1,6 +1,7 @@
 // Text for the public Lightning node of a mint (Mint Detail panel, Compare, Watchlist check; report 2026-12-20).
 // Facts only: no score and no verdict. The alias is text from the Lightning graph (untrusted), shown as text only.
 import type { MintLightning } from '@/hooks/useLightningPublic'
+import { readableAlias } from '@/utils/concentration'
 
 /** "361 BTC" from 36 111 511 053 sat, "0.30 BTC" under 10 BTC, "0.0021 BTC" under 0.01. null / 0: null. */
 export function formatCapacityBtc(sat: number | null): string | null {
@@ -16,9 +17,9 @@ export function shortNodeKey(key: string): string {
   return key.length <= 14 ? key : `${key.slice(0, 6)}…${key.slice(-4)}`
 }
 
-/** The node's name: its alias when the graph has one, else the short key. */
+/** The node's name: its alias when the graph has a readable one (readableAlias), else the short key. */
 export function nodeName(l: Pick<MintLightning, 'alias' | 'node'>): string {
-  return l.alias && l.alias.trim() !== '' ? l.alias : shortNodeKey(l.node)
+  return readableAlias(l.alias) ?? shortNodeKey(l.node)
 }
 
 /** "Amazon.com · AS16509 · US"; null when the node's network is not known (Tor only, or not looked up). */

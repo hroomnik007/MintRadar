@@ -200,6 +200,25 @@ export const lightningPublic = createSwrCache<object>({
   ttlMs: STATS_CACHE_TTL,
 })
 
+// The row of the previous UTC day of network_daily (networkDaily.ts): what the Stats figures are compared with. {day: null}
+// until a full day has been recorded.
+router.get('/api/stats/yesterday', (_req: Request, res: Response): void => {
+  pool.query(
+    `SELECT day::text AS day, tracked, online, avg_uptime_24h::float8 AS avg_uptime_24h, failed_check, latency_ms
+       FROM network_daily WHERE day = (NOW() AT TIME ZONE 'UTC')::date - 1`)
+    .then(r => {
+      const row = r.rows[0] as Record<string, unknown> | undefined
+      const data = row
+        ? { day: row['day'], tracked: row['tracked'], online: row['online'], avgUptime24h: row['avg_uptime_24h'], failedCheck: row['failed_check'], latencyMs: row['latency_ms'] }
+        : { day: null }
+      sendCachedBody(res, cachedBodyOf(data), 300)
+    })
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/stats/yesterday]', err)
+      res.status(500).json({ error: 'Internal server error' })
+    })
+})
+
 router.get('/api/mints/lightning', (_req: Request, res: Response): void => {
   lightningPublic.get()
     .then(data => sendCachedBody(res, cachedBodyOf(data), Math.floor(STATS_CACHE_TTL / 1000)))

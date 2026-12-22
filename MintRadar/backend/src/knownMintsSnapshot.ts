@@ -54,6 +54,11 @@ export function loadKnownMints(): Promise<Snapshot> {
   return knownMints.get()
 }
 
+function failedCountOf(d: { failed?: unknown } | null | undefined): number | null {
+  const n = d?.failed
+  return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : null
+}
+
 export function computeKnownMints(): Promise<Snapshot> {
   return Promise.all([
     pool
@@ -240,6 +245,10 @@ export function computeKnownMints(): Promise<Snapshot> {
           auditCzLongBlamed: (r.audit_cz_long_blamed as number | null) ?? null,
           auditCzLongTotal: (r.audit_cz_long_total as number | null) ?? null,
           auditCzLongDays: (r.audit_cz_long_days as number | null) ?? null,
+          // Failed swaps of the same 7 days per direction (D4, 2026-12-22): the card's pill says "failed deposits" or "failed
+          // payouts" only when every failure was on one side. asDest = deposits, asSource = withdrawals; null = not known.
+          auditCzFailedDeposits: failedCountOf((r.audit_directions_json as AuditDirectionsRow | null)?.asDest),
+          auditCzFailedWithdrawals: failedCountOf((r.audit_directions_json as AuditDirectionsRow | null)?.asSource),
           // Mean time_taken (ms) over the OK swaps in the same rolling window
           // as auditRecentTotal/Errors — see mint_audit_swaps / computeSwapStats()
           // in discovery.ts. Null when the window has no OK swap with a known time.

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  auditComponent, auditDataState, auditAgeHours, auditFailingCapApplies,
+  auditComponent, auditDataState, auditAgeHours, auditFailingCapApplies, auditFailingWindow,
   AUDIT_MIN_SAMPLES, AUDIT_ZERO_FROM_RATE, AUDIT_FAILING_SHARE, AUDIT_FAILING_CAP, AUDIT_MAX_AGE_HOURS, AUDIT_NEUTRAL,
 } from '../shared/auditScore.js'
 
@@ -23,7 +23,7 @@ describe('methodology 12 constants', () => {
   it('has the owner-approved values', () => {
     expect(AUDIT_ZERO_FROM_RATE).toBe(0.3)
     expect(AUDIT_FAILING_SHARE).toBe(0.5)
-    expect(AUDIT_FAILING_CAP).toBe(49)
+    expect(AUDIT_FAILING_CAP).toBe(39)
   })
 })
 
@@ -37,6 +37,13 @@ describe('auditFailingCapApplies', () => {
   })
   it('exactly half does not apply (more than half is needed)', () => expect(applies(5, 10)).toBe(false))
   it('fewer than 10 swaps does not apply, even when all failed', () => expect(applies(9, 9)).toBe(false))
+  it('methodology 15: names the window that applies, the 7 days first', () => {
+    const long = { blamed: 30, total: 40, days: 28 }
+    expect(auditFailingWindow(7, 12, hoursAgo(1), NOW, long)).toEqual({ blamed: 7, total: 12, days: 7 })
+    expect(auditFailingWindow(1, 12, hoursAgo(1), NOW, long)).toEqual({ blamed: 30, total: 40, days: 28 })
+    expect(auditFailingWindow(1, 12, hoursAgo(169), NOW, long)).toBeNull()
+    expect(auditFailingWindow(1, 12, hoursAgo(1), NOW, null)).toBeNull()
+  })
   it('stale, missing or invalid data does not apply', () => {
     expect(applies(10, 10, hoursAgo(169))).toBe(false)
     expect(applies(10, 10, null)).toBe(false)

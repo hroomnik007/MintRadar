@@ -20,7 +20,7 @@ const MIXED_KNOWN = [
   known('d', { online: false }), known('e', { online: false, archived: true }),
 ]
 const MIXED_URLS = ['a', 'b', 'c', 'd', 'e', 'x'].map(url)
-const MIXED_TEXT = '6 mints watched · 2 online · 1 degraded · 1 offline · 1 archived · 1 not tracked'
+const MIXED_TEXT = '6 mints watched · 2 online · 2 offline · 1 archived · 1 not tracked'
 
 const summary = (page: Page) => page.getByTestId('wl-summary')
 
@@ -123,7 +123,7 @@ test('counts every watched mint, not only the first 20 cards (30 mints)', async 
   await setup(page, { urls: names.map(url), known: list, size: [1440, 700] })
   await expect(page.locator('.wl-grid .mint-card')).toHaveCount(20)
   await expect(page.locator('.wl-showing')).toHaveText('Showing 20 of 30')
-  await expect(summary(page)).toHaveText('30 mints watched · 24 online · 3 degraded · 2 offline · 1 archived')
+  await expect(summary(page)).toHaveText('30 mints watched · 24 online · 5 offline · 1 archived')
 })
 
 for (const [w, h] of [[1440, 900], [390, 844]] as const) {
@@ -165,5 +165,23 @@ for (const [w, h] of [[1440, 900], [390, 844]] as const) {
     // The explainer keeps its height and its distance to the first card.
     expect(withLine.ex.h).toBeCloseTo(without.ex.h, 1)
     expect(withLine.cards[0]!.y - withLine.ex.y).toBeCloseTo(without.cards[0]!.y - without.ex.y, 1)
+  })
+}
+
+// U6 (2026-12-22): every shared host in ONE strip with space above it (there was one amber strip per host).
+for (const width of [1440, 390]) {
+  test(`${width}px: shared risk is one strip with every group, below the summary line`, async ({ page }) => {
+    const on = (n: string, netAsn: number, netOrg: string) => ({ ...known(n, { online: true }), netAsn, netOrg })
+    const list = [on('a', 14061, 'DigitalOcean'), on('b', 14061, 'DigitalOcean'), on('c', 13335, 'Cloudflare'), on('d', 13335, 'Cloudflare')]
+    await page.route('**/api/mints/lightning', r => r.fulfill({ json: {} }))
+    await setup(page, { urls: list.map(m => m.url), known: list, size: [width, 900] })
+    const strip = page.getByTestId('wl-shared-risk').getByRole('note')
+    await expect(strip).toHaveCount(1)
+    await expect(strip).toContainText('Shared hosting: Mint a and Mint b (DigitalOcean), Mint c and Mint d (Cloudflare). An outage there can take both down.')
+    const line = (await summary(page).boundingBox())!
+    const box = (await strip.boundingBox())!
+    expect(box.y - (line.y + line.height)).toBeGreaterThanOrEqual(12)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/wl-${width}.png` })
   })
 }

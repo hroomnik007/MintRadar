@@ -59,10 +59,10 @@ export const METHODOLOGY_PAGE = {
       { label: '15 % to below 30 %', below: 0.3, zero: false, points: 5 },
       { label: '30 % and above', below: null as number | null, zero: false, points: 0 },
     ],
-    /** Methodology 12: more than this share of at least `minSwaps` swaps in the 7-day window failing on the mint's side
+    /** Methodology 12: more than this share of at least `minSwaps` swaps in the 7-day window (since 15 also the long window) failing on the mint's side
      *  caps the whole score at `failingCapPoints`. */
     failingShare: 0.5,
-    failingCapPoints: 49,
+    failingCapPoints: 39,
     /** Methodology 13: our own daily quote check stands in when cashu.info has no usable data (none, or too old).
      *  `minChecks` quotes in `windowDays` days; `below` = exclusive upper bound of the unanswered share. */
     quoteFallback: {

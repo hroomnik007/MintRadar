@@ -106,21 +106,11 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    /* flex-wrap must be wrap, not nowrap — .md-hdr-error's flex:1 1 100%
-       below can only force itself onto its own row if the container is
-       actually allowed to wrap. With nowrap the error badge and the two
-       buttons were forced onto one line together, squeezing the buttons'
-       min-width:0/ellipsis rule down to a sliver (visible as mid-word
-       truncation like "Mi-nt QR"). */
     flex-wrap: wrap;
     min-width: 0;
   }
   .md-hdr-center,
   .md-hdr-right { display: contents; }
-
-  /* Forces a line of its own above the button row when present (offline
-     mint with a lastError badge), same as the old grid-column:1/-1 did. */
-  .md-hdr-error { flex: 1 1 100%; order: -1; }
 
   /* Each button can shrink and ellipsize rather than overflow the row —
      verified fitting on one line at 375/390/414px; see the <360px fallback

@@ -168,6 +168,8 @@ describe('contract', () => {
         "auditAvgTimeMs",
         "auditCheckedAt",
         "auditCzBlamed",
+        "auditCzFailedDeposits",
+        "auditCzFailedWithdrawals",
         "auditCzFetchedAt",
         "auditCzLongBlamed",
         "auditCzLongDays",

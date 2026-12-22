@@ -387,13 +387,13 @@ are derived from tokens with `color-mix(in srgb, …)` so they follow any palett
 decorative parts (avatar `opacity .55` + `grayscale(.6)`, chip fill/border).
 
 `.mint-card.offline` (class set when `mint.degraded === true`, i.e. offline 24h+; shared by Dashboard grid and Watchlist cards via
-`MintCard`): card fill `color-mix(--surface-card 72%, --bg)`, border `color-mix(--text 10%, transparent)`, name `--text2`, chips
+`MintCard`): card fill `color-mix(--bg2 45%, --bg)` (darker than a live card, U1 2026-12-22), border `color-mix(--text 14%, transparent)`, name `--text2`, chips
 `color-mix(--elevated 70%, --bg)` fill / `--text 7%` border / `--text3` text, avatar `.card-avatar-offline`. Status colours that are
 inline in `MintCard.tsx` (score, uptime chip) go through `offlineTone(color, base)` = `color-mix(color 50%, base)`; the
-"Degraded" badge text is `color-mix(--red 65%, --text)`. The status dot stays full `--red`.
+"Offline" state word is `color-mix(--red 65%, --text)`. The status dot stays full `--red`.
 
 Thresholds (checked as *effective* colours by `e2e/offline-card-contrast.spec.ts` via `e2e/fixtures/contrast.ts`): text 4.5:1,
-large text (score) 3:1, icons/dot/controls 3:1, card vs page >= 1.31:1.
+large text (score) 3:1, icons/dot/controls 3:1; the card is darker than a live one and has a border.
 
 **Gotcha:** `.mint-card` runs `animation: fadein … both`, whose `to { opacity: 1 }` fill *overrides* a static `opacity` on the same
 element, so the previous `.mint-card.offline { opacity: .7 }` never rendered in browsers (offline cards looked like online ones).

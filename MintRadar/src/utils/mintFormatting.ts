@@ -252,22 +252,28 @@ function methodsHaveLightning(methods: CardMethodEntry[] | null | undefined): bo
  * it blames on the mint, from fresh data (the score's own freshness rule), any number of swaps. null = no pill.
  */
 export function cardFailedPayouts(
-  mint: { auditCzBlamed?: number | null; auditCzTotal?: number | null; auditCzFetchedAt?: string | null },
+  mint: { auditCzBlamed?: number | null; auditCzTotal?: number | null; auditCzFetchedAt?: string | null; auditCzFailedDeposits?: number | null; auditCzFailedWithdrawals?: number | null },
   now: number = Date.now(),
-): { blamed: number; total: number } | null {
+): { blamed: number; total: number; kind: 'deposit' | 'payout' | 'swap' } | null {
   const { auditCzBlamed: b, auditCzTotal: t } = mint
   if (typeof b !== 'number' || typeof t !== 'number' || !Number.isFinite(b) || !Number.isFinite(t) || t <= 0 || b <= 0) return null
   const age = auditAgeHours(mint.auditCzFetchedAt, now)
   if (age === null || age > AUDIT_MAX_AGE_HOURS) return null
-  return { blamed: Math.min(b, t), total: t }
+  // One side only when the other had no failure at all: cashu.info does not say which side a blamed failure was on.
+  const { auditCzFailedDeposits: dep, auditCzFailedWithdrawals: wd } = mint
+  const kind = typeof dep !== 'number' || typeof wd !== 'number' ? 'swap' : dep > 0 && wd === 0 ? 'deposit' : wd > 0 && dep === 0 ? 'payout' : 'swap'
+  return { blamed: Math.min(b, t), total: t, kind }
 }
 
 export function cardLightningLabel(mint: {
   mintMethods?: CardMethodEntry[] | null
   meltMethods?: CardMethodEntry[] | null
+  nutsLimits?: Record<string, unknown> | null
 }): 'LN' | 'LN in' | 'LN out' | null {
-  const mintLn = methodsHaveLightning(mint.mintMethods)
-  const meltLn = methodsHaveLightning(mint.meltMethods)
+  // A side the mint switched off (NUT-04 / NUT-05 `disabled: true`) offers no Lightning, whatever methods it still lists.
+  const off = (nut: '4' | '5') => (mint.nutsLimits?.[nut] as { disabled?: unknown } | null | undefined)?.disabled === true
+  const mintLn = !off('4') && methodsHaveLightning(mint.mintMethods)
+  const meltLn = !off('5') && methodsHaveLightning(mint.meltMethods)
   if (mintLn && meltLn) return 'LN'
   if (mintLn) return 'LN in'
   if (meltLn) return 'LN out'
@@ -392,21 +398,21 @@ export function reliabilityColor(score: number): string {
 // statusDotColor: the one colour of the status dot, shared by the Dashboard card, Mint detail, Compare and the
 // Payment request inspector (every status word). A degraded mint is offline 24h+, so it is red like a plain offline
 // one; archived and unknown mints are not a failure and use the muted text token.
-export type StatusDotWord = 'Online' | 'Offline' | 'Degraded' | 'Archived' | 'Unknown'
+export type StatusDotWord = 'Online' | 'Offline' | 'Archived' | 'Unknown'
 export function statusDotColor(status: StatusDotWord): string {
   if (status === 'Online') return 'var(--green-bright)'
-  if (status === 'Offline' || status === 'Degraded') return 'var(--red)'
+  if (status === 'Offline') return 'var(--red)'
   return 'var(--text3)'
 }
 
 // mintStatusLabel: the word for a status from the shared rule (utils/mintStatus.ts, the same function
-// as the wallet API `status`). API `degraded` reads "Degraded" everywhere on the site (card badge, Dashboard list,
-// Mint detail, Compare, Payment request inspector, link preview): a plain fact, the same words as the Dashboard's
+// as the wallet API `status`). API `degraded` (offline for a day or more) reads "Offline" everywhere on the site since 2026-12-22 (U2; card, Dashboard list,
+// Mint detail, Compare, Payment request inspector, link preview): the visitor's word; Mint Detail adds for how long. Same words as the Dashboard's
 // "hidden (offline 24h+)" note.
 export const MINT_STATUS_LABEL: Record<MintStatus, Exclude<StatusDotWord, 'Unknown'>> = {
   online: 'Online',
   offline: 'Offline',
-  degraded: 'Degraded',
+  degraded: 'Offline',
   archived: 'Archived',
 }
 export function mintStatusLabel(status: MintStatus): Exclude<StatusDotWord, 'Unknown'> {

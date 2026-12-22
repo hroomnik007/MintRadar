@@ -97,7 +97,7 @@ export default function Methodology() {
           <p>
             The score is the sum of five components. Each component is rounded to whole points on its own (the neutral
             audit value of {M.audit.neutral} is the one exception), the sum is rounded once and limited to 100, then the
-            cap for mints that fail most payouts and, last, the cap for new mints are applied.
+            cap for mints where most swaps fail and, last, the cap for new mints are applied.
           </p>
           <div className="doc-table-wrap" tabIndex={0} role="region" aria-label="Components and maximum points">
             <table className="doc-table">
@@ -303,11 +303,11 @@ export default function Methodology() {
               API marks this with <code>scoreCappedNew</code>.
             </li>
             <li>
-              <strong>Mints that fail most payouts are capped at {M.audit.failingCapPoints}.</strong> When more than{' '}
+              <strong>Mints where most swaps fail are capped at {M.audit.failingCapPoints}.</strong> When more than{' '}
               {M.audit.failingShare * 100} % of at least {M.audit.minSwaps} cashu.info swaps in the last{' '}
-              {M.audit.windowDays} days failed on the mint&apos;s side, the score is the lower of the computed sum and{' '}
+              {M.audit.windowDays} days, or in the long window of up to {M.audit.longWindowDays} days, failed on the mint&apos;s side, the score is the lower of the computed sum and{' '}
               {M.audit.failingCapPoints} (shown in red), whatever the other components give. Good uptime and many NUTs do not make
-              a mint that cannot pay out a moderate choice.
+              a mint that fails most swaps a moderate choice.
             </li>
             <li>
               <strong>Recommendations need {M.recommendation.minAgeDays} days.</strong> A mint is eligible to appear in a
@@ -369,8 +369,8 @@ export default function Methodology() {
             sources, it can lag behind what a mint is doing right now. If most mints fail from our server at the same moment and
             cashu.info sees them up, MintRadar treats that cycle as a problem on its own side and does not record the
             failures. A mint with at least 4 probes in the last 24 hours
-            and none successful, or whose last probe failed more than 24 hours ago, is shown as "Degraded" (status{' '}
-            <code>degraded</code> in the wallet API, the same rule) and hidden from the default list; its score keeps being computed by the same rules.
+            and none successful, or whose last probe failed more than 24 hours ago, is shown as offline and hidden from the default list (status{' '}
+            <code>degraded</code> in the wallet API, the same rule); its score keeps being computed by the same rules.
           </p>
         </section>
 

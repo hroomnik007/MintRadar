@@ -94,10 +94,10 @@ export function MintCard({
   const latency = headlineLatencyMs(mint)
   const isOfflineDegraded = mint.degraded === true
   // Archived: the backend stopped probing the mint after a long outage. The card says "Archived" (muted,
-  // not the red "Degraded"): it is a state of the listing, not a fresh failure. Still dimmed like a degraded card.
+  // not the red "Offline"): it is a state of the listing, not a fresh failure. Still dimmed like a degraded card.
   const isArchived = mint.archived === true
-  // One status rule with the wallet API (utils/mintStatus.ts): the dot title says "Degraded" for a
-  // degraded mint, the same word as its badge.
+  // One status rule with the wallet API (utils/mintStatus.ts): a degraded mint reads "Offline"
+  // everywhere (U2, 2026-12-22).
   const statusWord = mintStatusLabel(mintStatus(mint))
   // Offline (24h+) cards are not dimmed with opacity; status colours are muted towards a text token instead.
   const offlineTone = (color: string, base: string) =>
@@ -133,19 +133,18 @@ export function MintCard({
   // Reliability readout (2026-11-19 redesign, phase 3): the condensed number in its band colour and one word under it.
   const score = mint.reliabilityScore
   const scoreColor = score == null ? 'var(--text3)' : offlineTone(score >= SCORE_BAND_HIGH ? 'var(--green-bright)' : score >= SCORE_BAND_MODERATE ? 'var(--amber)' : 'var(--red)', 'var(--text3)')
-  // The state (Offline / Degraded) is said once, in the card foot; the score keeps its band word (greyed when offline).
+  // The state (Offline / Archived) is said once, in the card foot; the score keeps its band word (greyed when offline).
   // No score on an offline mint is said as such, not "yet", which read as a new mint on long-tracked ones (2026-12-13 review, U3).
   const scoreWord = score == null ? (isOnline ? 'No score yet' : 'No score while offline') : score >= SCORE_BAND_HIGH ? 'High' : score >= SCORE_BAND_MODERATE ? 'Moderate' : 'Low'
   const units = mint.units && mint.units.length > 0 ? sortUnits(mint.units).join(', ') : null
   // "LN" as such since 2026-12-14 (owner: wallet users know it, and the failed-payouts pill needs the room).
   const lightningText = lightningLabel
   const failedPayouts = cardFailedPayouts(mint)
-  const payoutText = failedPayouts ? failedPayoutsPillText(failedPayouts.blamed) : null
+  const payoutText = failedPayouts ? failedPayoutsPillText(failedPayouts.blamed, failedPayouts.kind) : null
   const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
   const lowUptime24h = isUptime30dLow(uptime24h)
-  const stateBadge = isArchived && !isOnline ? (
-    <span className="card-pill card-hdr-badge card-hdr-archived" style={{ fontWeight: 600, color: 'var(--text2)', background: 'var(--bg3)', border: '1px solid var(--border2)' }}>Archived</span>
-  ) : isNew ? (
+  // "Archived" is the state word of the foot; it had a pill with the same word beside it until 2026-12-22 (U1).
+  const stateBadge = isNew && !(isArchived && !isOnline) ? (
     <span className="card-pill card-hdr-badge card-hdr-new" style={{ fontWeight: 600, color: 'color-mix(in srgb, var(--amber) 80%, var(--text))', background: 'var(--amber-soft)', border: '1px solid var(--amber-soft-strong)' }}>New</span>
   ) : null
   const hasBadges = stateBadge !== null || isTestMint(mint.url) || (sameOperatorUrls?.length ?? 0) > 0
@@ -267,7 +266,7 @@ export function MintCard({
             style={{ background: statusDotColor(statusWord) }}
             aria-hidden="true"
           />
-          <span className="card-state-word" style={isOfflineDegraded ? { color: 'color-mix(in srgb, var(--red) 65%, var(--text))', fontWeight: 600 } : undefined}>{statusWord}</span>
+          <span className="card-state-word" style={isOfflineDegraded && !isArchived ? { color: 'color-mix(in srgb, var(--red) 65%, var(--text))', fontWeight: 600 } : undefined}>{statusWord}</span>
         </span>
         {/* State and identity badges sit in the foot, so a badge never makes one card taller than the next. */}
         {hasBadges && <span className="card-pills">{stateBadge}{reliabilityBadges}</span>}

@@ -19,7 +19,7 @@ export interface WatchlistSummary {
 }
 
 /** Status segments in the order of the line. */
-const ORDER: MintStatus[] = ['online', 'degraded', 'offline', 'archived']
+const ORDER: MintStatus[] = ['online', 'offline', 'archived']
 
 export function watchlistSummary(urls: readonly string[], known: readonly (MintStatusFlags & { url: string })[]): WatchlistSummary {
   const byUrl = new Map(known.map(m => [m.url, m] as const))
@@ -35,7 +35,9 @@ export function watchlistSummary(urls: readonly string[], known: readonly (MintS
 /** "5 mints watched · 4 online · 1 offline": only the statuses that have a mint, "n not tracked" last. */
 export function watchlistSummaryText(s: WatchlistSummary): string {
   const parts = [`${pluralize(s.total, 'mint')} watched`]
-  for (const status of ORDER) if (s[status] > 0) parts.push(`${s[status]} ${mintStatusLabel(status).toLowerCase()}`)
+  // Degraded reads "Offline" (U2, 2026-12-22), so both are one segment.
+  const shown: Record<string, number> = { ...s, degraded: 0, offline: s.offline + s.degraded }
+  for (const status of ORDER) if (shown[status]! > 0) parts.push(`${shown[status]} ${mintStatusLabel(status).toLowerCase()}`)
   if (s.untracked > 0) parts.push(`${s.untracked} not tracked`)
   return parts.join(' · ')
 }

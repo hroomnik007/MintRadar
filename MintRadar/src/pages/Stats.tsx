@@ -23,7 +23,7 @@ import { useModalFocus } from '@/hooks/useModalFocus'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 import { ReliabilityMoversPanel } from '@/components/stats/ReliabilityMoversPanel'
 import { WhereMintsRunPanel, type SharedNode } from '@/components/stats/WhereMintsRunPanel'
-import { hostLabel, mempoolNodeUrl, nodeSizeText, shortNodeKey, type HostShare, type LnHostPick } from '@/utils/concentration'
+import { hostLabel, mempoolNodeUrl, nodeSizeText, readableAlias, shortNodeKey, type HostShare, type LnHostPick } from '@/utils/concentration'
 import type { StatsConcentration } from '@/utils/concentration'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { trackedCount, onlineCount as countOnline } from '@/utils/mintCounts'
@@ -721,7 +721,7 @@ export default function Stats() {
         if (v.badge === 'outdated') outdated += v.count
       }
     }
-    return { total, pct: total > 0 ? Math.round(outdated / total * 100) : 0 }
+    return { total, outdated, pct: total > 0 ? Math.round(outdated / total * 100) : 0 }
   }, [versionDist])
   // ST3: the online mints whose version the rule calls outdated (the same versions the percentage counts), lowest score first.
   const outdatedMints = useMemo(() => {
@@ -894,7 +894,7 @@ export default function Stats() {
                 {knownMintsData && swFreshnessSummary.total > 0
                   ? outdatedMints.length > 0
                     ? (
-                      <button type="button" className="stat-tile-btn" onClick={() => setOutdatedModal(true)} aria-label={`${swFreshnessSummary.pct}% of tracked mints run outdated software: show them`}>
+                      <button type="button" className="stat-tile-btn" onClick={() => setOutdatedModal(true)} aria-label={`${swFreshnessSummary.outdated} of ${swFreshnessSummary.total} mints with a known release run outdated software: show them`}>
                         <span className="stat-value stat-value--warn">{swFreshnessSummary.pct}<span className="stat-unit">%</span></span>
                         <span className="stat-see" aria-hidden="true"><span className="stat-see-text">See which mints</span><ChevronRight size={14} /></span>
                       </button>
@@ -903,7 +903,7 @@ export default function Stats() {
                   : <span className="stat-value">—</span>}
               </div>
               <div className="stat-label">outdated software</div>
-              <span className="stat-note">of tracked mints</span>
+              <span className="stat-note">{knownMintsData && swFreshnessSummary.total > 0 ? `${swFreshnessSummary.outdated} of ${swFreshnessSummary.total} with a known release` : 'of mints with a known release'}</span>
             </div>
           </div>
           {/* N1: the whole network per hour, in the bars of the mint cards (the reserved height is the same while the
@@ -1062,7 +1062,7 @@ export default function Stats() {
           <div className="stats-panel-head">
             <div>
               <div className="stats-panel-title">{trendMetric === 'score' ? 'Network score over time' : trendMetric === 'uptime' ? 'Network uptime over time' : 'Network latency over time'}</div>
-              <div className="stats-panel-desc">{trendMetric === 'score' ? 'Average Reliability Score of all mints. Copper lines mark methodology versions.' : trendMetric === 'uptime' ? 'Share of probes that succeeded each day, all mints.' : 'Median latency of successful probes each day, all mints.'}</div>
+              <div className="stats-panel-desc">{trendMetric === 'score' ? 'Average score of online mints. Copper lines mark methodology versions.' : trendMetric === 'uptime' ? 'Share of probes that succeeded each day, for mints that answered that day.' : 'Median latency of successful probes each day.'}</div>
             </div>
             <div className="stats-trend-toggles">
             <div className="stats-tab-toggle" role="group" aria-label="Metric">
@@ -1197,6 +1197,7 @@ export default function Stats() {
           cdn={geoCdn}
           unknownCount={geoUnknown}
           conc={data.concentration}
+          onlineMints={data.onlineMints}
           onCity={setCityModal}
           onHost={setHostModal}
           onNode={setNodeModal}
@@ -1251,7 +1252,7 @@ export default function Stats() {
         )
       })())}
       {nodeModal !== null && (() => {
-        const name = nodeModal.info?.inGraph && nodeModal.info.alias ? nodeModal.info.alias : shortNodeKey(nodeModal.node)
+        const name = (nodeModal.info?.inGraph ? readableAlias(nodeModal.info.alias) : null) ?? shortNodeKey(nodeModal.node)
         const size = nodeModal.info?.inGraph ? nodeSizeText(nodeModal.info) : null
         const href = nodeModal.info?.inGraph ? mempoolNodeUrl(nodeModal.node) : null
         return (
@@ -1293,7 +1294,7 @@ export default function Stats() {
               </Fragment>
             )
           }}
-          foot="Test mints and mints that are offline are not counted."
+          foot="Online mints whose release is known, test mints included. Offline mints are not counted."
           onClose={() => setOutdatedModal(false)}
         />
       )}

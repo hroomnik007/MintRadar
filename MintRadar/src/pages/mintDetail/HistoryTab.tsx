@@ -186,7 +186,7 @@ export function HistoryTab({
           <p className="md-panel-sub">Outages in the last {OUTAGES_WINDOW_DAYS} days and software changes, newest first.</p>
         </div>
         <div className="md-seg md-ev-filter" role="group" aria-label="Show">
-          {([['all', 'All', events.length + (noOutages ? 1 : 0)], ['outage', 'Outages', outageN], ['software', 'Software', softwareN]] as const).map(([k, label, n]) => (
+          {([['all', 'All', events.length], ['outage', 'Outages', outageN], ['software', 'Software', softwareN]] as const).map(([k, label, n]) => (
             <button key={k} type="button" className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
               {label} <span className="md-seg-n">{n}</span>
             </button>

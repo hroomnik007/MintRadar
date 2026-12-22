@@ -232,7 +232,7 @@ export function explainScore(mint: WalletMint | null): object {
     ],
     caps: [
       `New mints are capped at ${NEW_MINT_RELIABILITY_CAP} for their first ${NEW_MINT_MAX_DAYS} days`,
-      `Capped at ${AUDIT_FAILING_CAP} when more than half of at least 10 test swaps in 7 days failed on the mint's side`,
+      `Capped at ${AUDIT_FAILING_CAP} when more than half of at least 10 test swaps in 7 days (or in up to 28 days) failed on the mint's side`,
     ],
     recommendationGate: [
       `Tracked for ${MIN_RECOMMENDATION_AGE_DAYS} days or more`,

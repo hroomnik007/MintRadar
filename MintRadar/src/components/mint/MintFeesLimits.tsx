@@ -68,7 +68,7 @@ export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, me
               {limits.map(r => (
                 <tr key={r.key}>
                   <th scope="row"><code className="md-method-name">{r.method}</code></th>
-                  <td className="md-limits-unit">{r.units.join(' · ')}</td>
+                  <td className="md-limits-unit">{r.units.map((u, i) => <span key={u}>{i > 0 && ' · '}<span className={u.length <= 8 ? 'md-unit-nw' : undefined}>{u}</span></span>)}</td>
                   <td className="n">{r.deposit}</td>
                   <td className="n">{r.withdrawal}</td>
                 </tr>
@@ -95,8 +95,8 @@ export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, me
                 {r.text !== NO_INPUT_FEE && <InfoTooltip iconSize={11} width={240} about={`input fee in ${r.unit}`} text={FEE_PER_COIN_TEXT} />}
               </span>
               <span className="md-info-value">
-                <span className="md-fee-rate">{r.text}</span>
-                {r.examples && <span className="md-fee-examples">{r.examples}</span>}
+                <span className="md-fee-rate">{r.parts ? <>{r.parts.rate}<span className="md-fee-narrow"> per coin · </span><span className="md-fee-sub">{r.parts.ppk}</span></> : r.text}</span>
+                {r.parts && <span className="md-fee-examples"><span className="md-fee-narrow">You pay (rounded up per payment): </span><span className="md-fee-pay">{r.parts.pay}</span>{' '}<span className="md-fee-sub">{r.parts.coins}</span></span>}
               </span>
               {d && (d.since || d.unchangedSince || d.pending || d.history.length > 0) && (
                 <div className="md-fee-dates">

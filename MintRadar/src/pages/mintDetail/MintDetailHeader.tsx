@@ -70,6 +70,23 @@ export function MintDetailHeader({
       <span>{statusLabel}</span>
     </span>
   )
+  // The probe error sits right after the state it explains (U2, 2026-12-22; it stood among the action buttons).
+  const errorEl = !isOnline && knownMint?.lastError ? (
+    <span className="md-hdr-error" style={{display:'inline-flex',alignItems:'center',gap:4}}>
+      <span
+        className="md-error-badge"
+        style={{fontSize:12,color:'color-mix(in srgb, var(--red) 75%, var(--text))',fontFamily:'var(--font-mono)',background:'var(--red-soft)',border:'0.5px solid var(--red-soft-strong)',borderRadius:5,padding:'2px 7px',whiteSpace:'nowrap'}}
+      >
+        {knownMint.lastError}
+      </span>
+      {httpErrorTooltip(knownMint.lastError) ? (
+        <InfoTooltip iconSize={11} width={200} about={knownMint.lastError} text={httpErrorTooltip(knownMint.lastError) ?? ''} />
+      ) : (
+        // No explanation for this error: the icon stays (as before) but is not a control that opens nothing.
+        <Info size={11} color="#6b7280" style={{cursor:'help'}} aria-hidden="true" />
+      )}
+    </span>
+  ) : null
   return (
     <div className="md-header md-dh">
       {/* "All mints" to the list (mockup alignment 2026-11-19; it was "← Back" through the browser history). */}
@@ -80,6 +97,7 @@ export function MintDetailHeader({
           <div className="md-name md-dh-title">
             <h1 className="md-name-h1" {...(resolvedNameFull ? { title: resolvedNameFull } : {})}>{displayName}</h1>
             {!isMobile && statusEl}
+            {!isMobile && errorEl}
             {isLoggedIn
               ? (
                 <button
@@ -118,6 +136,7 @@ export function MintDetailHeader({
           </div>
           <div className="md-url-row">
           {isMobile && statusEl}
+          {isMobile && errorEl}
           <button
             type="button"
             className={`md-url md-url-copy ${copiedLink ? 'copied' : ''}`}
@@ -156,22 +175,6 @@ export function MintDetailHeader({
         </div>
         <div className="md-hdr-actions">
           <div className="md-hdr-center">
-            {!isOnline && knownMint?.lastError && (
-              <span className="md-hdr-error" style={{display:'inline-flex',alignItems:'center',gap:4}}>
-                <span
-                  className="md-error-badge"
-                  style={{fontSize:12,color:'color-mix(in srgb, var(--red) 75%, var(--text))',fontFamily:'var(--font-mono)',background:'var(--red-soft)',border:'0.5px solid var(--red-soft-strong)',borderRadius:5,padding:'2px 7px',whiteSpace:'nowrap'}}
-                >
-                  {knownMint.lastError}
-                </span>
-                {httpErrorTooltip(knownMint.lastError) ? (
-                  <InfoTooltip iconSize={11} width={200} about={knownMint.lastError} text={httpErrorTooltip(knownMint.lastError) ?? ''} />
-                ) : (
-                  // No explanation for this error: the icon stays (as before) but is not a control that opens nothing.
-                  <Info size={11} color="#6b7280" style={{cursor:'help'}} aria-hidden="true" />
-                )}
-              </span>
-            )}
             {/* Not for an archived mint: it is no longer probed and was offline for a long time, so adding it to a wallet is
                 a dead end. "Open in Cashu.me" went first (2026-10-25); Mint QR (its dialog is "Add … to wallet") followed
                 (2026-10-27). The URL itself stays in the header. */}

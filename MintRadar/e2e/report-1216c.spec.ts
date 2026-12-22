@@ -21,7 +21,7 @@ test.describe('H1: What happened', () => {
   test('no outage: the filter with counts is there, "No outages" is the first row with kind Outage; "Outages 0" shows it', async ({ page }) => {
     await open(page, 1440, none)
     const filter = page.locator('.md-ev-filter')
-    await expect(filter.getByRole('button')).toHaveText([/^All\s*2$/, /^Outages\s*0$/, /^Software\s*1$/])
+    await expect(filter.getByRole('button')).toHaveText([/^All\s*1$/, /^Outages\s*0$/, /^Software\s*1$/])
     const rows = page.locator('.md-events > li')
     await expect(rows.first()).toHaveAttribute('data-testid', 'md-ev-none')
     await expect(rows.first()).toContainText('30 days')

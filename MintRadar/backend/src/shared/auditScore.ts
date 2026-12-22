@@ -59,24 +59,49 @@ function band(blamed: number, total: number): number {
 
 /** Methodology 12: an error rate at or above this scores 0 audit points (below it, 15 % and up scores 5). */
 export const AUDIT_ZERO_FROM_RATE = 0.3
-/** Methodology 12: when MORE than this share of the 7-day swaps failed on the mint's side, the whole score is capped. */
+/** Methodology 12: when MORE than this share of the swaps of a window failed on the mint's side, the whole score is capped. */
 export const AUDIT_FAILING_SHARE = 0.5
-/** Methodology 12: the ceiling for a mint where most payouts fail (red, below the 50 from which a score is shown in amber). */
-export const AUDIT_FAILING_CAP = 49
+/** The ceiling for a mint where most swaps fail (methodology 12: 49; since 15: 39, the top of the "Low" band). */
+export const AUDIT_FAILING_CAP = 39
+
+/** The swaps that trigger the cap and the days they cover. */
+export interface AuditFailingWindow { blamed: number; total: number; days: number }
 
 /**
- * Methodology 12: true when the 7-day window (not the long one) is scored, has at least AUDIT_MIN_SAMPLES swaps and
- * more than AUDIT_FAILING_SHARE of them failed on the mint's side. A mint that cannot pay out most of the time is not
- * "Moderate" because its uptime and NUTs are fine, so the whole score is then capped at AUDIT_FAILING_CAP.
+ * Methodology 12: the window in which more than AUDIT_FAILING_SHARE of at least AUDIT_MIN_SAMPLES swaps failed on the
+ * mint's side; null when there is none. A mint where most swaps fail is not "Moderate" because its uptime and NUTs are
+ * fine, so the whole score is then capped at AUDIT_FAILING_CAP. Methodology 15: the long window (up to 28 days) counts
+ * too, so a mint with too few swaps in 7 days, or one better week, does not lose the cap. The 7-day window is named first.
  */
+export function auditFailingWindow(
+  blamed: number | null | undefined,
+  total: number | null | undefined,
+  fetchedAt: string | Date | null | undefined,
+  now: number = Date.now(),
+  long?: AuditLongWindow | null,
+): AuditFailingWindow | null {
+  if (auditDataState(blamed, total, fetchedAt, now, long) !== 'scored') return null
+  const l = usableLong(long)
+  const windows: AuditFailingWindow[] = [
+    { blamed: blamed as number, total: total as number, days: 7 },
+    ...(l ? [{ blamed: l.blamed, total: l.total, days: long?.days as number }] : []),
+  ]
+  for (const w of windows) {
+    const failed = Math.min(w.blamed, w.total)
+    if (w.total >= AUDIT_MIN_SAMPLES && failed / w.total > AUDIT_FAILING_SHARE) return { ...w, blamed: failed }
+  }
+  return null
+}
+
+/** True when the cap applies (auditFailingWindow). */
 export function auditFailingCapApplies(
   blamed: number | null | undefined,
   total: number | null | undefined,
   fetchedAt: string | Date | null | undefined,
   now: number = Date.now(),
+  long?: AuditLongWindow | null,
 ): boolean {
-  if (auditDataState(blamed, total, fetchedAt, now) !== 'scored') return false
-  return Math.min(blamed as number, total as number) / (total as number) > AUDIT_FAILING_SHARE
+  return auditFailingWindow(blamed, total, fetchedAt, now, long) !== null
 }
 
 function toMs(fetchedAt: string | Date | null | undefined): number | null {

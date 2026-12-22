@@ -225,7 +225,7 @@ describe('parsePaymentRequest: NUT-26 creqB', () => {
 describe('mintStatusWord', () => {
   it('archived, degraded, online, offline, unknown', () => {
     expect(mintStatusWord({ online: false, archived: true })).toBe('Archived')
-    expect(mintStatusWord({ online: false, degraded: true })).toBe('Degraded')
+    expect(mintStatusWord({ online: false, degraded: true })).toBe('Offline')
     expect(mintStatusWord({ online: true })).toBe('Online')
     expect(mintStatusWord({ online: false })).toBe('Offline')
     expect(mintStatusWord({ online: null })).toBe('Unknown')

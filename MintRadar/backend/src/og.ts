@@ -60,10 +60,10 @@ export function escapeHtml(input: string): string {
 }
 
 // Same rule and words as the website (shared/mintStatus.ts, src/utils/mintFormatting.ts mintStatusLabel):
-// a degraded mint reads "Degraded", like its Dashboard card and Mint detail page.
+// a degraded mint reads "Offline", like its Dashboard card and Mint detail page.
 export function mintStatusLabel(mint: Pick<OgMintData, 'online' | 'degraded'>): string {
   const s = mintStatus(mint)
-  return s === 'online' ? 'Online' : s === 'degraded' ? 'Degraded' : 'Offline'
+  return s === 'online' ? 'Online' : 'Offline'
 }
 
 function hostnameOf(url: string): string {

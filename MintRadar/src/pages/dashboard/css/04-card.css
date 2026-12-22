@@ -20,12 +20,12 @@
 
 /* Offline (24h+) state. No whole-card opacity: it dimmed text below WCAG AA and, together with the
    entry animation's `opacity: 1` fill (which overrides it), never rendered consistently anyway.
-   The card gets a quieter surface + hairline border, text keeps full opacity, and only the
+   The card gets a surface darker than a live card (U1, 2026-12-22: it was the brighter one) + hairline border, text keeps full opacity, and only the
    decorative parts (avatar, chips) are muted. Every colour derives from tokens via color-mix so a
-   palette change carries over. Measured: text >= 4.5:1, score >= 3:1, card vs page >= 1.31:1. */
+   palette change carries over. Measured: text >= 4.5:1, score >= 3:1; the border, not the fill, sets the card off the page. */
 .mint-card.offline {
-  background: color-mix(in srgb, var(--surface-card) 72%, var(--bg));
-  border-color: color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(in srgb, var(--bg2) 45%, var(--bg));
+  border-color: color-mix(in srgb, var(--text) 14%, transparent);
 }
 .mint-card.offline .card-name { color: var(--text2); }
 .mint-card.offline .card-avatar-offline { opacity: 0.55; filter: grayscale(0.6); }

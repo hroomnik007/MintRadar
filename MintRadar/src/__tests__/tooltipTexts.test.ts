@@ -96,10 +96,13 @@ describe('numbers in the built texts equal their sources', () => {
     expect(numbers(T.newMintBadgeText())).toEqual([NEW_MINT_RELIABILITY_CAP, NEW_MINT_MAX_DAYS])
     expect(numbers(T.newMintCapNote())).toEqual([NEW_MINT_RELIABILITY_CAP, NEW_MINT_MAX_DAYS])
   })
-  it('payout-failure cap line (methodology 12): the counts, the window and the cap', () => {
+  it('failed-swaps cap line (methodology 12, 15): the counts, the window and the cap', () => {
     const t = T.auditFailingCapText(7, 12)
     expect(t.strong).toBe("7 of 12 test swaps failed on the mint's side")
     expect(numbers(t.rest)).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_FAILING_CAP])
+    expect(numbers(T.auditFailingCapText(30, 40, 28).rest)).toEqual([28, AUDIT_FAILING_CAP])
+    expect(T.failedPayoutsPillText(6, 'deposit')).toEqual({ lead: '6 failed', tail: 'deposits' })
+    expect(T.failedPayoutsPillText(1, 'payout')).toEqual({ lead: '1 failed', tail: 'payout' })
     expect(t.link).toBe('See them on Audit')
   })
   it('outdated-software text', () => expect(T.outdatedSoftwareText()).toContain('two or more minor versions'))

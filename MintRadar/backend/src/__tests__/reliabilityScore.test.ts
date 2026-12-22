@@ -92,15 +92,15 @@ describe('computeServerReliabilityScore', () => {
     expect(computeServerReliabilityScore(100, 14, 'Nutshell/0.20', 3, CLEAN, LATEST, old)).toBe(100)
   })
 
-  describe('payout-failure cap at 49 (methodology 12)', () => {
+  describe('failed-swaps cap at 39 (methodology 12, 15)', () => {
     const NOW = Date.parse('2026-10-08T12:00:00Z')
     const fresh = new Date(NOW - 3_600_000).toISOString()
     const old = new Date(NOW - 40 * 86_400_000).toISOString()
     const full = (audit: AuditInput, discoveredAt: string | null = old) =>
       computeServerReliabilityScore(100, 14, 'Nutshell/0.20', 3, audit, LATEST, discoveredAt, NOW)
-    it('more than half of the 7-day swaps blamed: 40+15+15+5+0 = 75 is capped at 49', () => {
-      expect(full({ blamed: 7, total: 12, fetchedAt: fresh })).toBe(49)
-      expect(applyAuditFailingCap(75, { blamed: 7, total: 12, fetchedAt: fresh }, NOW)).toBe(49)
+    it('more than half of the 7-day swaps blamed: 40+15+15+5+0 = 75 is capped at 39', () => {
+      expect(full({ blamed: 7, total: 12, fetchedAt: fresh })).toBe(39)
+      expect(applyAuditFailingCap(75, { blamed: 7, total: 12, fetchedAt: fresh }, NOW)).toBe(39)
     })
     it('exactly half is not capped (0 audit points: 75)', () => {
       expect(full({ blamed: 5, total: 10, fetchedAt: fresh })).toBe(75)
@@ -109,12 +109,15 @@ describe('computeServerReliabilityScore', () => {
       expect(full({ blamed: 9, total: 9, fetchedAt: fresh })).toBe(88)
       expect(full({ blamed: 10, total: 10, fetchedAt: new Date(NOW - 169 * 3_600_000).toISOString() })).toBe(88)
     })
-    it('only the 7-day window triggers the cap, never the long window', () => {
-      expect(full({ blamed: 0, total: 5, fetchedAt: fresh, long: { blamed: 30, total: 40, days: 28 } })).toBe(75)
+    it('the long window triggers the cap too (methodology 15), unless it covers no more than the 7 days, is small or is stale', () => {
+      expect(full({ blamed: 0, total: 5, fetchedAt: fresh, long: { blamed: 30, total: 40, days: 28 } })).toBe(39)
+      expect(full({ blamed: 0, total: 20, fetchedAt: fresh, long: { blamed: 30, total: 40, days: 28 } })).toBe(39)
+      expect(full({ blamed: 0, total: 20, fetchedAt: fresh, long: { blamed: 20, total: 40, days: 28 } })).toBe(75)
+      expect(full({ blamed: 0, total: 20, fetchedAt: fresh, long: { blamed: 9, total: 9, days: 28 } })).toBe(100)
     })
-    it('a score already below 49 is unchanged; the new-mint cap is applied after it', () => {
+    it('a score already below 39 is unchanged; the new-mint cap is applied after it', () => {
       expect(applyAuditFailingCap(30, { blamed: 7, total: 12, fetchedAt: fresh }, NOW)).toBe(30)
-      expect(full({ blamed: 7, total: 12, fetchedAt: fresh }, new Date(NOW - 5 * 86_400_000).toISOString())).toBe(49)
+      expect(full({ blamed: 7, total: 12, fetchedAt: fresh }, new Date(NOW - 5 * 86_400_000).toISOString())).toBe(39)
     })
   })
 

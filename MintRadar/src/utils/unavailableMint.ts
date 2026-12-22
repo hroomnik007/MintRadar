@@ -1,6 +1,7 @@
 // Mint Detail's honest page for a mint that is not online: since when, the last error (sanitised and capped), and
 // what the visitor can do. No verdict words: this describes measurements, it does not judge the mint.
 import { formatDate } from './formatDate'
+import { pluralize } from './plural'
 
 export const LAST_SCORE_CAPTION = 'Last measured score. Measurements from this mint are not current.'
 /** Offline for less than this long: "Not responding", not "Unavailable". */
@@ -23,6 +24,14 @@ export function unavailableHeadline(i: { since: string | null | undefined; archi
   if (!i.archived && hours < NOT_RESPONDING_MAX_HOURS) return { text: `Not responding since ${date}`, notResponding: true }
   const days = Math.floor(hours / 24)
   return { text: `Unavailable since ${date} (${days} ${days === 1 ? 'day' : 'days'})`, notResponding: false }
+}
+
+/** Mint Detail header (U2, 2026-12-22): "Offline for 5 days", "Offline for 3 hours"; "Offline" under an hour or when unknown. */
+export function offlineForText(since: string | null | undefined, now: number): string {
+  const t = since ? new Date(since).getTime() : NaN
+  const hours = Number.isFinite(t) ? Math.floor((now - t) / 3_600_000) : 0
+  if (hours < 1) return 'Offline'
+  return hours < 24 ? `Offline for ${pluralize(hours, 'hour')}` : `Offline for ${pluralize(Math.floor(hours / 24), 'day')}`
 }
 
 /** The stored probe error as one short plain line: no URLs, no control characters, capped. null when nothing is left. */

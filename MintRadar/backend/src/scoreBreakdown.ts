@@ -134,7 +134,8 @@ export function readStoredBreakdown(raw: unknown): ScoreBreakdown | null {
   if (rawAuditCap !== undefined) {
     const a = rawAuditCap as Record<string, unknown> | null
     if (a === null || typeof a !== 'object' || !isNum(a['points']) || a['points'] > 0) return null
-    auditCap = { points: a['points'], cap: AUDIT_FAILING_CAP }
+    // The cap it was computed with: a breakdown stored before methodology 15 says 49.
+    auditCap = { points: a['points'], cap: isNum(a['cap']) ? a['cap'] : AUDIT_FAILING_CAP }
   }
   // Optional (methodology 13): a malformed record is dropped on its own (it only explains the audit row).
   const rawQuotes = o['auditQuotes'] as Record<string, unknown> | null | undefined

@@ -63,7 +63,7 @@ test.describe('Failed-payouts pill on the card', () => {
     await mockRelays(page)
     await installApiMocks(page)
     const rows = MOCK_KNOWN_MINTS.map(m => (m.name === 'Alpha Mint'
-      ? { ...m, auditCzBlamed: 2, auditCzTotal: 14, auditCzFetchedAt: fresh() }
+      ? { ...m, auditCzBlamed: 2, auditCzTotal: 14, auditCzFetchedAt: fresh(), auditCzFailedDeposits: 2, auditCzFailedWithdrawals: 0 }
       : m.name === 'Bravo Mint' ? { ...m, auditCzBlamed: 3, auditCzTotal: 14, auditCzFetchedAt: new Date(Date.now() - 200 * 3_600_000).toISOString() }
         : { ...m, auditCzBlamed: 0, auditCzTotal: 14, auditCzFetchedAt: fresh() }))
     await page.route('**/api/mints/known', route => route.fulfill({ json: rows }))
@@ -72,7 +72,7 @@ test.describe('Failed-payouts pill on the card', () => {
       await page.goto('/?status=all')
       const alpha = card(page, 'Alpha Mint')
       const pill = alpha.locator('.card-payout-pill')
-      await expect(pill).toHaveText('2 failed payouts')
+      await expect(pill).toHaveText('2 failed deposits')
       await expect(card(page, 'Bravo Mint').locator('.card-payout-pill')).toHaveCount(0)
       await expect(card(page, 'Charlie Mint').locator('.card-payout-pill')).toHaveCount(0)
       await expect(alpha.locator('.card-ln')).toHaveText('LN')
@@ -87,7 +87,7 @@ test.describe('Failed-payouts pill on the card', () => {
     }
   })
 
-  test('a narrow card with the New badge keeps Compare inside: the pill drops "payouts" from view, never the count', async ({ page }) => {
+  test('a narrow card with the New badge keeps Compare inside: the pill drops the last word from view, never the count', async ({ page }) => {
     await mockRelays(page)
     await installApiMocks(page)
     // Bravo is the fixture's new mint (New badge) with two units: the widest foot.
@@ -98,7 +98,7 @@ test.describe('Failed-payouts pill on the card', () => {
       await page.goto('/')
       const bravo = card(page, 'Bravo Mint')
       const pill = bravo.locator('.card-payout-pill')
-      await expect(pill).toHaveText('2 failed payouts') // the full text stays for screen readers
+      await expect(pill).toHaveText('2 failed swaps') // the full text stays for screen readers
       const c = (await bravo.boundingBox())!
       const cmp = (await bravo.locator('.card-compare-btn').boundingBox())!
       expect(cmp.x + cmp.width, `${width}px: Compare inside the card`).toBeLessThanOrEqual(c.x + c.width)

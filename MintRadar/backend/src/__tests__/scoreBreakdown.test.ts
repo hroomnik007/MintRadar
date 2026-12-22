@@ -16,7 +16,7 @@ const AUDITS = [
   { blamed: 3, total: 100, fetchedAt: fresh },
   { blamed: 10, total: 100, fetchedAt: fresh },
   { blamed: 40, total: 100, fetchedAt: fresh },
-  { blamed: 7, total: 12, fetchedAt: fresh }, // methodology 12: most payouts fail -> capped at 49
+  { blamed: 7, total: 12, fetchedAt: fresh }, // methodology 12: most payouts fail -> capped at 39
   { blamed: null, total: null, fetchedAt: null, quotes: { ok: 14, total: 14 } }, // methodology 13: quote check -> 18
   { blamed: 0, total: 100, fetchedAt: new Date(NOW - 200 * 3_600_000), quotes: { ok: 10, total: 14 } }, // stale -> quote check 6
   { blamed: 0, total: 100, fetchedAt: fresh, quotes: { ok: 0, total: 14 } }, // fresh cashu.info wins -> 25
@@ -50,17 +50,17 @@ describe('computeScoreBreakdown', () => {
     const b = computeScoreBreakdown(100, 14, 'Nutshell/0.21.0', 3, { blamed: 0, total: 100, fetchedAt: fresh }, LATEST, null, NOW)
     expect(b).toEqual({
       uptime: { points: 40, max: 40 }, audit: { points: 25, max: 25 }, nuts: { points: 15, max: 15 },
-      version: { points: 15, max: 15 }, contact: { points: 5, max: 5 }, auditCap: { points: 0, cap: 49 }, newMintCap: { points: 0, cap: 75 }, sum: 100,
+      version: { points: 15, max: 15 }, contact: { points: 5, max: 5 }, auditCap: { points: 0, cap: 39 }, newMintCap: { points: 0, cap: 75 }, sum: 100,
     })
   })
 
-  it('methodology 12: most 7-day payouts failing on the mint caps the score at 49, before the new-mint cap', () => {
+  it('methodology 12: most 7-day payouts failing on the mint caps the score at 39, before the new-mint cap', () => {
     const b = computeScoreBreakdown(100, 14, 'Nutshell/0.21.0', 3, { blamed: 7, total: 12, fetchedAt: fresh }, LATEST, null, NOW)
     expect(b.audit.points).toBe(0)
-    expect(b.auditCap).toEqual({ points: -26, cap: 49 })
-    expect(b.sum).toBe(49)
+    expect(b.auditCap).toEqual({ points: -36, cap: 39 })
+    expect(b.sum).toBe(39)
     const young = computeScoreBreakdown(100, 14, 'Nutshell/0.21.0', 3, { blamed: 7, total: 12, fetchedAt: fresh }, LATEST, DISCOVERED[1], NOW)
-    expect(young.auditCap).toEqual({ points: -26, cap: 49 })
+    expect(young.auditCap).toEqual({ points: -36, cap: 39 })
     expect(young.newMintCap).toEqual({ points: 0, cap: 75 })
   })
 
@@ -107,6 +107,10 @@ describe('readStoredBreakdown', () => {
     const older: Partial<typeof good> = { ...good }
     delete older.auditCap
     expect(readStoredBreakdown(JSON.parse(JSON.stringify(older)))).toEqual(older)
+  })
+  it('a breakdown stored before methodology 15 keeps the cap of 49 it was computed with', () => {
+    const older = { ...good, auditCap: { points: -26, cap: 49 } }
+    expect(readStoredBreakdown(JSON.parse(JSON.stringify(older)))!.auditCap).toEqual({ points: -26, cap: 49 })
   })
   it('null for anything that is not a breakdown', () => {
     for (const bad of [null, undefined, 'x', 5, [], {}, { ...good, sum: 'a' }, { ...good, sum: 100.5 }, { ...good, uptime: { points: 41, max: 40 } },

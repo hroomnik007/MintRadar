@@ -6,7 +6,7 @@ import type { KnownMint } from '@/hooks/useKnownMints'
 import { useLightningPublic } from '@/hooks/useLightningPublic'
 import { LoadError } from '@/components/LoadError'
 import { displayName } from '@/utils/mintFormatting'
-import { fateSentence, sharedFate } from '@/utils/sharedFate'
+import { fateSummary, sharedFate } from '@/utils/sharedFate'
 
 export function WatchlistSharedRisk({ urls, known, duplicateNames }: { urls: readonly string[]; known: ReadonlyMap<string, KnownMint>; duplicateNames: ReadonlySet<string> }) {
   const { data: ln, isError, refetch } = useLightningPublic()
@@ -20,9 +20,12 @@ export function WatchlistSharedRisk({ urls, known, duplicateNames }: { urls: rea
     <section className="wl-risk" aria-label="Shared risk among watched mints" data-testid="wl-shared-risk">
       {groups.length === 0 ? (
         <p className="wl-risk-none">No two of your {mints.length} watched mints share a Lightning node or a hosting network that we know of.</p>
-      ) : groups.map(g => (
-        <p key={`${g.kind}-${g.label}`} className="wl-risk-note" role="note"><AlertTriangle size={16} aria-hidden="true" /><span>{fateSentence(g, mints)}</span></p>
-      ))}
+      ) : (
+        <div className="wl-risk-note" role="note">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <div>{fateSummary(groups, mints).map(l => <p key={l.kind}><b>{l.lead}</b> {l.text}</p>)}</div>
+        </div>
+      )}
     </section>
   )
 }

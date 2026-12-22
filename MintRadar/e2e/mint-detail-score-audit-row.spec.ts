@@ -106,19 +106,19 @@ test.describe('Reliability breakdown: audit row', () => {
   }
 })
 
-test.describe('Reliability breakdown: payout-failure cap (methodology 12)', () => {
-  test('7 of 12 swaps blamed: red note under the Audit row, score capped at 49, link opens the Audit tab', async ({ page }) => {
+test.describe('Reliability breakdown: failed-swaps cap (methodology 12, 15)', () => {
+  test('7 of 12 swaps blamed: red note under the Audit row, score capped at 39, link opens the Audit tab', async ({ page }) => {
     const panel = await openBreakdown(page, { total: 12, blamed: 7, fetchedAt: ago(H) })
     await expect(auditRow(panel).locator('.rb-row-score')).toHaveText('0/25')
     const note = panel.getByTestId('md-rb-capnote')
     await expect(note).toContainText("7 of 12 test swaps failed on the mint's side in the last 7 days.")
-    await expect(note).toContainText('the score is capped at 49')
+    await expect(note).toContainText('the score is capped at 39')
     // The score beside the breakdown is the capped sum, once the page has settled.
     const capped = async () => {
       const { parts, total } = await readParts(panel)
-      return total - Math.min(49, Math.round(parts.reduce((a, p) => a + p.points, 0)))
+      return total - Math.min(39, Math.round(parts.reduce((a, p) => a + p.points, 0)))
     }
-    await expect.poll(capped, { message: 'the score equals the sum of the parts capped at 49' }).toBe(0)
+    await expect.poll(capped, { message: 'the score equals the sum of the parts capped at 39' }).toBe(0)
     await note.getByRole('button', { name: 'See them on Audit' }).click()
     await expect(page).toHaveURL(/#audit$/)
   })

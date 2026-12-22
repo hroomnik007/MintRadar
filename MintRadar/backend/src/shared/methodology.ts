@@ -6,7 +6,7 @@
 // so the frontend copy src/utils/methodology.ts is byte-identical (code, comments aside);
 // src/__tests__/sharedModules.test.ts fails when they drift.
 
-export const METHODOLOGY_VERSION = 14
+export const METHODOLOGY_VERSION = 15
 
 /** Band words of a mint's Reliability Score (display only: the score and the formula are unchanged): High from
  *  SCORE_BAND_HIGH, Moderate from SCORE_BAND_MODERATE, Low below. High moved 70 -> 80 on 2026-12-15 (review F2: a 70
@@ -36,4 +36,5 @@ export const METHODOLOGY_CHANGES: readonly MethodologyChange[] = [
   { version: 12, date: '2026-12-14', summary: 'Audit part can reach 0: 30 % or more of swaps failing on the mint\'s side scores 0 points (15 % to below 30 % still scores 5). When more than half of at least 10 swaps in the last 7 days failed on the mint\'s side, the whole score is capped at 49, below the 50 from which a score is shown in amber instead of red.' },
   { version: 13, date: '2026-12-14', summary: 'Own quote check as the audit fallback: when cashu.info has no usable data for a mint (none, or older than 7 days), the audit part comes from MintRadar\'s own daily check instead of the neutral 12.5. Once a day the mint is asked for a Lightning deposit quote and, if it offers withdrawals, a withdrawal quote for that invoice (nothing is paid). With at least 5 quotes in 7 days: all answered 18, under 10 % unanswered 12, under 30 % 6, else 0. At most 18 of 25: answering a quote is not the same as paying out.' },
   { version: 14, date: '2026-12-20', summary: 'Audit part for a mint that is down: while a mint has an ongoing outage, audit data that is missing, too old or too thin no longer earns the neutral 12.5 points, it scores 0 (the data went stale because the mint stopped answering). Data that is still scored, and the own quote check, count as before. Online mints are unaffected.' },
+  { version: 15, date: '2026-12-22', summary: 'Mints where most swaps fail: the cap of the whole score goes from 49 to 39, the top of the Low band, and it also applies when more than half of at least 10 swaps of the long audit window (up to 28 days) failed on the mint\'s side, not only of the last 7 days.' },
 ]

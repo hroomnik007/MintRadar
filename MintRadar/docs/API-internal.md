@@ -86,6 +86,8 @@ All known mints with current online status, latency, reliability score, and meta
     "auditCzTotal": 104,
     "auditCzBlamed": 0,
     "auditCzFetchedAt": "2026-06-25T09:30:00.000Z",
+    "auditCzFailedDeposits": 0,
+    "auditCzFailedWithdrawals": 0,
     "reliabilityScore": 88,
     "uptimePct24h": 100,
     "discoveredAt": "2025-11-01T12:00:00.000Z",

@@ -13,6 +13,12 @@ const order = (key: MintSortKey, dir: SortDir) =>
   [U, OFF, B, A].slice().sort((x, y) => compareMintsForSort(x, y, key, dir, m => m.name ?? '')).map(m => m.name)
 
 describe('compareMintsForSort', () => {
+  it('reliability: offline mints after every online one in both directions, sorted among themselves (U1, 2026-12-22)', () => {
+    const list = [mk('off40', { online: false, reliabilityScore: 40 }), mk('on70', { reliabilityScore: 70 }), mk('off88', { online: false, reliabilityScore: 88 }), mk('new', { reliabilityScore: null }), mk('on90', { reliabilityScore: 90 }), mk('offnone', { online: false, reliabilityScore: null })]
+    const by = (dir: SortDir) => list.slice().sort((x, y) => compareMintsForSort(x, y, 'reliability', dir, m => m.name ?? '')).map(m => m.name)
+    expect(by('desc')).toEqual(['on90', 'on70', 'new', 'off88', 'off40', 'offnone'])
+    expect(by('asc')).toEqual(['new', 'on70', 'on90', 'offnone', 'off40', 'off88'])
+  })
   it('rating: unrated mints last in both directions', () => {
     expect(order('rating', 'desc')).toEqual(['a', 'b', 'u', 'off'])
     expect(order('rating', 'asc')).toEqual(['b', 'a', 'u', 'off'])

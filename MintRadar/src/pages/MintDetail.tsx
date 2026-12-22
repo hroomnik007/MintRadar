@@ -35,7 +35,7 @@ import { TRACKED_NUTS } from '@/constants/nuts'
 import { operatorPubkeys } from '@/utils/operatorPubkeys'
 import { cleanMintNameDetailed } from '@/utils/cleanMintName'
 import { urlIsOnion, listHasOnion } from '@/utils/mintProbeDisplay'
-import { auditComponent, auditDataState, auditAgeHours, auditFailingCapApplies, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
+import { auditComponent, auditDataState, auditAgeHours, auditFailingWindow, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
 import { auditLongOf, decidingAuditWindow } from '@/utils/auditWindows'
 import { useAuditCz } from '@/hooks/useAuditCz'
 import { adaptAuditCz, auditCzSyncNote } from '@/utils/auditCz'
@@ -48,7 +48,7 @@ import { BackLink } from '@/components/BackLink'
 import { auditSuccessText, uptime30dOutageNote, breakdownRowScore, breakdownPointsColor, contactKindsText, infoTextFor, averageReliability, latencyPercentilesText, showTorFor, formatDuration, uptimeTileText } from '@/utils/mintDetailFacts'
 import { readContactChecks, scoreContactKindCounts, contactChecksLine, contactChecksText } from '@/utils/contactChecks'
 import { limitedDataReasons, limitedDataText } from '@/utils/limitedData'
-import { sanitizeLastError, unavailableHeadline } from '@/utils/unavailableMint'
+import { sanitizeLastError, unavailableHeadline, offlineForText } from '@/utils/unavailableMint'
 import { healthRecordFor } from '@/utils/healthRecord'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { NutsTab } from './mintDetail/NutsTab'
@@ -479,14 +479,13 @@ function MintDetailContent({ url }: { url: string }) {
   const storedCapLine = storedBreakdown && storedBreakdown.newMintCap.points < 0
     ? <div className="rb-cap-line" data-testid="rb-cap-line">New-mint cap: {storedBreakdown.newMintCap.points} (score capped at {storedBreakdown.newMintCap.cap})</div>
     : null
-  // Methodology 12: the stored correction of the payout-failure cap, the same kind of line as the new-mint cap.
+  // Methodology 12: the stored correction of the failed-swaps cap, the same kind of line as the new-mint cap.
   const storedAuditCapLine = storedBreakdown?.auditCap && storedBreakdown.auditCap.points < 0
-    ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Payout-failure cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
+    ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Failed-swaps cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
     : null
-  // Methodology 12: the red line under the Audit row while most of the 7-day swaps failed on the mint's side.
-  const auditCapNote = auditFailingCapApplies(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now)
-    ? auditFailingCapText(Math.min(auditCzBlamed as number, auditCzTotal as number), auditCzTotal as number)
-    : null
+  // Methodology 12: the red line under the Audit row while most swaps of the 7-day or the long window failed on the mint's side.
+  const failingWindow = auditFailingWindow(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now, auditLong)
+  const auditCapNote = failingWindow ? auditFailingCapText(failingWindow.blamed, failingWindow.total, failingWindow.days) : null
   // Methodology 13: the amber line under the Audit row while the part comes from the quote check.
   const auditQuoteNote = auditQuotes
     ? auditQuoteFallbackText(auditQuotes.ok, auditQuotes.total, auditState === 'too-old' && auditAgeH !== null ? Math.floor(auditAgeH / 24) : null)
@@ -508,11 +507,13 @@ function MintDetailContent({ url }: { url: string }) {
   const badgeLastNote = unavailable && !scorePending ? <span className="sr-only"> (last measured score)</span> : null
   const scoreTone = (c: string) => (unavailable ? 'var(--text3)' : c)
   // Status word: the shared rule of the wallet API `status` (utils/mintStatus.ts), so a mint the API calls
-  // `degraded` reads "Degraded" here as on its card (lnpay was degraded in the API but "Offline" here). The one
+  // `degraded` reads "Offline" here as on its card; here with for how long (U2, 2026-12-22). The one
   // input that can differ from the API is `online`: a live probe from this page is newer than the snapshot, and when
   // it succeeds the mint is Online even if the snapshot still says degraded.
   const status = mintStatus({ online: isOnline, degraded: !isOnline && knownMint?.degraded === true, archived: isArchived })
-  const statusLabel = mintStatusLabel(status)
+  const statusLabel = status === 'offline' || status === 'degraded'
+    ? offlineForText(knownMint?.offlineSince ?? knownMint?.lastOnlineAt, now)
+    : mintStatusLabel(status)
   const maintenanceLine = maintenanceNotice(knownMint?.maintenance, now)
   const unavailableInfo = unavailable ? unavailableHeadline({ since: knownMint?.offlineSince ?? knownMint?.lastOnlineAt, archived: knownMint?.archived === true, now }) : null
   const lastErrorText = sanitizeLastError(knownMint?.lastError)

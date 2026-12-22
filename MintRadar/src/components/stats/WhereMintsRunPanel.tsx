@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { clickableProps } from '../../utils/clickableProps'
 import { InfoTooltip } from '../InfoTooltip'
-import { hostLabel, lnFootText, lnHostsLead, shortNodeKey, type HostShare, type LnHostPick, type LnHostRow, type StatsConcentration } from '../../utils/concentration'
+import { hostLabel, lnFootText, lnHostsLead, readableAlias, runDescText, shortNodeKey, type HostShare, type LnHostPick, type LnHostRow, type StatsConcentration } from '../../utils/concentration'
 
 // Stats C (owner-approved mockup 2026-12-20, variant C): one full-width panel. The four concentration figures (web
 // hosting, Lightning nodes, node hosting, cities) are its tabs; under them every row of the picked list, in three columns
@@ -115,7 +115,7 @@ const ccOf = (loc: string): string | undefined => {
 const mintWord = (n: number) => (n === 1 ? 'mint' : 'mints')
 
 export function WhereMintsRunPanel({
-  cities, cdn, unknownCount, conc, onCity, onHost, onNode, onLnHost,
+  cities, cdn, unknownCount, conc, onlineMints, onCity, onHost, onNode, onLnHost,
 }: {
   cities: CityEntry[]
   /** The CDN / anycast bucket (no city), null when there is none. */
@@ -123,6 +123,8 @@ export function WhereMintsRunPanel({
   /** Online mints without a location. */
   unknownCount: number
   conc: StatsConcentration | null | undefined
+  /** All online mints of the same answer, test mints included (the description says how many of those are left out). */
+  onlineMints?: number | undefined
   onCity: (loc: string) => void
   onHost: (h: HostShare) => void
   onNode: (n: SharedNode) => void
@@ -150,7 +152,7 @@ export function WhereMintsRunPanel({
     ln: {
       label: 'Lightning nodes', num: conc ? String(conc.mintsOnSharedNodes) : null, warn: (conc?.mintsOnSharedNodes ?? 0) > 0,
       text: `${mintWord(conc?.mintsOnSharedNodes ?? 0)} on ${sharedCount} shared ${sharedCount === 1 ? 'node' : 'nodes'}`,
-      parts: nodes.map(n => ({ name: n.info?.alias || shortNodeKey(n.node), n: n.mints.length })), total: conc?.lnCheckedMints ?? 0,
+      parts: nodes.map(n => ({ name: readableAlias(n.info?.alias) ?? shortNodeKey(n.node), n: n.mints.length })), total: conc?.lnCheckedMints ?? 0,
     },
     lnh: {
       label: 'Node hosting', num: lnHosts?.top[0] ? String(lnHosts.top[0].percent) : null, unit: '%', warn: (lnHosts?.top[0]?.percent ?? 0) >= 20,
@@ -175,11 +177,11 @@ export function WhereMintsRunPanel({
     open: (h.mintList?.length ?? 0) > 0 ? () => onHost(h) : undefined, testId: 'stats-run-host',
   }))
   const nodeRows: RunRow[] = nodes.map(n => {
-    const alias = n.info?.inGraph ? n.info.alias : null
+    const alias = n.info?.inGraph ? readableAlias(n.info.alias) : null
     return {
       key: n.node,
       name: alias ?? <code className="stats-run-key">{shortNodeKey(n.node)}</code>,
-      small: alias ? (btcShort(n.info?.capacitySat) ?? shortNodeKey(n.node)) : n.info && !n.info.inGraph ? 'private' : undefined,
+      small: n.info?.inGraph ? (btcShort(n.info.capacitySat) ?? (alias ? shortNodeKey(n.node) : undefined)) : n.info ? 'private' : undefined,
       smallMono: true, n: n.mints.length, warn: n.mints.length > 1, open: () => onNode(n), testId: 'stats-run-node',
     }
   })
@@ -228,7 +230,7 @@ export function WhereMintsRunPanel({
             Where the mints run
             <InfoTooltip iconSize={12} width={260} about="Where the mints run" text={WHERE_SOURCES_TEXT} />
           </h2>
-          <div className="stats-panel-desc">Online mints by city, hosting provider and Lightning node.</div>
+          <div className="stats-panel-desc">{runDescText(conc?.liveMints, onlineMints)}</div>
         </div>
       </div>
       <div className="stats-run-st" role="tablist" aria-label="Where the mints run" data-testid="stats-run-tiles">

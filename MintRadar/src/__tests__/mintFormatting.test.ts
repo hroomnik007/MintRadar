@@ -395,6 +395,14 @@ describe('cardLatencyLabel', () => {
 
 // ── cardLightningLabel (optional MintCard Lightning chip) ─────
 describe('cardLightningLabel', () => {
+  it('a side the mint switched off offers no Lightning (Voltz: deposits off, D4 2026-12-22)', () => {
+    const both = { mintMethods: [M('bolt11')], meltMethods: [M('bolt11')] }
+    expect(cardLightningLabel({ ...both, nutsLimits: { '4': { disabled: true }, '5': { disabled: false } } })).toBe('LN out')
+    expect(cardLightningLabel({ ...both, nutsLimits: { '5': { disabled: true } } })).toBe('LN in')
+    expect(cardLightningLabel({ ...both, nutsLimits: { '4': { disabled: true }, '5': { disabled: true } } })).toBeNull()
+    expect(cardLightningLabel({ ...both, nutsLimits: null })).toBe('LN')
+  })
+
   it('is "LN" when bolt11 is on both mint and melt', () => {
     expect(cardLightningLabel({ mintMethods: [M('bolt11')], meltMethods: [M('bolt11')] })).toBe('LN')
   })
@@ -712,10 +720,9 @@ describe('auditReliabilityColor minimum sample floor', () => {
 
 // ── statusDotColor ─────────────────────────────────────────────
 describe('statusDotColor', () => {
-  it('online is green, offline and degraded (offline 24h+) are red, archived and unknown are muted', () => {
+  it('online is green, offline is red, archived and unknown are muted', () => {
     expect(statusDotColor('Online')).toBe('var(--green-bright)')
     expect(statusDotColor('Offline')).toBe('var(--red)')
-    expect(statusDotColor('Degraded')).toBe('var(--red)')
     expect(statusDotColor('Archived')).toBe('var(--text3)')
     expect(statusDotColor('Unknown')).toBe('var(--text3)')
   })
@@ -725,8 +732,12 @@ describe('cardFailedPayouts (card pill, 2026-12-14)', () => {
   const NOW = Date.parse('2026-12-14T12:00:00Z')
   const at = (h: number) => new Date(NOW - h * 3_600_000).toISOString()
   it('blamed swaps from fresh data give the pill, clamped to the total', () => {
-    expect(cardFailedPayouts({ auditCzBlamed: 2, auditCzTotal: 12, auditCzFetchedAt: at(1) }, NOW)).toEqual({ blamed: 2, total: 12 })
-    expect(cardFailedPayouts({ auditCzBlamed: 9, auditCzTotal: 3, auditCzFetchedAt: at(1) }, NOW)).toEqual({ blamed: 3, total: 3 })
+    expect(cardFailedPayouts({ auditCzBlamed: 2, auditCzTotal: 12, auditCzFetchedAt: at(1) }, NOW)).toEqual({ blamed: 2, total: 12, kind: 'swap' })
+    expect(cardFailedPayouts({ auditCzBlamed: 9, auditCzTotal: 3, auditCzFetchedAt: at(1) }, NOW)).toEqual({ blamed: 3, total: 3, kind: 'swap' })
+  })
+  it('names the side only when every failure was on it; both sides or an unknown split are swaps (D4, 2026-12-22)', () => {
+    const kind = (d: number | null, w: number | null) => cardFailedPayouts({ auditCzBlamed: 2, auditCzTotal: 12, auditCzFetchedAt: at(1), auditCzFailedDeposits: d, auditCzFailedWithdrawals: w }, NOW)?.kind
+    expect([kind(6, 0), kind(0, 6), kind(1, 6), kind(0, 0), kind(6, null), kind(null, null)]).toEqual(['deposit', 'payout', 'swap', 'swap', 'swap', 'swap'])
   })
   it('no pill without a blamed swap, without data, or with data older than 168 h', () => {
     expect(cardFailedPayouts({ auditCzBlamed: 0, auditCzTotal: 12, auditCzFetchedAt: at(1) }, NOW)).toBeNull()

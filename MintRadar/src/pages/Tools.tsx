@@ -725,7 +725,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
   // change when an option is toggled afterwards.
   const [preferredSoftware, setPreferredSoftware] = useState<string | null>(null)
   const [latencyLimit, setLatencyLimit] = useState<LatencyLimit | null>(null)
-  const [recsCtx, setRecsCtx] = useState<{ checks: Set<WizardCheck>; preferred: string | null; limit: LatencyLimit | null; measured: number; total: number } | null>(null)
+  const [recsCtx, setRecsCtx] = useState<{ checks: Set<WizardCheck>; preferred: string | null; limit: LatencyLimit | null; measured: number; total: number; matching: number } | null>(null)
   const softwareOptions = useMemo(() => softwareChoices(knownMints), [knownMints])
   // After "Find my mint" the results start below the tall form (off screen on a phone), so each finished Find
   // scrolls them into view and moves focus to their heading for screen readers. Only a Find does this.
@@ -786,7 +786,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
     setFinding(true)
     setRecs(null)
 
-    const candidates = knownMints
+    const matching = knownMints
       // Online AND probed recently (hasFreshProbe, methodology 6), like the wallet API's eligibleForRecommendation.
       .filter(m => m.online === true && hasFreshProbe(m.lastCheckedAt) && m.reliabilityScore != null)
       // Dev/test-only mints (fake sats, "do not use as default", etc.) are
@@ -812,7 +812,8 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
       .filter(m => !checks.has('ln') || cardLightningLabel(m) === 'LN')
       // Equal scores in URL order, so the same data always measures the same 20 candidates.
       .sort((a, b) => (b.reliabilityScore ?? 0) - (a.reliabilityScore ?? 0) || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))
-      .slice(0, 20)
+    // Only the best 20 are measured from the browser; the line above the results says how many match in all.
+    const candidates = matching.slice(0, 20)
 
     const w = weightsFor(checks, size)
 
@@ -864,7 +865,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
     const ranking = rankWizardRecs(scoredAll, { preferred: effectivePreferred, latencyLimit, bonus: softwarePreferenceCredit(w) })
 
     setRecs(ranking.top)
-    setRecsCtx({ checks: new Set(checks), preferred: effectivePreferred, limit: latencyLimit, measured: ranking.measured, total: ranking.total })
+    setRecsCtx({ checks: new Set(checks), preferred: effectivePreferred, limit: latencyLimit, measured: ranking.measured, total: ranking.total, matching: matching.length })
     setRecsUnit(selectedUnit)
     setFinding(false)
     setFindSeq(n => n + 1)
@@ -1014,7 +1015,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
           </h3>
           {recs.length > 0 && recsCtx && recsCtx.total > 0 && (
             <p className="wizard-match-line" data-testid="wizard-match-line">
-              {recsCtx.total} online {recsCtx.total === 1 ? 'mint matches' : 'mints match'} your answers. {recs.length === 1 ? 'The best one' : `The best ${recs.length}`}, with the reasons:{' '}
+              {recsCtx.matching} online {recsCtx.matching === 1 ? 'mint matches' : 'mints match'} your answers. {recs.length === 1 ? 'The best one' : `The best ${recs.length}`}, with the reasons:{' '}
               <Link to="/methodology#components">Why these?</Link>
             </p>
           )}

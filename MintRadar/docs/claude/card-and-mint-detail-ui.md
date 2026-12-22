@@ -116,7 +116,7 @@ several of these exist because the same logic had drifted across components.
   MSAT). Not changed on purpose: the Filters panel (SAT, USD, EUR).
 - **One status rule.** `src/utils/mintStatus.ts` (`mintStatus`, twin of `backend/src/shared/mintStatus.ts`, pinned by
   `sharedModules.test.ts`) is the wallet API `status` rule: archived, then degraded, then the latest probe. Every status
-  word comes from it through `mintStatusLabel`: `online` "Online", `offline` "Offline", `degraded` **"Degraded"**,
+  word comes from it through `mintStatusLabel`: `online` "Online", `offline` "Offline", `degraded` **"Offline"** too (U2, 2026-12-22; it read "Degraded"; the API value is unchanged, and the Mint Detail header adds for how long: `offlineForText`, "Offline for 5 days"),
   `archived` "Archived". Used by the card, the Dashboard list view, the Mint Detail pill (`.md-status-inline.offline.degraded`,
   `data-status`), Compare (desktop + phone rows), the Payment request inspector and the link preview (`backend/src/og.ts`).
   The one allowed difference: Mint Detail's own live probe is newer than the snapshot, so a successful live probe shows
@@ -153,12 +153,11 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
 - **Latency value = 24-hour median (2026-12-10, analysis P4):** `headlineLatencyMs(m)` (`mintFormatting.ts`) = `latencyMedian24hMs` from `/api/mints/known` (median of our successful probes of the last 24 h, the wallet API's `latency24h.p50Ms`), else the latest probe `latencyMs`. Used by the card, the Dashboard list view, the Mint Detail latency tile, Compare's server row ("From Nuremberg, median of 24 h") and the Latency sort (`mintSort.ts`), so a single slow probe no longer moves a mint (8 of 47 mints were off their own median by more than 1.5x). Browser measurements (wizard, Compare's browser row, "Show my latency", the add-mint probe) are unchanged. No "last check" line on the card (the History tab has every probe).
 - **Foot:** status dot + word (`.card-state-word`; the dot has no `title`; Degraded/offline red and bold, no Degraded
   badge), badges (`.card-pills`), units and Lightning as text ("sat, usd, LN"), then the **failed-payouts pill** (2026-12-14, owner-approved mockup;
-  `.card-payout-pill` in an `InfoTooltip`, "2 failed payouts"): `cardFailedPayouts(m)` (`mintFormatting.ts`) = cashu.info swaps of the
+  `.card-payout-pill` in an `InfoTooltip`, "2 failed deposits" / "2 failed payouts" when every failure of the 7 days was on that side (`auditCzFailedDeposits` / `auditCzFailedWithdrawals` of `/api/mints/known`), else "2 failed swaps", D4 2026-12-22): `cardFailedPayouts(m)` (`mintFormatting.ts`) = cashu.info swaps of the
   last 7 days blamed on the mint (`auditCzBlamed`/`auditCzTotal`, clamped), only from data at most 168 h old, any swap count; the units
   keep full width beside it (`flex-shrink: 0`). Text: `failedPayoutsPillText`, tooltip `failedPayoutsTooltip` (`tooltipTexts.ts`). Compare (an icon button, `.card-compare-btn`) on the
   right (`e2e/watchlist-card-action-row.spec.ts`). The foot is 43px high with or without Compare (offline cards have none).
-- **Badges** sit in the foot, so a badge never makes one card taller than the next: (`.card-hdr-badge` each) **Archived** first (`.card-hdr-archived`,
-  `--text2` on `--bg3`; instead of New), **New** (`.card-hdr-new`, `isNewMint()`), **Test mint** (`.card-hdr-test-mint`, `isTestMint()`; the Stats "Most Reliable"
+- **Badges** sit in the foot, so a badge never makes one card taller than the next: (`.card-hdr-badge` each) no Archived pill since 2026-12-22 (U1: the state word says it), **New** (`.card-hdr-new`, `isNewMint()`), **Test mint** (`.card-hdr-test-mint`, `isTestMint()`; the Stats "Most Reliable"
   and Best Mint wizard exclusions are separate), **Shared key** (was "Same op" until 2026-12-16, S12; ⓘ "Same public key as …", never "same operator", owner 2026-12-15): flags cards whose `/v1/info` `pubkey` matches
   another tracked mint's; `groupMintsByPubkey()` / `sameOperatorUrls()` group **every known mint** (not just the filtered
   set) by non-null `pubkey`; Dashboard and Watchlist compute it once from their own `useKnownMints()` and pass the sibling
@@ -841,3 +840,11 @@ Built (N6) and removed the same day on the owner's decision ("does not fit there
 
 - **Lightning node key and "checked" (owner 2026-12-20):** the node key row has a copy icon (full key, `md-ln-copy`, Check icon for 2 s). The "checked N h ago" line is gone: the node is read once a day, no other panel shows a check time.
 - **Fee table (owner-approved mockup 2026-12-20, item 8):** the input fees sit in the same raised block as the limits table. From 560 px of panel width (container query on `.md-fees-limits`) each fee row is a grid Input fee | Per coin | You pay | Last change under a header row (`.md-fee-head`, decorative); narrower they stack inside the block. Texts, the history toggle and the pending tag are unchanged. The pending reservation adds the header height (`--md-fl-head-h`) and the row height is 49 px in the grid (`--md-fl-row-h`, midpoint of a "No input fee" row and a fee row, min row 66 px).
+
+## Report 2026-12-22 (owner approved D1, D3 to D7 and U1 to U6; D2 rejected)
+- **U1 cards:** `.mint-card.offline` is darker than a live card (`--bg2` 45 % over `--bg`, border `--text` 14 %); an archived card says "Archived" once (state word, muted). Sorting by Reliability Score keeps offline mints after every online one in both directions, among themselves by their last score (`reliabilitySort.ts`, `mintSort.ts`); the minimum-score filter still counts an offline mint as 0 (`listReliabilityScore`).
+- **U2 header:** the state reads "Offline for 5 days" (hours under a day, "Offline" under an hour) from `offlineSince`, else `lastOnlineAt`. The probe error chip (`.md-hdr-error`, at most 320 px, ellipsis) stands right after it: name row on desktop, URL row on phones. The action buttons are unchanged.
+- **D4 Lightning label:** `cardLightningLabel` treats a side with NUT-04 / NUT-05 `disabled: true` as off, so such a mint reads "LN out" / "LN in" (card, CSV, wizard filter and reason).
+- **U3 limits table:** units of up to 8 characters never break inside (`.md-unit-nw`).
+- **U4 fee table (from 560 px of panel width):** the value on the first line, its explanation under it (0.1 sat / 100 ppk; 1 / 2 / 10 sat / for 1 / 16 / 100 coins; date / "unchanged since"). The words the header row already says (`.md-fee-narrow`) are visually hidden there and shown in the stacked phone layout; the text content is the same in both.
+- **U5 History:** the "All" count is the number of events (the "No outages" row is not one); the metric switch no longer sits 6 px off its row.

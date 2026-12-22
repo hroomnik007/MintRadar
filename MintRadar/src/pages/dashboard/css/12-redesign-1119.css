@@ -171,22 +171,28 @@
 
 /* Failed-payouts pill after the units (2026-12-14, owner-approved mockup): the units keep their full width ("sat, LN"),
    the pill takes the free space before Compare. Red tone mixed toward --text for 4.5:1 on --red-soft.
-   On a narrow card the pill is the one part of the foot that gives way: its second word ("payouts") wraps onto a hidden
+   On a narrow card the pill is the one part of the foot that gives way: its second word ("payouts", "deposits", "swaps") wraps onto a hidden
    second line, so it reads "2 failed" and never pushes Compare out of the card. */
 .card-foot:has(.card-payout-pill) { gap: 6px; }
 .card-foot:has(.card-payout-pill) .card-units { flex-shrink: 0; }
 .mint-card .card-foot:has(.card-payout-pill) .card-compare-btn { flex-shrink: 0; }
 .card-foot .info-tooltip:has(.card-payout-pill) { display: inline-flex; flex: 0 1 auto; min-width: min-content; }
 .card-foot .card-payout-pill {
-  display: inline-flex; flex-wrap: wrap; column-gap: 0.3em; min-width: min-content; overflow: hidden; box-sizing: border-box;
+  --pill-bg: color-mix(in srgb, var(--red) 14%, var(--bg2)); --pill-pad: 6px;
+  display: inline-flex; flex-wrap: wrap; min-width: min-content; overflow: hidden; box-sizing: border-box;
   height: calc(1.3em * 1 + 4px);
-  font-size: var(--fs-xs); line-height: 1.3; font-weight: 600; padding: 1px 6px; border-radius: 4px; white-space: nowrap;
-  color: color-mix(in srgb, var(--red) 62%, var(--text)); background: var(--red-soft); border: 1px solid var(--red-soft-strong);
+  font-size: var(--fs-xs); line-height: 1.3; font-weight: 600; white-space: nowrap;
+  color: color-mix(in srgb, var(--red) 62%, var(--text));
 }
+/* The frame is on the two words, not on the box around them (2026-12-22): when the second one drops out, the first is a whole
+   pill by itself (the box kept its width and showed an empty end). The second covers the first one's right edge, hence the
+   opaque fill. */
+.card-foot .card-payout-pill > span { box-sizing: border-box; height: calc(1.3em * 1 + 4px); padding: 1px var(--pill-pad); border: 1px solid var(--red-soft-strong); border-radius: 4px; background: var(--pill-bg); background-clip: padding-box; }
+.card-foot .card-payout-pill > span + span { margin-left: calc(-1px - var(--pill-pad)); padding-left: 0.3em; border-left: 0; border-radius: 0 4px 4px 0; background-clip: border-box; }
 /* 320-360 px phones: the widest foot ("New", three units, the pill) needs the last few pixels. */
 @media (max-width: 360px) {
   .card-foot:has(.card-payout-pill) { gap: 4px; }
-  .card-foot .card-payout-pill { padding-inline: 4px; }
+  .card-foot .card-payout-pill { --pill-pad: 4px; }
 }
 
 /* M5 (review 2026-12-19): when the sort order changes, each card moves to its new place over --d3; the page around it

@@ -3,7 +3,7 @@ import { installApiMocks, mockRelays, MOCK_KNOWN_MINTS, probePayload } from './f
 
 // One status rule for the site and the wallet API (2026-10-27, utils/mintStatus.ts). A mint the API calls
 // `degraded` (lnpay: no successful probe for days) read "Offline" on its Mint detail page while the card said
-// "Degraded". Now the Mint detail pill, the card dot, the list view and Compare all say "Degraded".
+// "Degraded". Since 2026-12-22 (U2) all of them say "Offline", Mint detail with for how long; the API status is unchanged.
 // A successful live probe from the page is newer than the snapshot and still wins ("Online").
 const CH = 'https://charlie.mint.example'
 const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString()
@@ -29,24 +29,24 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   test.describe(`${vp.width}px`, () => {
     test.use({ viewport: vp })
 
-    test('a degraded mint reads "Degraded" on Mint detail and on its card', async ({ page }) => {
+    test('a degraded mint reads "Offline for 3 days" on Mint detail and "Offline" on its card', async ({ page }) => {
       await setup(page, { degraded: true, liveOnline: false })
       await page.goto('/mint/charlie.mint.example')
       const pill = page.locator('.md-status-inline')
-      await expect(pill).toHaveText('Degraded')
+      await expect(pill).toHaveText('Offline for 3 days')
       await expect(pill).toHaveAttribute('data-status', 'degraded')
       await expect(pill).toHaveClass(/offline/)
       await page.goto('/?status=all')
       const card = page.locator('.mint-card', { hasText: 'Charlie Mint' })
       // Said once since the 2026-11-19 redesign: the state word in the card foot (no separate badge, no dot tooltip).
-      await expect(card.locator('.card-state')).toHaveText('Degraded')
+      await expect(card.locator('.card-state')).toHaveText('Offline')
       await expect(card.locator('.card-hdr-badge')).toHaveCount(0)
     })
 
     test('an offline mint under the degraded rule still reads "Offline"', async ({ page }) => {
       await setup(page, { degraded: false, liveOnline: false })
       await page.goto('/mint/charlie.mint.example')
-      await expect(page.locator('.md-status-inline')).toHaveText('Offline')
+      await expect(page.locator('.md-status-inline')).toHaveText('Offline for 3 days')
       await expect(page.locator('.md-status-inline')).toHaveAttribute('data-status', 'offline')
     })
 
@@ -65,7 +65,7 @@ test('list view and Compare use the same word for a degraded mint', async ({ pag
   await page.locator('.view-toggle-btn[title="List view"]').click()
   const row = page.locator('.mint-list-row', { hasText: 'Charlie Mint' })
   // The list shows a status dot before the name since the 2026-11-19 redesign; the word is read out with it.
-  await expect(row.locator('.mint-list-status')).toHaveText('Degraded')
+  await expect(row.locator('.mint-list-status')).toHaveText('Offline')
   await expect(page.locator('.mint-list-row', { hasText: 'Alpha Mint' }).locator('.mint-list-status')).toHaveText('Online')
 
   await page.goto('/mint/charlie.mint.example')
@@ -76,7 +76,7 @@ test('list view and Compare use the same word for a degraded mint', async ({ pag
   // Since the 2026-11-28 redesign the status is the dot after each card's name; its word is shown when the mint is
   // not online and read out (sr-only) when it is.
   const cards = page.locator('[data-testid="cmp-card"]')
-  await expect(cards.filter({ hasText: 'Charlie Mint' }).locator('.cx-status-word')).toHaveText('Degraded')
+  await expect(cards.filter({ hasText: 'Charlie Mint' }).locator('.cx-status-word')).toHaveText('Offline')
   await expect(cards.filter({ hasText: 'Charlie Mint' }).locator('.cx-dot-degraded')).toHaveCount(1)
   await expect(cards.filter({ hasText: 'Alpha Mint' }).locator('.cx-name .sr-only')).toHaveText('Online')
 })

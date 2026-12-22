@@ -65,6 +65,15 @@ export function shortNodeKey(key: string): string {
   return key.length > 12 ? `${key.slice(0, 4)}…${key.slice(-4)}` : key
 }
 
+/**
+ * A node's alias when it reads as a name. LND's default alias is the start of the node's key ("ed528ad49bedd1f7a638a"), a
+ * number that only looks like one, so an alias of hex digits only (16 or more) gives null and the short key is shown.
+ */
+export function readableAlias(alias: string | null | undefined): string | null {
+  const a = (alias ?? '').trim()
+  return a === '' || /^[0-9a-f]{16,}$/i.test(a) ? null : a
+}
+
 /** The node's page on mempool.space (opened by the visitor on purpose); only for a well-formed node key. */
 export function mempoolNodeUrl(key: string): string | null {
   return /^0[23][0-9a-f]{64}$/.test(key) ? `https://mempool.space/lightning/node/${key}` : null
@@ -99,4 +108,12 @@ export function lnHostsLead(h: LnHosts): { n: number; rest: string } | null {
   const top = h.top[0]
   if (!top || h.mints <= 0) return null
   return { n: top.mints, rest: `of ${h.mints} on ${hostLabel(top.org, top.asn)}` }
+}
+
+/** "42 online mints by city, hosting provider and Lightning node. The 4 online test mints are left out." */
+export function runDescText(live: number | undefined, online: number | undefined): string {
+  if (live === undefined) return 'Online mints by city, hosting provider and Lightning node.'
+  const tests = online === undefined ? 0 : online - live
+  return `${live} online ${live === 1 ? 'mint' : 'mints'} by city, hosting provider and Lightning node.`
+    + (tests > 0 ? ` The ${tests === 1 ? 'one online test mint is' : `${tests} online test mints are`} left out.` : '')
 }

@@ -58,7 +58,8 @@ test.describe('Mint counts agree everywhere', () => {
       const card = page.locator('.mint-card', { hasText: n })
       await expect(card).toBeVisible()
       await expect(card).not.toContainText(/NaN|undefined|null/)
-      await expect(card.locator('.card-hdr-archived')).toHaveText('Archived')
+      await expect(card.locator('.card-state-word')).toHaveText('Archived')
+      await expect(card.getByText('Archived', { exact: true })).toHaveCount(1) // said once (U1, 2026-12-22)
     }
     expect(errors).toEqual([])
   })
