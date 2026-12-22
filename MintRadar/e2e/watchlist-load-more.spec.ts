@@ -14,7 +14,7 @@ const pk = getPublicKey(sk)
 const URLS = Array.from({ length: N }, (_, i) => `https://m${String(i).padStart(2, '0')}.mint.example`)
 const KNOWN = MOCK_KNOWN_MINTS.slice(0, 4).map(m => ({ ...m, online: true, degraded: false }))
 
-interface Relay { delayMs: number; remote: string[] | null }
+interface Relay { delayMs: number; remote: string[] | null; published?: string[] }
 
 async function setup(page: Page, relay: Relay, opts: { knownDelayMs?: number } = {}) {
   await page.addInitScript(({ pubkey, npub }) => {
@@ -31,7 +31,7 @@ async function setup(page: Page, relay: Relay, opts: { knownDelayMs?: number } =
     try { parsed = JSON.parse(String(message)) } catch { return }
     if (!Array.isArray(parsed)) return
     const [verb, subId, filter] = parsed as [string, string, { kinds?: number[] } | undefined]
-    if (verb === 'EVENT') { ws.send(JSON.stringify(['OK', (parsed[1] as { id?: string }).id ?? '', true, ''])); return }
+    if (verb === 'EVENT') { relay.published?.push((parsed[1] as { content: string }).content); ws.send(JSON.stringify(['OK', (parsed[1] as { id?: string }).id ?? '', true, ''])); return }
     if (verb !== 'REQ') return
     const isWatchlist = filter?.kinds?.includes(10003) ?? false
     setTimeout(() => {
@@ -109,4 +109,38 @@ test.describe(`Watchlist with ${N} mints loads every card`, () => {
     await expect(page.locator('.wl-grid .mint-card').first()).toBeVisible({ timeout: 10000 })
     await scrollUntilAllLoaded(page)
   })
+})
+
+// The login sync replaces the local list with the one from the relays; a star tapped before it finished was lost.
+test('a mint starred while the login sync is still running stays on the list, next to the mints from the relay', async ({ page }) => {
+  const published: string[] = [] // the mock signer's nip44 returns the text unchanged
+  await setup(page, { delayMs: 1500, remote: URLS.slice(0, 2), published })
+  await page.goto('/')
+  const add = page.getByRole('button', { name: /^Add .+ to watchlist$/ })
+  const all = await add.count().then(async n => { if (n === 0) await add.first().waitFor(); return add.count() })
+  await add.first().click()
+  await expect(add).toHaveCount(all - 1)
+  await page.waitForTimeout(3500) // the relay answers after 1.5 s, plus the 1.2 s wait for a newer copy
+  await expect(add).toHaveCount(all - 1)
+  const lists = [...new Set(published)].map(c => JSON.parse(c) as string[])
+  expect(lists, 'one list published').toHaveLength(1)
+  expect(lists[0]).toHaveLength(3)
+  expect(lists[0]).toEqual(expect.arrayContaining(URLS.slice(0, 2)))
+  await page.getByRole('link', { name: 'Watchlist' }).first().click()
+  await expect(page.locator('.wl-grid .mint-card')).toHaveCount(3)
+})
+
+test('the next page loads when "out of view" and "in view" arrive in one observer call', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = window.IntersectionObserver
+    window.IntersectionObserver = class extends Real {
+      constructor(cb: IntersectionObserverCallback, o?: IntersectionObserverInit) {
+        super((entries, io) => cb(entries.some(e => e.isIntersecting) ? [{ isIntersecting: false } as IntersectionObserverEntry, ...entries] : entries, io), o)
+      }
+    }
+  })
+  await setup(page, { delayMs: 0, remote: URLS })
+  await page.goto('/watchlist')
+  await expect(page.locator('.wl-grid .mint-card').first()).toBeVisible({ timeout: 10000 })
+  await scrollUntilAllLoaded(page)
 })

@@ -279,7 +279,9 @@ export default function Watchlist() {
     const el = sentinelRef.current
     if (!el) return
     const observer = new IntersectionObserver(entries => {
-      if (entries[0]?.isIntersecting) {
+      // Every entry, not the first: a busy page delivers "out of view" and "in view" in one call, and as only changes are
+      // reported, reading the first one left the list stuck until the visitor scrolled up and down again.
+      if (entries.some(e => e.isIntersecting)) {
         setExtraVisible(prev => ({ key: listKey, n: prev.key === listKey ? prev.n + 20 : 20 }))
       }
     }, { rootMargin: '200px' })

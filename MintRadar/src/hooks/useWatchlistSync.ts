@@ -4,6 +4,7 @@ import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useUserRelays } from '@/hooks/useUserRelays'
 import { deriveUserRelays, waitForRelayLists } from '@/core/nostr/userRelayLists'
 import { loadDb, whenBunkerRestored } from '@/core/nostr/lazy'
+import { clearWatchlistEdits, watchlistEditsOf } from '@/stores/watchlistEdits'
 
 // Runs on every page (AppShell), so the relay/signer/Dexie modules are loaded only once someone is logged in
 // (src/core/nostr/lazy.ts): nothing here is in the initial bundle.
@@ -91,14 +92,15 @@ export function useWatchlistSync() {
         }
         if (import.meta.env.DEV) { console.log(`sync: decrypted ${remote.length} mints`, remote) }
 
+        // Read before the replacement below, so a mint starred during the sync keeps its row.
+        const existing = await db.watchlist.toArray()
+        const existingByUrl = new Map(existing.map(e => [e.url, e]))
         if (remote.length > 0) {
           // Remote is authoritative for WHICH urls are watched, but notifyOnDown/
           // notifyOnUp, their server confirmation (notifyConfirmedAt) and addedAt are
           // local-only data never synced to Nostr — preserve them for urls that already
           // exist locally instead of resetting on every successful sync. New urls (not
           // previously in Dexie) start with notifications off, matching addMint().
-          const existing = await db.watchlist.toArray()
-          const existingByUrl = new Map(existing.map(e => [e.url, e]))
           await db.watchlist.clear()
           await Promise.all(
             remote.map(url => {
@@ -120,6 +122,15 @@ export function useWatchlistSync() {
           if (import.meta.env.DEV) { console.log('sync: no remote data — using existing Dexie state for this pubkey') }
         }
 
+        // Stars set or removed while this sync was running (watchlistEdits.ts) win over the relay copy.
+        for (const [url, edit] of watchlistEditsOf(pubkey)) {
+          if (edit === 'remove') await db.watchlist.delete(url)
+          else if (!(await db.watchlist.get(url))) {
+            await db.watchlist.put(existingByUrl.get(url) ?? { url, addedAt: new Date(), notifyOnDown: false, notifyOnUp: false })
+          }
+        }
+        if (isStale()) { console.warn('sync: pubkey changed while applying edits — aborting'); return }
+
         // Record ownership so a different pubkey on next login clears Dexie
         await db.meta.put({ key: WATCHLIST_OWNER_KEY, value: pubkey })
 
@@ -128,6 +139,15 @@ export function useWatchlistSync() {
         if (isStale()) { console.warn('sync: pubkey changed before commit — not marking synced / not publishing'); return }
 
         syncedForPubkey.current = pubkey
+        // Phase 2 was blocked while those edits were made, so send the merged list once here. Not after a failed fetch:
+        // the relays may hold a list we have not seen, and this would replace it.
+        const edited = watchlistEditsOf(pubkey).some(([url, edit]) => remote.includes(url) !== (edit === 'add'))
+        clearWatchlistEdits()
+        if (edited && !remoteFetchFailed) {
+          void loadWatchlistSync().then(m => {
+            if (!isStale()) return m.publishWatchlist(pubkey, useWatchlistStore.getState().mints, userWriteRelaysRef.current)
+          })
+        }
         setSyncStatus(remoteFetchFailed ? 'error' : 'done')
         if (import.meta.env.DEV) { console.log('sync: complete —', useWatchlistStore.getState().mints.length, 'mints in store') }
 
@@ -152,6 +172,7 @@ export function useWatchlistSync() {
         if (isStale()) { console.warn('sync: error after pubkey change — ignoring', err); return }
         console.warn('sync: error during Phase 1:', err)
         // Mark complete even on error to avoid getting stuck; Phase 2 can resume
+        clearWatchlistEdits()
         syncedForPubkey.current = pubkey
         setSyncStatus('error')
       } finally {

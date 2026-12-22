@@ -454,7 +454,7 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
     const cards = cardsRef.current
     const root = cards?.closest<HTMLElement>('.cmp-modal') ?? null
     if (!cards || !root || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(e => setCardsGone(!e[0]!.isIntersecting), { root, rootMargin: `-${headH}px 0px 0px 0px`, threshold: 0 })
+    const io = new IntersectionObserver(e => setCardsGone(!e[e.length - 1]!.isIntersecting), { root, rootMargin: `-${headH}px 0px 0px 0px`, threshold: 0 })
     io.observe(cards)
     return () => io.disconnect()
   }, [headH])

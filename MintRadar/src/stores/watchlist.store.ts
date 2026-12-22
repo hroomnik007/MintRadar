@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 // Dexie is loaded on first use, not in the initial bundle (src/core/nostr/lazy.ts).
 import { loadDb } from '@/core/nostr/lazy'
+import { useAuthStore } from '@/stores/auth.store'
+import { clearWatchlistEdits, recordWatchlistEdit, type WatchlistEdit } from '@/stores/watchlistEdits'
 
 /**
  * 'pending' — Phase 1 sync (relay fetch + Dexie load) hasn't finished yet for
@@ -37,7 +39,13 @@ interface WatchlistState {
 }
 
 export const useWatchlistStore = create<WatchlistState>()(
-  immer((set, get) => ({
+  immer((set, get) => {
+  // Called before the first await of an edit, so the login sync sees every edit whose Dexie write its clear() may undo.
+  const noteEdit = (url: string, edit: WatchlistEdit) => {
+    const pubkey = useAuthStore.getState().profile?.pubkey
+    if (pubkey && get().syncStatus === 'pending') recordWatchlistEdit(pubkey, url, edit)
+  }
+  return {
     mints: [],
     notices: [],
     isLoaded: false,
@@ -74,6 +82,7 @@ export const useWatchlistStore = create<WatchlistState>()(
       if (!url.startsWith('http://') && !url.startsWith('https://')) {
         throw new TypeError('URL must start with http:// or https://')
       }
+      noteEdit(url, 'add')
       const db = await loadDb()
       // Never overwrite an entry that already exists in Dexie: the in-memory list
       // can be empty right after login (a slow remote signer delays Phase 1's
@@ -99,6 +108,7 @@ export const useWatchlistStore = create<WatchlistState>()(
     },
 
     removeMint: async (url: string) => {
+      noteEdit(url, 'remove')
       await (await loadDb()).watchlist.delete(url)
       set(state => {
         state.mints = state.mints.filter(m => m !== url)
@@ -114,6 +124,7 @@ export const useWatchlistStore = create<WatchlistState>()(
     },
 
     resetInMemory: () => {
+      clearWatchlistEdits()
       set(state => {
         state.mints = []
         state.isLoaded = false
@@ -124,5 +135,6 @@ export const useWatchlistStore = create<WatchlistState>()(
     isWatching: (url: string) => {
       return get().mints.includes(url)
     },
-  }))
+  }
+  })
 )
