@@ -1782,11 +1782,13 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
    S8 (Where the mints run as tabs, one list at a time): board 2394.9 at 1440, 2859.4 at 1024, 2409.9 at 768, 3678.7 at 390,
    3835.7 at 320; the 768 and phone reservations are lowered to 2409 and 3500 (not a full sweep).
    S4 (2026-12-22): Most reliable and Score movers without the empty band under their rows. Re-measured on the same fixture:
-   stack 361.9 from 1280 (both cards of the row), nhi 356 at 401-767 and 381.5 up to 400, movers 711.9 up to 767. */
-.stats-page { --stats-reserve-board: 2060px; --stats-reserve-nhi: 330px; --stats-reserve-stack: 361.9px; --stats-reserve-sw: 0px; }
-@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2648px; --stats-reserve-nhi: 432px; --stats-reserve-stack: 420px; } }
-@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 2859px; --stats-reserve-nhi: 474px; } }
-@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2675px; --stats-reserve-nhi: 491px; --stats-reserve-stack: 372px; } }
+   stack 361.9 from 1280 (both cards of the row), nhi 356 at 401-767 and 381.5 up to 400, movers 711.9 up to 767.
+   2026-12-24: the figure tabs of Where the mints run lost the names under the bar (phones never had them): the board is
+   21.5 lower from 1024 (one row of tabs) and 43 at 768-1023 (two rows), the board reservations with it. */
+.stats-page { --stats-reserve-board: 2038px; --stats-reserve-nhi: 330px; --stats-reserve-stack: 361.9px; --stats-reserve-sw: 0px; }
+@media (max-width: 1279px) { .stats-page { --stats-reserve-board: 2626px; --stats-reserve-nhi: 432px; --stats-reserve-stack: 420px; } }
+@media (max-width: 1023px) { .stats-page { --stats-reserve-board: 2816px; --stats-reserve-nhi: 474px; } }
+@media (max-width: 768px)  { .stats-page { --stats-reserve-board: 2632px; --stats-reserve-nhi: 491px; --stats-reserve-stack: 372px; } }
 @media (max-width: 767px)  { .stats-page { --stats-reserve-board: 3799px; --stats-reserve-nhi: 356px; --stats-reserve-stack: 372px; --stats-reserve-sw: 414.6px; } }
 @media (max-width: 413px)  { .stats-page { --stats-reserve-sw: 432.8px; } }
 @media (max-width: 400px)  { .stats-page { --stats-reserve-nhi: 381.5px; } }
@@ -1932,10 +1934,8 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
 .stats-run-st-num.is-warn { color: var(--amber); }
 .stats-run-st-t { font-size: var(--fs-sm); line-height: 1.3; color: var(--text2); }
 .stats-run-stab:hover .stats-run-st-t, .stats-run-stab[aria-selected="true"] .stats-run-st-t { color: var(--text); }
-.stats-run-st-bar { display: flex; gap: 2px; height: 6px; margin: 9px 0 6px; border-radius: 9px; overflow: hidden; }
+.stats-run-st-bar { display: flex; gap: 2px; height: 6px; margin: 9px 0 4px; border-radius: 9px; overflow: hidden; }
 .stats-run-st-bar > i { height: 100%; }
-.stats-run-st-lg { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-label); color: var(--text3); }
-.stats-run-st-lg b { font-weight: 500; color: var(--text2); }
 .stats-run-lead { margin: 2px 0 6px; font-size: var(--fs-sm); color: var(--text2); }
 /* Touch: the 44px band of the ⓘ ends above the first row, which opens on a tap. */
 @media (pointer: coarse) { .stats-run-lead { margin-bottom: 14px; } }
@@ -1977,7 +1977,7 @@ a.stats-mrow:hover, a.stats-top5-row:hover { text-decoration: none; }
   .stats-run-st-ct { flex-direction: column; align-items: flex-start; gap: 4px; }
   .stats-run-st-num { font-size: var(--fs-xl); }
   .stats-run-st-t { font-size: var(--fs-label); }
-  .stats-run-st-lg { display: none; }
+  .stats-run-st-bar { margin-bottom: 6px; }
   .stats-run-stab { padding: 12px 14px 10px; }
 }
 
