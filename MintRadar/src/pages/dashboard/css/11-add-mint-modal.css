@@ -18,14 +18,8 @@
 .submit-probe-name { font-size: var(--fs-md); }
 .submit-probe-meta { font-size: var(--fs-label); font-family: var(--font-body); }
 
-.notify-more-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-/* What each "More alerts" pill triggers on and how often: an ⓘ after the last pill (owner 2026-12-11). */
-/* The pills sit 6 px apart: the left hit band matches that gap so it does not reach the last pill. */
+/* What the last three alerts trigger on and how often: an ⓘ after the last one (owner 2026-12-11). The left hit band
+   stays inside the 8 px gap, so it does not reach the label. */
 .notify-more-info { align-self: center; --tt-hit-l: 6px; }
 
 /* The filter tag's text is ~13 px high: its tooltip trigger is padded to 24 px (the close button sits beside the

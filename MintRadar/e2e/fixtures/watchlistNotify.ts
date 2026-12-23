@@ -56,7 +56,7 @@ export async function mockNotifyApi(page: Page): Promise<Api> {
 export interface Seed { url: string; down: boolean; up: boolean; confirmed: boolean }
 
 /** A logged-in user (real key) whose kind:10003 watchlist holds `urls`; flags are then written to IndexedDB.
- *  The bell of every card is pressed (W1, 2026-12-22: the switch and the pills are behind it) unless `open: false`. */
+ *  The bell of every card is pressed (W1, 2026-12-22: the four switches are behind it) unless `open: false`. */
 export async function openWatchlist(page: Page, opts: { urls?: string[]; seed?: Seed[]; size?: { width: number; height: number }; open?: boolean } = {}) {
   const { urls = URLS, seed = [], open = true, size = { width: 1440, height: 900 } } = opts
   const ev = finalizeEvent({ kind: 10003, created_at: Math.floor(Date.now() / 1000), tags: [], content: JSON.stringify(urls) }, sk)
@@ -118,6 +118,8 @@ export async function seedFlags(page: Page, seed: Seed[]) {
 export const card = (page: Page, url: string) => page.locator('.wl-grid .mint-card', { has: page.locator('.card-name', { hasText: NAME[url]! }) })
 /** The row's Alerts switch: "goes down" and "goes up" together (2026-11-19 mockup alignment; they were two pills). */
 export const alerts = (page: Page, url: string) => card(page, url).getByRole('switch', { name: new RegExp(`^Alerts for ${NAME[url]}`) })
+/** The other three alerts of the row: failed deposits or withdrawals, outdated software, deposits or withdrawals stop. */
+export const moreAlerts = (page: Page, url: string) => card(page, url).getByRole('switch', { name: /^Notify when / })
 /** The bell in the card's foot: opens the alert options, copper when any alert is on (2026-12-22). */
 export const bell = (page: Page, url: string) => card(page, url).getByRole('button', { name: new RegExp(`^Alerts for ${NAME[url]}: o(n|ff)$`) })
 /** Opens the alert options of every card (idempotent; also after a reload). */
@@ -125,7 +127,7 @@ export async function openAlerts(page: Page) {
   const bells = page.locator('.wl-grid .card-bell')
   await expect(bells.first()).toBeVisible()
   for (const b of await bells.all()) if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click()
-  await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(await bells.count())
+  await expect(page.locator('.wl-grid .notify-strip')).toHaveCount(await bells.count())
 }
 export const msg = (page: Page, url: string) => card(page, url).locator('.notify-strip-msg')
 export const flags = (page: Page, url: string) => page.evaluate(async (u) => {

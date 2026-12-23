@@ -10,13 +10,7 @@ import { moreAlertsNote } from '@/utils/tooltipTexts'
 import { InfoTooltip } from '@/components/InfoTooltip'
 
 
-const IcCheck = () => (
-  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-    <path d="M1.8 5.3L4 7.5L8.2 2.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-)
-
-/** Which control is waiting for the server: the Alerts switch or one of the three "More alerts" pills. */
+/** Which control is waiting for the server: "goes down or comes back" or one of the other three alerts. */
 type Pending = 'alerts' | NotifyField | null
 
 /**
@@ -40,8 +34,9 @@ export function AlertBell({ mintUrl, name, open, onToggle, controls }: { mintUrl
 }
 
 /**
- * The alert options of one watched mint, opened by its bell. The switch turns "goes down" and "goes up" on or off
- * together in ONE request; the other three are pills under it. Every control is on only
+ * The alert options of one watched mint, opened by its bell. Four switches of one look (owner 2026-12-24; the last
+ * three were checkboxes), independent of each other. The first turns "goes down" and "goes up" on or off together in ONE
+ * request. Every control is on only
  * when the server confirmed it (confirmedNotify): a press stays pending until the server answers and never shows "on"
  * early. Returns null until the IndexedDB entry is read.
  */
@@ -72,57 +67,42 @@ export function WatchAlerts({ mintUrl, name, id }: { mintUrl: string; name: stri
     })
   }
 
-  const moreIsOn: Record<'notifyOnMintMeltIssues' | 'notifyOnVersionOutdated' | 'notifyOnNutLoss', boolean> = {
-    notifyOnMintMeltIssues: more.mintMelt,
-    notifyOnVersionOutdated: more.versionOutdated,
-    notifyOnNutLoss: more.nutLoss,
-  }
-  const pill = (field: keyof typeof moreIsOn, text: string, label: string) => {
-    const on = moreIsOn[field]
+  /** One alert: a switch and its words. The words are a label, so pressing them switches it too. */
+  const row = (which: Exclude<Pending, null>, on: boolean, changes: Partial<Record<NotifyField, boolean>>, text: string, label: string, info?: ReactNode) => {
+    const switchId = `${id}-${which}`
     return (
-      <button
-        type="button"
-        className={`notify-pill${on ? ' on' : ''}`}
-        aria-pressed={on}
-        aria-label={label}
-        aria-busy={pending === field || undefined}
-        disabled={pending !== null}
-        onClick={e => { e.stopPropagation(); send(field, { [field]: !on }, !on) }}
-      >
-        <span className="notify-pill-icon" aria-hidden="true">
-          {pending === field ? <span className="notify-spinner" /> : on ? <IcCheck /> : null}
-        </span>
-        <span>{text}</span>
-      </button>
+      <div className="notify-strip-row">
+        <button
+          type="button"
+          role="switch"
+          id={switchId}
+          className="wl-switch"
+          aria-checked={on}
+          aria-label={label}
+          aria-busy={pending === which || undefined}
+          disabled={pending !== null}
+          onClick={() => send(which, changes, !on)}
+        >
+          {pending === which && <span className="notify-spinner" aria-hidden="true" />}
+        </button>
+        <label className="wl-switch-label" htmlFor={switchId} aria-hidden="true">{text}</label>
+        {info}
+      </div>
     )
   }
 
   return (
     <div className="notify-strip" id={id} onClick={e => e.stopPropagation()}>
-      <div className="notify-strip-row" role="group" aria-label={`Alerts for ${name}`}>
-        <button
-          type="button"
-          role="switch"
-          className="wl-switch"
-          aria-checked={alertsOn}
-          aria-label={`Alerts for ${name}: a private message when it goes down or comes back`}
-          aria-busy={pending === 'alerts' || undefined}
-          disabled={pending !== null}
-          onClick={() => send('alerts', { notifyOnDown: !alertsOn, notifyOnUp: !alertsOn }, !alertsOn)}
-        >
-          {pending === 'alerts' && <span className="notify-spinner" aria-hidden="true" />}
-        </button>
-        <span className="wl-switch-label" aria-hidden="true">Goes down or comes back</span>
+      <div className="notify-list" role="group" aria-label={`Alerts for ${name}`}>
+        {row('alerts', alertsOn, { notifyOnDown: !alertsOn, notifyOnUp: !alertsOn }, 'Goes down or comes back', `Alerts for ${name}: a private message when it goes down or comes back`)}
+        {/* Owner-approved review 2026-12-16 (WL1): what happens, in the words of Mint Detail; the NUT numbers are in the ⓘ. */}
+        {row('notifyOnMintMeltIssues', more.mintMelt, { notifyOnMintMeltIssues: !more.mintMelt }, 'Failed deposits or withdrawals', `Notify when deposits or withdrawals at ${name} keep failing`)}
+        {row('notifyOnVersionOutdated', more.versionOutdated, { notifyOnVersionOutdated: !more.versionOutdated }, 'Outdated software', `Notify when ${name} runs outdated software`)}
+        {/* What triggers the last three and how often: behind an ⓘ after the last one (owner 2026-12-11; a visible line
+            from 2026-10-14 made the open card much taller). */}
+        {row('notifyOnNutLoss', more.nutLoss, { notifyOnNutLoss: !more.nutLoss }, 'Deposits or withdrawals stop', `Notify when ${name} stops deposits or withdrawals (NUT-04 or NUT-05)`,
+          <InfoTooltip text={moreAlertsNote()} label="When these alerts are sent" width={300} className="notify-more-info" />)}
       </div>
-        <div className="notify-more-pills">
-          {/* Owner-approved review 2026-12-16 (WL1): what happens, in the words of Mint Detail; the NUT numbers are in the ⓘ. */}
-          {pill('notifyOnMintMeltIssues', 'Failed deposits or withdrawals', `Notify when deposits or withdrawals at ${name} keep failing`)}
-          {pill('notifyOnVersionOutdated', 'Outdated software', `Notify when ${name} runs outdated software`)}
-          {pill('notifyOnNutLoss', 'Deposits or withdrawals stop', `Notify when ${name} stops deposits or withdrawals (NUT-04 or NUT-05)`)}
-          {/* What triggers each pill and how often: behind an ⓘ after the pills (owner 2026-12-11; a visible line
-              from 2026-10-14 made the open card much taller). */}
-          <InfoTooltip text={moreAlertsNote()} label="When these alerts are sent" width={300} className="notify-more-info" />
-        </div>
       <div className="notify-strip-msg" role="status">{error}</div>
     </div>
   )
