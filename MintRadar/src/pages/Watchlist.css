@@ -668,13 +668,12 @@
 }
 
 /* ── Watched mints as cards with their alerts (owner, 2026-11-19: the rows did not read as clickable) ─────────────────
-   The Mints page card; under its foot the Alerts switch, "More alerts" and the message (WatchAlerts). */
+   The Mints page card; under its foot the four alert switches and the message (WatchAlerts). */
 .watchlist-page .mint-card .notify-strip { display: block; margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--border); position: relative; z-index: 1; }
 .watchlist-page .mint-card .notify-strip-row { display: flex; align-items: center; gap: 8px; }
-.watchlist-page .mint-card .notify-more-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.watchlist-page .mint-card .notify-list { display: grid; gap: 12px; }
 .watchlist-page .mint-card .notify-strip-msg { margin-top: 6px; font-size: var(--fs-xs); color: color-mix(in srgb, var(--red) 75%, var(--text)); }
 .watchlist-page .mint-card .notify-strip-msg:empty { display: none; }
-.watchlist-page .mint-card .notify-pill.on { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }
 
 /* The switch of the mockup: copper when on; a spinner while the server has not answered. */
 .wl-switch {
@@ -694,7 +693,6 @@
 .wl-switch::before { content: ''; position: absolute; inset: -12px -6px; }
 @media (prefers-reduced-motion: reduce) { .wl-switch::after { transition: none; } }
 .wl-switch-label { font-size: var(--fs-xs); color: var(--text2); }
-.watchlist-page .mint-card .notify-pill.on { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }
 
 
 /* "Recommended by follows" in the same language as the panel above (sentence case in the text face, the NIP tag in
@@ -732,29 +730,22 @@
 .watchlist-page .wl-login-what summary.disclosure-row { min-height: 44px; color: var(--text); font-weight: 500; }
 .watchlist-page .wl-login-what summary.disclosure-row::before { content: none; }
 
-/* Watchlist check 2026-12-16 (S4 of the UI/UX review): the "More alerts" choices are checkboxes, so they look like the
-   Filters checkboxes (copper square with a tick) on a 32 px row with the button corner, not round pills with a grey box. */
-.watchlist-page .mint-card .notify-pill { height: var(--btn-h-sm); padding: 0 10px; border-radius: var(--btn-r); gap: 8px; font-size: var(--fs-label); color: var(--text2); }
-.watchlist-page .mint-card .notify-pill-icon { width: 14px; height: 14px; padding: 0; border: 1.5px solid var(--text3); border-radius: 4px; box-sizing: border-box; color: var(--btn-primary-ink); }
-.watchlist-page .mint-card .notify-pill.on { background: transparent; border-color: var(--border-strong); color: var(--text); }
-.watchlist-page .mint-card .notify-pill.on .notify-pill-icon { background: var(--action); border-color: var(--action); }
-.watchlist-page .mint-card .notify-pill:hover { border-color: var(--action); }
-.watchlist-page .mint-card .notify-pill-icon svg { width: 10px; height: 10px; }
-.watchlist-page .mint-card .notify-pill-icon .notify-spinner { color: var(--text2); }
-
-/* Owner-approved review 2026-12-16 (WL2): the Alerts switch and its words read as the card's main control after login
-   (40 x 22 switch, 13 px text in the text colour); "More alerts" is a copper disclosure like every other one (S5). */
+/* Owner-approved review 2026-12-16 (WL2): a 40 x 22 switch with 13 px words in the text colour. All four alerts
+   since 2026-12-24. */
 .watchlist-page .wl-switch { width: 40px; height: 22px; }
 .watchlist-page .wl-switch::after { width: 16px; height: 16px; }
 .watchlist-page .wl-switch[aria-checked="true"]::after { transform: translateX(18px); }
-.watchlist-page .wl-switch-label { font-size: var(--fs-label); color: var(--text); }
+.watchlist-page .wl-switch-label { font-size: var(--fs-label); color: var(--text); cursor: pointer; }
+.watchlist-page .wl-switch:disabled + .wl-switch-label { cursor: progress; }
 /* WL3: the status row is the same height with or without the compare button, so every Alerts row in a grid row lines up. */
 .watchlist-page .mint-card .card-foot { height: 44px; }
-.watchlist-page .wl-switch::before { inset: -11px -6px; } /* 22 + 2 x 11 = 44 px tap band */
-/* W1 (2026-12-22): the pills stand right under the switch, so on touch the 44 px bands must not cover each other. */
+/* The switches stand 34 px apart with a mouse and 44 px apart on touch; the hit bands meet but never overlap. */
+.watchlist-page .wl-switch::before { inset: -6px; }
 @media (pointer: coarse) {
-  .watchlist-page .mint-card .notify-more-pills { margin-top: 17px; gap: 12px 6px; }
-  .watchlist-page .mint-card .notify-pill::before { top: -6px; bottom: -6px; }
+  .watchlist-page .mint-card .notify-strip { padding-top: 16px; padding-bottom: 6px; }
+  .watchlist-page .mint-card .notify-list { gap: 22px; }
+  .watchlist-page .wl-switch::before { inset: -11px -6px; } /* 22 + 2 x 11 = 44 px */
+  .watchlist-page .wl-switch-label { padding-block: 13px; margin-block: -13px; }
 }
 
 /* N3 (report 2026-12-20): which watched mints can fail together. */

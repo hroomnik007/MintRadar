@@ -65,12 +65,12 @@
 
 /* M4 (review 2026-12-19): what a "Show …" / "More …" / Filters control reveals fades and slides in over --d2 instead of
    appearing in one frame. Only content that does not exist at page load is listed (inactive keysets, the rows of a
-   phone column past its first five, the three alert pills, the desktop Filters panel), so nothing animates on load. */
-.md-keyset-row.is-inactive, .notify-more-pills, .filter-panel.fp:not(.fp-sheet) {
+   phone column past its first five, the alert switches, the desktop Filters panel), so nothing animates on load. */
+.md-keyset-row.is-inactive, .notify-list, .filter-panel.fp:not(.fp-sheet) {
   transition: opacity var(--d2) var(--eo), translate var(--d2) var(--eo);
 }
 @starting-style {
-  .md-keyset-row.is-inactive, .notify-more-pills, .filter-panel.fp:not(.fp-sheet) {
+  .md-keyset-row.is-inactive, .notify-list, .filter-panel.fp:not(.fp-sheet) {
     opacity: 0; translate: 0 -4px;
   }
 }

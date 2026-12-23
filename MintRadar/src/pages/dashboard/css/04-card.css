@@ -429,10 +429,7 @@
   color: var(--t3);
 }
 
-/* Watchlist-only footer strip: divider, "NOTIFY" label, two toggle pills ("Goes down", "Goes up").
-   Rendered by NotifyStrip (Watchlist cards only). Pills are 26px visible with a 44px touch target
-   through an invisible ::before; width never changes between states (the check/spinner slot is
-   always reserved). */
+/* The alert switches of a Watchlist card (WatchAlerts in NotifyStrip.tsx); sizes are in Watchlist.css. */
 .notify-strip {
   margin-top: 8px;
   padding-top: 8px;
@@ -443,59 +440,6 @@
   align-items: center;
   gap: 6px;
 }
-.notify-strip-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-right: auto;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.07em;
-  color: var(--text2);
-  font-family: var(--font-mono);
-}
-.notify-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 9px;
-  box-sizing: border-box;
-  background: transparent;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  color: var(--text2);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  font-family: var(--font-body);
-  white-space: nowrap;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background var(--transition), border-color var(--transition), color var(--transition);
-}
-.notify-pill:hover { border-color: var(--text3); }
-.notify-pill:disabled { cursor: progress; }
-.notify-pill.on {
-  background: var(--accent-dim);
-  border-color: var(--accent-brd);
-  color: var(--accent);
-}
-.notify-pill.on:hover { border-color: var(--accent); }
-.notify-pill:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.notify-pill-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 10px;
-  height: 10px;
-  /* An empty box while off, a filled one with the tick while on: without it an off pill looked like a plain label. */
-  box-sizing: content-box;
-  padding: 1px;
-  border: 1px solid var(--text3);
-  border-radius: 3px;
-}
-.notify-pill.on .notify-pill-icon { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .notify-spinner {
   width: 9px;
   height: 9px;
@@ -513,8 +457,4 @@
   color: var(--amber);
 }
 .notify-strip-msg:empty { display: none; }
-/* Touch: visible height stays 26px; an invisible extension (10px above/below the 24px padding box inside the 1px border) brings the target to 44px. */
-@media (pointer: coarse), (max-width: 600px) {
-  .notify-pill::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
-}
 

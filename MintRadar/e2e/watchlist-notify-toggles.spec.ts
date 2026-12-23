@@ -3,17 +3,17 @@ import { installApiMocks, mockRelays, loginAs } from './fixtures/mocks'
 import { measureEffective } from './fixtures/contrast'
 import {
   KNOWN, ALPHA, BRAVO, CHARLIE, DELTA, NAME, mockNotifyApi, openWatchlist,
-  card, alerts, bell, openAlerts, msg, flags, subscribeCalls,
+  card, alerts, moreAlerts, bell, openAlerts, msg, flags, subscribeCalls,
 } from './fixtures/watchlistNotify'
 import { flush, layoutReady, resize } from './fixtures/settle'
 
-// Watchlist alerts (W1, 2026-12-22): the bell in the card's foot opens one switch ("goes down" and "goes up" together in
-// ONE request) and three pills. Every control is on only after the server confirmed it.
+// Watchlist alerts (W1, 2026-12-22): the bell in the card's foot opens four switches; the first is "goes down" and "goes
+// up" together in ONE request. Every control is on only after the server confirmed it.
 
 const SHOTS = process.env['SHOTS']
 
 test.describe('Watchlist alerts', () => {
-  test('card: the bell opens a named group with the switch and three pills, all off by default', async ({ page }) => {
+  test('card: the bell opens a named group with four switches, all off by default', async ({ page }) => {
     await mockNotifyApi(page)
     await openWatchlist(page, { open: false })
     await expect(page.locator('.wl-grid .notify-strip')).toHaveCount(0)
@@ -26,7 +26,7 @@ test.describe('Watchlist alerts', () => {
     await expect(group).toBeVisible()
     await expect(alerts(page, ALPHA)).toHaveAttribute('aria-checked', 'false')
     await expect(alerts(page, ALPHA)).toHaveAccessibleName(`Alerts for ${NAME[ALPHA]}: a private message when it goes down or comes back`)
-    await expect(card(page, ALPHA).locator('.notify-pill')).toHaveCount(3)
+    await expect(group.getByRole('switch')).toHaveCount(4)
     await bell(page, ALPHA).click()
     await expect(page.locator('.wl-grid .notify-strip')).toHaveCount(0)
     // The alerts belong to the Watchlist only.
@@ -69,25 +69,28 @@ test.describe('Watchlist alerts', () => {
     expect(await flags(page, ALPHA)).toEqual({ down: false, up: false, confirmed: true })
   })
 
-  test('the three pills: pending until the server answers, five flags sent, the switch is unchanged', async ({ page }) => {
+  test('the other three: same switch, pending until the server answers, five flags sent, the first switch is unchanged', async ({ page }) => {
     const api = await mockNotifyApi(page)
     await openWatchlist(page)
-    const more = card(page, ALPHA).locator('.notify-more-pills')
-    await expect(more.locator('.notify-pill')).toHaveText(['Failed deposits or withdrawals', 'Outdated software', 'Deposits or withdrawals stop'])
-    for (const b of await more.locator('.notify-pill').all()) {
-      await expect(b).toHaveClass(/notify-pill/)
-      await expect(b).toHaveAttribute('aria-pressed', 'false')
-      expect((await b.boundingBox())!.height).toBeCloseTo(32, 0) // a 32 px checkbox row since 2026-12-16 (was a 26 px pill)
+    await expect(card(page, ALPHA).locator('.wl-switch-label')).toHaveText(['Goes down or comes back', 'Failed deposits or withdrawals', 'Outdated software', 'Deposits or withdrawals stop'])
+    const first = (await alerts(page, ALPHA).boundingBox())!
+    await expect(moreAlerts(page, ALPHA)).toHaveCount(3)
+    for (const s of await moreAlerts(page, ALPHA).all()) {
+      await expect(s).toHaveAttribute('aria-checked', 'false')
+      const b = (await s.boundingBox())!
+      expect([b.x, b.width, b.height]).toEqual([first.x, first.width, first.height]) // one look, one column
     }
     api.mode = 'gate'
-    const pill = more.getByRole('button', { name: /deposits or withdrawals at .* keep failing/ })
-    await pill.click()
-    await expect(pill).toBeDisabled()
+    const failed = moreAlerts(page, ALPHA).first()
+    await expect(failed).toHaveAccessibleName(`Notify when deposits or withdrawals at ${NAME[ALPHA]} keep failing`)
+    await card(page, ALPHA).getByText('Failed deposits or withdrawals').click() // the words switch it too
+    await expect(failed).toBeDisabled()
     await expect(alerts(page, ALPHA)).toBeDisabled() // one request per mint at a time
-    await expect(pill).toHaveAttribute('aria-pressed', 'false')
-    await expect(pill.locator('.notify-spinner')).toBeVisible()
+    await expect(failed).toHaveAttribute('aria-checked', 'false')
+    await expect(failed.locator('.notify-spinner')).toBeVisible()
     await api.release()
-    await expect(pill).toHaveAttribute('aria-pressed', 'true')
+    await expect(failed).toHaveAttribute('aria-checked', 'true')
+    expect(subscribeCalls(api)).toHaveLength(1)
     expect(subscribeCalls(api)[0]!.body).toMatchObject({
       mintUrl: ALPHA, notifyOnDown: false, notifyOnUp: false,
       notifyOnMintMeltIssues: true, notifyOnVersionOutdated: false, notifyOnNutLoss: false,
@@ -96,8 +99,8 @@ test.describe('Watchlist alerts', () => {
     await expect(bell(page, ALPHA)).toHaveAccessibleName(`Alerts for ${NAME[ALPHA]}: on`)
     await expect(bell(page, ALPHA)).toHaveClass(/\bon\b/)
     api.mode = 'ok'
-    await pill.click()
-    await expect(pill).toHaveAttribute('aria-pressed', 'false')
+    await failed.click()
+    await expect(failed).toHaveAttribute('aria-checked', 'false')
     expect(api.calls.map(c => c.path)).toEqual(['subscribe', 'unsubscribe'])
   })
 
@@ -239,11 +242,10 @@ test.describe('Watchlist alerts', () => {
     await api.release()
   })
 
-  test('the switch label, a pill and the explainer reach 4.5:1', async ({ page }) => {
+  test('the switch labels and the explainer reach 4.5:1', async ({ page }) => {
     await mockNotifyApi(page)
     await openWatchlist(page)
-    expect((await measureEffective(card(page, ALPHA).locator('.wl-switch-label'))).ratio).toBeGreaterThanOrEqual(4.5)
-    expect((await measureEffective(card(page, ALPHA).locator('.notify-pill').first())).ratio).toBeGreaterThanOrEqual(4.5)
+    expect((await measureEffective(card(page, ALPHA).locator('.wl-switch-label').first())).ratio).toBeGreaterThanOrEqual(4.5)
     expect((await measureEffective(page.locator('.wl-notify-explainer'))).ratio).toBeGreaterThanOrEqual(4.5)
   })
 
@@ -308,7 +310,7 @@ test.describe('Watchlist alerts', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `page overflow at ${width}px`).toBeLessThanOrEqual(0)
       const out = await page.evaluate(() => [...document.querySelectorAll('.wl-grid .mint-card')].flatMap(row => {
         const c = row.getBoundingClientRect()
-        return [...row.querySelectorAll('button, .notify-strip-msg, .notify-more-pills')]
+        return [...row.querySelectorAll('button, .notify-strip-msg, .wl-switch-label')]
           .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > c.right + 0.5 || r.left < c.left - 0.5) })
           .map(el => el.className)
       }))
@@ -321,20 +323,21 @@ test.describe('Watchlist alerts', () => {
 
   test.describe('touch', () => {
     test.use({ hasTouch: true, isMobile: true })
-    test('the switch has a 44px tall hit area (visible height 22px since 2026-12-16)', async ({ page }) => {
+    test('every switch has a 44px tall hit area (visible height 22px since 2026-12-16)', async ({ page }) => {
       await mockNotifyApi(page)
       await openWatchlist(page, { size: { width: 1100, height: 900 } })
-      const sw = alerts(page, ALPHA)
-      await sw.scrollIntoViewIfNeeded()
-      const box = (await sw.boundingBox())!
-      expect(box.height).toBeCloseTo(22, 0)
-      const hits = await sw.evaluate((el, b) => {
-        const x = b.x + b.width / 2
-        const at = (dy: number) => { const t = document.elementFromPoint(x, b.y + b.height / 2 + dy); return !!t && (t === el || el.contains(t)) }
-        return { inside: at(-21) && at(21), outside: at(-25) || at(25) }
-      }, box)
-      expect(hits.inside, JSON.stringify(hits)).toBe(true)
-      expect(hits.outside).toBe(false)
+      for (const sw of [alerts(page, ALPHA), ...await moreAlerts(page, ALPHA).all()]) {
+        await sw.scrollIntoViewIfNeeded()
+        const box = (await sw.boundingBox())!
+        expect(box.height).toBeCloseTo(22, 0)
+        const hits = await sw.evaluate((el, b) => {
+          const x = b.x + b.width / 2
+          const at = (dy: number) => { const t = document.elementFromPoint(x, b.y + b.height / 2 + dy); return !!t && (t === el || el.contains(t)) }
+          return { inside: at(-21) && at(21), outside: at(-25) || at(25) }
+        }, box)
+        expect(hits.inside, JSON.stringify(hits)).toBe(true)
+        expect(hits.outside).toBe(false)
+      }
     })
   })
 

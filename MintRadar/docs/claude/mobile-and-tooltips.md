@@ -343,7 +343,7 @@ only when it applies (all in `tooltipTexts.ts`; `e2e/tooltip-promoted-lines.spec
   <= 640 px, so the "New" badge KEEPS a (shorter) tooltip, `newMintBadgeText()`; the breakdown dialog's visible formula line also states the cap.
 - Operator reviews: `.reviews-disclaimer` line `OPERATOR_REVIEW_NOTE` above the filters (only when an operator review is listed); the badge is a plain span.
 - Watchlist "More alerts": was `.notify-more-note` under the three pills; since 2026-12-11 (owner: the open card grew too tall) it is an
-  `InfoTooltip` (`.notify-more-info`, name "When these alerts are sent") after the last pill, present only while the row is open
+  `InfoTooltip` (`.notify-more-info`, name "When these alerts are sent") after the last switch, present only while the row is open
   (`moreAlertsNote()`: what triggers each alert and the 12 h / 24 h limits, built from the same constants as the backend's
   `alertTriggers.ts` / `notificationLimits.ts`). The `watchlist-3-notify` trigger count stays 0 because the rows start closed.
 - The swap bar's outcome marks (still `title`s, hover values) read "OK · 13 Oct 2026, 19:59 UTC" (`formatDateTimeUtc()` in `utils/formatDate.ts`), not the raw ISO timestamp; the extraction fixture normalises both forms (`<ISO>`, `<DATE>`) because the mock times move with the clock.
