@@ -5,7 +5,7 @@ import RouteError from '@/components/RouteError'
 import Dashboard from '@/pages/Dashboard'
 // Watchlist.css and MintDetail.css stay in the initial (render-blocking) CSS although their pages are lazy: Dashboard,
 // the compare picker / comparison modal, the login modal and the cards rely on rules in them (.cmp-overlay, .cmp-modal,
-// .rv-modal*, .rv-btn-*, .md-watch-star, the .sk-* skeletons) and on their cascade position. Imported here, where the
+// .md-watch-star, the .sk-* skeletons) and on their cascade position. Imported here, where the
 // eager Watchlist / MintNaddr imports used to put them, so the bundled CSS order is unchanged
 // (docs/claude/deploy-and-infra.md, "Code splitting & bundle layout").
 import '@/pages/Watchlist.css'
@@ -14,6 +14,7 @@ import '@/pages/MintDetail.css'
 import '@/styles/dialogs-1216.css'
 import '@/styles/controls-1216.css'
 import '@/styles/review-1219.css'
+import '@/styles/round3-1222.css'
 import Learn from '@/pages/Learn'
 import LearnModule from '@/pages/LearnModule'
 import Wallets from '@/pages/Wallets'
@@ -38,6 +39,7 @@ const viewportFallback = (
 const statsFallback = (
   <div style={{ minHeight: '100vh' }}>
     <StatsPageHead />
+    <div className="stats-tabs-space" aria-hidden="true" />
     <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text3)', fontFamily: 'var(--font-body)', fontSize: 13, maxWidth: 'var(--dash-chrome-max)', marginInline: 'auto', width: '100%', boxSizing: 'content-box' }}>Loading…</div>
   </div>
 )

@@ -1,22 +1,23 @@
-import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { preloadMintDetailPage, prefetchStats, savesData, scheduleStatsWarmup } from '@/core/mint/prefetch'
 import { keepsScroll } from '@/utils/statsReturn'
 import { QRCodeSVG } from 'qrcode.react'
-import { KeyRound, TriangleAlert, Menu, X, ChevronDown, ChevronRight } from 'lucide-react'
+import { KeyRound, TriangleAlert, Menu, X, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useWatchlistSync } from '@/hooks/useWatchlistSync'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { loadNostrClient } from '@/core/nostr/lazy'
-import { isMobileDevice, isAndroidDevice } from '@/utils/isMobileDevice'
+import { isMobileDevice } from '@/utils/isMobileDevice'
 import type { PairingStage } from '@/core/nostr/client'
 import { NavLogo } from './NavLogo'
 import { PairingStatus } from './PairingStatus'
 import { AccountMenu } from './AccountMenu'
 import './AppShell.css'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
+import { OPEN_LOGIN_EVENT, type WatchAfterLogin } from '@/utils/openLogin'
 
 const IcClose = () => (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -76,40 +77,25 @@ function shortenPairingUri(uri: string): string {
   return `${uri.slice(0, 26)}…${uri.slice(-12)}`
 }
 
-// Method-specific heading + subheading shown once a method is picked and the
-// three-way list collapses to the focused view.
+// Heading + subheading of a method's own view, shown once it is picked.
 const FOCUS_COPY = {
   nip07: {
-    title: 'Nostr extension',
-    subtitle: 'Sign in with Alby, nos2x or any NIP-07 signer — your key never leaves the extension.',
+    title: 'Browser extension',
+    subtitle: 'Alby, nos2x or any NIP-07 signer. Your key never leaves the extension.',
   },
   nsec: {
-    title: 'Nostr key (nsec)',
-    subtitle: 'Your key is held in this browser\'s memory for this session, cleared on logout.',
+    title: 'Paste a Nostr (nsec) key',
+    subtitle: 'Kept in this tab’s memory and wiped when you log out or reload.',
   },
   'remote-signer': {
-    title: 'Connect a remote signer',
+    title: 'Connect your signer app',
     subtitle: 'Your key stays in your signer. This site can never see it.',
   },
 } as const
 
-
-type LoginMethodChoice = { id: 'nip07' | 'remote-signer'; title: string; desc: string; icon: ReactNode }
-const NIP07_CHOICE: LoginMethodChoice = { id: 'nip07', title: 'Nostr extension', desc: 'Sign in with Alby, nos2x or any NIP-07 signer', icon: <IcPuzzle /> }
-const REMOTE_SIGNER_CHOICE: LoginMethodChoice = { id: 'remote-signer', title: 'Remote signer', desc: 'Sign in with Amber, Primal or any NIP-46 signer — your key stays on your phone', icon: <IcQrcode /> }
-
-/**
- * The first two login methods, in picker order. A phone or tablet browser gets Remote signer first: NIP-07 extensions do
- * not run in most mobile browsers (Chrome, Safari), a signer app does. A desktop keeps Nostr extension first. "Nostr key
- * (nsec)" is always the third row, after these two.
- */
-function loginMethodOrder(mobile: boolean): readonly LoginMethodChoice[] {
-  return mobile ? [REMOTE_SIGNER_CHOICE, NIP07_CHOICE] : [NIP07_CHOICE, REMOTE_SIGNER_CHOICE]
-}
-
 /** "New to Nostr?": apps where a person can create a Nostr account; MintRadar never generates a key itself. */
 const NEW_TO_NOSTR_APPS: readonly { name: string; href: string; desc: string }[] = [
-  { name: 'Primal', href: 'https://primal.net', desc: 'creates an account on iOS, Android or the web and can sign in here as a remote signer' },
+  { name: 'Primal', href: 'https://primal.net', desc: 'creates an account on iOS, Android or the web and can sign in here as a signer app' },
   { name: 'Amber', href: 'https://github.com/greenart7c3/Amber', desc: 'an Android app that keeps your key and signs for other apps' },
   { name: 'Alby', href: 'https://getalby.com', desc: 'a browser extension for desktop that keeps your key' },
 ]
@@ -172,6 +158,17 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // G2: the mint whose star opened the login dialog. It is added right after the login, before useWatchlistSync starts (this
+  // effect comes first), exactly as a star tapped during the sync; closing the dialog without a login drops it.
+  const [watchAfterLogin, setWatchAfterLogin] = useState<WatchAfterLogin | null>(null)
+  const watchAfterLoginRef = useRef<WatchAfterLogin | null>(null)
+  const loggedInPubkey = useAuthStore(state => state.profile?.pubkey ?? null)
+  useEffect(() => {
+    const wish = watchAfterLoginRef.current
+    if (loggedInPubkey === null || wish === null) return
+    watchAfterLoginRef.current = null
+    void useWatchlistStore.getState().addMint(wish.url)
+  }, [loggedInPubkey])
   useWatchlistSync()
   const profile = useAuthStore(state => state.profile)
   const authMethod = useAuthStore(state => state.method)
@@ -192,12 +189,11 @@ export function AppShell() {
   const dismissWatchlistNotice = useWatchlistStore(state => state.dismissNotice)
 
   const [showLoginModal, setShowLoginModal] = useState(false)
-  // Phone or tablet browser (user agent; does not change during a visit): the Remote signer view leads with
-  // "Open in signer app" there, and a missing extension offers the signer app.
+  // Phone or tablet browser (user agent; does not change during a visit): the signer app opens on the same device there, so
+  // its view leads with "Open in signer app" instead of a code.
   const mobileDevice = isMobileDevice()
   const [loginMethod, setLoginMethod] = useState<'nip07' | 'nsec' | 'remote-signer'>('nip07')
-  // false → the three-method picker is shown; true → collapsed to the focused
-  // view for `loginMethod`, with a "Back" link to return to the picker.
+  // false → the method list; true → the view of `loginMethod`, with a "Back" link.
   const [methodPicked, setMethodPicked] = useState(false)
   // "New to Nostr?" under the three methods: a short text with apps where an account can be made (no key is generated here).
   const [showNewToNostr, setShowNewToNostr] = useState(false)
@@ -217,19 +213,27 @@ export function AppShell() {
   // replaces/clears it so a late load never opens sockets for an abandoned attempt.
   const pairingAttemptRef = useRef<object | null>(null)
 
+  // Phone: "Open my signer app" hands the pairing link to the app as soon as it exists; "Open in signer app" in the next
+  // view is the same link once more, for a browser that did not open it.
+  const openSignerRef = useRef(false)
+
   const [nip07Available, setNip07Available] = useState(false)
   useEffect(() => {
     const check = () => setNip07Available(typeof window !== 'undefined' && !!window.nostr)
     check()
     const timer = setTimeout(check, 500)
     return () => clearTimeout(timer)
-  }, [])
+  }, [showLoginModal]) // again when the dialog opens: an extension switched on meanwhile
+
+  const extensionFirst = nip07Available && !mobileDevice
 
   // Close the modal and reset all its local state — single close path used by
   // overlay click, X button, Cancel, Escape, and successful login.
   const dialogRef = useModalFocus()
   const closeLoginModal = useCallback(() => {
     setShowLoginModal(false)
+    setWatchAfterLogin(null)
+    if (useAuthStore.getState().profile === null) watchAfterLoginRef.current = null
     setNsecInput('')
     setNsecError('')
     setLoginMethod('nip07')
@@ -261,9 +265,14 @@ export function AppShell() {
 
   // Allow any page to open the login modal via custom event
   useEffect(() => {
-    const handler = () => setShowLoginModal(true)
-    window.addEventListener('mintradar:open-login', handler)
-    return () => window.removeEventListener('mintradar:open-login', handler)
+    const handler = (e: Event) => {
+      const watch = (e as CustomEvent<WatchAfterLogin | null>).detail ?? null
+      watchAfterLoginRef.current = watch
+      setWatchAfterLogin(watch)
+      setShowLoginModal(true)
+    }
+    window.addEventListener(OPEN_LOGIN_EVENT, handler)
+    return () => window.removeEventListener(OPEN_LOGIN_EVENT, handler)
   }, [])
 
   function handleLogout() {
@@ -290,6 +299,10 @@ export function AppShell() {
       cancel = cancelPairing
       qrCancelRef.current = cancel
       setQrUri(uri)
+      if (openSignerRef.current) {
+        openSignerRef.current = false
+        window.location.assign(uri)
+      }
       setPairingInfo({ deadline, relayConnected })
       setPairingStage('awaiting-signer')
       setCopiedUri(false)
@@ -319,9 +332,10 @@ export function AppShell() {
   // Abort a live pairing if the component ever unmounts.
   useEffect(() => () => { qrCancelRef.current?.(); pairingAttemptRef.current = null }, [])
 
-  // Tear down a live Remote-signer pairing (websockets + QR state). Shared by the
-  // "Back" link and any other path that leaves the focused Remote-signer view.
+  // Tear down a live signer-app pairing (websockets + QR state). Shared by the
+  // "Back" link and any other path that leaves the signer-app view.
   const teardownPairing = useCallback(() => {
+    openSignerRef.current = false
     qrCancelRef.current?.()
     qrCancelRef.current = null
     pairingAttemptRef.current = null
@@ -356,7 +370,7 @@ export function AppShell() {
   function selectMethod(id: 'nip07' | 'nsec' | 'remote-signer') {
     setLoginMethod(id)
     setMethodPicked(true)
-    if (id === 'remote-signer') startPairing()
+    if (id === 'remote-signer') { openSignerRef.current = mobileDevice; startPairing() }
     else if (id === 'nip07' && nip07Available) void connectNip07()
   }
 
@@ -476,49 +490,57 @@ export function AppShell() {
             {!methodPicked ? (
               <>
                 <div className="nostr-modal-header">
-                  <div className="nostr-modal-icon"><KeyRound size={18} strokeWidth={1.75} aria-hidden="true" /></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="nostr-modal-title" id="nostr-modal-title">Log in with Nostr</div>
-                    <div className="nostr-modal-subtitle">MintRadar uses your Nostr identity to save watchlists and post reviews. No email, no password.</div>
+                    <div className="nostr-modal-title" id="nostr-modal-title">{watchAfterLogin ? `Log in to watch ${watchAfterLogin.name}` : 'Log in with Nostr'}</div>
+                    <div className="nostr-modal-subtitle">
+                      {watchAfterLogin
+                        ? 'It goes on your watchlist as soon as you are in. Your key stays in your signer.'
+                        : 'For your watchlist, alerts and reviews. Your key stays in your signer; we only see your public key.'}
+                    </div>
                   </div>
                   <button type="button" className="nostr-modal-close" onClick={closeLoginModal} aria-label="Close">
                     <IcClose />
                   </button>
                 </div>
 
-                <div className="nostr-modal-methods">
-                  {loginMethodOrder(isMobileDevice()).map(m => (
-                    <div
-                      key={m.id}
-                      className="nostr-method-card"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => selectMethod(m.id)}
-                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMethod(m.id) } }}
-                    >
-                      <div className="nostr-method-icon">{m.icon}</div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div className="nostr-method-title">{m.title}</div>
-                        <div className="nostr-method-desc">{m.desc}</div>
-                      </div>
-                      <div className="nostr-method-chevron" aria-hidden="true"><ChevronRight size={16} /></div>
+                {/* G1 (owner-approved 2026-12-22): one way first, with a button; the others as plain rows. A signer app works
+                    everywhere, so it leads, unless this desktop browser has an extension. */}
+                <div className="nostr-ways">
+                  <section className="nostr-way-main" aria-labelledby="nostr-way-main-title">
+                    <h3 id="nostr-way-main-title" className="nostr-way-title">{extensionFirst ? 'Browser extension' : 'Signer app'}</h3>
+                    <p className="nostr-way-desc">
+                      {extensionFirst ? 'Found in this browser. It asks you before it signs anything.'
+                        : mobileDevice ? 'Amber, Primal or any NIP-46 signer on this phone.'
+                        : 'Scan a code with Amber, Primal or any NIP-46 signer.'}
+                    </p>
+                    <button type="button" className="nostr-connect-btn nostr-way-btn" onClick={() => selectMethod(extensionFirst ? 'nip07' : 'remote-signer')}>
+                      {extensionFirst ? 'Continue with the extension' : mobileDevice ? 'Open my signer app' : 'Show the code'}
+                    </button>
+                  </section>
+                  {extensionFirst ? (
+                    <button type="button" className="nostr-way-row" onClick={() => selectMethod('remote-signer')}>
+                      <IcQrcode />
+                      <span className="nostr-way-text"><b>Signer app</b><span>Scan a code with Amber, Primal or any NIP-46 signer</span></span>
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </button>
+                  ) : nip07Available ? (
+                    <button type="button" className="nostr-way-row" onClick={() => selectMethod('nip07')}>
+                      <IcPuzzle />
+                      <span className="nostr-way-text"><b>Browser extension</b><span>Found in this browser</span></span>
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <div className="nostr-way-row">
+                      <IcPuzzle />
+                      <span className="nostr-way-text"><b>Browser extension</b><span>{mobileDevice ? 'Does not run in most phone browsers' : 'Not found in this browser'}</span></span>
+                      {!mobileDevice && <a className="nostr-way-link" href="https://getalby.com" target="_blank" rel="noopener noreferrer">Get Alby <ExternalLink size={14} aria-hidden="true" /></a>}
                     </div>
-                  ))}
-
-                  <div
-                    className="nostr-method-card nostr-method-card--muted"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => selectMethod('nsec')}
-                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMethod('nsec') } }}
-                  >
-                    <div className="nostr-method-icon"><IcKey /></div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="nostr-method-title">Nostr key (nsec)</div>
-                      <div className="nostr-method-desc">Paste a private key — held in memory for this session only</div>
-                    </div>
-                    <div className="nostr-method-chevron" aria-hidden="true"><ChevronRight size={16} /></div>
-                  </div>
+                  )}
+                  <button type="button" className="nostr-way-row" onClick={() => selectMethod('nsec')}>
+                    <IcKey />
+                    <span className="nostr-way-text"><b>Paste a Nostr (nsec) key</b><span>Least safe. Kept in memory until you log out.</span></span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
                 </div>
 
                 <div className="nostr-new-to-nostr">
@@ -542,7 +564,7 @@ export function AppShell() {
                           </li>
                         ))}
                       </ul>
-                      <p>Then come back here and sign in with Remote signer or Nostr extension.</p>
+                      <p>Then come back here and log in with your signer app or browser extension.</p>
                     </div>
                   )}
                 </div>
@@ -568,7 +590,10 @@ export function AppShell() {
                   <div className="nostr-nsec-wrap">
                     <div className="nostr-advanced-warn">
                       <TriangleAlert size={13} strokeWidth={2} aria-hidden="true" />
-                      <span>Pasting a private key into a browser is risky. Prefer a NIP-07 extension or a remote signer, and only use this on a device you control.</span>
+                      <span>
+                        Anyone who gets this key controls your Nostr account.{' '}
+                        <button type="button" className="nostr-warn-link" onClick={() => selectMethod('remote-signer')}>Use a signer app instead</button>
+                      </span>
                     </div>
                     {/* A visible label (the placeholder disappears once a key is pasted). No autofill, spell check or capitalisation:
                         a password manager must not offer to save the key as the site's password (2026-12-13 review, L1/U4). */}
@@ -589,22 +614,6 @@ export function AppShell() {
                       autoFocus
                     />
                     {nsecError && <div className="nostr-nsec-error" role="alert">{nsecError}</div>}
-                  </div>
-                )}
-
-                {loginMethod === 'nip07' && !nip07Available && !isMobileDevice() && (
-                  <div className="nostr-warn">
-                    No Nostr extension detected.{' '}
-                    <a href="https://getalby.com" target="_blank" rel="noopener noreferrer">Install Alby</a> or nos2x to continue.
-                  </div>
-                )}
-                {loginMethod === 'nip07' && !nip07Available && isMobileDevice() && (
-                  // F1: extensions do not run in most phone browsers; offer the signer app path instead of an install link.
-                  <div className="nostr-warn nostr-warn-mobile">
-                    No Nostr extension detected. Extensions don&apos;t run in most phone browsers.
-                    <button type="button" className="nostr-connect-btn nostr-use-signer" onClick={() => selectMethod('remote-signer')}>
-                      {isAndroidDevice() ? 'Use Amber instead' : 'Use a signer app instead'}
-                    </button>
                   </div>
                 )}
 
@@ -683,7 +692,7 @@ export function AppShell() {
                         disabled={isLoading || !bunkerInput.trim()}
                         onClick={() => { void handleModalConnect() }}
                       >
-                        <KeyRound size={13} strokeWidth={2.4} aria-hidden="true" /> {isLoading ? '…' : 'Connect'}
+                        {isLoading ? '…' : 'Connect'}
                       </button>
                     </div>
                     {qrUri && !bunkerError && pairingInfo && (
@@ -710,24 +719,18 @@ export function AppShell() {
                       <IcShield /> Your key never leaves your extension. MintRadar only requests signatures — it can&apos;t read your private key.
                     </div>
                   )}
-                  {/* nsec always needs a Connect click. nip07 shows the actions only
-                      to recover — no extension, or a failed/rejected attempt. On the
-                      happy path it auto-connects with no buttons. remote-signer has
-                      its own inline Connect in the paste row. */}
-                  {(loginMethod === 'nsec' || (loginMethod === 'nip07' && (!nip07Available || authError !== null))) && (
-                    <div className="nostr-modal-actions">
-                      <button type="button" className="nostr-cancel-btn" onClick={closeLoginModal}>
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        className="nostr-connect-btn"
-                        disabled={isLoading || (loginMethod === 'nip07' && !nip07Available)}
-                        onClick={() => { void handleModalConnect() }}
-                      >
-                        {isLoading ? 'Connecting…' : (loginMethod === 'nip07' && authError !== null) ? <><KeyRound size={13} strokeWidth={2.4} aria-hidden="true" /> Retry</> : <><KeyRound size={13} strokeWidth={2.4} aria-hidden="true" /> Connect</>}
-                      </button>
-                    </div>
+                  {/* nsec always needs a Connect click. The extension connects by itself; its button is there only to try again
+                      after a refusal. The signer app has its own Connect in the paste row. No Cancel (G3): Back and the close
+                      button are in the same dialog. */}
+                  {(loginMethod === 'nsec' || (loginMethod === 'nip07' && authError !== null)) && (
+                    <button
+                      type="button"
+                      className="nostr-connect-btn nostr-connect-wide"
+                      disabled={isLoading || (loginMethod === 'nsec' && !nsecInput.trim())}
+                      onClick={() => { void handleModalConnect() }}
+                    >
+                      {isLoading ? 'Connecting…' : loginMethod === 'nip07' ? 'Try again' : 'Connect'}
+                    </button>
                   )}
                 </div>
               </>
@@ -761,18 +764,20 @@ export function AppShell() {
       <footer className="app-footer">
         <div className="app-footer-inner">
           <div className="app-footer-links">
-            <a href="https://github.com/hroomnik007/MintRadar" target="_blank" rel="noopener noreferrer">© 2026 MintRadar.org</a>
+            <span className="app-footer-copy">© 2026 MintRadar.org</span>
             {/* "API" opens the wallet API page (2026-11-27, owner): it was a 15,000-word markdown file on GitHub, and a
                 second link "For wallets" led to the same page. */}
             <Link to="/for-wallets">API</Link>
             <Link to="/about">About</Link>
             <Link to="/methodology">Methodology</Link>
             <Link to="/for-operators">For operators</Link>
+            {/* A2 (owner-approved 2026-12-22): the source code is a link of its own; it hid behind the copyright line. */}
+            <a className="app-footer-source" href="https://github.com/hroomnik007/MintRadar" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
           </div>
           <div className="app-footer-note">
-            <span>Reliability is a health signal, not solvency.</span>
+            <span>Free software, MIT licence.</span>
             <span className="app-footer-dot">·</span>
-            <span>Powered by Cashu and NIP-87</span>
+            <span>Reliability is a health signal, not solvency.</span>
           </div>
         </div>
       </footer>

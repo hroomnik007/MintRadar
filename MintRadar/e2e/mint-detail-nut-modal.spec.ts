@@ -31,7 +31,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await open(page, 'NUT-09')
       await expect(page.locator('.nm .nm-sec-label', { hasText: 'What this NUT covers' })).toBeVisible()
       await expect(page.locator('.nm .nm-sec-label', { hasText: /^Features$/ })).toHaveCount(0)
-      await expect(page.locator('.nm .nm-chip').first()).toBeVisible()
+      await expect(page.locator('.nm .nm-sec', { hasText: 'What this NUT covers' }).locator('.nm-text')).toHaveText(/^[A-Z].+\.$/) // a sentence, not chips (X4)
     })
 
     test('a NUT the mint does not list and one it lists as supported:false read as two different facts', async ({ page }) => {

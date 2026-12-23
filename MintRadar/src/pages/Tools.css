@@ -282,11 +282,6 @@ a.token-action-btn:focus {
 .wizard-opt-label { font-size: var(--fs-label); color: var(--text); }
 .wizard-opt-sub { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
-.wizard-back-btn {
-  background: none; border: none; font-size: var(--fs-xs); color: var(--text3);
-  font-family: var(--font-mono); cursor: pointer; padding: 0; text-align: left;
-}
-.wizard-back-btn:hover { color: var(--text2); }
 
 .wizard-start-over-btn {
   display: inline-flex;
@@ -599,10 +594,7 @@ a.token-action-btn:focus {
 .tool-act .token-hint, .tool-act .pr-act-hint { text-align: left; font-size: var(--fs-sm); color: var(--text2); }
 .pr-hint { text-align: left !important; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
 .wizard-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 6px; }
-.wizard-step-text { font-size: var(--fs-sm); color: var(--text2); }
-.wizard-step-bar { height: 4px; border-radius: 2px; background: var(--bg4); overflow: hidden; }
-.wizard-step-bar > i { display: block; height: 100%; background: var(--action); border-radius: 2px; transition: width var(--d2) var(--eo); }
-@media (prefers-reduced-motion: reduce) { .wizard-step-bar > i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { }
 .wizard-opt-sub { font-family: var(--font-body) !important; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
 /* A chosen answer is an interactive selection: copper, not the green of a mint's state. */
 .wizard-opt.active { border-color: var(--action); background: var(--action-soft); }
@@ -616,8 +608,6 @@ a.token-action-btn:focus {
 .tool-btn-primary:disabled,
 .tool-act .tool-btn-primary:disabled { background: var(--action); color: #1a1006; box-shadow: none; opacity: .45; }
 .wizard-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.wizard-head .wizard-step-text { font-size: var(--fs-xs); color: var(--text2); white-space: nowrap; }
-.wizard-steps { margin-top: 0; }
 .wizard-unit-seg { width: 100%; border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; }
 .wizard-unit-opt { min-height: 36px; color: var(--text2); font: 500 var(--fs-sm) var(--font-body); background: transparent; border-radius: 0; }
 .wizard-unit-opt:first-child { border-radius: 7px 0 0 7px; }
@@ -797,17 +787,9 @@ a.token-action-btn:focus {
 .tool-btn-primary:not(:disabled):hover { opacity: 1; background: color-mix(in srgb, var(--action) 88%, #fff); }
 .tool-btn-primary:disabled, .tool-act .tool-btn-primary:disabled { background: var(--action); color: var(--btn-primary-ink); border-color: var(--action); box-shadow: none; opacity: .45; }
 .wizard-start-over-btn { height: var(--btn-h); }
-/* P8: Back (secondary, 40px) to the left of "Find my mint", one row. */
 .wizard-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.wizard-actions .wizard-back-btn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: var(--btn-h); padding: 0 14px 0 10px;
-  background: transparent; border: 1px solid var(--border-strong); border-radius: var(--btn-r);
-  color: var(--text); font: 500 var(--fs-sm) var(--font-body); letter-spacing: 0;
-}
-.wizard-actions .wizard-back-btn:hover { border-color: var(--text3); color: var(--text); }
-.wizard-actions .wizard-back-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .wizard-actions .find-my-mint-btn { align-self: auto; }
-@media (max-width: 640px) { .wizard-actions .wizard-back-btn { min-height: var(--btn-h-primary); } }
+@media (max-width: 640px) { }
 /* P8: keyboard focus on an option card is the copper ring, like every other control. */
 .wizard-opt:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 /* P8: the green frame on the first option ("Reliable") was its hover colour; hover is grey, chosen is copper. Focused
@@ -847,3 +829,15 @@ a.token-action-btn:focus {
 .wizard-rec-row:not(.wizard-rec-row--best) .wizard-rec-readout { font-size: var(--fs-xl); color: var(--text2) !important; }
 .wizard-rec-row--best .wizard-rec-name { font-size: var(--fs-lg); }
 .wizard-rec-also { margin: 16px 0 0; font-size: var(--fs-label); color: var(--text3); }
+
+/* Round 3, 2026-12-22. T1: the wizard is one screen; the "what matters" rows are one line each, "Find my mint" and
+   "Advanced options" share a row. B4: icons in the result buttons keep their size on phones. */
+.wizard-opt.wizard-opt-line { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; border-color: var(--field-border); background: transparent; }
+.wizard-opt.wizard-opt-line .wizard-opt-mark { width: 18px; height: 18px; border: 1px solid var(--field-border); border-radius: 4px; }
+.wizard-opt.wizard-opt-line .wizard-opt-label { font-size: var(--fs-md); white-space: nowrap; }
+.wizard-opt.wizard-opt-line .wizard-opt-sub { margin-left: auto; text-align: right; }
+.wizard-opt.wizard-opt-line.active { border-color: var(--action); background: transparent; }
+.wizard-opt.wizard-opt-line.active .wizard-opt-mark { background: var(--action); border-color: var(--action); color: #1a1006; }
+.wizard-actions { justify-content: space-between; margin-top: 6px; }
+.wizard-actions .wizard-adv-toggle { width: auto; min-height: 40px; }
+.wizard-rec-wallet svg { flex: none; }

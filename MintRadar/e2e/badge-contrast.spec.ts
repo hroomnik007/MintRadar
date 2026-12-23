@@ -131,7 +131,7 @@ for (const w of [1440, 390]) {
       await page.locator('.sw-row').first().click()
       all.push(...(await scan(page)))
       await page.goto('/wallets')
-      await expect(page.locator('.wallet-platform-tag').first()).toBeVisible()
+      await expect(page.locator('.wallet-platforms').first()).toBeVisible()
       all.push(...(await scan(page)))
       // Banners that need a failure state: rendered with the app's own classes on the app's own page backdrop.
       await page.goto('/watchlist')
@@ -153,7 +153,7 @@ for (const w of [1440, 390]) {
       assertAll(all, 'stats/wallets/banners')
       // The movers' deltas are coloured text since the 2026-11-19 redesign (no chip), so they are not a badge to reach.
       expectSeen(all, [
-        ['wallet-platform-tag', 'Android'], ['bulk-status', '✗ Failed'],
+        ['bulk-status', '✗ Failed'],
         ['queued-banner-dismiss', '×'], ['wl-sync-error-banner', /Couldn't sync/],
       ], 'stats/wallets/banners')
       // The Software dialog has no "latest" / "outdated" chips since the review of 2026-12-01 (M2): one heading per

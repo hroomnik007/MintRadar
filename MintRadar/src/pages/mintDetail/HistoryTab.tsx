@@ -116,44 +116,42 @@ export function HistoryTab({
           >{PERIOD_LABELS[iv]}</button>
         ))}
       </div>
-      {/* HI1 (owner-approved review 2026-12-16): the metric switch sits beside the period, one row of controls over the
-          figures and the chart (it was in the chart's head); the chart stays its own panel. */}
-      <div className="md-seg md-hist-metric" role="group" aria-label="Metric">
-        {([['latency', 'Latency'], ['uptime', 'Uptime'], ['reliability', 'Score']] as const).map(([m, label]) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => onChartMetric(m)}
-            className={chartMetric === m ? 'on' : ''}
-            aria-pressed={chartMetric === m}
-          >{label}</button>
-        ))}
-      </div>
     </div>
 
-    <div className="md-hist-summary md-hist-figs">
-      <div className="md-hist-fig">
-        <div className="md-hist-fig-value">
-          {chartAvgLatency !== null ? <>{chartAvgLatency}<span className="md-strip-unit"> ms</span></> : '—'}
-          {chartAvgLatency !== null && chartLatencyPercentiles && <span className="md-hist-fig-tip" data-testid="hist-latency-percentiles"><InfoTooltip iconSize={12} width={240} about="Average latency" text={chartLatencyPercentiles} /></span>}
+    {/* D2 (owner-approved 2026-12-22): the figures are the metric switch of the chart (it was a second row of buttons with
+        the same three words); Outages is a figure only. The ⓘ sits beside its button, never inside it. */}
+    <div className="md-hist-summary md-hist-figs" role="group" aria-label="Metric">
+      {([
+        {
+          m: 'latency', label: 'Average latency',
+          value: chartAvgLatency !== null ? <>{chartAvgLatency}<span className="md-strip-unit"> ms</span></> : '—',
+          color: undefined,
+          note: compareSentence('latency', chartAvgLatency, chartPrevLatency, chartInterval, chartPrevInsufficientHistory),
+        },
+        {
+          m: 'uptime', label: 'Average uptime',
+          value: chartAvgUptime !== null ? <>{chartAvgUptime}<span className="md-strip-unit">%</span></> : '—',
+          color: chartAvgUptime !== null ? 'var(--accent)' : undefined,
+          note: compareSentence('uptime', chartAvgUptime, chartPrevUptime, chartInterval, chartPrevInsufficientHistory),
+        },
+        {
+          m: 'reliability', label: 'Average score',
+          value: chartAvgReliability !== null ? String(chartAvgReliability) : '—',
+          color: chartAvgReliability !== null ? reliabilityScoreInfo(chartAvgReliability).color : 'var(--text3)',
+          note: chartAvgReliability !== null ? scoreRangeSentence(histLineData) ?? reliabilityScoreInfo(chartAvgReliability).label : null,
+        },
+      ] as const).map(f => (
+        <div key={f.m} className={`md-hist-fig md-hist-fig-pick${chartMetric === f.m ? ' on' : ''}`}>
+          <button type="button" className="md-hist-fig-btn" aria-pressed={chartMetric === f.m} onClick={() => onChartMetric(f.m)}>
+            <span className="md-hist-fig-value" style={{ color: f.color }}>{f.value}</span>
+            <span className="md-hist-fig-label">{f.label}</span>
+            {f.note && <span className="md-hist-fig-delta">{f.note}</span>}
+          </button>
+          {f.m === 'latency' && chartAvgLatency !== null && chartLatencyPercentiles && (
+            <span className="md-hist-fig-tip" data-testid="hist-latency-percentiles"><InfoTooltip iconSize={12} width={240} about="Average latency" text={chartLatencyPercentiles} /></span>
+          )}
         </div>
-        <div className="md-hist-fig-label">Average latency</div>
-        {(() => { const d = compareSentence('latency', chartAvgLatency, chartPrevLatency, chartInterval, chartPrevInsufficientHistory); return d && <div className="md-hist-fig-delta">{d}</div> })()}
-      </div>
-      <div className="md-hist-fig">
-        <div className="md-hist-fig-value" style={{ color: chartAvgUptime !== null ? 'var(--accent)' : undefined }}>
-          {chartAvgUptime !== null ? <>{chartAvgUptime}<span className="md-strip-unit">%</span></> : '—'}
-        </div>
-        <div className="md-hist-fig-label">Average uptime</div>
-        {(() => { const d = compareSentence('uptime', chartAvgUptime, chartPrevUptime, chartInterval, chartPrevInsufficientHistory); return d && <div className="md-hist-fig-delta">{d}</div> })()}
-      </div>
-      <div className="md-hist-fig">
-        <div className="md-hist-fig-value" style={{ color: chartAvgReliability !== null ? reliabilityScoreInfo(chartAvgReliability).color : 'var(--text3)' }}>
-          {chartAvgReliability !== null ? String(chartAvgReliability) : '—'}
-        </div>
-        <div className="md-hist-fig-label">Average Reliability Score</div>
-        {chartAvgReliability !== null && <div className="md-hist-fig-delta">{scoreRangeSentence(histLineData) ?? reliabilityScoreInfo(chartAvgReliability).label}</div>}
-      </div>
+      ))}
       <div className="md-hist-fig" data-testid="outage-tile-count">
         <div className="md-hist-fig-value" style={ongoing ? { color: 'var(--red)' } : undefined}>{outageFig.count !== null ? String(outageFig.count) : '—'}</div>
         <div className="md-hist-fig-label">{outageFig.label}</div>

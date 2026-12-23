@@ -33,12 +33,11 @@ export function dayMonth(iso: string): string {
   return Number.isFinite(d.getTime()) ? `${d.getUTCDate()} ${SHORT[d.getUTCMonth()]}` : ''
 }
 
-/** "1 December 2026, 02:05 UTC". */
-export function frozenStamp(iso: string): string {
+/** "1 December 2026" (UTC). */
+export function frozenDate(iso: string): string {
   const d = new Date(iso)
   if (!Number.isFinite(d.getTime())) return ''
-  const hh = String(d.getUTCHours()).padStart(2, '0'), mm = String(d.getUTCMinutes()).padStart(2, '0')
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm} UTC`
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
 }
 
 /** "17 d", "2 d 6 h", "5 h", "20 min". */
@@ -82,12 +81,6 @@ export function monthStartOf(date: string): string | null {
   return /^\d{4}-\d{2}-01$/.test(date) ? date.slice(0, 7) : null
 }
 
-/** "13 November" (UTC). */
-export function dayMonthLong(iso: string): string {
-  const d = new Date(iso)
-  return Number.isFinite(d.getTime()) ? `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` : ''
-}
-
 /** A piece of the report's opening sentences: plain text, or a figure set in bold. */
 export type LedePart = string | { strong: string }
 
@@ -97,46 +90,27 @@ interface LedeInput {
   baseline: boolean
   network: { liveCount: number; avgUptimePct: number | null; mintsAt999: number }
   prev: { liveCount: number; avgUptimePct: number | null; mintsAt999: number } | null
-  outages: ReadonlyArray<{ url: string; name: string; longestMs: number; startedAt: string; ongoing: boolean }>
 }
 
 const mints = (n: number) => (n === 1 ? 'mint' : 'mints')
 
-/** The three sentences under the month's name (owner 2026-12-01, mockup ~/Claude/refs/mintradar-report-polish-1201,
- *  point 1): how many mints answered against the previous month; average uptime against the mints at 99.9 % (the two can
- *  move apart, then "but"); the longest outage. Built on the page from the frozen fields, so every stored report gets it;
- *  the stored `summary` stays the article's and the meta description's sentence. `nameOf` gives the page's display name. */
-export function reportLede(r: LedeInput, nameOf: (o: { url: string; name: string }) => string = o => o.name): LedePart[] {
+/** The one sentence under the month's name (R2, owner-approved 2026-12-22; it was three): average uptime against the mints
+ *  at 99.9 % (the two can move apart, then "but"). The mint count and the changes are in the figures under it, the longest
+ *  outage in the headlines. Built on the page from the frozen fields, so every stored report gets it; the stored `summary`
+ *  stays the article's and the meta description's sentence. */
+export function reportLede(r: LedeInput): LedePart[] {
   const n = r.network
-  const M = monthName(r.month)
-  const P = r.prevMonth ? monthName(r.prevMonth) : ''
   const p = r.baseline || !r.prevMonth ? null : r.prev
-  const out: LedePart[] = [{ strong: `${n.liveCount} ${mints(n.liveCount)}` }, ` answered in ${M}`]
-  if (p) {
-    const dl = n.liveCount - p.liveCount
-    out.push(dl === 0 ? `, as many as in ${P}.` : `, ${Math.abs(dl)} ${dl < 0 ? 'fewer' : 'more'} than in ${P}.`)
-  } else out.push('.')
-  if (n.avgUptimePct !== null) {
-    if (p && p.avgUptimePct !== null) {
-      const du = Math.round((n.avgUptimePct - p.avgUptimePct) * 10) / 10
-      const d9 = n.mintsAt999 - p.mintsAt999
-      const join = du > 0 && d9 < 0 ? 'but only' : du < 0 && d9 > 0 ? 'but' : 'and'
-      out.push(du === 0 ? ' Average uptime held at ' : ` Average uptime ${du > 0 ? 'rose' : 'fell'} to `, { strong: `${n.avgUptimePct}%` },
-        `, ${join} `, { strong: String(n.mintsAt999) }, ` ${mints(n.mintsAt999)} held 99.9% or better`,
-        d9 === 0 ? `, as in ${P}.` : `, ${d9 < 0 ? 'down' : 'up'} from ${p.mintsAt999}.`)
-    } else {
-      out.push(' Live mints averaged ', { strong: `${n.avgUptimePct}%` }, ' uptime and ', { strong: String(n.mintsAt999) },
-        ` ${n.mintsAt999 === 1 ? 'mint was' : 'were'} at 99.9% or better.`)
-    }
+  if (n.avgUptimePct === null) return [{ strong: `${n.liveCount} ${mints(n.liveCount)}` }, ` answered in ${monthName(r.month)}.`]
+  if (!p || p.avgUptimePct === null) {
+    return ['Live mints averaged ', { strong: `${n.avgUptimePct}%` }, ' uptime and ', { strong: String(n.mintsAt999) },
+      ` ${n.mintsAt999 === 1 ? 'was' : 'were'} at 99.9% or better.`]
   }
-  const o = r.outages[0]
-  if (o) {
-    out.push(o.ongoing
-      // Review 2026-12-15 T1: the mint had the outage (it read "The longest outage, RoutstrMint, began…").
-      ? ` ${nameOf(o)} had the longest outage: it stopped answering on ${dayMonthLong(o.startedAt)} and was still down at the month's end.`
-      : ` ${nameOf(o)} had the longest outage: ${formatOutage(o.longestMs)} from ${dayMonthLong(o.startedAt)}.`)
-  }
-  return out
+  const du = Math.round((n.avgUptimePct - p.avgUptimePct) * 10) / 10
+  const d9 = n.mintsAt999 - p.mintsAt999
+  const join = du > 0 && d9 < 0 ? 'but only' : du < 0 && d9 > 0 ? 'but' : 'and'
+  return [du === 0 ? 'Average uptime held at ' : `Average uptime ${du > 0 ? 'rose' : 'fell'} to `, { strong: `${n.avgUptimePct}%` },
+    `, ${join} `, { strong: String(n.mintsAt999) }, ` ${mints(n.mintsAt999)} held 99.9% or better.`]
 }
 
 /** The month's upgrades, one row per mint (point 8: a mint that upgraded twice was listed twice): the first version,

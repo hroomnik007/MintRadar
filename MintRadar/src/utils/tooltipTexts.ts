@@ -348,9 +348,7 @@ export function cooldownUnit(minutes: number): string {
   if (minutes === 60) return 'hour'
   return minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} minutes`
 }
-/** The visible line above the Watchlist cards; the explainer below is its ⓘ (owner, 2026-12-17). */
-export const WATCHLIST_NOTIFY_LABEL = 'Alerts come as Nostr private messages'
-/** Explainer above the Watchlist cards, behind the ⓘ of WATCHLIST_NOTIFY_LABEL. */
+/** Explainer above the Watchlist cards, behind the ⓘ of the alerts line (AlertsSummary). */
 export function watchlistNotifyExplainer(dailyCap: number = DM_DAILY_CAP): string {
   // Short (owner, 2026-11-20: the three-sentence version was too long). Matches the server (backend
   // notificationLimits.ts): DM_DAILY_CAP per 24-hour window; key and fee change DMs go to anyone with an alert on. The

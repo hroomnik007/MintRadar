@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { installApiMocks, mockRelays, loginAs, MOCK_KNOWN_MINTS } from './fixtures/mocks'
 import { resize } from './fixtures/settle'
+import { openAlerts } from './fixtures/watchlistNotify'
 
 // Regression 1: the notification pills ("Goes down" / "Goes up", in the card's `.notify-strip`
 // footer) must lay out identically no matter how many digits the latency value has — a wider
@@ -31,6 +32,7 @@ test('pill row is consistent across latency digit counts and never covers Reliab
   }
   await page.getByRole('link', { name: 'Watchlist' }).click()
   await expect(page.locator('.wl-grid .mint-card')).toHaveCount(4)
+  await openAlerts(page)
 
   // Sweep the widths where card width lands in the sensitive ~300-340px band.
   for (const w of [700, 720, 1080, 1100, 1300, 1390]) {

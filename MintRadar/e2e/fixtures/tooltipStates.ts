@@ -205,7 +205,8 @@ export const TOOLTIP_STATES: TooltipState[] = [
       })
       await page.reload()
       await expect(page.locator('.wl-grid .mint-card')).toHaveCount(3)
-      await page.locator('.wl-grid .notify-strip').first().getByRole('button', { name: /More alerts/ }).click().catch(() => undefined)
+      await page.locator('.wl-grid .card-bell').first().click() // the alert options, whose note is an ⓘ after the pills
+      await expect(page.locator('.wl-grid .notify-more-info').first()).toBeVisible()
       await settle(page)
       return true
     },

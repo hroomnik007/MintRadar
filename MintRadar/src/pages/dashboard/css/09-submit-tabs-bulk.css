@@ -1,35 +1,10 @@
 /* ── Submit tabs ─────────────────────────────────────────────── */
-.submit-tabs {
-  display: flex;
-  gap: 2px;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 3px;
-  margin-bottom: 12px;
-  width: fit-content;
-}
-
-.submit-tab-btn {
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  padding: 4px 14px;
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--text2);
-  cursor: pointer;
-  font-family: var(--font-body);
-  transition: var(--tr-ui);
-}
-.submit-tab-btn.active { background: var(--copper-soft-strong); border-color: var(--action); color: var(--text); }
-.submit-tab-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
 
 /* Touch: 44px hit areas through an invisible ::before (the visible sizes stay as they are). */
 @media (pointer: coarse), (max-width: 600px) {
-  .submit-tab-btn, .submit-cancel-btn, .submit-ok-btn, .submit-modal-close { position: relative; }
+  .submit-ok-btn, .submit-modal-close { position: relative; }
   .submit-modal-close { position: absolute; }
-  .submit-tab-btn::before, .submit-cancel-btn::before, .submit-ok-btn::before, .submit-modal-close::before {
+  .submit-ok-btn::before, .submit-modal-close::before {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%);
   }
@@ -37,22 +12,6 @@
 }
 
 /* ── Bulk submit ─────────────────────────────────────────────── */
-.bulk-textarea {
-  width: 100%;
-  background: var(--bg3);
-  border: 1px solid var(--field-border);
-  border-radius: 8px;
-  padding: 10px 12px;
-  color: var(--text);
-  font-size: var(--fs-xs);
-  font-family: var(--font-mono);
-  resize: vertical;
-  outline: none;
-  box-sizing: border-box;
-  margin-bottom: 10px;
-  transition: border-color var(--transition);
-}
-.bulk-textarea:focus { border-color: var(--accent); }
 
 /* Live validation summary under the Bulk textarea. */
 .bulk-summary { font-size: var(--fs-xs); color: var(--text2); font-family: var(--font-body); margin-bottom: 6px; }

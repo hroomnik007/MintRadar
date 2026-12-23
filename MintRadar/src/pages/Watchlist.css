@@ -27,9 +27,6 @@
 .wl-notify-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; margin: 6px 0 0; max-width: 80ch; }
 .wl-notify-line .wl-notify-explainer { margin: 0; display: inline-flex; align-items: center; gap: 4px; }
 .wl-notify-line .wl-test-dm { margin: 0; }
-.wl-notify-line .wl-test-dm::before { content: '·'; margin-right: 8px; color: var(--text3); }
-/* Narrow screens: the test message goes on its own line, so no leading separator. */
-@media (max-width: 600px) { .wl-notify-line .wl-test-dm { flex-basis: 100%; } .wl-notify-line .wl-test-dm::before { content: none; } }
 
 /* One explainer above the card grid (not on every card). */
 .wl-notify-explainer {
@@ -697,13 +694,6 @@
 .wl-switch::before { content: ''; position: absolute; inset: -12px -6px; }
 @media (prefers-reduced-motion: reduce) { .wl-switch::after { transition: none; } }
 .wl-switch-label { font-size: var(--fs-xs); color: var(--text2); }
-.watchlist-page .mint-card .notify-more-toggle {
-  display: inline-flex; align-items: center; gap: 2px; margin: 0 0 0 6px; padding: 4px 2px; border: 0; background: none;
-  color: var(--text3); font: 400 var(--fs-xs) var(--font-body); cursor: pointer; white-space: nowrap;
-}
-.watchlist-page .mint-card .notify-more-toggle:hover { color: var(--action); }
-.watchlist-page .mint-card .notify-more-toggle[aria-expanded="true"] .notify-more-chevron { transform: rotate(180deg); }
-.watchlist-page .mint-card .notify-more-chevron { transition: transform var(--d1) var(--eo); }
 .watchlist-page .mint-card .notify-pill.on { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }
 
 
@@ -758,11 +748,14 @@
 .watchlist-page .wl-switch::after { width: 16px; height: 16px; }
 .watchlist-page .wl-switch[aria-checked="true"]::after { transform: translateX(18px); }
 .watchlist-page .wl-switch-label { font-size: var(--fs-label); color: var(--text); }
-.watchlist-page .mint-card .notify-more-toggle { color: var(--action); font-size: var(--fs-label); }
-.watchlist-page .mint-card .notify-more-toggle:hover { color: var(--action-ink); }
 /* WL3: the status row is the same height with or without the compare button, so every Alerts row in a grid row lines up. */
 .watchlist-page .mint-card .card-foot { height: 44px; }
 .watchlist-page .wl-switch::before { inset: -11px -6px; } /* 22 + 2 x 11 = 44 px tap band */
+/* W1 (2026-12-22): the pills stand right under the switch, so on touch the 44 px bands must not cover each other. */
+@media (pointer: coarse) {
+  .watchlist-page .mint-card .notify-more-pills { margin-top: 17px; gap: 12px 6px; }
+  .watchlist-page .mint-card .notify-pill::before { top: -6px; bottom: -6px; }
+}
 
 /* N3 (report 2026-12-20): which watched mints can fail together. */
 .wl-risk { margin: 12px 0 14px; }
@@ -771,3 +764,33 @@
 .wl-risk-note p + p { margin-top: 6px; }
 .wl-risk-note svg { flex: none; margin-top: 2px; color: var(--amber); }
 .wl-risk-none { margin: 0; color: var(--text2); font-size: var(--fs-sm); }
+
+/* ── Round 3, 2026-12-22 ─────────────────────────────────────────────────────────────────────────────────────────────
+   W1: alerts are a bell in the card's foot (copper when any is on) that opens the options; the line above the cards counts
+   them and turns them on for every mint. */
+.watchlist-page .card-bell {
+  position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: auto;
+  padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text2); cursor: pointer;
+}
+.watchlist-page .card-bell.on { color: var(--action); }
+.watchlist-page .card-bell.on svg { fill: color-mix(in srgb, var(--action) 30%, transparent); }
+.watchlist-page .card-bell:hover, .watchlist-page .card-bell[aria-expanded="true"] { background: var(--action-soft); color: var(--action); }
+.watchlist-page .card-bell:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.watchlist-page .card-bell + .card-compare-btn { margin-left: 4px; }
+@media (pointer: coarse) { .watchlist-page .card-bell::before { content: ''; position: absolute; inset: -6px -2px -6px -10px; } }
+.wl-notify-line { column-gap: 16px; font-size: var(--fs-sm); }
+.wl-notify-line .wl-notify-explainer, .wl-notify-line .wl-test-dm, .wl-notify-line .wl-all-on { font-size: var(--fs-sm); }
+.wl-notify-line .wl-notify-explainer { color: var(--text2); }
+.wl-notify-line .wl-notify-explainer b { color: var(--text); font-weight: 600; }
+.wl-notify-line .wl-test-dm::before { content: none; }
+.wl-all-msg { font-size: var(--fs-sm); color: color-mix(in srgb, var(--red) 75%, var(--text)); }
+.wl-all-msg:empty { display: none; }
+
+/* W2: mints to start with under the logged-out panel. */
+.wl-start { width: 100%; max-width: var(--dash-chrome-max); margin: 28px auto 32px; padding-inline: var(--page-pad); box-sizing: border-box; }
+.wl-start h2 { margin: 0 0 4px; font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
+.wl-start p { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--text2); }
+.wl-start-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.wl-start .card-star { color: var(--action); }
+/* On phones the first mint has to be near: the login dialog says the three points again. */
+@media (max-width: 767px) { .watchlist-page .wl-login-points { display: none; } .wl-start-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; } }

@@ -89,13 +89,20 @@ for (const width of [1440, 900]) {
   })
 }
 
-test('phones show the cards even with the list view stored, and no view toggle', async ({ page }) => {
+test('phones: the list is rows of links without a sideways scroll, and the switch goes back to the cards (M1, 2026-12-22)', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mintRadar_viewMode', 'list'))
   await mockRelays(page)
   await installApiMocks(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  const rows = page.locator('.mint-rows .mint-row')
+  await expect(rows.first()).toBeVisible()
+  await expect(page.locator('.mint-list-row, .mint-card')).toHaveCount(0)
+  await expect(rows.first().locator('.mint-row-score')).toHaveText(/\d+$/)
+  await expect(rows.first().getByRole('link')).toHaveAttribute('href', /^\/mint\//)
+  expect((await rows.first().boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await page.getByRole('button', { name: 'Card view' }).click()
   await expect(page.locator('.mint-card').first()).toBeVisible()
-  await expect(page.locator('.mint-list-row')).toHaveCount(0)
-  await expect(page.locator('.view-toggle')).toBeHidden()
+  await expect(rows).toHaveCount(0)
 })

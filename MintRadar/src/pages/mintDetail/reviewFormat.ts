@@ -38,3 +38,8 @@ export function ratingLine(rating: number, hover: number): { n: number | null; t
   const v = hover || rating
   return v >= 1 && v <= 5 ? { n: v, text: RATING_WORDS[v as 1 | 2 | 3 | 4 | 5] } : { n: null, text: 'Choose 1 to 5 stars' }
 }
+
+/** D4: the reviews somebody wrote, and the ones without a text (only stars, or nothing), each in the given order. */
+export function splitByText<T extends { comment: string }>(reviews: readonly T[]): [T[], T[]] {
+  return [reviews.filter(r => r.comment.trim() !== ''), reviews.filter(r => r.comment.trim() === '')]
+}

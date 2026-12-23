@@ -63,7 +63,6 @@
 }
 .cx-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
 .cx-body { padding: 0 20px 18px; }
-.cx-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 12px 0 0; }
 .cx-cols { display: grid; grid-template-columns: repeat(var(--cx-n, 2), minmax(0, 1fr)); column-gap: 16px; }
 
 /* Mint cards (C1): one card per mint in the columns of the rows. The icon is always the first line and the name follows

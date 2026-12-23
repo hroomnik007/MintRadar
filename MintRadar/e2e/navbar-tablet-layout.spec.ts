@@ -85,7 +85,7 @@ test('home link keeps its name and title when the wordmark is hidden (680px)', a
   expect(w).toBeLessThan(40) // icon only
 })
 
-test('Login button and login modal header use a line icon (svg), no ⚡ character', async ({ page }) => {
+test('Login button and the login dialog use line icons (svg), no ⚡ character', async ({ page }) => {
   await mockRelays(page)
   await installApiMocks(page)
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -95,10 +95,10 @@ test('Login button and login modal header use a line icon (svg), no ⚡ characte
   expect(await btn.textContent()).not.toContain('⚡')
   await expect(btn).toHaveAccessibleName('Log in')
   await btn.click()
-  const badge = page.locator('.nostr-modal-icon')
-  await expect(badge.locator('svg')).toHaveCount(1)
-  expect(await badge.textContent()).not.toContain('⚡')
-  expect(await badge.locator('svg').evaluate(e => e.getAttribute('fill'))).toBe('none')
+  const dialog = page.locator('.nostr-modal')
+  await expect(dialog).toBeVisible()
+  expect(await dialog.textContent()).not.toContain('⚡')
+  expect(await dialog.locator('.nostr-way-row > svg').first().evaluate(e => e.getAttribute('fill'))).toBe('none')
 })
 
 // Right-hand controls match the tab group: equal height and equal top/bottom edges (≥641px),

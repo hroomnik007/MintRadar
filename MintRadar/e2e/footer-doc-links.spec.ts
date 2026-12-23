@@ -14,7 +14,7 @@ test.describe('Footer: Methodology and For wallets', () => {
     const footer = page.locator('footer.app-footer')
     const names = await footer.locator('.app-footer-links a').allInnerTexts()
     // "API" is the link to /for-wallets since 2026-11-27 (it pointed at docs/API.md on GitHub; "For wallets" was the same page).
-    expect(names).toEqual(['© 2026 MintRadar.org', 'API', 'About', 'Methodology', 'For operators'])
+    expect(names).toEqual(['API', 'About', 'Methodology', 'For operators', 'Source on GitHub'])
     await expect(footer.getByRole('link', { name: 'Methodology' })).toHaveAttribute('href', '/methodology')
     await expect(footer.getByRole('link', { name: 'API' })).toHaveAttribute('href', '/for-wallets')
     await expect(page.locator('.navbar').getByRole('link', { name: /methodology|for wallets/i })).toHaveCount(0)

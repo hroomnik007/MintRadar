@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Code } from 'lucide-react'
 import { WALLETS } from '@/constants/wallets'
 import type { WalletInfo, WalletPlatform } from '@/constants/wallets'
 import { PageHead } from '@/components/layout/PageHead'
@@ -14,18 +14,19 @@ function hostname(url: string): string {
 /** Alphabetical, case-insensitive: an order that cannot be read as a ranking (2026-11-19 redesign). */
 const byName = (a: WalletInfo, b: WalletInfo) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })
 
-// 2026-11-19 redesign (phase 6a): the whole card is the link (name 20px), the platforms are tags under the name, the
-// site in copper; a platform filter over the list; "Run your own mint" is one panel of rows.
+// L1 (owner-approved 2026-12-22): the site and, where the code is public, its source are two links at the bottom of the
+// card, so the card is no longer one big link; the platforms are plain words. Phones show the same markup as one list.
 function WalletCard({ w }: { w: WalletInfo }) {
   return (
-    <a className="wallet-card" href={w.url} target="_blank" rel="noopener noreferrer">
-      <span className="wallet-name">{w.name}</span>
-      <span className="wallet-platforms">
-        {w.platforms.map(p => <span key={p} className="wallet-platform-tag">{p}</span>)}
-      </span>
-      <span className="wallet-blurb">{w.blurb}</span>
-      <span className="wallet-link">{hostname(w.url)}<ArrowUpRight size={14} aria-hidden="true" /></span>
-    </a>
+    <li className="wallet-card">
+      <h2 className="wallet-name">{w.name}</h2>
+      <span className="wallet-platforms">{w.platforms.join(', ')}</span>
+      <p className="wallet-blurb">{w.blurb}</p>
+      <div className="wallet-links">
+        <a className="wallet-link" href={w.url} target="_blank" rel="noopener noreferrer">{hostname(w.url)}<ArrowUpRight size={14} aria-hidden="true" /></a>
+        {w.source && <a className="wallet-source" href={w.source} target="_blank" rel="noopener noreferrer" aria-label={`Source code of ${w.name}`}><Code size={14} aria-hidden="true" />Source</a>}
+      </div>
+    </li>
   )
 }
 
@@ -61,9 +62,9 @@ export default function Wallets() {
         </div>
       </div>
 
-      <div className="wallets-grid">
+      <ul className="wallets-grid">
         {shown.map(w => <WalletCard key={w.name} w={w} />)}
-      </div>
+      </ul>
       {/* 2026-12-16 (owner-approved review): Nostr apps with a NIP-60 wallet are many, so they get one sentence, not cards. */}
       <p className="wallets-nostr-note" data-testid="wallets-nostr-note">
         Many Nostr apps keep a Cashu wallet too (NIP-60), for example Amethyst and YakiHonne.

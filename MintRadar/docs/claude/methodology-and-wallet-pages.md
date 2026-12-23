@@ -98,3 +98,9 @@ Facts established in the 2026-10-17 accuracy pass (code is the source): `status`
 `components/WalletTryIt.tsx` under the first quick-start example: a button runs the same `GET /api/v1/wallets/mints?unit=sat&minScore=80` against this site (same origin, no key, nothing about the visitor) and shows the count and the first three mints; failure shows `LoadError`. The "On this page" column (`DocToc`) already existed, so WL2's table of contents needed no change. WL1 (default mint per wallet) is not built: it needs facts about each wallet that must be confirmed first.
 
 **Methodology 14 (2026-12-20):** `METHODOLOGY_VERSION` 13 -> 14. `auditPartPoints(..., ongoingOutage)` (`shared/auditScore.ts` + frontend copy): a mint with an ongoing outage scores 0, not the neutral 12.5, for missing/too old/too thin audit data (the quote check still applies first). Found because Agorist Cashu Mint (offline 23 days) rose 19 -> 27 when its audit data aged out. The uptime trend of Stats uses the tile's population since the same day (`computeReliabilityTrend`: mean of each mint's daily share over mints with at least one answered probe that day, rounded down to one decimal).
+
+## UI/UX round 3 (owner-approved 2026-12-22)
+- **Footer (A2):** API, About, Methodology, For operators, Source on GitHub, then "Free software, MIT licence. Reliability is a health signal, not solvency."
+- **For operators (O1):** until a mint is chosen, the badge preview and code show the most reliable mint, labelled "Example, choose your own mint above".
+- **Wallets (L1):** a card per wallet with its platforms as text, one link and a source link when `WALLETS[].source` is known.
+- **Learn (E1, E2):** phones show the one-line `short` of each module (`learnModules.ts`, mirrored to the backend copy); a module has a rail with its parts on desktop.

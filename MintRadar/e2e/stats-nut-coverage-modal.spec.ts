@@ -24,8 +24,7 @@ test.describe('Stats NUT coverage modal', () => {
     // stays on /stats — no ?nut redirect
     await expect(page).toHaveURL(/\/stats$/)
     await expect(modal(page)).toBeVisible()
-    await expect(modal(page).locator('.nut-modal-title')).toContainText('NUT-09')
-
+    await expect(modal(page).locator('.nut-modal-header')).toContainText('NUT-09') // under the name since X5 (2026-12-22)
     await expect(modal(page).locator('.nut-modal-header')).toContainText('3 of 3')
 
     // supporting mints, sorted by Reliability desc: Alpha 92, Delta 78, Bravo 55
@@ -154,13 +153,14 @@ test.describe('Stats NUT coverage modal', () => {
     }
 
     for (const width of [390, 360, 320]) {
-      test(`${width}px: the count is one line and sits on the first line of the title`, async ({ page }) => {
+      test(`${width}px: the count is one line right under the title`, async ({ page }) => {
         await open(page, width)
         const [badge] = await boxes(page, '.nut-modal-count')
         const [title] = await boxes(page, '.nut-modal-title')
         expect(badge!.h).toBeLessThanOrEqual(badge!.lh + 8)
-        expect(Math.abs(badge!.y - title!.y)).toBeLessThanOrEqual(3)
-        expect(badge!.y + badge!.h).toBeLessThanOrEqual(title!.y + title!.lh + 3)
+        // X5 (2026-12-22): title, then "NUT-19 · 26 of 49 online mints" on the line below it.
+        expect(badge!.y).toBeGreaterThanOrEqual(title!.y + title!.h - 1)
+        expect(badge!.y - title!.y - title!.h).toBeLessThanOrEqual(8)
       })
     }
 

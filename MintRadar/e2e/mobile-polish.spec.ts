@@ -173,8 +173,8 @@ test.describe('home status strip: the data arriving moves nothing', () => {
       await resize(page, phone.width, phone.height)
       await page.goto('/')
       await requestReachedMock
-      // The status box became the line above the grid on 2026-12-16 (DH1): "Showing — mints" while loading.
-      await expect(page.locator('.dash-showing-count')).toHaveText('Showing — mints')
+      // The status box became the line above the grid on 2026-12-16 (DH1): "— mints" while loading (no "Showing" on phones since M1, 2026-12-22).
+      await expect(page.locator('.dash-showing-count')).toHaveText('— mints')
       await layoutReady(page)
 
       const strip = () => page.evaluate(() => {
@@ -187,7 +187,7 @@ test.describe('home status strip: the data arriving moves nothing', () => {
       await page.evaluate(() => { (window as unknown as { __shifts: unknown[] }).__shifts.length = 0 })
 
       release()
-      await expect(page.locator('.dash-showing-count')).toHaveText('Showing 12 mints (all online)')
+      await expect(page.locator('.dash-showing-count')).toHaveText('12 mints · all online')
       // Phones show the first 10 online mints and a "Show all 12" button (ui-quick-wins.spec.ts).
       await expect(page.locator('.mint-card')).toHaveCount(10)
       await expect(page.getByTestId('show-all-mints')).toHaveText('Show all 12')

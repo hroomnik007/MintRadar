@@ -13,23 +13,14 @@ test.describe('Site footer', () => {
     const footer = page.locator('footer.app-footer')
     await expect(footer).toBeVisible()
 
-    // 2026-09-22 (commit b0f8710) deliberately dropped the "Nostr DM for vuln reports" and
-    // "Learn" footer links (vuln reporting moved to SECURITY.md; Learn wasn't pulling its
-    // weight in the footer) and fixed the API link, which was 404ing for missing the
-    // MintRadar/ path prefix — kept as-is. 2026-09-23 folded the separate copyright line
-    // into this same link ("MintRadar.org" -> "© 2026 MintRadar.org", still pointing at the
-    // repo) instead of adding a third row; the desktop layout itself stays the original
-    // left-aligned space-between row (a same-day centered-column redesign was mobile-only
-    // and reverted on desktop).
-    await expect(footer.getByRole('link', { name: '© 2026 MintRadar.org' })).toHaveAttribute(
-      'href',
-      'https://github.com/hroomnik007/MintRadar',
-    )
+    // A2 (2026-12-22): the copyright is plain text, the repository has its own link.
+    await expect(footer.locator('.app-footer-copy')).toHaveText('© 2026 MintRadar.org')
+    await expect(footer.getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute('href', 'https://github.com/hroomnik007/MintRadar')
     // 2026-11-27: "API" opens /for-wallets (the wallet API page), not docs/API.md on GitHub.
     await expect(footer.getByRole('link', { name: 'API' })).toHaveAttribute('href', '/for-wallets')
 
     await expect(footer.getByText('Reliability is a health signal, not solvency.')).toBeVisible()
-    await expect(footer.getByText('Powered by Cashu and NIP-87')).toBeVisible()
+    await expect(footer.getByText('Free software, MIT licence.')).toBeVisible()
   })
 
   // 2026-09-23: mobile-only centering + continuous-text pass. Row 1 (links) is centered;
@@ -49,7 +40,7 @@ test.describe('Site footer', () => {
 
         // Row 1 — both links visible, in-viewport, and centered as a group.
         const linksRow = footer.locator('.app-footer-links')
-        const mintradarLink = footer.getByRole('link', { name: '© 2026 MintRadar.org' })
+        const mintradarLink = footer.getByRole('link', { name: 'Source on GitHub' })
         const apiLink = footer.getByRole('link', { name: 'API' })
         await expect(mintradarLink).toBeVisible()
         await expect(apiLink).toBeVisible()
@@ -67,12 +58,12 @@ test.describe('Site footer', () => {
         // Row 2 — both sentences visible, and the "·" separator renders (with enough
         // spacing to actually be legible, not a 2px glyph flush against the words).
         const note = footer.locator('.app-footer-note')
-        await expect(note).toHaveText('Reliability is a health signal, not solvency.·Powered by Cashu and NIP-87')
+        await expect(note).toHaveText('Free software, MIT licence.·Reliability is a health signal, not solvency.')
         const dot = footer.locator('.app-footer-dot')
         await expect(dot).toBeVisible()
         // The dot glyph itself is only ~2px wide — assert it has real margin around it
         // instead (a 2026-09-23 fix), so it reads as a separator rather than sitting
-        // flush against "solvency." and "Powered".
+        // flush against the words.
         const dotMargin = await dot.evaluate((el) => {
           const cs = getComputedStyle(el)
           return parseFloat(cs.marginLeft) + parseFloat(cs.marginRight)

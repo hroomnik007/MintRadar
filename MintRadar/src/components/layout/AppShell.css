@@ -263,7 +263,7 @@
 }
 
 /* Placeholder (no picture / non-https / load error): same 22px round slot as the image, tinted like
-   the other round badges (.nostr-modal-icon), first letter of the name or a User icon. */
+   the other round badges, first letter of the name or a User icon. */
 .navbar-avatar--placeholder {
   display: inline-flex;
   align-items: center;
@@ -619,12 +619,6 @@
 
 .nostr-modal-header--focus { margin-bottom: 16px; }
 
-.nostr-method-chevron {
-  flex-shrink: 0;
-  color: var(--text-faint);
-  font-size: 18px;
-  line-height: 1;
-}
 
 .nostr-remote-paste-row {
   display: flex;
@@ -660,17 +654,6 @@
   margin-bottom: 20px;
 }
 
-.nostr-modal-icon {
-  width: 38px; height: 38px;
-  /* Copper key like the navbar Log in button (2026-11-27; it was a green lightning bolt). */
-  background: var(--action-soft);
-  color: var(--action);
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-md);
-  flex-shrink: 0;
-}
-
 .nostr-modal-title {
   font-size: var(--fs-md); font-weight: 680; color: var(--text);
   margin-bottom: 4px; font-family: var(--font-display);
@@ -697,60 +680,7 @@
   margin-bottom: 14px;
 }
 
-.nostr-method-card {
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  padding: 12px 14px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  transition: border-color var(--d1), background var(--d1);
-}
-.nostr-method-card.selected {
-  border-color: var(--green-soft-strong);
-  background: var(--green-soft);
-}
-.nostr-method-card:hover:not(.selected) { border-color: var(--border-strong); }
-
-.nostr-method-radio {
-  width: 16px; height: 16px;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-  transition: border-color var(--d1);
-}
-.nostr-method-card.selected .nostr-method-radio { border-color: var(--green-bright); }
-
-.nostr-radio-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: transparent;
-  transition: background var(--d1);
-}
-.nostr-radio-dot.active { background: var(--green-bright); }
-
 /* Same badge treatment as Learn module / Wallets cards */
-.nostr-method-icon {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: var(--copper-soft);
-  border: 1px solid var(--copper-soft-strong);
-  color: var(--copper);
-}
-.nostr-method-icon svg { width: 18px; height: 18px; }
-
-.nostr-method-title {
-  font-size: var(--fs-label); font-weight: 600; color: var(--text);
-  margin-bottom: 2px;
-}
 
 /* nsec — one click away like Extension/Remote signer, but visually
    de-emphasized as the least-recommended option (muted icon badge, no
@@ -758,11 +688,6 @@
    guidance + session/memory handling, merged from what used to be two
    separate warnings shown at consecutive steps) sits directly under it, so
    the user sees it before picking the card, not after. */
-.nostr-method-card--muted .nostr-method-icon {
-  background: var(--bg2);
-  border-color: var(--border);
-  color: var(--text3);
-}
 .nostr-advanced-warn {
   font-size: var(--fs-xs); color: var(--copper);
   background: var(--copper-soft);
@@ -777,10 +702,6 @@
   align-items: flex-start;
 }
 .nostr-advanced-warn > svg { flex-shrink: 0; margin-top: 2px; }
-
-.nostr-method-desc {
-  font-size: var(--fs-xs); color: var(--text-faint); font-family: var(--font-body);
-}
 
 .nostr-nsec-wrap { margin-bottom: 12px; }
 
@@ -950,26 +871,6 @@
   font-family: var(--font-mono);
 }
 
-.nostr-modal-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-.nostr-cancel-btn {
-  background: transparent;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-m);
-  padding: 7px 16px;
-  color: var(--text-dim);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  cursor: pointer;
-  font-family: var(--font-body);
-  transition: var(--tr-ui);
-}
-.nostr-cancel-btn:hover { color: var(--text); }
-
 .nostr-connect-btn {
   background: var(--action-soft);
   border: 1px solid var(--copper-soft-strong);
@@ -990,7 +891,6 @@
 
 .session-notice { margin-top: 12px; }
 
-
 /* ── Nostr login modal — new language (sans, sentence case, hairlines) ──
    Same shapes as the review / NUT modals: one surface, 14px radius, the three
    sign-in methods as rows of a single bordered panel instead of three cards,
@@ -1009,16 +909,6 @@
 
 /* Methods: one panel, hairlines between rows */
 .nostr-modal-methods { gap: 0; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, 0.16); }
-.nostr-method-card { background: transparent; border: 0; border-radius: 0; padding: 14px 16px; gap: 14px; }
-.nostr-method-card + .nostr-method-card { border-top: 1px solid var(--border); }
-.nostr-method-card:hover:not(.selected) { background: rgba(255, 255, 255, 0.035); }
-.nostr-method-card:hover .nostr-method-chevron { color: var(--text2); transform: translateX(2px); }
-.nostr-method-card:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
-.nostr-method-icon { width: 34px; height: 34px; border-radius: 9px; }
-.nostr-method-title { font-size: var(--fs-md); font-weight: 600; margin-bottom: 2px; }
-.nostr-method-desc { font-size: var(--fs-label); line-height: 1.4; color: var(--text3); }
-.nostr-method-chevron { font-size: var(--fs-lg); transition: transform var(--transition), color var(--transition); }
-.nostr-method-card--muted .nostr-method-icon { background: transparent; border-color: var(--border2); color: var(--text2); }
 
 /* Focused views */
 .nostr-nsec-wrap, .nostr-remote-wrap { margin-bottom: 14px; }
@@ -1046,21 +936,16 @@
 .nostr-modal-footer:empty { display: none; }
 .nostr-privacy-note { align-items: flex-start; gap: 8px; font-family: var(--font-body); font-size: var(--fs-label); line-height: 1.45; color: var(--text3); }
 .nostr-privacy-note svg { flex-shrink: 0; margin-top: 2px; }
-.nostr-cancel-btn { border-color: var(--border2); color: var(--text2); border-radius: 10px; padding: 9px 16px; font-size: var(--fs-sm); }
-.nostr-cancel-btn:hover { color: var(--text); border-color: var(--text3); }
 .nostr-connect-btn { background: transparent; border: 1px solid var(--action); border-radius: 10px; padding: 9px 18px; font-size: var(--fs-sm); font-weight: 600; gap: 6px; justify-content: center; }
 .nostr-connect-btn:hover:not(:disabled) { background: var(--action-soft); border-color: var(--action); }
-.nostr-connect-btn:focus-visible, .nostr-cancel-btn:focus-visible, .nostr-qr-refresh:focus-visible, .nostr-qr-copy:focus-visible, .nostr-back-btn:focus-visible, .nostr-modal-close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.nostr-connect-btn:focus-visible, .nostr-qr-refresh:focus-visible, .nostr-qr-copy:focus-visible, .nostr-back-btn:focus-visible, .nostr-modal-close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .nostr-remote-connect { padding: 9px 16px; }
 
 @media (max-width: 480px) {
   .nostr-modal { padding: 20px; }
-  .nostr-modal-actions { flex-direction: column-reverse; }
-  .nostr-modal-actions > button { width: 100%; justify-content: center; }
   .nostr-remote-paste-row { flex-direction: column; }
   .nostr-remote-connect { width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .nostr-method-chevron { transition: none; } .nostr-method-card:hover .nostr-method-chevron { transform: none; } }
 
 /* Touch hit areas for the nav links (2026-10-25): an invisible ::before makes each link 44px tall on a coarse pointer;
    the text, spacing and the mouse/desktop look are unchanged. Two-row phone nav (≤640px): the links are 27px boxes on
@@ -1149,4 +1034,50 @@
 }
 .nostr-qr-toggle:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .nostr-warn-mobile { display: flex; flex-direction: column; gap: 10px; }
-.nostr-use-signer { width: 100%; min-height: 44px; }
+
+/* ── UI/UX round 3 (owner-approved 2026-12-22) ─────────────────────────────────────────────────────────────────────
+   G1: the login dialog leads with one way (raised box, filled button), the others are rows with a line between them. */
+.nostr-ways { margin-bottom: 4px; }
+.nostr-way-main { padding: 16px; margin-bottom: 8px; background: var(--elevated); border: 1px solid var(--border-strong); border-radius: 10px; }
+.nostr-way-title { margin: 0; font: 600 var(--fs-md)/1.3 var(--font-body); color: var(--text); }
+.nostr-way-desc { margin: 3px 0 12px; font-size: var(--fs-sm); line-height: 1.45; color: var(--text2); }
+.nostr-way-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 2px; text-align: left;
+  background: none; border: 0; border-top: 1px solid var(--border); color: var(--text2); font-family: var(--font-body);
+}
+.nostr-way-main + .nostr-way-row { border-top: 0; }
+button.nostr-way-row { cursor: pointer; }
+button.nostr-way-row:hover { color: var(--text); }
+button.nostr-way-row:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
+.nostr-way-row > svg { width: 20px; height: 20px; flex: none; }
+.nostr-way-row > svg:last-child { width: 16px; height: 16px; color: var(--text3); }
+.nostr-way-text { flex: 1; min-width: 0; }
+.nostr-way-text b { display: block; font: 600 var(--fs-md)/1.3 var(--font-body); color: var(--text); }
+.nostr-way-text span { display: block; font-size: var(--fs-label); line-height: 1.4; color: var(--text3); }
+.nostr-way-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-size: var(--fs-sm); font-weight: 500; color: var(--action); white-space: nowrap; text-decoration: none; }
+.nostr-way-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* G3: the one button of a step is filled and as wide as the step; the field in use has the copper edge of every other field. */
+.nostr-connect-btn.nostr-way-btn, .nostr-connect-btn.nostr-connect-wide, .nostr-connect-btn.nostr-remote-connect {
+  min-height: 40px; background: var(--action); border-color: var(--action); color: #1a1006;
+}
+.nostr-connect-btn.nostr-way-btn, .nostr-connect-btn.nostr-connect-wide { width: 100%; }
+.nostr-connect-btn.nostr-way-btn:hover:not(:disabled), .nostr-connect-btn.nostr-connect-wide:hover:not(:disabled), .nostr-connect-btn.nostr-remote-connect:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--action) 88%, #fff); border-color: var(--action);
+}
+@media (pointer: coarse) { .nostr-connect-btn.nostr-way-btn, .nostr-connect-btn.nostr-connect-wide, .nostr-connect-btn.nostr-remote-connect { min-height: 44px; } }
+.nostr-nsec-input:focus, .nostr-nsec-input:focus-visible { border-color: var(--action); outline: 2px solid var(--action-soft); outline-offset: 1px; }
+.nostr-advanced-warn span { color: var(--text); }
+.nostr-warn-link { padding: 0; background: none; border: 0; font: inherit; color: var(--action); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nostr-warn-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+
+/* G4: the account menu leads somewhere: the watchlist, the alerts, the npub. One row form with the log-out row. */
+.navbar-account-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; background: none; border: 0; border-radius: 7px;
+  font: 500 var(--fs-sm) var(--font-body); color: var(--text); text-align: left; text-decoration: none; cursor: pointer;
+}
+.navbar-account-row > svg { flex: none; color: var(--text2); }
+.navbar-account-row > span:first-of-type { flex: 1; white-space: nowrap; }
+.navbar-account-val { font-weight: 400; font-size: var(--fs-label); color: var(--text2); white-space: nowrap; }
+.navbar-account-row:hover { background: var(--bg3); text-decoration: none; }
+.navbar-account-row:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.navbar-account-panel .navbar-npub { font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 400; color: var(--text2); min-height: 0; width: auto; padding: 0; }

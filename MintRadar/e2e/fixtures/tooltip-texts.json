@@ -71,6 +71,7 @@
       "Add Twin Mint to watchlist",
       "Alpha Mint",
       "Bravo Mint",
+      "Card view",
       "Charlie Mint",
       "Compare Alpha Mint",
       "Compare Bravo Mint",
@@ -82,6 +83,7 @@
       "Delta Mint",
       "Fee per 1000 coins spent, from the active keyset of the mint's main unit (NUT-02 input_fee_ppk). \"free\" = none, n/a = not reported.",
       "Last 7 days from cashu.info; only failures attributed to the mint count. n/a below 10 swaps. Not a solvency or reserves signal.",
+      "List view",
       "Measured from your browser when Compare opens: one request to each compared mint's /v1/info. Those mints see your IP address.",
       "Median latency of our successful checks in the last 24 hours (the latest check when there is none)",
       "MintRadar",
@@ -166,6 +168,7 @@
       "Add Twin Mint to watchlist",
       "Alpha Mint",
       "Bravo Mint",
+      "Card view",
       "Charlie Mint",
       "Compare Alpha Mint",
       "Compare Bravo Mint",
@@ -175,6 +178,7 @@
       "Compare Twin Mint",
       "Delta Mint",
       "Hides the mints on MintRadar's test-mint list (fake sats).",
+      "List view",
       "MintRadar",
       "Newbie Mint",
       "Operator Mint",
@@ -248,6 +252,7 @@
       "Add Twin Mint to watchlist",
       "Alpha Mint",
       "Bravo Mint",
+      "Card view",
       "Charlie Mint",
       "Compare Alpha Mint",
       "Compare Bravo Mint",
@@ -258,6 +263,7 @@
       "Compare Twin Mint",
       "Delta Mint",
       "Hides the mints on MintRadar's test-mint list (fake sats).",
+      "List view",
       "MintRadar",
       "Newbie Mint",
       "Not for real funds — for testing and development only",
@@ -333,6 +339,7 @@
       "Add Twin Mint to watchlist",
       "Alpha Mint",
       "Bravo Mint",
+      "Card view",
       "Charlie Mint",
       "Compare Alpha Mint",
       "Compare Bravo Mint",
@@ -342,6 +349,7 @@
       "Compare Test Nut",
       "Compare Twin Mint",
       "Delta Mint",
+      "List view",
       "MintRadar",
       "Newbie Mint",
       "Not for real funds — for testing and development only",
@@ -441,6 +449,7 @@
       "Add Twin Mint to watchlist",
       "Alpha Mint",
       "Bravo Mint",
+      "Card view",
       "Charlie Mint",
       "Compare Alpha Mint",
       "Compare Bravo Mint",
@@ -450,6 +459,7 @@
       "Compare Test Nut",
       "Compare Twin Mint",
       "Delta Mint",
+      "List view",
       "MintRadar",
       "Newbie Mint",
       "Not for real funds — for testing and development only",
@@ -608,24 +618,19 @@
       "10 or more new reviews in about a week, or at least double the count from a base of 5 or more. Ratings can be gamed, so read this one with care.",
       "Add Alpha Mint to watchlist",
       "Already there when MintRadar started tracking this mint on <LOCAL> · <DATE>",
-      "Compared with the newest stable release of the same software. 0-1 minor versions behind = 15 points; 2 = 9 (Outdated), 3 = 6, 4 = 3, 5 or more = 0. Other software = 4.",
       "Copy",
       "Copy full keyset ID",
       "Copy full public key",
       "Country where the IP block is registered, not where the server stands. For the server's city see Geographic Distribution on the Stats page.",
-      "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
       "Lightning invoice",
       "Mint also advertises a .onion URL",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
-      "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
-      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
-      "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 12
+    "triggers": 7
   },
   "mint-alpha-reviews@1440": {
     "texts": [
@@ -746,24 +751,18 @@
     "texts": [
       "Add Newbie Mint to watchlist",
       "Already there when MintRadar started tracking this mint on <LOCAL> · <DATE>",
-      "Audit based on fewer than 10 swaps; tracked for 3 of 30 days, score capped at 75.",
-      "Compared with the newest stable release of the same software. 0-1 minor versions behind = 15 points; 2 = 9 (Outdated), 3 = 6, 4 = 3, 5 or more = 0. Other software = 4.",
       "Copy",
       "Copy full keyset ID",
       "Copy full public key",
-      "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
       "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
-      "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Reliability Score capped at 75 for the first 30 days.",
-      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
-      "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 12
+    "triggers": 6
   },
   "mint-offline-overview@1440": {
     "texts": [
@@ -791,21 +790,16 @@
       "<DATE>",
       "Add Charlie Mint to watchlist",
       "Already there when MintRadar started tracking this mint on <LOCAL> · <DATE>",
-      "Compared with the newest stable release of the same software. 0-1 minor versions behind = 15 points; 2 = 9 (Outdated), 3 = 6, 4 = 3, 5 or more = 0. Other software = 4.",
       "Copy",
       "Copy full keyset ID",
       "Copy full public key",
-      "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
-      "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
-      "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.",
       "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
     ],
-    "triggers": 9
+    "triggers": 4
   },
   "mint-operator-overview@1440": {
     "texts": [
@@ -834,24 +828,19 @@
     "texts": [
       "Add Operator Mint to watchlist",
       "Already there when MintRadar started tracking this mint on <LOCAL> · <DATE>",
-      "Compared with the newest stable release of the same software. 0-1 minor versions behind = 15 points; 2 = 9 (Outdated), 3 = 6, 4 = 3, 5 or more = 0. Other software = 4.",
       "Copy",
       "Copy",
       "Copy full keyset ID",
       "Copy full public key",
-      "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
       "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
-      "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
-      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
-      "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 11
+    "triggers": 6
   },
   "mint-operator-reviews@1440": {
     "texts": [
@@ -915,23 +904,18 @@
     "texts": [
       "Add Test Nut to watchlist",
       "Already there when MintRadar started tracking this mint on <LOCAL> · <DATE>",
-      "Compared with the newest stable release of the same software. 0-1 minor versions behind = 15 points; 2 = 9 (Outdated), 3 = 6, 4 = 3, 5 or more = 0. Other software = 4.",
       "Copy",
       "Copy full keyset ID",
       "Copy full public key",
-      "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
       "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Not for real funds — for testing and development only",
-      "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
-      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
-      "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 11
+    "triggers": 6
   },
   "stats-software-modal@1440": {
     "texts": [
@@ -1069,6 +1053,7 @@
       "Add Twin Mint to watchlist",
       "Alpha Mint",
       "Bravo Mint",
+      "Card view",
       "Charlie Mint",
       "Compare Alpha Mint",
       "Compare Bravo Mint",
@@ -1078,6 +1063,7 @@
       "Compare Test Nut",
       "Compare Twin Mint",
       "Delta Mint",
+      "List view",
       "MintRadar",
       "Newbie Mint",
       "Not for real funds — for testing and development only",

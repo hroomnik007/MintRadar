@@ -26,7 +26,7 @@ for (const width of [1440, 768, 390, 320]) {
       const panel = page.locator('.stats-trend-panel')
       if (days === 90) {
         await panel.getByRole('button', { name: '90d', exact: true }).click()
-        await expect(panel.locator('.trend-summary-label').filter({ hasText: '90d High' })).toHaveCount(1)
+        await expect(panel.locator('.stats-tt-tile').first()).toHaveAccessibleName(/in 90 days$/) // S1: the tiles carry the range
       }
       const markers = panel.locator('.stats-trend-marker')
       await expect(markers).toHaveCount(1)

@@ -55,9 +55,10 @@ export async function mockNotifyApi(page: Page): Promise<Api> {
 
 export interface Seed { url: string; down: boolean; up: boolean; confirmed: boolean }
 
-/** A logged-in user (real key) whose kind:10003 watchlist holds `urls`; flags are then written to IndexedDB. */
-export async function openWatchlist(page: Page, opts: { urls?: string[]; seed?: Seed[]; size?: { width: number; height: number } } = {}) {
-  const { urls = URLS, seed = [], size = { width: 1440, height: 900 } } = opts
+/** A logged-in user (real key) whose kind:10003 watchlist holds `urls`; flags are then written to IndexedDB.
+ *  The bell of every card is pressed (W1, 2026-12-22: the switch and the pills are behind it) unless `open: false`. */
+export async function openWatchlist(page: Page, opts: { urls?: string[]; seed?: Seed[]; size?: { width: number; height: number }; open?: boolean } = {}) {
+  const { urls = URLS, seed = [], open = true, size = { width: 1440, height: 900 } } = opts
   const ev = finalizeEvent({ kind: 10003, created_at: Math.floor(Date.now() / 1000), tags: [], content: JSON.stringify(urls) }, sk)
   await page.addInitScript(({ pubkey, npub }) => {
     const w = window as unknown as { __rejectSign?: boolean; nostr: unknown }
@@ -90,11 +91,12 @@ export async function openWatchlist(page: Page, opts: { urls?: string[]; seed?: 
   const restored = page.waitForRequest(r => r.url().includes('/api/notifications/list'))
   await page.goto('/watchlist')
   await expect(page.locator('.wl-grid .mint-card')).toHaveCount(urls.length)
-  await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(urls.length)
+  await expect(page.locator('.wl-grid .card-bell')).toHaveCount(urls.length)
   await restored
   await flush(page)
   await page.waitForTimeout(400)
   await flush(page)
+  if (open) await openAlerts(page)
   await seedFlags(page, seed)
 }
 
@@ -107,19 +109,23 @@ export async function seedFlags(page: Page, seed: Seed[]) {
       await db.watchlist.update(r.url, { notifyOnDown: r.down, notifyOnUp: r.up, ...(r.confirmed ? { notifyConfirmedAt: new Date() } : {}) })
     }
   }, seed)
-  // The write is only done when the switch shows it (the row re-renders from IndexedDB asynchronously).
+  // The write is only done when the bell shows it (the row re-renders from IndexedDB asynchronously).
   for (const r of seed.filter(r => r.confirmed)) {
-    await expect(alerts(page, r.url)).toHaveAttribute('aria-checked', String(r.down || r.up))
+    await expect(bell(page, r.url)).toHaveAccessibleName(new RegExp(r.down || r.up ? ': on$' : ': off$'))
   }
 }
 
 export const card = (page: Page, url: string) => page.locator('.wl-grid .mint-card', { has: page.locator('.card-name', { hasText: NAME[url]! }) })
 /** The row's Alerts switch: "goes down" and "goes up" together (2026-11-19 mockup alignment; they were two pills). */
 export const alerts = (page: Page, url: string) => card(page, url).getByRole('switch', { name: new RegExp(`^Alerts for ${NAME[url]}`) })
-/** Opens the row's "More alerts" (idempotent). */
-export const openMore = async (page: Page, url: string) => {
-  const t = card(page, url).getByRole('button', { name: /More alerts/ })
-  if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click()
+/** The bell in the card's foot: opens the alert options, copper when any alert is on (2026-12-22). */
+export const bell = (page: Page, url: string) => card(page, url).getByRole('button', { name: new RegExp(`^Alerts for ${NAME[url]}: o(n|ff)$`) })
+/** Opens the alert options of every card (idempotent; also after a reload). */
+export async function openAlerts(page: Page) {
+  const bells = page.locator('.wl-grid .card-bell')
+  await expect(bells.first()).toBeVisible()
+  for (const b of await bells.all()) if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click()
+  await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(await bells.count())
 }
 export const msg = (page: Page, url: string) => card(page, url).locator('.notify-strip-msg')
 export const flags = (page: Page, url: string) => page.evaluate(async (u) => {

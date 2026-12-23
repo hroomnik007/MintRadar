@@ -274,3 +274,8 @@ Login modal (`src/components/layout/AppShell.tsx`) supports three methods select
   count as its `aria-describedby`. A star previews on hover or on keyboard focus (`:focus-visible`) only, not on focus from a
   click, tap or script.
 - Tests: `e2e/ux-audit-1115-identity.spec.ts`, `src/__tests__/npub.test.ts`. No event is published in these tests.
+
+## Login dialog (owner-approved 2026-12-22)
+- Order: the main choice is the browser extension when one is found, otherwise the signer app ("Show the code"); then the other of the two ("Get Alby" when no extension is found), then **"Paste a Nostr (nsec) key"** (owner's wording). The key is still held in memory only; the key view warns that anyone with the key controls the account and links back to the signer.
+- Opened from a star the title is "Log in to watch <mint>" and the mint is added right after the login (`utils/openLogin.ts`).
+- The account menu names a NIP-46 session "Signer app".

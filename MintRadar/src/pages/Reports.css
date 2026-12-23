@@ -14,10 +14,9 @@
 .rp-lede a, .rp-method a, .rp-pager a, .rp-sub2 a, .rp-off a { color: var(--action); }
 
 /* Hero (2026-12-01 layout, mockup ~/Claude/refs/mintradar-report-polish-1201): breadcrumb and actions on one row, the
-   month, then the opening sentences with the month in short on the left and the month against the previous one right. */
+   month. Round 3 (2026-12-22, end of this file): one sentence, four figures, the headlines in two columns. */
 .rp-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
 .rp-top .rp-crumb { margin-bottom: 0; }
-.rp-hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px 36px; align-items: start; margin: 18px 0 2px; }
 .rp-heads { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--border); }
 .rp-heads a { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 2px 14px; align-items: baseline; padding: 10px 2px; border-bottom: 1px solid var(--border); color: var(--text2); text-decoration: none; font-size: var(--fs-sm); }
 .rp-heads a:hover .rp-ht { color: var(--action); }
@@ -29,18 +28,6 @@
 .rp-dot.is-good { background: var(--accent); }
 .rp-ht b { color: var(--text); font-weight: 600; }
 .rp-hv { font-weight: 600; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
-.rp-cmp { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; min-width: 0; }
-.rp-cmp .rp-pt { margin-bottom: 8px; }
-.rp-cmp table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.rp-cmp thead th { font-size: var(--fs-label); font-weight: 500; color: var(--text3); text-align: right; padding: 0 0 8px 14px; }
-.rp-cmp tbody th { font-size: var(--fs-sm); font-weight: 400; color: var(--text2); text-align: left; padding: 10px 10px 10px 0; border-top: 1px solid var(--border); }
-.rp-cmp td { text-align: right; white-space: nowrap; padding: 10px 0 10px 14px; border-top: 1px solid var(--border); }
-.rp-cmp thead td { border-top: 0; }
-.rp-cmp-cur { font-size: var(--fs-lg); font-weight: 680; font-stretch: 75%; color: var(--text); }
-.rp-cmp-prev { color: var(--text3); }
-.rp-cmp-chg { font-weight: 600; color: var(--text2); }
-.rp-frozen { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-label); color: var(--text2); border: 1px solid var(--border-strong); border-radius: 999px; padding: 4px 11px 4px 8px; margin: 0 0 12px; }
-.rp-frozen i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 .rp-month { font-size: var(--fs-display); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 0.95; margin: 0; text-wrap: balance; }
 .rp-summary { font-size: var(--fs-lg); color: var(--text); line-height: 1.5; margin: 0; max-width: 60ch; }
 .rp-summary b { font-weight: 600; }
@@ -185,7 +172,6 @@
 }
 
 /* Software (point 7: full width, release lines left, upgrades right), NUTs beside reviews */
-.rp-sw { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 36px; }
 .rp-upgt .rp-c-name { white-space: normal; }
 .rp-upgt td.rp-c-soft, .rp-upgt td.rp-c-date { color: var(--text3); }
 .rp-ver { font: var(--fs-label) var(--font-mono); color: var(--text2); }
@@ -219,19 +205,18 @@
 
 /* Archive */
 .rp-arch { list-style: none; margin: 8px 0 0; padding: 0; }
-.rp-arow { display: grid; grid-template-columns: 190px 220px minmax(0, 1fr) auto; gap: 12px 20px; align-items: center; padding: 16px 0; border-top: 1px solid var(--border); }
+.rp-arow { display: grid; grid-template-columns: 170px 220px minmax(0, 1fr) 116px; gap: 12px 20px; align-items: center; padding: 16px 0; border-top: 1px solid var(--border); }
 .rp-am { font-size: var(--fs-lg); font-weight: 680; font-stretch: 75%; color: var(--action); text-decoration: none; }
 .rp-am:hover { text-decoration: underline; }
 .rp-mini { display: flex; gap: 2px; align-items: flex-end; height: 26px; }
 .rp-mini i { flex: 1; min-width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--accent) 62%, transparent); }
+
+/* Facts of the newest report in the Stats entry (label chips; the archive had them too until 2026-12-22). */
 .rp-facts { display: flex; flex-wrap: wrap; gap: 6px; }
-.rp-fact { font-size: var(--fs-label); border: 1px solid var(--border-strong); border-radius: 999px; padding: 4px 11px; color: var(--text); background: var(--bg); white-space: nowrap; }
+.rp-fact { font-size: var(--fs-xs); border: 1px solid var(--border-strong); border-radius: 5px; padding: 4px 11px; color: var(--text); background: var(--bg); white-space: nowrap; }
 .rp-fact b { font-weight: 600; }
-.rp-fact.is-up, .rp-fact.is-down { color: var(--text); }
 .rp-fact.is-up b { color: var(--accent); }
 .rp-fact.is-down b { color: color-mix(in srgb, var(--red) 85%, var(--text)); }
-.rp-state { font-size: var(--fs-label); border-radius: 999px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--text)); white-space: nowrap; }
-.rp-state.is-rebuilt { border-color: color-mix(in srgb, var(--amber) 50%, transparent); color: color-mix(in srgb, var(--amber) 70%, var(--text)); }
 
 /* Stats entry (MonthlyReportEntry.tsx): desktop card, phone row, and the small link after 14 days */
 .rp-entry { max-width: var(--dash-chrome-max); margin-inline: auto; width: 100%; padding: 16px var(--page-pad) 0; box-sizing: border-box; }
@@ -259,15 +244,13 @@
 }
 
 @media (max-width: 900px) {
-  .rp-hero, .rp-grid2, .rp-sw { grid-template-columns: minmax(0, 1fr); }
-  .rp-sw { gap: 16px; }
+  .rp-grid2 { grid-template-columns: minmax(0, 1fr); }
   .rp-outage { grid-template-columns: minmax(0, 1fr) 84px; }
   .rp-outage-bars { grid-column: 1 / -1; grid-row: 2; }
   .rp-dayaxis { grid-template-columns: minmax(0, 1fr); }
   .rp-dayaxis > span { display: none; }
   .rp-arow { grid-template-columns: minmax(0, 1fr) auto; }
   .rp-arow .rp-mini { grid-column: 1 / -1; }
-  .rp-arow .rp-facts { grid-column: 1 / -1; }
 }
 @media (max-width: 767px) {
   .rp-wrap { padding-top: 18px; }
@@ -276,8 +259,6 @@
   .rp-summary { font-size: var(--fs-md); }
   .rp-heads a { grid-template-columns: minmax(0, 1fr) auto; }
   .rp-hk { grid-column: 1 / -1; }
-  .rp-cmp { padding: 14px; }
-  .rp-cmp-cur { font-size: var(--fs-md); }
   .rp-panel { padding: 14px; }
   .rp-tv { font-size: var(--fs-xl); }
   .rp-fsum strong { font-size: var(--fs-num); }
@@ -308,7 +289,7 @@
 
 /* ── UI/UX review 2026-12-16 (approved report) ───────────────────────────────────────────────────────────────────────
    S2: page actions are secondary buttons: grey outline, 40px, radius 8, icon on the left (an external link gets ↗).
-   S4: the pills are label chips (radius 5, sans 12px). P12: month names are white headings, not copper mono links
+   P12: month names are white headings, not copper mono links
    (the whole row is the link; hover shows copper). */
 .rp-btn {
   gap: 8px; min-height: var(--btn-h); padding: 0 14px; border-radius: var(--btn-r); border: 1px solid var(--border-strong);
@@ -317,7 +298,60 @@
 .rp-btn:hover { background: transparent; border-color: var(--text3); color: var(--text); }
 .rp-btn svg { flex: none; color: var(--text2); }
 .rp-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.rp-frozen, .rp-fact, .rp-state { border-radius: 5px; font-size: var(--fs-xs); }
 .rp-am { color: var(--text); font-family: var(--font-body); }
 .rp-arow:hover .rp-am { color: var(--action); text-decoration: none; }
 .rp-page .page-back { margin-bottom: 6px; }
+
+/* ── Round 3 (owner-approved report 2026-12-22) ─────────────────────────────────────────────────────────────────────
+   R1: the archive's figures in columns, the state as plain text. R2: under the month one sentence, a strip of four figures
+   with the change against the month before, then the headlines (two columns on wide screens). R4: release lines side by
+   side, upgrades in two columns. R3 (phones): section links and five upgrades before "Show all". */
+.rp-figs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr); gap: 0 18px; margin: 0; }
+.rp-figs > div, .rp-kpi { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; }
+.rp-figs dt { font-size: var(--fs-label); line-height: 1.4; color: var(--text3); }
+.rp-figs dd { margin: 0; font-size: var(--fs-lg); font-weight: 680; font-stretch: 80%; line-height: 1.25; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-figs small { font-size: var(--fs-label); font-weight: 600; font-stretch: 100%; }
+.rp-state { font-size: var(--fs-label); color: var(--text3); white-space: nowrap; }
+.rp-archive .rp-state { padding-top: 0; }
+
+.rp-frozen { margin: 8px 0 12px; font-size: var(--fs-label); color: var(--text3); }
+.rp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 18px 0 0; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; }
+.rp-kpi { padding: 16px 20px; border-left: 1px solid var(--border); flex-direction: column; justify-content: flex-start; }
+.rp-kpi:first-child { border-left: 0; }
+.rp-kpi dt { order: 1; display: flex; align-items: center; gap: 5px; font-size: var(--fs-label); font-weight: 500; color: var(--text); }
+.rp-kpi dd { margin: 0; display: contents; }
+.rp-kpi-v { order: 0; font-size: var(--fs-num); font-weight: 680; font-stretch: 75%; line-height: 1.15; color: var(--text); font-variant-numeric: tabular-nums; }
+.rp-kpi-v small { margin-left: 2px; font-size: var(--fs-md); font-weight: 500; color: var(--text2); }
+.rp-kpi-d { order: 2; margin-top: 2px; font-size: var(--fs-label); color: var(--text3); }
+.rp-kpi-d b { font-weight: 600; }
+.rp-heads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; border-top: 0; }
+.rp-heads li { display: grid; border-top: 1px solid var(--border); }
+.rp-heads a { border-bottom: 0; align-content: start; }
+
+.rp-swlines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.rp-ph { margin-top: 22px; }
+.rp-allbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--action); font: 500 var(--fs-sm) var(--font-body); cursor: pointer; }
+.rp-allbtn:hover { color: var(--action-ink); }
+.rp-allbtn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+@media (min-width: 1100px) {
+  .rp-upgt, .rp-upgt tbody { display: block; }
+  .rp-upgt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rp-upgt tbody { columns: 2; column-gap: 40px; }
+  .rp-upgt tr { display: grid; grid-template-columns: minmax(0, 1.3fr) 90px minmax(0, 1.6fr) 56px; gap: 12px; align-items: baseline; break-inside: avoid; border-top: 1px solid var(--border); }
+  .rp-upgt td { padding: 9px 0; border: 0; }
+  .rp-upgt td.rp-c-ver { white-space: normal; }
+  .rp-upgt td.rp-c-date { text-align: right; }
+}
+@media (max-width: 900px) {
+  .rp-heads, .rp-swlines { grid-template-columns: minmax(0, 1fr); }
+  .rp-figs { grid-column: 1 / -1; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 0 10px; }
+}
+@media (max-width: 767px) {
+  .rp-fig-sw { display: none !important; }
+  .rp-figs { grid-template-columns: repeat(4, auto); }
+  .rp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
+  .rp-kpi { padding: 14px 16px; }
+  .rp-kpi:nth-child(odd) { border-left: 0; }
+  .rp-kpi:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .rp-kpi-v { font-size: var(--fs-xl); }
+}

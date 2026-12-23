@@ -96,7 +96,6 @@
 }
 @media (pointer: coarse), (max-width: 600px) {
   /* 16px stops iOS from zooming the page when the field is tapped (the Single field already has it). */
-  .submit-modal .bulk-textarea { font-size: var(--fs-md); }
 }
 .submit-modal-overlay { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); }
 .submit-modal { max-height: calc(var(--vv-h, 100dvh) - 24px); }
@@ -122,8 +121,7 @@
 /* ── Add a mint, 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-compare-mockup-1128, A1-A6) ──
    A4: one copper ring while typing (the field's own border, no second outline). A5: the preview of a mint that answers
    (initials, name, facts, "Answers as a Cashu mint"). A6: "Open mint page" beside Close after adding. */
-.submit-modal-input:focus, .submit-modal-input:focus-visible,
-.bulk-textarea:focus, .bulk-textarea:focus-visible { outline: none; border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
+.submit-modal-input:focus, .submit-modal-input:focus-visible { outline: none; border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
 .submit-probe-preview.submit-probe-found { display: flex; align-items: center; gap: 12px; }
 .submit-probe-ok { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: var(--fs-label); color: var(--accent); }
 .submit-probe-ok-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }

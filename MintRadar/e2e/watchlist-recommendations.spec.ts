@@ -160,7 +160,7 @@ test.describe('Watchlist — recommendations section', () => {
         await open(page, { ...opts, width })
         await expect(opts.recs ? page.locator('.wl-rec-row') : slim(page)).toBeVisible()
         // The alerts arrive with an async IndexedDB read and change the row height — wait for them.
-        await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(3)
+        await expect(page.locator('.wl-grid .card-bell')).toHaveCount(3)
         const layout = await cardLayout(page)
         await page.close()
         return layout

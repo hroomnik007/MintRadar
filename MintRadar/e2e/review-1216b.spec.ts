@@ -12,7 +12,6 @@ test('FM1: each Find my mint result has its picture, "Mint QR" (the Add to walle
   await page.goto('/tools')
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
   await page.locator('.wizard-opt', { hasText: 'Small' }).click()
-  await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
   await page.getByRole('button', { name: /Find my mint/ }).click()
   const row = page.locator('.wizard-rec-row').first()
   await expect(row).toBeVisible({ timeout: 20_000 })
@@ -42,11 +41,17 @@ async function openTab(page: import('@playwright/test').Page, hash: string, widt
 }
 
 for (const width of [1440, 390, 320]) {
-  test(`HI1 @ ${width}: period and metric switches share one row above the figures; the chart head has no switch`, async ({ page }) => {
+  test(`HI1 @ ${width}: the period stands above the figures, the figures choose the metric; the chart head has no switch`, async ({ page }) => {
     await openTab(page, 'history', width)
     const bar = page.locator('.md-hist-bar')
     await expect(bar.getByRole('group', { name: 'Period' })).toBeVisible()
-    await expect(bar.getByRole('group', { name: 'Metric' })).toBeVisible()
+    await expect(bar.getByRole('group', { name: 'Metric' })).toHaveCount(0)
+    // D2 (2026-12-22): the first three figures are the switch.
+    const figs = page.getByRole('group', { name: 'Metric' })
+    await expect(figs.getByRole('button', { pressed: true })).toHaveCount(1)
+    await figs.locator('.md-hist-fig-btn', { hasText: 'Average uptime' }).click()
+    await expect(figs.getByRole('button', { pressed: true })).toContainText('Average uptime')
+    await expect(page.locator('.md-hist-chart')).toContainText(/^Uptime/)
     await expect(page.locator('.md-hist-chart').getByRole('group', { name: 'Metric' })).toHaveCount(0)
     await bar.getByRole('button', { name: '7 days' }).click()
     await expect(page.getByTestId('outage-tile-count').locator('.md-hist-fig-label')).toHaveText(/^Outages? in 7 days$/)

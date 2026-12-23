@@ -38,15 +38,15 @@ is only for a list that loaded without units. Pinned by `e2e/uiux-1222.spec.ts`.
 - **Preferred software credit:** `SOFTWARE_PREFERENCE_BONUS = 3` Reliability points, own constant (not `REVIEWS_WEIGHT`); `softwarePreferenceCredit(w) = SOFTWARE_PREFERENCE_BONUS / 100 * w.reliability` (0.0189 Reliable, 0.0081 Fast, 0.0135 both). A preferred-software mint outranks another only when that one leads by less than about 3 points, never by 10; a tie or a 2-point lead goes to the preferred mint. Applied before the sort in `rankWizardRecs()`; nobody is removed. Pinned for four weight sets in `wizardPick.test.ts` and in `tools-wizard-b2.spec.ts`.
 - **Deterministic order:** `rankWizardRecs` breaks a final-score tie (within 1e-9) by higher Reliability Score, then mint URL A to Z.
 
-### Step 1: unit and size
+### Unit and size
 
 - **Units:** only sat, usd, eur and msat (`WIZARD_UNITS` in `utils/wizardUnits.ts`, owner; a mint's own units such as "chf", "chf-employee", TIH are left out; a new currency is added there on purpose), from what online mints advertise, in the order SAT, MSAT, USD, EUR (owner 2026-12-15, review U3: msat beside sat; the cards and the filter keep `sortUnits()` order SAT, USD, EUR, then others); default = first = SAT.
 - Currency control: the shared segmented control at the card's width (copper line under the chosen unit; `role="radiogroup"`, `.wizard-unit-seg` / `.wizard-unit-opt`). Mobile tap target: invisible `::before` (4px above/below only) for 44px, so `.wizard-unit-seg` must NOT have `overflow:hidden`.
 - "How much do you plan to keep there?" with radio-like rows (dot, word, amount at the right; copper when chosen). Amounts in words from `SIZE_HINTS` (`Tools.tsx`): "under 10,000 sat", "10,000 to 100,000 sat", "over 100,000 sat"; "under about $10" etc. for msat/EUR/USD. **The non-sat thresholds are approximate on purpose** (no FX rate fetched). A unit not in the table shows no hint. `size` is only a bucket key (weights, gates `ready`); never compared with an amount, converted or sent to the backend.
 
-### Step 2: priorities and Advanced options
+### Priorities and Advanced options
 
-- Header: "Step N of 2" at the title's right over a copper progress bar (`.wizard-step-bar`, `role="progressbar"`).
+- One screen since 2026-12-22 (T1): no steps, progress bar or Back. Preset: the first unit, "Small", "Reliable"; "Find my mint" and "Advanced options" share one row. "Start over" returns to the preset. Phones show shorter notes ("track record", "your latency", "both ways").
 - Always visible: Fast / Reliable / Lightning in and out. "Pick at least one priority" (`.wizard-hint`) while none is selected (the Find button needs one; Preferred software and Max latency alone do not enable it). A chosen priority has a copper tick at its right (`.wizard-opt-mark`); a chosen answer is copper (`--action`), not mint-state green; hover uses a lighter border than `.active`.
 - **"Advanced options"** disclosure (`aria-expanded`, unmounted when collapsed, collapsed by default), in this order: Restore from seed, Locked payments, Live updates, Preferred software, Max latency (all option cards: `.wizard-opt-label`, muted 12 px `.wizard-opt-sub`). Badge `.wizard-adv-badge` (`data-testid="wizard-adv-badge"`, `aria-hidden`; screen-reader text "N selected") counts the active choices (the three cards plus a non-"Any" Preferred software / Max latency); no badge at zero.
 - **Preferred software:** card `.wizard-opt.wizard-opt-group` (`.active` when a family is chosen) holding a radiogroup (`wizard-unit-seg wizard-seg-multi`): "Any" (default) plus one option per software family of ONLINE mints via the Dashboard filter's `softwareGroups()` / `softwareFamily()` ("Nutshell", "CDK-Mintd", others as reported; most mints first, ties alphabetical); no "Other"/"Unknown"; absent when there is no family.
@@ -54,7 +54,7 @@ is only for a list that loaded without units. Pinned by `e2e/uiux-1222.spec.ts`.
 - Segmented controls of the two cards wrap into rows (`.wizard-seg-multi`, 44 px options, nothing overflows at 320 px) on phones (<= 700 px) and whenever the card is <= 520 px wide (container query `wizard-seg` on `.wizard-opt-group`, covers the 901-1020 px two-column grid). Labels `word-break: keep-all` / `overflow-wrap: normal`.
 - Icons from `lucide-react` (`Zap`, `ShieldCheck`, `PlugZap`, `KeyRound`, `Lock`, `Satellite`); no NUT numbers in visible text.
 - Touch hover: `.wizard-opt`, `.wizard-unit-opt`, `.wizard-adv-toggle` `:hover` rules live in `@media (hover: hover)` (sticky hover looked "selected"); selected state only via `.active` / `aria-checked`.
-- Options take effect on the next "Find my mint"; "Start over" (outlined, `.wizard-start-over-btn`) resets everything. "Find my mint" is a 40 px solid button at the left (`.find-my-mint-btn`). Since the 2026-12-16 UI/UX review (P8) step 2 ends in one row `.wizard-actions`: "‹ Back" as a 40 px secondary button, then "Find my mint", then the "Pick at least one priority" hint under them (left-aligned); a hovered option is grey, a chosen one copper (the green hover frame on "Reliable" was read as chosen).
+- Options take effect on the next "Find my mint"; "Start over" (outlined, `.wizard-start-over-btn`) resets everything. "Find my mint" is a 40 px solid button at the left (`.find-my-mint-btn`). The "Pick at least one priority" hint stands under it; a hovered option is grey, a chosen one copper (the green hover frame on "Reliable" was read as chosen).
 
 ### Results
 
@@ -163,3 +163,5 @@ Above the recommendations: "N online mints match your answers. The best 3, with 
 
 - **Best Mint result cards (owner review 2026-12-20):** the three recommendations are separate cards, the best one only larger (`wizard-rec-row--best`: bigger score, no gradient or coloured border, owner: they did not fit the design), a heading "Also good" before the other two (`wizard-rec-also`). The old bottom notes (`wizard-rec-exclusion-note`, `wizard-rec-note`) are gone; their text is in an `InfoTooltip about="the ranking"` in the best-match reason line.
 - The Best Mint result rows use `--elevated` as their background so they stand out from the panel (owner 2026-12-20).
+
+- **Checkbox marks (B4, 2026-12-22):** the tick of a chosen option never shrinks (`flex: none`).

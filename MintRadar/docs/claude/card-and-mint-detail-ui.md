@@ -197,7 +197,7 @@ reviews, merge, filters, pager, `#review-<id>` link, NIP-05 of the page on scree
 and the tab scroll; helpers and `MINT_TABS` in `mintTabs.ts`), `useClientLatency.ts` ("Show my latency"),
 `useHistLineData.ts` (chart points and the fallback `computeReliabilityScore`), `KeysetsPanel.tsx` (+ `keysetsData.ts`
 for the last known keysets), `ScoreBreakdownPanel.tsx`, `ReliabilityBreakdownRow.tsx`, `ReliabilityBreakdownModal.tsx`,
-`UnitsMethodsPanel.tsx`, `WatchLoginModal.tsx`, `MintNotTracked.tsx` (not tracked / invalid URL). Every dialog's Escape
+`UnitsMethodsPanel.tsx`, `ScoreBreakdownRows.tsx` (the rows shared by the panel and the dialog), `MintNotTracked.tsx` (not tracked / invalid URL). Every dialog's Escape
 goes through `src/hooks/useEscapeKey.ts`. Source-text guards read the whole folder (`displayedNumbers.test.ts`).
 
 ### Mint Detail route param canonicalization
@@ -248,9 +248,7 @@ screen while each response is held in turn", "Not a tracked mint ... keeps the f
 
 `MintDetail.css` is a lazy chunk whose CSS stays in the document after a visit, so any bare class it shares with another
 page restyles that page. Hence `.mint-detail .status-dot` (Dashboard dots are 9px, Mint Detail's 7px) and
-`.mint-detail .audit-tooltip`. The `rv-*` modal rules exist twice (`MintDetail.css` for Mint Detail's own modals,
-`components/mint/WatchLoginModal.css` for the card's watch prompt, including the `:disabled` and ≤480px rules): do not
-remove the `MintDetail.css` copies unless it imports `WatchLoginModal.css`.
+`.mint-detail .audit-tooltip`.
 
 ### Tabs and deep links
 
@@ -857,3 +855,10 @@ Built (N6) and removed the same day on the owner's decision ("does not fit there
 - **U3 limits table:** units of up to 8 characters never break inside (`.md-unit-nw`).
 - **U4 fee table (from 560 px of panel width):** the value on the first line, its explanation under it (0.1 sat / 100 ppk; 1 / 2 / 10 sat / for 1 / 16 / 100 coins; date / "unchanged since"). The words the header row already says (`.md-fee-narrow`) are visually hidden there and shown in the stacked phone layout; the text content is the same in both.
 - **U5 History:** the "All" count is the number of events (the "No outages" row is not one); the metric switch no longer sits 6 px off its row.
+
+## UI/UX round 3 (owner-approved 2026-12-22)
+- **D1:** the "How the N is made" panel is not shown up to 768 px; phones open the same rows from "How it is made" in the figure strip. The dialog carries every note of the panel (`ScoreBreakdownRows`).
+- **D2, History:** the figures are the switch of the chart (latency, uptime, score); the period stands alone above them, the same rule as on Stats.
+- **D3, NUTs:** two columns on desktop; the Supported NUTs card keeps its layout (owner).
+- **D4, Reviews:** rating summary beside the list on desktop, above it on phones.
+- The watch star is `components/mint/WatchStar.tsx` (card and list row); logged out it opens the login dialog (`stats-dashboard-watchlist-ui.md`, "UI/UX round 3").

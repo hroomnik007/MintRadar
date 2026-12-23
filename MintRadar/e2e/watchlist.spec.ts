@@ -35,7 +35,8 @@ test.describe('Watchlist', () => {
         return Math.round(el.getBoundingClientRect().height / lh)
       })
       await page.goto('/watchlist')
-      const hint = page.locator('.wl-login-points')
+      // Phones go straight to the starter mints (W2, 2026-12-22); the three points stay from 768 px.
+      const hint = page.locator(width < 768 ? '.wl-start' : '.wl-login-points')
       await expect(hint).toBeVisible()
       expect(await noOverflow()).toBe(true)
       expect(await hint.evaluate(el => el.getBoundingClientRect().width <= document.documentElement.clientWidth)).toBe(true)

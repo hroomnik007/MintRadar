@@ -247,3 +247,33 @@
 /* S11 (UI/UX review 2026-12-16): the same back link as every page: "‹ All modules" with its text on phones too, --text2. */
 .learn-module-page .learn-back-link { color: var(--text2); min-height: 32px; font-weight: 500; }
 .learn-module-page .learn-back-link:hover { color: var(--action); }
+
+/* E2 (owner-approved 2026-12-22): the course in a rail on wide screens (from 1100px, where the text keeps its 68 characters),
+   five parts under the module line on phones. */
+.learn-rail, .learn-parts { display: none; }
+.learn-module-page .learn-content h2 { scroll-margin-top: 80px; }
+.learn-module-page .learn-content h2:focus { outline: none; }
+@media (min-width: 1100px) {
+  .learn-module-page.has-rail { display: grid; grid-template-columns: 270px minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  .learn-module-page.has-rail .learn-module { margin-inline: 0; }
+  .learn-rail { display: block; position: sticky; top: 84px; padding-top: 4px; font-size: var(--fs-sm); line-height: 1.45; max-height: calc(100vh - 100px); overflow-y: auto; }
+}
+.learn-rail-title { margin: 0 0 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.learn-rail ol, .learn-rail ul { list-style: none; margin: 0; padding: 0; }
+.learn-rail ol > li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.learn-rail-num { font-weight: 600; color: var(--text3); }
+.learn-rail .on > .learn-rail-num { color: var(--action); }
+.learn-rail-mod { color: var(--text2); text-decoration: none; }
+.learn-rail .on .learn-rail-mod { color: var(--text); font-weight: 500; }
+.learn-rail a:hover { color: var(--action); }
+.learn-rail a:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+.learn-rail ul { margin-top: 6px; }
+.learn-rail ul li { padding: 0; }
+.learn-rail ul a { display: block; padding: 4px 0; color: var(--text3); text-decoration: none; }
+.learn-rail ul a[aria-current] { color: var(--action); }
+.learn-rail-done { color: var(--text3); padding-top: 2px; }
+@media (max-width: 760px) {
+  .learn-parts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 12px 0 14px; }
+  .learn-parts i { height: 4px; border-radius: 2px; background: var(--raised); }
+  .learn-parts i.on { background: var(--action); }
+}

@@ -3,30 +3,36 @@ import { installApiMocks, mockRelays, loginAs } from './fixtures/mocks'
 import { measureEffective } from './fixtures/contrast'
 import {
   KNOWN, ALPHA, BRAVO, CHARLIE, DELTA, NAME, mockNotifyApi, openWatchlist,
-  card, alerts, openMore, msg, flags, subscribeCalls,
+  card, alerts, bell, openAlerts, msg, flags, subscribeCalls,
 } from './fixtures/watchlistNotify'
 import { flush, layoutReady, resize } from './fixtures/settle'
 
-// Watchlist row alerts (2026-11-19 mockup alignment): one "Alerts" switch turns "goes down" and "goes up" on or off
-// together in ONE request; "More alerts" opens the other three as pills. Every control is on only after the server
-// confirmed it.
+// Watchlist alerts (W1, 2026-12-22): the bell in the card's foot opens one switch ("goes down" and "goes up" together in
+// ONE request) and three pills. Every control is on only after the server confirmed it.
 
 const SHOTS = process.env['SHOTS']
 
 test.describe('Watchlist alerts', () => {
-  test('row: a named group with the switch, off by default; More alerts is closed', async ({ page }) => {
+  test('card: the bell opens a named group with the switch and three pills, all off by default', async ({ page }) => {
     await mockNotifyApi(page)
-    await openWatchlist(page)
+    await openWatchlist(page, { open: false })
+    await expect(page.locator('.wl-grid .notify-strip')).toHaveCount(0)
+    await expect(bell(page, ALPHA)).toHaveAccessibleName(`Alerts for ${NAME[ALPHA]}: off`)
+    await expect(bell(page, ALPHA)).toHaveAttribute('aria-expanded', 'false')
+    await bell(page, ALPHA).click()
+    await expect(bell(page, ALPHA)).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('.wl-grid .notify-strip')).toHaveCount(1) // only this card
     const group = card(page, ALPHA).getByRole('group', { name: `Alerts for ${NAME[ALPHA]}` })
     await expect(group).toBeVisible()
     await expect(alerts(page, ALPHA)).toHaveAttribute('aria-checked', 'false')
     await expect(alerts(page, ALPHA)).toHaveAccessibleName(`Alerts for ${NAME[ALPHA]}: a private message when it goes down or comes back`)
-    await expect(group.getByRole('button', { name: /More alerts/ })).toHaveAttribute('aria-expanded', 'false')
-    await expect(card(page, ALPHA).locator('.notify-more-pills')).toHaveCount(0)
+    await expect(card(page, ALPHA).locator('.notify-pill')).toHaveCount(3)
+    await bell(page, ALPHA).click()
+    await expect(page.locator('.wl-grid .notify-strip')).toHaveCount(0)
     // The alerts belong to the Watchlist only.
     await page.goto('/?status=all')
     await expect(page.locator('.mint-card').first()).toBeVisible()
-    await expect(page.locator('.notify-strip, .wl-switch')).toHaveCount(0)
+    await expect(page.locator('.notify-strip, .wl-switch, .card-bell')).toHaveCount(0)
   })
 
   test('login restores the account settings from the server (POST /api/notifications/list), apart from the toggle requests', async ({ page }) => {
@@ -63,10 +69,9 @@ test.describe('Watchlist alerts', () => {
     expect(await flags(page, ALPHA)).toEqual({ down: false, up: false, confirmed: true })
   })
 
-  test('More alerts pills: pending until the server answers, five flags sent, the switch is unchanged', async ({ page }) => {
+  test('the three pills: pending until the server answers, five flags sent, the switch is unchanged', async ({ page }) => {
     const api = await mockNotifyApi(page)
     await openWatchlist(page)
-    await openMore(page, ALPHA)
     const more = card(page, ALPHA).locator('.notify-more-pills')
     await expect(more.locator('.notify-pill')).toHaveText(['Failed deposits or withdrawals', 'Outdated software', 'Deposits or withdrawals stop'])
     for (const b of await more.locator('.notify-pill').all()) {
@@ -88,7 +93,8 @@ test.describe('Watchlist alerts', () => {
       notifyOnMintMeltIssues: true, notifyOnVersionOutdated: false, notifyOnNutLoss: false,
     })
     await expect(alerts(page, ALPHA)).toHaveAttribute('aria-checked', 'false')
-    await expect(card(page, ALPHA).getByRole('button', { name: /More alerts/ })).toHaveText(/More alerts \(1 on\)/)
+    await expect(bell(page, ALPHA)).toHaveAccessibleName(`Alerts for ${NAME[ALPHA]}: on`)
+    await expect(bell(page, ALPHA)).toHaveClass(/\bon\b/)
     api.mode = 'ok'
     await pill.click()
     await expect(pill).toHaveAttribute('aria-pressed', 'false')
@@ -175,6 +181,7 @@ test.describe('Watchlist alerts', () => {
     await page.locator('.mint-card', { hasText: NAME[ALPHA]! }).locator('.card-star').click()
     await page.getByRole('link', { name: 'Watchlist' }).click()
     await expect(page.locator('.wl-grid .mint-card')).toHaveCount(1)
+    await openAlerts(page)
     await expect(alerts(page, ALPHA)).toHaveAttribute('aria-checked', 'false')
     expect(await flags(page, ALPHA)).toEqual({ down: false, up: false, confirmed: false })
     await flush(page)
@@ -192,7 +199,8 @@ test.describe('Watchlist alerts', () => {
 
     // Next login-time sync: only the CONFIRMED mint is refreshed.
     await page.reload()
-    await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(4)
+    await expect(page.locator('.wl-grid .card-bell')).toHaveCount(4)
+    await openAlerts(page)
     await expect.poll(() => api.calls.length, { timeout: 8000 }).toBeGreaterThanOrEqual(1)
     await flush(page)
     // The dev server runs the login sync twice (React StrictMode), so BRAVO may be refreshed twice; never ALPHA.
@@ -231,11 +239,11 @@ test.describe('Watchlist alerts', () => {
     await api.release()
   })
 
-  test('the switch label, the More alerts toggle and the explainer reach 4.5:1', async ({ page }) => {
+  test('the switch label, a pill and the explainer reach 4.5:1', async ({ page }) => {
     await mockNotifyApi(page)
     await openWatchlist(page)
     expect((await measureEffective(card(page, ALPHA).locator('.wl-switch-label'))).ratio).toBeGreaterThanOrEqual(4.5)
-    expect((await measureEffective(card(page, ALPHA).locator('.notify-more-toggle'))).ratio).toBeGreaterThanOrEqual(4.5)
+    expect((await measureEffective(card(page, ALPHA).locator('.notify-pill').first())).ratio).toBeGreaterThanOrEqual(4.5)
     expect((await measureEffective(page.locator('.wl-notify-explainer'))).ratio).toBeGreaterThanOrEqual(4.5)
   })
 
@@ -244,13 +252,39 @@ test.describe('Watchlist alerts', () => {
     await openWatchlist(page)
     const explainer = page.locator('.wl-notify-explainer')
     await expect(explainer).toHaveCount(1)
-    await expect(explainer).toHaveText('Alerts come as Nostr private messages')
+    await expect(explainer).toHaveText('No alerts on. They come as Nostr private messages.')
     await page.getByRole('button', { name: 'How alerts work' }).hover()
     await expect(page.getByRole('tooltip')).toHaveText("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.")
-    expect(await explainer.evaluate(el => getComputedStyle(el).fontSize)).toBe('13px')
+    expect(await explainer.evaluate(el => getComputedStyle(el).fontSize)).toBe('14px')
     const e = (await explainer.boundingBox())!
     const first = (await page.locator('.wl-grid .mint-card').first().boundingBox())!
     expect(e.y + e.height).toBeLessThanOrEqual(first.y + 1)
+  })
+
+  test('"Turn on for all": one request per mint, one after another; the line counts them; a failure stops it and says why', async ({ page }) => {
+    const api = await mockNotifyApi(page)
+    await openWatchlist(page, { open: false, seed: [{ url: BRAVO, down: true, up: true, confirmed: true }] })
+    const line = page.locator('.wl-notify-explainer')
+    const all = page.getByRole('button', { name: 'Turn on for all' })
+    await expect(line).toContainText('Alerts on for 1 of 4 mints.')
+    api.byUrl[CHARLIE] = '500'
+    api.byUrl[ALPHA] = 'gate'
+    await all.click()
+    await expect(page.locator('.wl-all-on')).toHaveText('Turning on 1 of 3')
+    await expect(page.locator('.wl-all-on')).toBeDisabled()
+    await flush(page)
+    expect(api.calls).toHaveLength(1) // the next mint waits for the answer
+    await api.release()
+    await expect(page.locator('.wl-all-msg')).toHaveText("Couldn't turn on notifications. Try again.")
+    await expect(line).toContainText('Alerts on for 2 of 4 mints.')
+    expect(subscribeCalls(api).map(c => c.body['mintUrl'])).toEqual([ALPHA, CHARLIE]) // stopped: DELTA was not asked
+    delete api.byUrl[CHARLIE]
+    delete api.byUrl[ALPHA]
+    await all.click()
+    await expect(line).toContainText('Alerts on for 4 of 4 mints.')
+    await expect(all).toHaveCount(0)
+    await expect(page.locator('.wl-all-msg')).toBeEmpty()
+    expect(await flags(page, DELTA)).toEqual({ down: true, up: true, confirmed: true })
   })
 
   test('no explainer for an empty watchlist', async ({ page }) => {
@@ -263,13 +297,12 @@ test.describe('Watchlist alerts', () => {
     await expect(page.locator('.wl-notify-explainer')).toHaveCount(0)
   })
 
-  test('no horizontal overflow at 320, 360, 390, 768 and 1440px (with an error message and More alerts open)', async ({ page }) => {
+  test('no horizontal overflow at 320, 360, 390, 768 and 1440px (with an error message, every card open)', async ({ page }) => {
     const api = await mockNotifyApi(page)
     await openWatchlist(page, { seed: [{ url: BRAVO, down: true, up: true, confirmed: true }] })
     api.mode = '429'
     await alerts(page, ALPHA).click()
     await expect(msg(page, ALPHA)).toHaveText('Too many requests. Try again later.')
-    await openMore(page, BRAVO)
     for (const width of [320, 360, 390, 768, 1440]) {
       await resize(page, width, 900)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `page overflow at ${width}px`).toBeLessThanOrEqual(0)
@@ -280,7 +313,7 @@ test.describe('Watchlist alerts', () => {
           .map(el => el.className)
       }))
       expect(out, `controls outside their row at ${width}px`).toEqual([])
-      // The switch, its label and More alerts share one line.
+      // The switch and its label share one line.
       const lines = await page.evaluate(() => [...document.querySelectorAll('.notify-strip-row')].map(r => new Set([...r.children].map(b => Math.round(b.getBoundingClientRect().top + b.getBoundingClientRect().height / 2))).size))
       expect(lines.every(n => n === 1), `alerts on one line at ${width}px`).toBe(true)
     }

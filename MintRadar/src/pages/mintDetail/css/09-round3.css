@@ -56,8 +56,6 @@
 .nm-desc { font-size: var(--fs-sm); line-height: 1.55; color: var(--text); margin: 0 0 6px; }
 .nm-sec { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
 .nm-sec-label { font-size: var(--fs-label); color: var(--text3); margin-bottom: 8px; }
-.nm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.nm-chip { font-size: var(--fs-label); padding: 3px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.22); color: var(--text2); }
 .nm-text { font-size: var(--fs-sm); line-height: 1.5; color: var(--text2); margin: 0; }
 .nm-fact { margin-top: 6px; }
 .nm-limit { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); }
@@ -94,9 +92,6 @@
 
 /* Logged-out watch prompt: "Log in with Nostr" is the filled copper action everywhere (D3, UI/UX report 2026-11-22: it
    was outlined here and filled on /watchlist and under the reviews). */
-.rv-btn-login { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--action); color: #04120d; border: 1px solid var(--action); border-radius: 10px; font-size: var(--fs-sm); font-weight: 680; padding: 9px 18px; transition: background var(--transition), border-color var(--transition); }
-.rv-btn-login:hover { background: color-mix(in srgb, var(--action) 85%, #fff); border-color: var(--action); }
-.rv-btn-login:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 
 /* ── New language: Add-to-wallet (QR) and Reliability Score breakdown modals ──
    Moved off inline styles; same shapes as the review modal: surface, 1px hairlines,
@@ -165,5 +160,4 @@
   .md-clock-drift,
   .md-outdated-pill { font-size: var(--fs-xs) !important; }
 }
-
 

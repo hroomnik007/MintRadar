@@ -7,15 +7,15 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { nip19 } from 'nostr-tools'
 import { useEffect, useRef, useState } from 'react'
-import { Copy, Check, ExternalLink, Link2, User, MoreHorizontal } from 'lucide-react'
+import { ChevronDown, Copy, Check, ExternalLink, Link2, User, MoreHorizontal } from 'lucide-react'
 import { REVIEWS_PER_PAGE } from './useReviewsState'
 import { njumpEventUrl, npubFromPubkey } from '@/utils/nostrLinks'
 import { REVIEW_READ_RELAYS } from '@/core/nostr/relays'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { REVIEWS_HINT_TEXT, REVIEWS_NIP87_TEXT, OPERATOR_REVIEW_NOTE } from '@/utils/tooltipTexts'
 import { showContactLabel, CONTACT_LISTED_LABEL } from '@/utils/reviewUtils'
-import { reviewAvatarColor, avatarTextColor } from '@/utils/avatarColors'
 import { avatarInitial } from '@/utils/npub'
+import { openLogin } from '@/utils/openLogin'
 import { shortNpub, formatReviewDate, starString, type MergedReviewCandidate } from './reviewFormat'
 
 export type ReviewFilter = 'all' | '5star' | 'critical'
@@ -47,6 +47,11 @@ export interface ReviewsTabProps {
   reviewsPage: number
   reviewsTotalPages: number
   goToReviewsPage: (p: number) => void
+  /** D4: how many of the filtered reviews have a text (these are paged), and the others behind one row. */
+  textReviewCount: number
+  ratingsOnly: MergedReviewCandidate[]
+  ratingsOpen: boolean
+  toggleRatings: () => void
   /** The summary beside the list (2026-11-19 redesign): the strip's numbers (operator reviews not counted) and the
    *  counted ratings per star, 5 first; `rated` 0 while the stored list has not loaded. */
   summary: { avg: number | null; count: number | null; rated: number; perStar: [number, number, number, number, number] }
@@ -58,7 +63,7 @@ export function ReviewsTab({
   reviewFilterFiveStarCount, reviewFilterCriticalCount, hideAnonActive, toggleReviewHideAnon, reviewFilterAnonCount,
   filteredReviews, pagedReviews, highlightedReview, verifiedNip05ByPubkey, operatorKeys,
   contactListed, copiedReviewAction, setCopiedReviewAction, reviewsPage, reviewsTotalPages,
-  goToReviewsPage, summary,
+  goToReviewsPage, summary, textReviewCount, ratingsOnly, ratingsOpen, toggleRatings,
 }: ReviewsTabProps) {
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const maxStar = Math.max(1, ...summary.perStar)
@@ -66,10 +71,81 @@ export function ReviewsTab({
     <button type="button" className="reviews-write-btn" onClick={() => setShowReviewModal(true)}>Write a review</button>
   ) : (
     // Logged out: the same place says how to write one and opens the login dialog (AppShell listens).
-    <button type="button" className="reviews-write-btn" data-testid="reviews-login-btn" onClick={() => window.dispatchEvent(new CustomEvent('mintradar:open-login'))}>
+    <button type="button" className="reviews-write-btn" data-testid="reviews-login-btn" onClick={() => openLogin()}>
       Log in to write a review
     </button>
   )
+  const renderReview = (r: MergedReviewCandidate) => {
+    const npub = nip19.npubEncode(r.pubkey)
+    const profile = r.profile
+    const displayName = profile?.name ?? shortNpub(npub)
+    // No usable name: a User icon, not the "N" of "npub" on every anonymous reviewer.
+    const initial = avatarInitial(profile?.name)
+    return (
+      <div key={r.id} id={`review-${r.id}`} className={`review-card${highlightedReview === r.id ? ' review-card-hl' : ''}`}>
+        <div className="review-card-header">
+          <div className="review-avatar">
+            <div className="review-avatar-fallback">{initial ?? <User size={16} strokeWidth={2.4} aria-hidden="true" />}</div>
+            {profile?.picture?.startsWith('https://') && (
+              <img src={profile.picture} alt="" className="review-avatar-img" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.display = 'none' }} />
+            )}
+          </div>
+          <div className="review-author">
+            <span className="review-author-name">
+              <span className="review-author-name-text">
+                {displayName}
+                {profile?.name && verifiedNip05ByPubkey[r.pubkey] && (
+                  <span className="review-author-nip05">{verifiedNip05ByPubkey[r.pubkey]}</span>
+                )}
+                {profile?.fromServer && profile.nip05 && !verifiedNip05ByPubkey[r.pubkey] && (
+                  <span className="review-author-nip05-claimed">claimed NIP-05: {profile.nip05}</span>
+                )}
+              </span>
+              {operatorKeys.has(r.pubkey.toLowerCase()) && (
+                <span className="review-operator-badge">Operator</span>
+              )}
+            </span>
+            {/* Without a profile name the name line already is the short npub: not the same text twice. */}
+            {profile?.name && <span className="review-author-npub">{shortNpub(npub)}</span>}
+            {showContactLabel(r.pubkey, contactListed, operatorKeys) && (
+              <span className="review-contact-label">{CONTACT_LISTED_LABEL}</span>
+            )}
+          </div>
+          <div className="review-meta">
+            {r.rating !== null && (
+              <span className="review-stars">{starString(r.rating)}</span>
+            )}
+            <span className="review-date">{formatReviewDate(r.createdAt)}</span>
+          </div>
+        </div>
+        {r.comment && <p className="review-comment">{r.comment}</p>}
+        {/* RE1 (owner-approved review 2026-12-16): the three actions in one ⋯ menu at the end of the header line
+            (three bare icons on every review read as noise); shown on hover / focus, always on touch. */}
+        <ReviewMenu
+          open={menuFor === r.id}
+          onToggle={() => setMenuFor(v => (v === r.id ? null : r.id))}
+          onClose={() => setMenuFor(null)}
+          copied={copiedReviewAction?.startsWith(r.id) ? copiedReviewAction.slice(r.id.length + 1) : null}
+          onCopyNpub={() => {
+            const np = npubFromPubkey(r.pubkey)
+            if (!np) return
+            void navigator.clipboard.writeText(np).then(() => {
+              setCopiedReviewAction(r.id + '-npub')
+              window.setTimeout(() => setCopiedReviewAction(null), 1500)
+            })
+          }}
+          nostrHref={njumpEventUrl(r.id, { relays: REVIEW_READ_RELAYS, author: r.pubkey })}
+          onCopyLink={() => {
+            const permalink = `${window.location.origin}/mint/${encodeURIComponent(url)}#review-${r.id}`
+            void navigator.clipboard.writeText(permalink).then(() => {
+              setCopiedReviewAction(r.id + '-link')
+              window.setTimeout(() => setCopiedReviewAction(null), 1500)
+            })
+          }}
+        />
+      </div>
+    )
+  }
   // 2026-11-19 redesign (phase 4f): the summary (average, counts, one bar per star, what a signed review means and the
   // write button) beside the list (one filter switch, a "Hide anonymous" check box, the reviews, "Page N of M").
   return (
@@ -138,86 +214,26 @@ export function ReviewsTab({
                     <div style={{fontSize:13,color:'var(--text3)'}}>No reviews match this filter.</div>
                   ) : (
                     <>
-                  {pagedReviews.map(r => {
-                    const npub = nip19.npubEncode(r.pubkey)
-                    const profile = r.profile
-                    const displayName = profile?.name ?? shortNpub(npub)
-                    // No usable name: a User icon, not the "N" of "npub" on every anonymous reviewer.
-                    const initial = avatarInitial(profile?.name)
-                    return (
-                      <div key={r.id} id={`review-${r.id}`} className={`review-card${highlightedReview === r.id ? ' review-card-hl' : ''}`}>
-                        <div className="review-card-header">
-                          <div className="review-avatar">
-                            <div className="review-avatar-fallback" style={{ background: reviewAvatarColor(r.pubkey), color: avatarTextColor(reviewAvatarColor(r.pubkey)) }}>{initial ?? <User size={16} strokeWidth={2.4} aria-hidden="true" />}</div>
-                            {profile?.picture?.startsWith('https://') && (
-                              <img src={profile.picture} alt="" className="review-avatar-img" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.display = 'none' }} />
-                            )}
-                          </div>
-                          <div className="review-author">
-                            <span className="review-author-name">
-                              <span className="review-author-name-text">
-                                {displayName}
-                                {profile?.name && verifiedNip05ByPubkey[r.pubkey] && (
-                                  <span className="review-author-nip05">{verifiedNip05ByPubkey[r.pubkey]}</span>
-                                )}
-                                {profile?.fromServer && profile.nip05 && !verifiedNip05ByPubkey[r.pubkey] && (
-                                  <span className="review-author-nip05-claimed">claimed NIP-05: {profile.nip05}</span>
-                                )}
-                              </span>
-                              {operatorKeys.has(r.pubkey.toLowerCase()) && (
-                                <span className="review-operator-badge">Operator</span>
-                              )}
-                            </span>
-                            {/* Without a profile name the name line already is the short npub: not the same text twice. */}
-                            {profile?.name && <span className="review-author-npub">{shortNpub(npub)}</span>}
-                            {showContactLabel(r.pubkey, contactListed, operatorKeys) && (
-                              <span className="review-contact-label">{CONTACT_LISTED_LABEL}</span>
-                            )}
-                          </div>
-                          <div className="review-meta">
-                            {r.rating !== null && (
-                              <span className="review-stars">{starString(r.rating)}</span>
-                            )}
-                            <span className="review-date">{formatReviewDate(r.createdAt)}</span>
-                          </div>
-                        </div>
-                        {r.comment && <p className="review-comment">{r.comment}</p>}
-                        {/* RE1 (owner-approved review 2026-12-16): the three actions in one ⋯ menu at the end of the header line
-                            (three bare icons on every review read as noise); shown on hover / focus, always on touch. */}
-                        <ReviewMenu
-                          open={menuFor === r.id}
-                          onToggle={() => setMenuFor(v => (v === r.id ? null : r.id))}
-                          onClose={() => setMenuFor(null)}
-                          copied={copiedReviewAction?.startsWith(r.id) ? copiedReviewAction.slice(r.id.length + 1) : null}
-                          onCopyNpub={() => {
-                            const np = npubFromPubkey(r.pubkey)
-                            if (!np) return
-                            void navigator.clipboard.writeText(np).then(() => {
-                              setCopiedReviewAction(r.id + '-npub')
-                              window.setTimeout(() => setCopiedReviewAction(null), 1500)
-                            })
-                          }}
-                          nostrHref={njumpEventUrl(r.id, { relays: REVIEW_READ_RELAYS, author: r.pubkey })}
-                          onCopyLink={() => {
-                            const permalink = `${window.location.origin}/mint/${encodeURIComponent(url)}#review-${r.id}`
-                            void navigator.clipboard.writeText(permalink).then(() => {
-                              setCopiedReviewAction(r.id + '-link')
-                              window.setTimeout(() => setCopiedReviewAction(null), 1500)
-                            })
-                          }}
-                        />
-                      </div>
-                    )
-                  })}
+                  {pagedReviews.map(renderReview)}
                   {/* RE1: "Showing 1–10 of 99" and "Show 10 more" (was "Page 1 of 20" with arrows). */}
-                  <div className="reviews-more" aria-live="polite">
-                    <span className="reviews-more-count">Showing 1–{pagedReviews.length} of {filteredReviews.length}</span>
+                  {textReviewCount > 0 && <div className="reviews-more" aria-live="polite">
+                    <span className="reviews-more-count">Showing 1–{pagedReviews.length} of {textReviewCount}{ratingsOnly.length > 0 ? ' with a text' : ''}</span>
                     {reviewsPage < reviewsTotalPages && (
                       <button type="button" className="reviews-more-btn" onClick={() => goToReviewsPage(reviewsPage + 1)}>
-                        Show {Math.min(REVIEWS_PER_PAGE, filteredReviews.length - pagedReviews.length)} more
+                        Show {Math.min(REVIEWS_PER_PAGE, textReviewCount - pagedReviews.length)} more
                       </button>
                     )}
-                  </div>
+                  </div>}
+                  {/* D4 (owner-approved 2026-12-22): the reviews somebody wrote come first; the bare ratings are one row that opens. */}
+                  {ratingsOnly.length > 0 && (
+                    <div className="md-rv-ratings">
+                      <button type="button" className="disclosure-row md-rv-ratings-btn" aria-expanded={ratingsOpen} aria-controls="md-rv-ratings-list" onClick={toggleRatings}>
+                        <span>{ratingsOnly.length} {ratingsOnly.length === 1 ? 'rating' : 'ratings'} without a text</span>
+                        <ChevronDown size={16} aria-hidden="true" className="disclosure-chev" />
+                      </button>
+                      {ratingsOpen && <div id="md-rv-ratings-list">{ratingsOnly.map(renderReview)}</div>}
+                    </div>
+                  )}
                     </>
                   )}
                 </div>

@@ -19,6 +19,11 @@ function outageLength(ms: number): string {
   return h < 24 ? `${Math.floor(h)} h` : `${Math.floor(h / 24)} d`
 }
 
+/** The change against the month before, small beside the figure; nothing when there is none. */
+function Delta({ n }: { n: number }) {
+  return n === 0 ? null : <> <small className={n > 0 ? 'is-up' : 'is-warn'}>{signed(n)}</small></>
+}
+
 /** The month's days as small bars on the shared scale (decorative: the sentence is in the row). */
 function MiniDays({ daily, lo }: { daily: ReportListEntry['daily']; lo: number }) {
   const vals = daily.map(d => d.uptimePct)
@@ -55,24 +60,21 @@ export default function Reports() {
                         <MiniDays daily={r.daily} lo={scaleLow} />
                         <span className="rp-mini-cap" aria-hidden="true"><span>Uptime per day</span><span>{scaleLow}–100%</span></span>
                       </span>
-                      <span className="rp-facts">
+                      {/* R1 (owner-approved 2026-12-22): figures in columns, so two months compare by eye; they were chips. */}
+                      <dl className="rp-figs">
                         {typeof r.avgScore === 'number' && (
-                          <span className="rp-fact" data-testid="rp-score">Score <b>{Math.round(r.avgScore)}</b>
-                            {typeof r.prevAvgScore === 'number' && Math.round(r.avgScore) - Math.round(r.prevAvgScore) !== 0 && <> ({signed(Math.round(r.avgScore) - Math.round(r.prevAvgScore))})</>}
-                          </span>
+                          <div data-testid="rp-score"><dt>Score</dt><dd>{Math.round(r.avgScore)}{typeof r.prevAvgScore === 'number' && <Delta n={Math.round(r.avgScore) - Math.round(r.prevAvgScore)} />}</dd></div>
                         )}
-                        <span className="rp-fact is-up"><b>{r.joined}</b> joined</span>
-                        <span className="rp-fact is-down"><b>{r.wentQuiet}</b> went quiet</span>
+                        <div><dt>Joined</dt><dd>{r.joined}</dd></div>
+                        <div><dt>Went quiet</dt><dd>{r.wentQuiet}</dd></div>
                         {typeof r.longestOutageMs === 'number' && r.longestOutageMs >= 3_600_000 && (
-                          <span className="rp-fact" data-testid="rp-outage">longest outage <b>{outageLength(r.longestOutageMs)}</b></span>
+                          <div data-testid="rp-outage"><dt>Longest outage</dt><dd>{outageLength(r.longestOutageMs)}</dd></div>
                         )}
                         {r.topSoftware && (
-                          <span className="rp-fact">{r.topSoftware.label} {r.topSoftware.line} on <b>{r.topSoftware.onLine} of {r.topSoftware.total}</b>
-                            {(() => { const dl = softwareLineDelta(r.topSoftware); return dl !== null && dl !== 0 && <> ({signed(dl)})</> })()}
-                          </span>
+                          <div className="rp-fig-sw"><dt>{r.topSoftware.label} {r.topSoftware.line}</dt><dd>{r.topSoftware.onLine} of {r.topSoftware.total}<Delta n={softwareLineDelta(r.topSoftware) ?? 0} /></dd></div>
                         )}
-                      </span>
-                      <span className={`rp-state${r.rebuilt ? ' is-rebuilt' : ''}`}>{r.rebuilt ? 'Built from history' : 'Final'}</span>
+                      </dl>
+                      <span className="rp-state">{r.rebuilt ? 'Built from history' : 'Final'}</span>
                     </li>
                   ))}
                 </ul>

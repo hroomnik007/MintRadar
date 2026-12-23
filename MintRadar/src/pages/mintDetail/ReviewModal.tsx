@@ -4,7 +4,6 @@ import type { LoginMethod } from '@/stores/auth.store'
 import { IcClose } from '@/components/IcClose'
 import { submitMintReview } from '@/hooks/useSubmitReview'
 import { avatarInitial } from '@/utils/npub'
-import { reviewAvatarColor, avatarTextColor } from '@/utils/avatarColors'
 import { shortNpub, RATING_WORDS, ratingLine } from './reviewFormat'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
@@ -99,7 +98,7 @@ export function ReviewModal({ url, displayName, profile, authMethod, form, dialo
             <div className="rv-signer">
               {profile?.picture?.startsWith('https://')
                 ? <img src={profile.picture} alt="" className="rv-signer-avatar" onError={e => { e.currentTarget.style.display = 'none' }} />
-                : <div className="rv-signer-avatar rv-signer-avatar-fallback" style={{ background: reviewAvatarColor(profile?.pubkey ?? '0'), color: avatarTextColor(reviewAvatarColor(profile?.pubkey ?? '0')) }}>
+                : <div className="rv-signer-avatar rv-signer-avatar-fallback">
                     {avatarInitial(profile?.name) ?? <User size={15} strokeWidth={2.4} aria-hidden="true" />}
                   </div>}
               <div className="rv-signer-text">

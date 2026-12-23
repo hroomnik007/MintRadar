@@ -5,6 +5,11 @@ import { nutOfferBreakdown } from '@/utils/nutFilters'
 import { NUT_DESCRIPTIONS, type NutConfig } from './nutCatalog'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
+/** ['Spent coin detection', 'Batch checking'] as "Spent coin detection, batch checking." (abbreviations keep their capitals). */
+function featureSentence(features: readonly string[]): string {
+  return features.map((f, i) => (i === 0 || /^[A-Z0-9-]{2,}/.test(f) ? f : f.charAt(0).toLowerCase() + f.slice(1))).join(', ') + '.'
+}
+
 /** The NUT dialog of Mint Detail (moved out of MintDetail.tsx on 2026-12-10, unchanged). `rawNutConfigOf` reads the
  *  NUT's entry from the live probe, else from the mint list. */
 export function NutModal({ selectedNut, supportedNuts, disabledNuts, nutsDeclared, rawNutConfigOf, knownMintsData, dialogRef, onClose }: {
@@ -57,9 +62,8 @@ export function NutModal({ selectedNut, supportedNuts, disabledNuts, nutsDeclare
         {meta?.features && (
           <div className="nm-sec">
             <div className="nm-sec-label">What this NUT covers</div>
-            <div className="nm-chips">
-              {meta.features.map(f => <span key={f} className="nm-chip">{f}</span>)}
-            </div>
+            {/* X4 (2026-12-22): a plain sentence; the bordered words looked like buttons. */}
+            <p className="nm-text">{featureSentence(meta.features)}</p>
           </div>
         )}
 

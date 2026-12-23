@@ -1,5 +1,6 @@
 // Mint Detail header (moved out of MintDetail.tsx on 2026-12-11, no behaviour change): icon | name, state, watch star and badges,
 // the shareable URL and "first seen" under it | Mint QR, Open in Cashu.me and Compare. The state stays in MintDetail.
+import { openLogin } from '@/utils/openLogin'
 import { Fragment } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Copy, Info, QrCode, ArrowUpRight, ArrowLeftRight } from 'lucide-react'
@@ -45,7 +46,6 @@ export interface MintDetailHeaderProps {
   isLoggedIn: boolean
   isWatching: boolean
   toggleWatch: () => void
-  setShowWatchLoginModal: (open: boolean) => void
   isNew: boolean
   copiedLink: boolean
   setCopiedLink: (copied: boolean) => void
@@ -59,7 +59,7 @@ export interface MintDetailHeaderProps {
 
 export function MintDetailHeader({
   url, knownMint, iconName, iconUrl, isMobile, displayName, resolvedNameFull, status, statusLabel, isOnline, isArchived,
-  isLoggedIn, isWatching, toggleWatch, setShowWatchLoginModal, isNew, copiedLink, setCopiedLink, showTor, trackedIsOnion,
+  isLoggedIn, isWatching, toggleWatch, isNew, copiedLink, setCopiedLink, showTor, trackedIsOnion,
   firstSeen, walletActionsOff, setShowQr, setShowComparePicker,
 }: MintDetailHeaderProps) {
   // T5 (review 2026-12-19, owner): on phones the status starts the URL line, so the watch star stays on the name line
@@ -117,7 +117,7 @@ export function MintDetailHeader({
                   aria-label={`Add ${displayName} to watchlist`}
                   aria-pressed={false}
                   title={`Add ${displayName} to watchlist`}
-                  onClick={() => setShowWatchLoginModal(true)}
+                  onClick={() => openLogin({ url, name: displayName })}
                 >
                   <IcStar filled={false} />
                 </button>

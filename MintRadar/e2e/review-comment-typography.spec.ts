@@ -32,6 +32,9 @@ async function setup(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 })
   await page.goto(`/mint/${encodeURIComponent(MINT_URL)}`)
   await page.getByRole('tab', { name: 'Reviews', exact: true }).click()
+  // The rating without words is behind one row under the written reviews (D4, 2026-12-22).
+  await expect(page.locator('.review-card')).toHaveCount(texts.length - 1)
+  await page.locator('.md-rv-ratings-btn').click()
   await expect(page.locator('.review-card')).toHaveCount(texts.length)
 }
 

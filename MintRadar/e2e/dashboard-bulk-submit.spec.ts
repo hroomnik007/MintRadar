@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { installApiMocks, mockRelays } from './fixtures/mocks'
 
-// Dashboard "Submit mint" modal → Bulk tab. Covers the rate-limit conflict
+// Dashboard "Add a mint" with a list: two lines or more in the one field. Covers the rate-limit conflict
 // fix between the automatic NIP-87 discovery scan (useNostrDiscovery.ts,
 // source: 'auto') and this user-initiated flow (Dashboard.tsx
 // handleBulkSubmit, source: 'bulk') — both POST to /api/mints/discover but
@@ -11,22 +11,23 @@ import { installApiMocks, mockRelays } from './fixtures/mocks'
 // backend/src/__tests__/security/rate-limiting.test.ts and
 // backend/src/__tests__/integration/mints-discover.test.ts.
 
-async function openBulkTab(page: import('@playwright/test').Page) {
+async function openDialog(page: import('@playwright/test').Page) {
   await mockRelays(page)
   await installApiMocks(page)
   await page.goto('/')
   await expect(page.locator('.dashboard')).toBeVisible()
   await page.locator('.submit-btn', { hasText: 'Add a mint' }).click()
-  await page.locator('.submit-tab-btn', { hasText: 'Bulk' }).click()
 }
 
 test('shows the batch size / hourly limit hint', async ({ page }) => {
-  await openBulkTab(page)
-  await expect(page.getByText('Up to 100 mints at once, 10 times an hour.')).toBeVisible()
+  await openDialog(page)
+  await expect(page.getByText('Up to 100 at once, 10 times an hour.')).toHaveCount(0) // one mint needs no list limits
+  await page.locator('#submit-input').fill('https://one.mint.example\nhttps://two.mint.example')
+  await expect(page.getByText('Up to 100 at once, 10 times an hour.')).toBeVisible()
 })
 
 test('successful batch: rows resolve to added/duplicate, no rate-limit banner', async ({ page }) => {
-  await openBulkTab(page)
+  await openDialog(page)
   await page.route('**/api/mints/discover', route => route.fulfill({
     json: {
       added: 1,
@@ -38,7 +39,7 @@ test('successful batch: rows resolve to added/duplicate, no rate-limit banner', 
     },
   }))
 
-  await page.locator('.bulk-textarea').fill('https://new.mint.example\nhttps://alpha.mint.example')
+  await page.locator('#submit-input').fill('https://new.mint.example\nhttps://alpha.mint.example')
   await page.locator('.submit-ok-btn', { hasText: /^Add \d+ mints?$/ }).click()
 
   await expect(page.locator('.bulk-row.status-added')).toHaveCount(1)
@@ -48,14 +49,14 @@ test('successful batch: rows resolve to added/duplicate, no rate-limit banner', 
 })
 
 test('429 with Retry-After: one banner with the exact wait, rows stay pending (not failed)', async ({ page }) => {
-  await openBulkTab(page)
+  await openDialog(page)
   await page.route('**/api/mints/discover', route => route.fulfill({
     status: 429,
     headers: { 'Retry-After': '120' },
     json: { error: 'Too many requests. Try again later.' },
   }))
 
-  await page.locator('.bulk-textarea').fill('https://one.mint.example\nhttps://two.mint.example')
+  await page.locator('#submit-input').fill('https://one.mint.example\nhttps://two.mint.example')
   await page.locator('.submit-ok-btn', { hasText: /^Add \d+ mints?$/ }).click()
 
   // One clear banner — not the raw backend message repeated per row.
@@ -76,34 +77,33 @@ test('429 with Retry-After: one banner with the exact wait, rows stay pending (n
 })
 
 test('429 without Retry-After: falls back to a generic message', async ({ page }) => {
-  await openBulkTab(page)
+  await openDialog(page)
   await page.route('**/api/mints/discover', route => route.fulfill({
     status: 429,
     json: { error: 'Too many requests. Try again later.' },
   }))
 
-  await page.locator('.bulk-textarea').fill('https://one.mint.example')
+  await page.locator('#submit-input').fill('https://one.mint.example\nhttps://two.mint.example')
   await page.locator('.submit-ok-btn', { hasText: /^Add \d+ mints?$/ }).click()
 
   await expect(page.locator('.submit-result.error', { hasText: 'Rate limit reached — try again later.' })).toBeVisible()
-  await expect(page.locator('.bulk-row.status-pending')).toHaveCount(1)
+  await expect(page.locator('.bulk-row.status-pending')).toHaveCount(2)
 })
 
 test('reopening the modal after a 429 clears the banner', async ({ page }) => {
-  await openBulkTab(page)
+  await openDialog(page)
   await page.route('**/api/mints/discover', route => route.fulfill({
     status: 429,
     headers: { 'Retry-After': '60' },
     json: { error: 'Too many requests. Try again later.' },
   }))
-  await page.locator('.bulk-textarea').fill('https://one.mint.example')
+  await page.locator('#submit-input').fill('https://one.mint.example\nhttps://two.mint.example')
   await page.locator('.submit-ok-btn', { hasText: /^Add \d+ mints?$/ }).click()
   await expect(page.locator('.submit-result.error', { hasText: 'Rate limit reached' })).toBeVisible()
 
   await page.locator('.submit-ok-btn', { hasText: 'Close' }).click()
   await page.locator('.submit-btn', { hasText: 'Add a mint' }).click()
-  await page.locator('.submit-tab-btn', { hasText: 'Bulk' }).click()
 
   await expect(page.locator('.submit-result.error', { hasText: 'Rate limit reached' })).toHaveCount(0)
-  await expect(page.locator('.bulk-textarea')).toBeVisible()
+  await expect(page.locator('#submit-input')).toBeVisible()
 })

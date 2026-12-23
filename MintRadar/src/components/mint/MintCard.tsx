@@ -1,34 +1,26 @@
 import { reviewSurgeText, sameOperatorText, TEST_MINT_TEXT, failedPayoutsPillText, failedPayoutsTooltip } from '@/utils/tooltipTexts'
 import { cardFailedPayouts } from '@/utils/mintFormatting'
-import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from 'react'
-import { IcClose } from '@/components/IcClose'
+import { lazy, Suspense, useState, type CSSProperties, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
-import { usePendingAutoWatch } from '@/hooks/usePendingAutoWatch'
-import { useModalFocus } from '@/hooks/useModalFocus'
-import './WatchLoginModal.css'
-import { KeyRound, ArrowLeftRight } from 'lucide-react'
+import { ArrowLeftRight } from 'lucide-react'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { mintHourTone, uptimeHourReadouts } from '@/utils/uptimeBars'
-import { IcStar } from '@/components/mint/IcStar'
+import { WatchStar } from '@/components/mint/WatchStar'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import type { KnownMint } from '@/hooks/useKnownMints'
-import { useWatchlistStore } from '@/stores/watchlist.store'
-import { useAuthStore } from '@/stores/auth.store'
 import { displayName as mintDisplayName, shouldShowHostLine, isNewMint, cardLatencyLabel, cardLightningLabel, headlineLatencyMs, latencyColor, isUptime30dLow, uptime30dShown, formatUptime30d, formatTimeAgo, statusDotColor, mintStatusLabel } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { isTestMint } from '@/constants/testMints'
 import { sortUnits } from '@/utils/sortUnits'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
-import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
-// MintCard is on the home page, so what pulls in Dexie and the relay code (the Watchlist alerts, unwatch with its
-// subscription cancel) is loaded on use, not with the card (src/core/nostr/lazy.ts). The Watchlist page imports the
+// MintCard is on the home page, so what pulls in Dexie and the relay code (the Watchlist alerts) is loaded on use, not with
+// the card (src/core/nostr/lazy.ts). The Watchlist page imports the
 // alerts statically, so they are ready by the time its cards render.
 const WatchAlerts = lazy(() => import('@/components/mint/NotifyStrip').then(m => ({ default: m.WatchAlerts })))
-const removeWatchedMint = (url: string, name: string) =>
-  import('@/core/nostr/removeWatchedMint').then(m => m.removeWatchedMint(url, name))
+const AlertBell = lazy(() => import('@/components/mint/NotifyStrip').then(m => ({ default: m.AlertBell })))
 
 function getHostname(url: string): string {
   try { return new URL(url).hostname } catch { return url }
@@ -44,7 +36,7 @@ export function MintCard({
 }: {
   mint: KnownMint
   onCompare?: (url: string) => void
-  /** Watchlist: the Alerts switch and "More alerts" at the bottom of the card. */
+  /** Watchlist: the bell in the foot, which opens the mint's alert options under it. */
   showAlerts?: boolean
   // Other tracked mint URLs sharing this mint's /v1/info pubkey — see
   // groupMintsByPubkey() in mintFormatting.ts. Renders a "Same operator" badge
@@ -59,35 +51,10 @@ export function MintCard({
   duplicateDisplayNames?: ReadonlySet<string> | undefined
 }) {
   const { onMintPointerEnter, onMintPointerLeave } = useMintHoverPrefetch()
-  const mints = useWatchlistStore(state => state.mints)
-  const addMint = useWatchlistStore(state => state.addMint)
-  const isWatched = mints.includes(mint.url)
-  const profile = useAuthStore(state => state.profile)
-  const isLoggedIn = profile !== null
-  const [showWatchLoginModal, setShowWatchLoginModal] = useState(false)
   // Fixed when the card mounts (the hour labels of the bar readouts); a render must not call Date.now() itself.
   const [mountedAt] = useState(() => Date.now())
-  const autoWatch = useCallback((u: string) => {
-    if (!useWatchlistStore.getState().mints.includes(u)) void addMint(u)
-  }, [addMint])
-  const { arm: armAutoWatch, disarm: disarmAutoWatch } = usePendingAutoWatch(mint.url, isLoggedIn, autoWatch)
-  const dialogRef = useModalFocus()
-  const closeWatchLoginModal = useCallback(() => {
-    setShowWatchLoginModal(false)
-    disarmAutoWatch()
-  }, [disarmAutoWatch])
-  const sheetSwipe = useSheetSwipe(closeWatchLoginModal) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
-  const confirmWatchLogin = useCallback(() => {
-    armAutoWatch()
-    setShowWatchLoginModal(false)
-    window.dispatchEvent(new CustomEvent('mintradar:open-login'))
-  }, [armAutoWatch])
-  useEffect(() => {
-    if (!showWatchLoginModal) return
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') closeWatchLoginModal() }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [showWatchLoginModal, closeWatchLoginModal])
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  const alertsId = useId()
   const hostname = getHostname(mint.url)
   const isOnline = mint.online === true
   // 24 h median, else the latest probe (headlineLatencyMs): the same figure as the list view, Mint Detail and the sort.
@@ -108,7 +75,6 @@ export function MintCard({
     return c === 'var(--slow)' ? 'color-mix(in srgb, var(--red) 85%, var(--text))' : c
   }
   const displayName = mintDisplayName(mint, duplicateDisplayNames)
-  const starLabel = isLoggedIn && isWatched ? `Remove ${displayName} from watchlist` : `Add ${displayName} to watchlist`
   const showHost = shouldShowHostLine(mint, duplicateDisplayNames)
   const isNew = isNewMint(mint.discoveredAt ?? null)
   const lightningLabel = cardLightningLabel(mint)
@@ -150,7 +116,6 @@ export function MintCard({
   const hasBadges = stateBadge !== null || isTestMint(mint.url) || (sameOperatorUrls?.length ?? 0) > 0
 
   return (
-    <>
     <div
       className={`mint-card${isOfflineDegraded ? ' offline' : ''}`}
       // M5 (review 2026-12-19): a name per mint lets a sort change move each card to its new place (Dashboard). It is a
@@ -172,23 +137,7 @@ export function MintCard({
                 <span className="card-name" title={mint.nameFull ?? displayName}>{displayName}</span>
               </Link>
               {/* Watch star right after the name (owner, 2026-11-18), not next to Compare. */}
-              <button
-                type="button"
-                className={`card-star${isLoggedIn && isWatched ? ' on' : ''}`}
-                aria-label={starLabel}
-                aria-pressed={isLoggedIn && isWatched}
-                title={starLabel}
-                onClick={e => {
-                  e.stopPropagation()
-                  if (!isLoggedIn) {
-                    setShowWatchLoginModal(true)
-                    return
-                  }
-                  void (isWatched ? removeWatchedMint(mint.url, displayName) : addMint(mint.url))
-                }}
-              >
-                <IcStar filled={isLoggedIn && isWatched} />
-              </button>
+              <WatchStar url={mint.url} name={displayName} className="card-star" />
             </div>
             {showHost && <div className="card-host" title={hostname}>{hostname}</div>}
           </div>
@@ -282,6 +231,11 @@ export function MintCard({
             <span className="card-payout-pill"><span>{payoutText!.lead}</span>{' '}<span>{payoutText!.tail}</span></span>
           </InfoTooltip>
         )}
+        {showAlerts && (
+          <Suspense fallback={null}>
+            <AlertBell mintUrl={mint.url} name={displayName} open={alertsOpen} onToggle={() => setAlertsOpen(o => !o)} controls={alertsId} />
+          </Suspense>
+        )}
         {onCompare && isOnline && (
           <button
             type="button"
@@ -296,34 +250,11 @@ export function MintCard({
       </div>
       </div>
 
-      {showAlerts && (
+      {showAlerts && alertsOpen && (
         <Suspense fallback={null}>
-          <WatchAlerts mintUrl={mint.url} name={displayName} />
+          <WatchAlerts id={alertsId} mintUrl={mint.url} name={displayName} />
         </Suspense>
       )}
     </div>
-      {showWatchLoginModal && (
-        <div
-          className="rv-modal-overlay"
-          onClick={e => { e.stopPropagation(); closeWatchLoginModal() }}
-        >
-          <div className="rv-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Watch this mint" ref={dialogRef} {...sheetSwipe}>
-            <div className="rv-modal-head">
-              <div className="rv-modal-heading">
-                <div className="rv-modal-title">Watch this mint</div>
-                <div className="rv-modal-sub">
-                  Log in with Nostr to add it to your watchlist. Your list syncs over Nostr. You can then turn on an optional Nostr DM for this mint when it goes offline or comes back online.
-                </div>
-              </div>
-              <button type="button" className="rv-modal-close" onClick={e => { e.stopPropagation(); closeWatchLoginModal() }} aria-label="Close"><IcClose /></button>
-            </div>
-            <div className="rv-actions">
-              <button type="button" className="rv-btn-cancel" onClick={e => { e.stopPropagation(); closeWatchLoginModal() }}>Cancel</button>
-              <button type="button" className="rv-btn-submit rv-btn-login" onClick={e => { e.stopPropagation(); confirmWatchLogin() }}><KeyRound size={16} aria-hidden="true" /> Log in with Nostr</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
   )
 }

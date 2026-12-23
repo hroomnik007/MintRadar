@@ -29,6 +29,8 @@ function MintDetailHistoryChart({ data, metric, interval, height, narrow = false
         <XAxis
           dataKey="label"
           tick={{ fontSize: 13, fill: 'var(--text3)' }}
+          // B3 (2026-12-22): room between the lowest value ("0 ms") and the first date, which touched at the origin.
+          tickMargin={8}
           axisLine={false} tickLine={false}
           // M9 (UI/UX report 2026-11-22): on a phone the last date label ("22 Nov") was cut at the right edge; the
           // review of 2026-11-27 (D-C) found "27 No" cut on the desktop too, so the padding is the same at every width.

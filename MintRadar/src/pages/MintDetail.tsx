@@ -21,7 +21,6 @@ import {
 import { useKnownMints } from '@/hooks/useKnownMints'
 import { relatedMints, relatedMintPrefix } from '@/utils/relatedMints'
 import { LoadError, LoadingNote, MINT_LIST_ERROR } from '@/components/LoadError'
-import { usePendingAutoWatch } from '@/hooks/usePendingAutoWatch'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { removeWatchedMint } from '@/core/nostr/removeWatchedMint'
 import { useAuthStore } from '@/stores/auth.store'
@@ -66,7 +65,6 @@ import { ScoreBreakdownPanel } from './mintDetail/ScoreBreakdownPanel'
 import { UnitsMethodsPanel } from './mintDetail/UnitsMethodsPanel'
 import { LightningPanel } from './mintDetail/LightningPanel'
 import { networkNutMedian } from '@/utils/networkNutMedian'
-import { WatchLoginModal } from './mintDetail/WatchLoginModal'
 import { ReliabilityBreakdownModal } from './mintDetail/ReliabilityBreakdownModal'
 import { MintNotTracked, MintInvalidUrl } from './mintDetail/MintNotTracked'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -131,26 +129,6 @@ function MintDetailContent({ url }: { url: string }) {
   const authMethod = useAuthStore(state => state.method)
   const isLoggedIn = profile !== null
 
-  // "+ Watch" while logged out opens a modal instead of a silent no-op/redirect.
-  // The pending "auto-add after login" intent lives in usePendingAutoWatch, which
-  // pins it to this mint URL + time so a route-param change, an unmount, or a
-  // much-later unrelated login can't make it add the wrong mint (2026-09-07 audit, L7).
-  const [showWatchLoginModal, setShowWatchLoginModal] = useState(false)
-  const autoWatch = useCallback((u: string) => {
-    if (!useWatchlistStore.getState().mints.includes(u)) void addMint(u)
-  }, [addMint])
-  const { arm: armAutoWatch, disarm: disarmAutoWatch } = usePendingAutoWatch(url, isLoggedIn, autoWatch)
-  const closeWatchLoginModal = useCallback(() => {
-    setShowWatchLoginModal(false)
-    disarmAutoWatch() // (c) explicit Cancel / Escape / overlay / × — the user backed out.
-  }, [setShowWatchLoginModal, disarmAutoWatch])
-  const confirmWatchLogin = useCallback(() => {
-    armAutoWatch()
-    setShowWatchLoginModal(false)
-    window.dispatchEvent(new CustomEvent('mintradar:open-login'))
-  }, [armAutoWatch])
-  useEscapeKey(showWatchLoginModal, closeWatchLoginModal)
-
   const [activeTab, setActiveTab] = useState<MintTab>('overview')
   // Announced maintenance windows (methodology 11) for the History tab and, since 2026-12-13 (review U6), the excused
   // line under Uptime in "How the N is made" on the Overview. A failure hides both.
@@ -171,7 +149,7 @@ function MintDetailContent({ url }: { url: string }) {
     activeReviewFilter, hideAnonActive, filteredReviews, reviewsPage, reviewsTotalPages, pagedReviews, verifiedNip05ByPubkey,
     highlightedReview, copiedReviewAction, setCopiedReviewAction,
     reviewCountBase, reviewFilterFiveStarCount, reviewFilterCriticalCount, reviewFilterAnonCount,
-    setReviewFilter, toggleReviewHideAnon, goToReviewsPage,
+    setReviewFilter, toggleReviewHideAnon, textReviewCount, ratingsOnly, ratingsOpen, toggleRatings, goToReviewsPage,
   } = useReviewsState({ url, activeTab, setActiveTab, showReviewModal, viewerPubkey: profile?.pubkey ?? null })
   const [selectedNut, setSelectedNut] = useState<string | null>(null)
   const [copiedContact, setCopiedContact] = useState<string | null>(null)
@@ -510,6 +488,7 @@ function MintDetailContent({ url }: { url: string }) {
   const auditQuoteNote = auditQuotes
     ? auditQuoteFallbackText(auditQuotes.ok, auditQuotes.total, auditState === 'too-old' && auditAgeH !== null ? Math.floor(auditAgeH / 24) : null)
     : null
+  const scoreRows = { reliabilityBreakdownRows, auditCapNote, auditQuoteNote, excused: excused || null, storedAuditCapLine, storedCapLine, onSelectTab: selectTab }
   // "Limited data": the audit part is neutral, or the new-mint cap applies (the score's own constants).
   const limitedReasons = limitedDataReasons({ auditBlamed: auditCzBlamed, auditTotal: auditCzTotal, auditFetchedAt: auditCzFetchedAt, auditLong, auditFromQuotes: auditQuotes !== null, discoveredAt, now })
   const limitedDataLabel = limitedReasons.length > 0 ? (
@@ -663,7 +642,6 @@ function MintDetailContent({ url }: { url: string }) {
         isLoggedIn={isLoggedIn}
         isWatching={isWatching}
         toggleWatch={toggleWatch}
-        setShowWatchLoginModal={setShowWatchLoginModal}
         isNew={isNew}
         copiedLink={copiedLink}
         setCopiedLink={setCopiedLink}
@@ -901,6 +879,10 @@ function MintDetailContent({ url }: { url: string }) {
               reviewsPage={reviewsPage}
               reviewsTotalPages={reviewsTotalPages}
               goToReviewsPage={goToReviewsPage}
+              textReviewCount={textReviewCount}
+              ratingsOnly={ratingsOnly}
+              ratingsOpen={ratingsOpen}
+              toggleRatings={toggleRatings}
               summary={{
                 avg: tileAvgRating,
                 count: tileReviewCount,
@@ -918,9 +900,9 @@ function MintDetailContent({ url }: { url: string }) {
         <div className="md-right">
 
           {/* "How the 92 is made" (phase 4b): the score is in the strip, so no gauge here; the five parts, each with its source. */}
-          <ScoreBreakdownPanel scorePending={scorePending} scoreText={scoreText} limitedDataLabel={limitedDataLabel} unavailable={unavailable}
-            isNew={isNew} reliabilityBreakdownRows={reliabilityBreakdownRows} auditCapNote={auditCapNote} auditQuoteNote={auditQuoteNote}
-            excused={excused || null} storedAuditCapLine={storedAuditCapLine} storedCapLine={storedCapLine} onSelectTab={selectTab} />
+          {/* Not on phones (D1, owner 2026-12-22): "How it is made" in the strip opens the same content there. */}
+          {!isMobile && <ScoreBreakdownPanel scorePending={scorePending} scoreText={scoreText} limitedDataLabel={limitedDataLabel} unavailable={unavailable}
+            isNew={isNew} rows={scoreRows} />}
 
           {/* Lightning (report 2026-12-20, D4): the public node this mint is reached through. */}
           <LightningPanel url={url} now={now} />
@@ -946,14 +928,11 @@ function MintDetailContent({ url }: { url: string }) {
           isOnline={isOnline} copiedUrl={copiedUrl} setCopiedUrl={setCopiedUrl} dialogRef={dialogRef} onClose={closeQr} />
       )}
 
-      {showWatchLoginModal && (
-        <WatchLoginModal dialogRef={dialogRef} closeWatchLoginModal={closeWatchLoginModal} confirmWatchLogin={confirmWatchLogin} />
-      )}
-
       {showReliabilityBreakdown && (
         <ReliabilityBreakdownModal dialogRef={dialogRef} onClose={closeReliabilityBreakdown} reliabilityScore={reliabilityScore}
           scoreTone={scoreTone} scoreA11y={scoreA11y} scoreText={scoreText} badgeInfo={badgeInfo} tsInfo={tsInfo} badgeLastNote={badgeLastNote}
-          limitedDataLabel={limitedDataLabel} unavailable={unavailable} reliabilityBreakdownRows={reliabilityBreakdownRows} storedCapLine={storedCapLine} />
+          limitedDataLabel={limitedDataLabel} unavailable={unavailable} isNew={isNew}
+          rows={{ ...scoreRows, onSelectTab: tab => { closeReliabilityBreakdown(); selectTab(tab) } }} />
       )}
 
       {showReviewModal && (

@@ -2,11 +2,13 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { clickableProps } from '../../utils/clickableProps'
 import { InfoTooltip } from '../InfoTooltip'
+import { useIsMobile } from '../../hooks/useIsMobile'
+import { keepInView } from '../../utils/keepInView'
 import { hostLabel, lnFootText, lnHostsLead, readableAlias, runDescText, shortNodeKey, type HostShare, type LnHostPick, type LnHostRow, type StatsConcentration } from '../../utils/concentration'
 
 // Stats C (owner-approved mockup 2026-12-20, variant C): one full-width panel. The four concentration figures (web
 // hosting, Lightning nodes, node hosting, cities) are its tabs; under them every row of the picked list, in three columns
-// (two below 1024 px, one on phones), no "Show all". Every row opens the mint list (a sheet on phones). It is the last
+// (two below 1024 px, one on phones; phones show five and "Show all N nodes", S2 2026-12-22). Every row opens the mint list (a sheet on phones). It is the last
 // panel of Stats, so its height follows the longest list.
 
 export type SharedNode = StatsConcentration['sharedNodes'][number]
@@ -72,10 +74,19 @@ function Legend({ parts }: { parts: Figure['parts'] }) {
   )
 }
 
-function Rows({ rows }: { rows: RunRow[] }) {
-  const max = Math.max(1, ...rows.map(r => r.n))
+/** Rows a phone shows before "Show all N …" (S2, report 2026-12-22); the whole list stays one tap away. */
+const PHONE_ROWS = 5
+
+function Rows({ rows: all, noun }: { rows: RunRow[]; noun: string }) {
+  const isMobile = useIsMobile()
+  const [open, setOpen] = useState(false)
+  // One row more than the cut is shown as it is: a button instead of a single row saves nothing.
+  const cut = isMobile && all.length > PHONE_ROWS + 1
+  const rows = cut && !open ? all.slice(0, PHONE_ROWS) : all
+  const max = Math.max(1, ...all.map(r => r.n))
   const style = { '--rows3': Math.ceil(rows.length / 3), '--rows2': Math.ceil(rows.length / 2) } as CSSProperties
   return (
+    <>
     <ul className="stats-run-grid" style={style}>
       {rows.map(r => {
         const cls = `stats-run-row${r.open ? '' : ' is-static'}${r.warn ? ' is-warn' : ''}${r.muted ? ' is-muted' : ''}`
@@ -95,6 +106,13 @@ function Rows({ rows }: { rows: RunRow[] }) {
         )
       })}
     </ul>
+    {cut && (
+      <button type="button" className="stats-showall stats-run-more" aria-expanded={open} onClick={e => {
+        setOpen(!open)
+        if (open) keepInView(e.currentTarget)
+      }}>{open ? 'Show less' : `Show all ${all.length} ${noun}`}</button>
+    )}
+    </>
   )
 }
 
@@ -207,11 +225,11 @@ export function WhereMintsRunPanel({
   const lnEmpty = !conc || conc.lnCheckedMints === 0
     ? 'No Lightning node known yet: each mint is checked once a day.'
     : conc.nodes ? 'No Lightning node known yet.' : `No two of the ${conc.lnCheckedMints} checked mints share a Lightning node.`
-  const lists: Record<RunTab, { rows: RunRow[]; empty: string; testId: string }> = {
-    host: { rows: hostRows, empty: 'No hosting data yet.', testId: 'stats-run-hosts' },
-    ln: { rows: nodeRows, empty: lnEmpty, testId: 'stats-run-nodes' },
-    lnh: { rows: lnhRows, empty: 'No Lightning node hosting known yet.', testId: 'stats-run-ln-hosts' },
-    cities: { rows: cityRows, empty: 'No data', testId: 'stats-run-cities' },
+  const lists: Record<RunTab, { rows: RunRow[]; noun: string; empty: string; testId: string }> = {
+    host: { rows: hostRows, noun: 'hosts', empty: 'No hosting data yet.', testId: 'stats-run-hosts' },
+    ln: { rows: nodeRows, noun: 'nodes', empty: lnEmpty, testId: 'stats-run-nodes' },
+    lnh: { rows: lnhRows, noun: 'networks', empty: 'No Lightning node hosting known yet.', testId: 'stats-run-ln-hosts' },
+    cities: { rows: cityRows, noun: 'places', empty: 'No data', testId: 'stats-run-cities' },
   }
   const lnFoot = conc ? lnFootText(conc.lnCheckedMints, conc.liveMints) : 'Lightning nodes are checked once a day.'
   const foots: Record<RunTab, string> = {
@@ -225,7 +243,7 @@ export function WhereMintsRunPanel({
   const info = (k: RunTab) => <InfoTooltip iconSize={12} width={240} about={figures[k].label} text={foots[k]} />
 
   return (
-    <section className="stats-panel stats-run-panel" aria-labelledby="stats-run-title" data-testid="stats-where-run">
+    <section id="stats-hosting" className="stats-panel stats-run-panel" aria-labelledby="stats-run-title" data-testid="stats-where-run">
       <div className="stats-panel-head">
         <div>
           <h2 className="stats-panel-title stats-run-title" id="stats-run-title">
@@ -261,7 +279,7 @@ export function WhereMintsRunPanel({
         return (
           <div key={k} className="stats-run-col" role="tabpanel" id={`stats-run-panel-${k}`} aria-labelledby={`stats-run-tab-${k}`} hidden={tab !== k} data-testid={l.testId}>
             {leads[k] && <p className="stats-run-lead">{leads[k]} {info(k)}</p>}
-            {l.rows.length === 0 ? <p className="stats-run-empty">{l.empty}{!leads[k] && <> {info(k)}</>}</p> : <Rows rows={l.rows} />}
+            {l.rows.length === 0 ? <p className="stats-run-empty">{l.empty}{!leads[k] && <> {info(k)}</>}</p> : <Rows rows={l.rows} noun={l.noun} />}
           </div>
         )
       })}

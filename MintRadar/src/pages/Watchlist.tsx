@@ -17,20 +17,22 @@ import { useWatchlistStore } from '@/stores/watchlist.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { MintCard } from '@/components/mint/MintCard'
 // The alerts MintCard loads lazily show only here: preload them so the cards don't render them a beat late.
-import { TestAlertLine } from '@/components/mint/NotifyStrip'
+import { AlertsSummary, TestAlertLine } from '@/components/mint/NotifyStrip'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames } from '@/utils/mintFormatting'
-import { watchlistNotifyExplainer, WATCHLIST_NOTIFY_LABEL } from '@/utils/tooltipTexts'
+import { watchlistNotifyExplainer } from '@/utils/tooltipTexts'
 import { showWatchlistCount } from '@/utils/watchlistCount'
 import { watchlistSummary, watchlistSummaryText } from '@/utils/watchlistSummary'
 import { useLegacyNotifyNotice, LEGACY_NOTIFY_NOTICE_TEXT } from '@/hooks/useLegacyNotifyNotice'
 import { parseCompareParam, buildCompareParam, resolveComparedMints } from '@/utils/compareUrlParam'
 import './Watchlist.css'
 import { pluralize } from '@/utils/plural'
+import { openLogin } from '@/utils/openLogin'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { mostReliableMints } from '@/utils/mostReliable'
 
 // Same lazy-loading rationale as Dashboard.tsx — Recharts only loads once a
 // user actually opens Compare.
@@ -219,6 +221,8 @@ export default function Watchlist() {
   const pubkeyGroups = useMemo(() => groupMintsByPubkey(knownMintsData ?? []), [knownMintsData])
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMintsData ?? []), [knownMintsData])
 
+  const starters = useMemo(() => (profile === null ? mostReliableMints(knownMintsData ?? [], 4) : []), [profile, knownMintsData])
+
   // Compare feature — same ?compare=url1,url2[,url3,url4] URL persistence as
   // Dashboard.tsx (see "Compare feature" in docs/claude/stats-dashboard-watchlist-ui.md); compareBaseUrl/
   // showComparePicker are transient in-progress picker UI state only.
@@ -309,7 +313,7 @@ export default function Watchlist() {
               <button
                 type="button"
                 className="wl-add-btn wl-gate-login"
-                onClick={() => window.dispatchEvent(new CustomEvent('mintradar:open-login'))}
+                onClick={() => openLogin()}
               >
                 Log in with Nostr
               </button>
@@ -330,6 +334,17 @@ export default function Watchlist() {
             <li><KeyRound size={18} aria-hidden="true" /><span>No email and no password: you sign in with a key that stays in your signer.</span></li>
           </ul>
         </section>
+        {/* W2 (owner-approved 2026-12-22): the first mints to watch, right here. Nothing shows while the list loads or when
+            it failed: this is an offer, not a state of the mints. */}
+        {starters.length > 0 && (
+          <section className="wl-start" aria-labelledby="wl-start-title">
+            <h2 id="wl-start-title">Start with a reliable mint</h2>
+            <p>Tap the star. We keep your choice while you log in.</p>
+            <div className="wl-start-grid">
+              {starters.map(m => <MintCard key={m.url} mint={m} sameOperatorUrls={sameOperatorUrls(m, pubkeyGroups)} duplicateDisplayNames={duplicateDisplayNames} />)}
+            </div>
+          </section>
+        )}
       </div>
     )
   }
@@ -376,10 +391,9 @@ export default function Watchlist() {
               <WatchlistSharedRisk urls={orderedMints} known={knownMintsMap} duplicateNames={duplicateDisplayNames} />
               {/* Owner 2026-12-17: the explainer lives behind an ⓘ; one short line stays visible, the test message after it. */}
               <div className="wl-notify-line">
-                <p className="wl-notify-explainer">
-                  {WATCHLIST_NOTIFY_LABEL}
+                <AlertsSummary mintUrls={mints}>
                   <InfoTooltip text={watchlistNotifyExplainer()} label="How alerts work" width={300} className="wl-notify-info" />
-                </p>
+                </AlertsSummary>
                 <TestAlertLine nameOf={url => { const m = knownMintsMap.get(url); return m ? mintDisplayName(m, duplicateDisplayNames) : url }} />
               </div>
               {/* Cards like the Mints page (owner, 2026-11-19: rows did not read as clickable), each with its alerts. */}

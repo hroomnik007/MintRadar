@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { installApiMocks, mockRelays } from './fixtures/mocks'
+import { nsecWay, wayNames } from './fixtures/loginDialog'
 
 const PK = '2'.repeat(64)
 
@@ -28,13 +29,14 @@ async function openModal(page: Page) {
   await page.waitForSelector('.nostr-modal')
 }
 
-const extCard = (page: Page) => page.locator('.nostr-method-card', { hasText: 'Nostr extension' })
+const extWay = (page: Page) => page.getByRole('button', { name: 'Continue with the extension' })
 
-test('extension available: clicking the card logs in with no Connect click', async ({ page }) => {
+test('extension available: it is the first way and one click logs in', async ({ page }) => {
   await injectExtension(page, 'ok')
   await openModal(page)
+  await expect(wayNames(page)).toHaveText(['Browser extension', 'Signer app', 'Paste a Nostr (nsec) key'])
 
-  await extCard(page).click()
+  await extWay(page).click()
   // no focused view with a Connect button — it just connects
   await expect(page.locator('.nostr-modal')).toHaveCount(0, { timeout: 5000 })
   await expect(page.locator('.navbar-profile')).toBeVisible()
@@ -42,42 +44,39 @@ test('extension available: clicking the card logs in with no Connect click', asy
   await expect(page.locator('.navbar-method-badge')).toHaveText('Extension')
 })
 
-test('extension missing: clicking the card shows the install guidance, no silent failure', async ({ page }) => {
+test('extension missing: the row says so and links to Alby', async ({ page }) => {
   await openModal(page) // no injectExtension → window.nostr undefined
 
-  await extCard(page).click()
-  await expect(page.locator('.nostr-warn')).toContainText(/No Nostr extension detected/i)
-  await expect(page.getByRole('link', { name: /Install Alby/i })).toBeVisible()
-  await expect(page.locator('.nostr-modal')).toBeVisible()
-  // recovery affordances present; Connect is disabled with no extension
-  await expect(page.getByRole('button', { name: 'Connect' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: /Back/i })).toBeVisible()
+  await expect(extWay(page)).toHaveCount(0)
+  const row = page.locator('.nostr-way-row', { hasText: 'Browser extension' })
+  await expect(row).toContainText('Not found in this browser')
+  await expect(row.getByRole('link', { name: 'Get Alby' })).toHaveAttribute('href', 'https://getalby.com')
 })
 
-test('extension rejects the request: focused view surfaces the error with a Retry', async ({ page }) => {
+test('extension rejects the request: focused view surfaces the error with Try again', async ({ page }) => {
   await injectExtension(page, 'reject')
   await openModal(page)
 
-  await extCard(page).click()
+  await extWay(page).click()
   await expect(page.locator('.nostr-auth-error')).toBeVisible({ timeout: 5000 })
   await expect(page.locator('.nostr-modal')).toBeVisible()
-  const retry = page.getByRole('button', { name: /Retry/i })
+  const retry = page.getByRole('button', { name: 'Try again' })
   await expect(retry).toBeVisible()
-  await expect(retry.locator('svg')).toHaveCount(1)
   expect(await retry.textContent()).not.toContain('⚡')
 })
 
-test('nsec screen: Connect has a key svg (no ⚡), shortened warning has a TriangleAlert svg (no ⚠️)', async ({ page }) => {
+test('nsec screen: where the key is kept, the warning with an icon and the way to a signer app', async ({ page }) => {
   await openModal(page)
-  await page.locator('.nostr-method-card', { hasText: 'Nostr key (nsec)' }).click()
+  await nsecWay(page).click()
   await expect(page.locator('.nostr-modal-subtitle')).toHaveText(
-    "Your key is held in this browser's memory for this session, cleared on logout.")
+    'Kept in this tab’s memory and wiped when you log out or reload.')
   const warn = page.locator('.nostr-advanced-warn')
   await expect(warn).toContainText(
-    'Pasting a private key into a browser is risky. Prefer a NIP-07 extension or a remote signer, and only use this on a device you control.')
+    'Anyone who gets this key controls your Nostr account.')
   await expect(warn.locator('svg')).toHaveCount(1)
   expect(await warn.textContent()).not.toContain('⚠')
   const connect = page.getByRole('button', { name: 'Connect' })
-  await expect(connect.locator('svg')).toHaveCount(1)
-  expect(await connect.textContent()).not.toContain('⚡')
+  await expect(connect).toBeDisabled()
+  await warn.getByRole('button', { name: 'Use a signer app instead' }).click()
+  await expect(page.locator('.nostr-qr-wrap svg')).toBeVisible()
 })

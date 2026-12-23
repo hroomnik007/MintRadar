@@ -15,7 +15,7 @@ import { startTokenRun, classifyRunError, createRunGuard, type TokenRun } from '
 import { normalizeMintUrl, reliabilityColor, reliabilityScoreInfo, displayName as mintDisplayName, cardReliabilityLabel, cardLightningLabel, computeDuplicateMintNames } from '@/utils/mintFormatting'
 import { PaymentRequestInspector } from '@/components/PaymentRequestInspector'
 import { PageHead } from '@/components/layout/PageHead'
-import { QrCode, Copy, Zap, Check, ShieldCheck, PlugZap, KeyRound, Lock, Satellite, ChevronDown, ChevronLeft, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
+import { QrCode, Copy, Check, ShieldCheck, Zap, KeyRound, Lock, Satellite, ChevronDown, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
 import { isTestMint } from '@/constants/testMints'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
 import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
@@ -29,6 +29,7 @@ import { formatDateTimeUtc } from '@/utils/formatDate'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { MintQrModal } from '@/pages/mintDetail/MintQrModal'
 import './Tools.css'
@@ -683,10 +684,11 @@ const SIZE_HINTS: Record<string, [string, string, string]> = {
 
 // Basic checks are always shown; advanced ones sit behind a disclosure. Purely
 // presentational — all six are still plain WizardCheck booleans.
-const BASIC_CHECKS: { id: WizardCheck; label: string; sub: string; Icon: LucideIcon }[] = [
-  { id: 'fast', label: 'Fast from here', sub: 'Ranks mints by real latency from your browser', Icon: Zap },
-  { id: 'reliable', label: 'Reliable', sub: 'Ranks mints by track record and uptime', Icon: ShieldCheck },
-  { id: 'ln', label: 'Lightning in and out', sub: 'Only show mints that support both deposits and withdrawals', Icon: PlugZap },
+// T1 (owner-approved 2026-12-22): one line per choice, the explanation short at the right.
+const BASIC_CHECKS: { id: WizardCheck; label: string; sub: string; short: string }[] = [
+  { id: 'reliable', label: 'Reliable', sub: 'track record and uptime', short: 'track record' },
+  { id: 'fast', label: 'Fast from here', sub: 'latency from your browser', short: 'your latency' },
+  { id: 'ln', label: 'Lightning in and out', sub: 'deposits and withdrawals', short: 'both ways' },
 ]
 const ADVANCED_CHECKS: { id: WizardCheck; label: string; sub: string; Icon: LucideIcon }[] = [
   { id: 'seed', label: 'Restore from seed', sub: 'Can recover your funds from a backup phrase', Icon: KeyRound },
@@ -698,10 +700,10 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
   // Computed over the full known-mints list — see Dashboard.tsx's own
   // duplicateDisplayNames for the rationale.
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMints), [knownMints])
-  const [step, setStep] = useState(1)
   const [unit, setUnit] = useState<string | null>(null)
-  const [size, setSize] = useState<SizeOption | null>(null)
-  const [checks, setChecks] = useState<Set<WizardCheck>>(new Set())
+  const isMobile = useIsMobile()
+  const [size, setSize] = useState<SizeOption>('small')
+  const [checks, setChecks] = useState<Set<WizardCheck>>(() => new Set(['reliable']))
   const [finding, setFinding] = useState(false)
   const [recs, setRecs] = useState<WizardRec[] | null>(null)
   const [recsUnit, setRecsUnit] = useState<string | null>(null)
@@ -780,10 +782,10 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
     return next
   })
 
-  const ready = selectedUnit !== null && size !== null && checks.size > 0
+  const ready = selectedUnit !== null && checks.size > 0
 
   const handleFind = async () => {
-    if (checks.size === 0 || !size || !selectedUnit) return
+    if (checks.size === 0 || !selectedUnit) return
     setFinding(true)
     setRecs(null)
 
@@ -872,7 +874,7 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
     setFindSeq(n => n + 1)
   }
 
-  const renderCheck = ({ id, label, sub, Icon }: typeof BASIC_CHECKS[number]) => {
+  const renderCheck = ({ id, label, sub, Icon }: typeof ADVANCED_CHECKS[number]) => {
     const active = checks.has(id)
     return (
       <button key={id} type="button" className={`wizard-opt wizard-opt-check${active ? ' active' : ''}`}
@@ -888,20 +890,26 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
     )
   }
 
+  // One line: the box, the word, what it means at the right (like the amount rows above it).
+  const renderBasic = ({ id, label, sub, short }: typeof BASIC_CHECKS[number]) => {
+    const active = checks.has(id)
+    return (
+      <button key={id} type="button" className={`wizard-opt wizard-opt-line${active ? ' active' : ''}`} aria-pressed={active} onClick={() => toggleCheck(id)}>
+        <span className="wizard-opt-mark" aria-hidden="true">{active && <Check size={14} strokeWidth={2.6} />}</span>
+        <span className="wizard-opt-label">{label}</span>
+        <span className="wizard-opt-sub">{isMobile ? short : sub}</span>
+      </button>
+    )
+  }
+
   return (
     <div className="tool-card">
-      {/* "Find a mint for me" with "Step N of 2" beside it and the copper bar under both (mockup alignment 2026-11-19). */}
+      {/* T1 (owner-approved 2026-12-22): everything on one screen, with a small amount and "Reliable" chosen, so one click
+          gives an answer. It was two steps with nothing chosen. */}
       <div className="tool-header wizard-head">
         <div className="tool-title">Find a mint for me</div>
-        <span className="wizard-step-text">Step {step} of 2</span>
-      </div>
-      <div className="wizard-steps">
-        <div className="wizard-step-bar" role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={2} aria-valuenow={step}>
-          <i style={{ width: `${(step / 2) * 100}%` }} />
-        </div>
       </div>
 
-      {step === 1 && (
         <div className="wizard-step-body">
           <div className="wizard-q">Which currency do you want to hold?</div>
           {/* C1 (2026-12-22): a failed or running request is not "no data". */}
@@ -924,14 +932,14 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
           )}
 
           <div className="wizard-q">How much do you plan to keep there?</div>
-          <div className="wizard-options">
+          <div className="wizard-options" role="radiogroup" aria-label="Amount">
             {[
               { id: 'small' as SizeOption, label: 'Small', sub: sizeHints?.[0] },
               { id: 'medium' as SizeOption, label: 'Medium', sub: sizeHints?.[1] },
               { id: 'large' as SizeOption, label: 'Large', sub: sizeHints?.[2] },
             ].map(opt => (
-              <button key={opt.id} type="button" className={`wizard-opt wizard-opt-radio${size === opt.id ? ' active' : ''}`}
-                onClick={() => { setSize(opt.id); setStep(2) }}>
+              <button key={opt.id} type="button" role="radio" aria-checked={size === opt.id} className={`wizard-opt wizard-opt-radio${size === opt.id ? ' active' : ''}`}
+                onClick={() => { setSize(opt.id); setRecs(null) }}>
                 {/* A radio-like row (mockup alignment): the dot, the word, the amount at the right. */}
                 <span className="wizard-opt-dot" aria-hidden="true" />
                 <div className="wizard-opt-label">{opt.label}</div>
@@ -939,15 +947,15 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
               </button>
             ))}
           </div>
-        </div>
-      )}
 
-      {step === 2 && (
-        <div className="wizard-step-body">
-          <div className="wizard-q">What matters to you? (pick any)</div>
+          <div className="wizard-q">What matters to you?</div>
           <div className="wizard-options">
-            {BASIC_CHECKS.map(renderCheck)}
+            {BASIC_CHECKS.map(renderBasic)}
           </div>
+          <div className="wizard-actions">
+          <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
+            {finding ? 'Measuring latency…' : 'Find my mint'}
+          </button>
           <button type="button" className="wizard-adv-toggle" aria-expanded={advancedOpen}
             aria-controls={advancedOpen ? 'wizard-advanced' : undefined}
             onClick={() => setAdvancedOpen(o => !o)}>
@@ -963,6 +971,8 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
             </span>
             <ChevronDown size={16} aria-hidden="true" className="wizard-adv-chevron" />
           </button>
+          </div>
+          {checks.size === 0 && <div className="wizard-hint">Pick at least one priority</div>}
           {advancedOpen && (
             <div id="wizard-advanced" className="wizard-options">
               {ADVANCED_CHECKS.map(renderCheck)}
@@ -997,22 +1007,6 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
             </div>
           )}
         </div>
-      )}
-
-      {/* P8 (UI/UX review 2026-12-16): Back is a secondary button left of the filled "Find my mint", in one row. */}
-      {step === 2 && (
-        <div className="wizard-actions">
-          {!recs && (
-            <button type="button" className="wizard-back-btn" onClick={() => { setStep(s => s - 1); setRecs(null) }}>
-              <ChevronLeft size={16} aria-hidden="true" /> Back
-            </button>
-          )}
-          <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
-            {finding ? 'Measuring latency…' : 'Find my mint'}
-          </button>
-        </div>
-      )}
-      {step === 2 && checks.size === 0 && <div className="wizard-hint">Pick at least one priority</div>}
 
       {recs !== null && (
         <div className="wizard-results" ref={resultsRef} data-testid="wizard-results">
@@ -1113,7 +1107,7 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
             <div className="wizard-latency-note" data-testid="wizard-latency-note">{latencyLimitNote(recsCtx.measured, recsCtx.total)}</div>
           )}
           <button type="button" className="wizard-start-over-btn"
-            onClick={() => { setStep(1); setSize(null); setChecks(new Set()); setPreferredSoftware(null); setLatencyLimit(null); setRecs(null); setRecsCtx(null); setRecsUnit(null) }}>
+            onClick={() => { setSize('small'); setChecks(new Set(['reliable'])); setPreferredSoftware(null); setLatencyLimit(null); setRecs(null); setRecsCtx(null); setRecsUnit(null) }}>
             ← Start over
           </button>
           <span className="sr-only" role="status">{copiedRow ? 'Mint URL copied' : ''}</span>

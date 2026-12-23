@@ -73,7 +73,7 @@ test('fields and radio rows have the 3.3:1 outline, buttons keep theirs', async 
   await open(page, 1440, 900, '/tools')
   const line = 'rgba(255, 255, 255, 0.36)'
   await expect(page.locator('.token-input')).toHaveCSS('border-top-color', line)
-  await expect(page.locator('.wizard-opt-radio').first()).toHaveCSS('border-top-color', line)
+  await expect(page.locator('.wizard-opt-radio:not(.active)').first()).toHaveCSS('border-top-color', line)
   await page.goto('/')
   await expect(page.locator('.search-input')).toHaveCSS('border-top-color', line)
 })

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { installApiMocks, mockRelays, loginAs } from './fixtures/mocks'
 import {
-  KNOWN, ALPHA, BRAVO, CHARLIE, NAME, mockNotifyApi, openWatchlist, card, alerts, flags,
+  KNOWN, ALPHA, BRAVO, CHARLIE, NAME, mockNotifyApi, openWatchlist, openAlerts, card, alerts, flags,
 } from './fixtures/watchlistNotify'
 import { flush, layoutReady, resize } from './fixtures/settle'
 
@@ -35,7 +35,8 @@ test.describe('Watchlist — notice about notifications that were switched off',
     await notice(page).getByRole('button', { name: 'Dismiss' }).click()
     await expect(notice(page)).toHaveCount(0)
     await page.reload()
-    await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(4)
+    await expect(page.locator('.wl-grid .card-bell')).toHaveCount(4)
+    await openAlerts(page)
     await expect(notice(page)).toHaveCount(0)
     expect(await flags(page, ALPHA)).toEqual({ down: true, up: true, confirmed: false }) // data untouched
     expect(api.calls).toHaveLength(0)
@@ -56,7 +57,8 @@ test.describe('Watchlist — notice about notifications that were switched off',
   test('no legacy flags: no notice (new rows, and confirmed rows)', async ({ page }) => {
     await mockNotifyApi(page)
     await openWatchlist(page, { seed: [{ url: BRAVO, down: true, up: false, confirmed: true }] })
-    await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(4)
+    await expect(page.locator('.wl-grid .card-bell')).toHaveCount(4)
+    await openAlerts(page)
     await expect(notice(page)).toHaveCount(0)
   })
 
@@ -72,6 +74,7 @@ test.describe('Watchlist — notice about notifications that were switched off',
     await page.getByRole('link', { name: 'Watchlist' }).click()
     await expect(page.locator('.wl-grid .mint-card')).toHaveCount(1)
     await expect(notice(page)).toHaveCount(0)
+    await openAlerts(page)
     await alerts(page, ALPHA).click()
     await expect(alerts(page, ALPHA)).toHaveAttribute('aria-checked', 'true')
     await alerts(page, ALPHA).click()
@@ -94,7 +97,8 @@ test.describe('Watchlist — notice about notifications that were switched off',
     await expect(notice(page)).toHaveCount(0)
     // and it does not come back after a reload (nothing was dismissed, there is simply nothing to warn about)
     await page.reload()
-    await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(4)
+    await expect(page.locator('.wl-grid .card-bell')).toHaveCount(4)
+    await openAlerts(page)
     await expect(notice(page)).toHaveCount(0)
   })
 

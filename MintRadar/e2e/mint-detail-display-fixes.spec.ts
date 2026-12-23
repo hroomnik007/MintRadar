@@ -103,7 +103,7 @@ test.describe('Mint Detail display fixes', () => {
     }
     await open(page, { history })
     await page.locator('.md-tab', { hasText: 'History' }).click()
-    await expect(page.locator('.md-hist-fig', { hasText: 'Average reliability' }).locator('.md-hist-fig-value')).toHaveText('85')
+    await expect(page.locator('.md-hist-fig', { hasText: 'Average score' }).locator('.md-hist-fig-value')).toHaveText('85')
     // median / p95: an ⓘ next to the average latency value, not a visible line that widens the summary
     await expect(page.locator('.md-hist-summary').first()).not.toContainText('Median')
     const latency = page.locator('.md-hist-fig', { hasText: 'Average latency' })

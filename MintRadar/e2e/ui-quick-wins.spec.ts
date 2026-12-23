@@ -34,7 +34,7 @@ test.describe('phone: first 10 mints + "Show all N"', () => {
     await expect(page.locator('.grid-showing-note')).toHaveText('Showing 10 of 15')
     await expect(page.locator('.degraded-note')).toHaveCount(0)
     // The line above the grid counts what the grid holds before the cut.
-    await expect(page.getByTestId('dash-showing')).toContainText('Showing 15 mints (14 online, 1 offline)')
+    await expect(page.getByTestId('dash-showing')).toContainText('15 mints · 14 online · 1 offline')
 
     await showAll.click()
     await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(14)

@@ -21,10 +21,10 @@ export interface BulkParse {
 function bulkReason(c: SubmitInputClass): string {
   switch (c.kind) {
     case 'nsec': return 'That looks like a private key. Remove it.'
-    case 'npub':
+    case 'npub': return 'An npub works only on its own. Use the address here.'
     case 'invalid-npub':
     case 'hex':
-    case 'nprofile': return 'Bulk accepts https:// mint URLs only.'
+    case 'nprofile': return 'A list takes https:// addresses only.'
     case 'http': return 'The URL must start with https://.'
     case 'spaces': return 'Remove the spaces from the URL.'
     case 'too-long': return 'That URL is too long.'

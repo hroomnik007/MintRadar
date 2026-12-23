@@ -390,7 +390,7 @@ watchlist" are hidden when they would show nothing. Tests: `comparePicks.test.ts
 ## Watchlist layout
 
 Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles in the "phase 6d" blocks of `Watchlist.css`.
-- **Logged out:** `.wl-login-gate` is ONE panel with two columns (mockup alignment 2026-11-19; it was two boxes), the copper 44 px "Log in with Nostr" has no icon; it is a two-column section at the page width (one column at 860 px and below), left-aligned
+- **Logged out** (four starter cards under it since 2026-12-22, see "UI/UX round 3"): `.wl-login-gate` is ONE panel with two columns (mockup alignment 2026-11-19; it was two boxes), the copper 44 px "Log in with Nostr" has no icon; it is a two-column section at the page width (one column at 860 px and below), left-aligned
   like the other pages. Left panel: h1 "Watchlist", "Keep the mints you use in one short list, the same on every device.",
   the solid copper **"Log in with Nostr"** (it was green "Login via Nostr") with "Browse mints without logging in" beside
   it, then "What is Nostr?". Right panel: three points with an icon each (star, bell, key). The "Watch this mint" dialogs
@@ -401,7 +401,7 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 - **Explainer** (`watchlistNotifyExplainer`, shortened 2026-11-20 by the owner): "Optional alerts come as Nostr private
   messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance." (maintenance added 2026-12-11, methodology 11) Checked against the server
   (backend `notificationLimits.ts`, `nostrService.ts`); the once-an-hour limit per direction is not repeated there.
-- **Alerts (owner's choice of 2026-11-19):** one switch per card (`WatchAlerts` in `NotifyStrip.tsx`, under the card foot, `role="switch"`,
+- **Alerts (behind the bell in the card foot since 2026-12-22, see "UI/UX round 3"):** one switch per card (`WatchAlerts` in `NotifyStrip.tsx`, under the card foot, `role="switch"`,
   copper when on) turns "goes down" AND "goes up" on or off together in ONE request
   (`setNotifyFlags` in `notificationSubscription.ts`, one signature); it shows on when either is on. "More alerts" opens the
   other three (mint/melt issues, outdated version, lost NUT-04/05) as pills under it and says "(N on)". Same rules as
@@ -417,9 +417,8 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 - **Empty watchlist** (logged in, zero mints): "No mints watched yet" / "Tap the ☆ on any mint card or mint page to add it.
   Your list syncs over Nostr. Turn on Nostr DMs per mint if you want to hear when its status, key or fee changes." with a
   "Go to Mints" button (navigates to `/`; `/dashboard` is not a route).
-- **Star without being logged in** (`MintCard`, `MintDetail`): a confirm modal (`showWatchLoginModal`, `rv-modal-overlay`)
-  with "Log in with Nostr" / "Cancel", closable via Escape; "…You can then turn on an optional Nostr DM for this mint when
-  it goes offline or comes back online."
+- **Star without being logged in** (`WatchStar`: card, list row; `MintDetail`): opens the login dialog itself with the title
+  "Log in to watch <mint>"; the mint is added right after the login (since 2026-12-22, see "UI/UX round 3").
 - **Skeleton vs empty:** `knownLoading || syncStatus === 'pending'` (`WatchlistSyncStatus` from `useWatchlistStore`), so the
   empty state never flashes before the Nostr sync finished. `syncStatus === 'error'` renders `.wl-sync-error-banner`
   ("Couldn't sync with Nostr relays — showing local data." / "… your watchlist may be out of date on this device.").
@@ -456,7 +455,7 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 ## Watchlist notification toggles
 
 - **Control:** one switch per card (`WatchAlerts` in `NotifyStrip.tsx`, see "Watchlist layout") for goes down + goes up,
-  and "More alerts" with three pills. Field names keep the old words: `notifyOnUp`, the `up` flag, the API and the stored
+  and three pills, all behind the bell (there is no "More alerts" row since 2026-12-22). Field names keep the old words: `notifyOnUp`, the `up` flag, the API and the stored
   state.
 - **A pill is "on" only when the SERVER confirmed it.** `WatchlistEntry.notifyConfirmedAt` (Dexie, non-indexed, no version bump) is set after every successful subscribe/unsubscribe; `confirmedNotify(entry)` (`utils/notifyState.ts`) returns `{down, up}` = the flags only when `notifyConfirmedAt` exists, else both off. The UI and `refreshAllSubscriptions` both read the flags through it. There is no server read route (only `POST subscribe|unsubscribe`), so this stored confirmation is the only truth the client has.
 - **Defaults:** a newly watched mint (`addMint`, and `useWatchlistSync` for urls not yet in Dexie) starts with BOTH flags false and no confirmation — starring never creates a server subscription. `useWatchlistSync` preserves `notifyConfirmedAt` of existing rows.
@@ -539,8 +538,8 @@ The NHI breakdown dialog still keys off the JS `isMobile` (768 px and below), no
 - **Row 1 look (1280 px and up, 2026-10-15):** The network right now has centred tiles with the dividers and the outdated-software bar as a boxed amber row. The Network health index factors sit next to the ring with 6 px bars and even spacing, and the legend (Healthy, Moderate, At Risk) stays above them on one row (12 px, 8 px gap; it wraps only if the column is too narrow). A one-line "label | bar | value" row was tried and dropped: the label carries weight and tooltip, the value carries percentage and points, so no usable bar is left at this width. Tablet and mobile are unchanged. **Outdated row box (2026-10-16):** the outdated-software row has the same amber box (border, tint, 10 px radius, 12px 16px padding) at every width, declared once in the base `.stats-now-behind > div` rule; only the tile centring stays 1280 px and up. At 320 px the label wraps and the percentage stays on the first line. Test: `e2e/stats-widgets.spec.ts` ("keeps the same box on phones").
 - **New card:** add it to the markup after the trend card with the class `stats-extra-panel`; it fills a full-width row after the named rows. To put it in a named row instead, add an area name to all three `grid-template-areas` blocks (desktop, tablet, mobile) and keep the DOM position equal to the reading position.
 
-**Add a mint dialog (since 2026-12-10, analysis P3 refactor):** `src/pages/dashboard/SubmitMintModal.tsx` holds the
-Single and Bulk dialog with ALL its state (input, key lookup, probe preview, bulk progress) and its effects. Dashboard keeps
+**Add a mint dialog (since 2026-12-10, analysis P3 refactor; one field instead of Single | Bulk since 2026-12-22):** `src/pages/dashboard/SubmitMintModal.tsx` holds the
+dialog with ALL its state (input, key lookup, probe preview, bulk progress) and its effects. Dashboard keeps
 `showSubmit`, the Add button's focus fallback, the `openAddMint` route state and the persistent queued banner (`QueuedBanner`,
 set through `onQueued`, also when a submit finishes after the dialog closed). The dialog is mounted only while open, so each
 open starts empty (as `openSubmit` used to reset every field). `getHostname` lives in `src/pages/dashboard/hostname.ts`.
@@ -593,7 +592,7 @@ on phones so the index panel keeps its measured height); "Average Reliability Sc
 "Most reliable" with "Top five by Reliability Score." / "Top five by 7-day uptime." and the switch "Uptime | Score";
 "Mints by implementation. Open one to see its versions." with the names as copper links (no chevron); "How many of the
 N online mints support each feature." with the NUT numbers as outlined code tags; "Where the servers are"; "Score
-movers"; "Network score over time" ("Copper lines mark methodology versions."). All switches are the shared segmented
+movers"; "Network over time" ("Copper lines mark methodology versions."). All switches are the shared segmented
 control. The geography list is NOT collapsed into "And N more cities with one mint each" (the mockup's line): the
 "View others" dialog lists only the cities past the top ten, so the hidden single-mint cities would be lost. Phone board
 heights re-measured in `stats-layout-shift.spec.ts` (390: 3514, 320: 3687).
@@ -971,7 +970,7 @@ Built (G1 + N1) and removed the same day on the owner's decision: no global sear
 `/api/stats` carries `softwareReleases` (newest release per tracked software with its date, from `software_versions`); each row of Software in use gets a line "Newest release 0.22.1, 12 Dec" (`data-testid="sw-release"`, hidden when the software has no stored date). The "latest" used by the freshness sentence is still the grace-period rule of `versionCatalog.ts`, so the dated release can be newer than "the latest" for 14 days.
 
 ## Network trend: Score | Uptime | Latency (2026-12-20, report S5)
-Beside 30d / 90d a second toggle picks what "Network score over time" draws: the average Reliability Score (as before, with the methodology and report lines and the Current / high / low row), the network's daily uptime (share of successful probes, %), or the daily median latency of successful probes (ms; probes of 0 ms or 10 s and more ignored). The buttons are named "Show score trend" etc. (the Top lists also have buttons called Score and Uptime). `/api/stats/reliability-trend` rows gained `uptimePct` and `medianLatencyMs` (nullable) from the same one scan of `mint_history`; `avgReliability` is unchanged. Outage markers on the line were not built. The two toggles wrap under the title on phones; board reservations in `Stats.css` / `LOADED` were re-measured again (+48 px at 768, +76 at 390).
+(Since 2026-12-22/23 the metric is picked by tiles, see "UI/UX round 3", S1.) Beside 30d / 90d a second toggle picks what "Network score over time" draws: the average Reliability Score (as before, with the methodology and report lines and the Current / high / low row), the network's daily uptime (share of successful probes, %), or the daily median latency of successful probes (ms; probes of 0 ms or 10 s and more ignored). The buttons are named "Show score trend" etc. (the Top lists also have buttons called Score and Uptime). `/api/stats/reliability-trend` rows gained `uptimePct` and `medianLatencyMs` (nullable) from the same one scan of `mint_history`; `avgReliability` is unchanged. Outage markers on the line were not built. The two toggles wrap under the title on phones; board reservations in `Stats.css` / `LOADED` were re-measured again (+48 px at 768, +76 at 390).
 
 ## Score movers: offline duration (2026-12-20, report S4, part)
 A mover that is offline now shows "· offline 6 h" (amber, `data-testid="movers-offline"`) after its "from → to" line, from `lastOnlineAt` of the known-mints list. The other half of S4 (which component moved) is built on the daily snapshots below.
@@ -1006,3 +1005,15 @@ Built (N4) and removed the same day on the owner's decision; neither the panel n
 - **D6 texts:** the outdated tile says "10 of 41 with a known release"; its dialog says test mints are included; the trend panel says which mints each metric covers (score: online mints; uptime: mints that answered that day); Where the mints run says how many mints it covers and how many online test mints it leaves out (`runDescText`).
 - **D7:** a node alias of hex digits only (16 or more, LND's default) is not a name: `readableAlias` (`utils/concentration.ts`) drops it and the short key is shown (Stats, Mint Detail, Compare, Watchlist).
 - **X4 + C2 (2026-12-22):** the panel says "42 online mints, test mints left out."; the line under each list (`.stats-run-foot`) is now the ⓘ of the list's lead sentence (`foots` in `WhereMintsRunPanel`); NUT coverage has no description; BTC capacities are in the text face. Phones: the outdated-software figure has its label under the number, "See which mints" at the right end. Board heights re-measured in `stats-layout-shift.spec.ts` and `--stats-reserve-board`.
+
+## UI/UX round 3 (owner-approved 2026-12-22)
+Report `~/Claude/refs/mintradar-report-1222c`. Rejected by the owner: a star in the card foot (M2), filling the Token Inspector from the clipboard (T2, privacy).
+- **S1, "Network over time":** the metric is chosen with three figure tiles (`components/stats/TrendTiles.tsx`: value and range of the period) and 30d | 90d stays alone in the head. Phones: three tiles in a row above the chart. From 769 px (owner 2026-12-23): a 264 px column left of the chart, one metric per row (`.stats-trend-main`); the title no longer names the metric, and the "Current / high / low" row is gone at every width (the tiles carry it), only "Scale starts at N" stays under the chart.
+- **S2, S3:** phones have a sticky row of section tabs (`components/layout/SectionTabs.tsx`, shared with the monthly report); "Where the mints run" shows the first rows of the chosen tab with "Show all" (all four tabs).
+- **S4:** Most reliable has 5 px rows from 1280 px, so it is exactly as tall as Score movers (361.9 px); the reservations were re-measured (values in `Stats.css`, spec `stats-layout-shift`).
+- **M1, M3, list view:** phones have the cards | list switch too; a phone row is the icon, status dot, name, one line (latency, uptime, rating) and the score. The desktop list has the star and Compare at the end of each row.
+- **Watch after login (G2):** `utils/openLogin.ts` opens the login dialog with a mint; after a successful login the dialog itself adds it. Closing the dialog forgets the mint. It replaced `WatchLoginModal` and `usePendingAutoWatch` (both deleted).
+- **W1, alerts:** `AlertBell` (`.card-bell`, `aria-expanded`, "Alerts for X: on/off") in the card foot opens `WatchAlerts`: the switch "Goes down or comes back" and the three pills. `AlertsSummary` above the grid says "Alerts on for N of M mints." and offers "Turn on for all": one request (one signature) per mint, one after another; it stops at the first failure.
+- **W2, logged out:** four cards "Start with a reliable mint" under the login panel from `utils/mostReliable.ts`, the same list as Most reliable on Stats. Starring one opens the login dialog.
+- **X1, Compare picker:** mint icon and coloured score per row, no hint before a pick. **X2:** "Only differences" sits in the dialog head.
+- **X3, Add a mint:** one textarea (`#submit-input`). One filled line = a single mint with preview (address or npub); two or more = a list (`parseBulkInput`, https only, up to 100). One full-width button; no tabs, no Cancel. Ctrl/Cmd + Enter submits.

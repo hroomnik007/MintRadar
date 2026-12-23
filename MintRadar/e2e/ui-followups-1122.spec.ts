@@ -23,7 +23,7 @@ for (const width of [1440, 390]) {
       await home(page, width)
       const main = page.locator('.dash-showing-count')
       const sub = page.locator('.dash-showing-check')
-      await expect(main).toHaveText('Showing 4 mints (3 online, 1 offline)')
+      await expect(main).toHaveText(width > 768 ? 'Showing 4 mints (3 online, 1 offline)' : '4 mints · 3 online · 1 offline')
       await expect(sub).toHaveText(/^\s*Last check .+ from Nuremberg\s*$/)
       const [m, s] = await Promise.all([main, sub].map(l => l.evaluate(e => {
         const cs = getComputedStyle(e)

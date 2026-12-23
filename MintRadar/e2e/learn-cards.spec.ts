@@ -25,7 +25,7 @@ for (const width of [1440, 390, 320]) {
         const row = rows.nth(i)
         await expect(row.locator('.learn-mod-num')).toHaveText(String(mod.order))
         await expect(row.locator('.learn-mod-title')).toHaveText(mod.title)
-        await expect(row.locator('.learn-mod-summary')).toHaveText(mod.summary)
+        await expect(row.locator('.learn-mod-summary')).toHaveText(width === 1440 ? mod.summary : mod.short) // E1: one line on phones
         await expect(row.locator('.learn-mod-go')).toHaveText(`Read module ${mod.order}`)
         await expect(row.locator('.learn-mod-len')).toHaveText(`${mod.readingMinutes} min`)
         // X5 (2026-12-22): phones have "Read module N · 2 min" on one line; on a desktop the title is the link.

@@ -546,24 +546,22 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
       >
         <div className="cmp-modal-header" ref={headerRef}>
           <div id="cmp-modal-title" className="cx-title">Compare {n} mints</div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={onlyDifferences}
+            className={`cmp-m-switch${onlyDifferences ? ' on' : ''}`}
+            onClick={() => setOnlyDifferences(v => !v)}
+          >
+            <span className="cmp-m-switch-track" aria-hidden="true"><span className="cmp-m-switch-thumb" /></span>
+            Only differences
+          </button>
           <button type="button" className="cmp-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         </div>
 
         <div className="cx-body">
           {/* No "N mints side by side" and no visible "12 of 19 rows differ" sentence (owner, 2026-11-28, C4): the switch
-              alone; the sentence stays for screen readers. */}
-          <div className="cx-toolbar">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={onlyDifferences}
-              className={`cmp-m-switch${onlyDifferences ? ' on' : ''}`}
-              onClick={() => setOnlyDifferences(v => !v)}
-            >
-              <span className="cmp-m-switch-track" aria-hidden="true"><span className="cmp-m-switch-thumb" /></span>
-              Only differences
-            </button>
-          </div>
+              alone; the sentence stays for screen readers. The switch is in the header since 2026-12-22 (X2). */}
           <p className="cmp-m-status cx-status sr-only" role="status" aria-live="polite">{onlyDiffStatusText}</p>
 
           <div className="cx-cards cx-cols" style={colsStyle} ref={cardsRef}>

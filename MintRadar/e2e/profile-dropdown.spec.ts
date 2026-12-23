@@ -7,7 +7,7 @@ const EXPECTED_NPUB = nip19.npubEncode(TEST_PUBKEY_HEX)
 const cases = [
   { method: 'nip07', badge: 'Extension' },
   { method: 'nsec', badge: 'nsec' },
-  { method: 'remote-signer', badge: 'Remote signer' },
+  { method: 'remote-signer', badge: 'Signer app' },
 ] as const
 
 async function setup(page: Page, method: 'nip07' | 'nsec' | 'remote-signer' = 'nip07', name = 'peter.bliznak') {

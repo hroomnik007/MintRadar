@@ -113,7 +113,7 @@ for (const width of [390, 320]) {
   })
 }
 
-test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones list every row too', async ({ page }) => {
+test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones list five rows and "Show all"', async ({ page }) => {
   const hosts = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((n, i) => ({ asn: 64500 + i, org: `${n} Hosting`, country: 'SK', mints: 1, percent: 10, mintList: [M(n)] }))
   const conc = {
     ...MOCK_CONCENTRATION,
@@ -124,8 +124,10 @@ test('Stats: a hosting row opens the same mint list sheet as a NUT row; phones l
   await openStats(page, { ...MOCK_STATS, concentration: conc }, 390)
   await tab(page, 'host').click()
   const col = page.getByTestId('stats-run-hosts')
+  // S2 (2026-12-22): the first five, the rest behind one button.
+  await expect(col.locator('.stats-run-row')).toHaveCount(5)
+  await page.getByRole('button', { name: /^Show all 7/ }).click()
   await expect(col.locator('.stats-run-row')).toHaveCount(7)
-  await expect(col.getByRole('button', { name: /Show all|Show less/ })).toHaveCount(0)
   await col.getByTestId('stats-run-host').first().click()
   const dialog = page.getByRole('dialog', { name: 'Cloudflare' })
   await expect(dialog).toContainText('AS13335 · US · 2 online mints')

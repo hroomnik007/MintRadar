@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { IcClose } from '@/components/IcClose'
+import { MintFavicon } from '@/components/mint/MintFavicon'
 import { type KnownMint } from '@/hooks/useKnownMints'
 import { useModalFocus } from '@/hooks/useModalFocus'
-import { displayName as mintDisplayName, mintHostname as getHostname } from '@/utils/mintFormatting'
+import { displayName as mintDisplayName, mintHostname as getHostname, reliabilityColor } from '@/utils/mintFormatting'
 import { isTestMint } from '@/constants/testMints'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { applyQuickPick, sharesUnits, QUICK_PICK_LABELS, type QuickPick } from '@/utils/comparePicks'
@@ -18,7 +19,7 @@ import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 // Review 2026-11-28 (owner-approved mockup ~/Claude/refs/mintradar-picker-mockup-1128, P1-P7): the title names the base
 // mint, the picked mints sit as removable chips under it (visible without scrolling), a full pick (3) no longer dims the
 // list (the other rows stay readable, only their box is dashed and a sentence says why), selection is copper (green is
-// health), no status dot (every candidate is online), the button says the result ("Compare 4 mints").
+// health), no status dot (X1, 2026-12-22: mint icons, the score in the display face and a filled button) (every candidate is online), the button says the result ("Compare 4 mints").
 //
 // Keyboard: the list is a multi-select listbox of real <button role="option"> items with a roving
 // tabindex — one Tab stop for the whole list, ArrowUp/ArrowDown/Home/End move, Enter/Space toggle (native button
@@ -117,7 +118,6 @@ export function MintComparePicker({
           <button type="button" className="md-picker-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         </div>
         <div className="md-picker-top">
-          <div className="md-picker-hint">Pick up to {maxSelect} mints.</div>
           {/* P1: the base mint and the picked ones, each removable here without finding it in the list again. */}
           <ul className="md-picker-chips" aria-label="Mints in the comparison">
             <li className="md-picker-chip base"><span className="md-picker-chip-name">{baseLabel}</span> <small>this mint</small></li>
@@ -170,12 +170,13 @@ export function MintComparePicker({
                     onClick={() => toggle(m.url, disabled)}
                   >
                     <span className="md-picker-check" aria-hidden="true">{isChecked && '✓'}</span>
+                    <MintFavicon url={m.url} name={m.name} iconUrl={m.iconUrl ?? null} size={32} radius={7} />
                     <span className="md-picker-text">
                       <span className="md-picker-name">{mintDisplayName(m, duplicateDisplayNames)}</span>
                       <span className="md-picker-host">{getHostname(m.url)}</span>
                     </span>
                     {typeof m.reliabilityScore === 'number' && (
-                      <span className="md-picker-score"><span className="sr-only">Reliability Score </span>{m.reliabilityScore}</span>
+                      <span className="md-picker-score" style={{ color: reliabilityColor(m.reliabilityScore) }}><span className="sr-only">Reliability Score </span>{m.reliabilityScore}</span>
                     )}
                   </button>
                 )
@@ -189,6 +190,7 @@ export function MintComparePicker({
           {/* P2: why the other rows cannot be picked; P5: the button names the result, the same words as the dialog it opens. */}
           <span className="md-picker-note" role="status">{full ? `Up to ${maxSelect}. Remove one to pick another.` : ''}</span>
           <button
+            type="button"
             className="md-picker-confirm"
             disabled={selected.size === 0}
             onClick={() => onConfirm([...selected])}

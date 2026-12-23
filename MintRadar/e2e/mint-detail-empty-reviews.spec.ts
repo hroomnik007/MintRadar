@@ -35,6 +35,11 @@ test.describe('Empty reviews (no rating and no comment) are omitted', () => {
   test('cards and chips exclude empty events; no Show/Hide line', async ({ page }) => {
     await open(page, MIXED)
     await expect(line(page)).toHaveCount(0)
+    // D4 (2026-12-22): the ratings without words are one row under the written reviews.
+    await expect(cards(page)).toHaveCount(2)
+    const row = page.locator('.md-rv-ratings-btn')
+    await expect(row).toHaveAttribute('aria-expanded', 'false')
+    await row.click()
     await expect(cards(page)).toHaveCount(3)
     await expect(page.locator('.reviews-filter-chip', { hasText: 'All' })).toHaveText('All 3')
   })

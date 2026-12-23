@@ -12,11 +12,7 @@ const RETIRED = [
 ]
 
 // Explicit allowlist: file (basename) → retired literal → why a real, literal colour is needed.
-const ALLOWLIST: Record<string, Record<string, string>> = {
-  'avatarColors.ts': {
-    '#17E87F': 'REVIEW_AVATAR_COLORS: categorical avatar-fallback palette (identity, not status)',
-  },
-}
+const ALLOWLIST: Record<string, Record<string, string>> = {}
 
 const SRC = path.resolve(process.cwd(), 'src')
 

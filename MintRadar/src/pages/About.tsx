@@ -76,7 +76,8 @@ export default function About() {
             signals: how a mint is running (Reliability Score, from uptime, audit results, supported NUTs, software
             version and published contact), and what other people say about it (Community Rating, from NIP-87 reviews
             posted on Nostr). We do not verify reviewers or what they claim; how reviews from a mint&apos;s own operator are
-            handled is on the <Link to="/methodology#reviews">Methodology</Link> page.
+            handled is on the <Link to="/methodology#reviews">Methodology</Link> page. MintRadar is built on Cashu and on
+            NIP-87, the Nostr standard for announcing and reviewing mints.
           </p>
           <p>
             A mint can run perfectly and still lose your funds; the <Link to="/learn">Learn section</Link> explains

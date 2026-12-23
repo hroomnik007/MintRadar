@@ -4,7 +4,6 @@ import path from 'node:path'
 import { render } from '@testing-library/react'
 import { createElement } from 'react'
 import { MintFavicon } from '@/components/mint/MintFavicon'
-import { REVIEW_AVATAR_COLORS, AVATAR_TEXT_DARK, AVATAR_TEXT_LIGHT, avatarTextColor, hexLuminance, reviewAvatarColor } from '@/utils/avatarColors'
 
 // Runs the colour choice over every tile colour the code can produce and asserts WCAG contrast,
 // with the real token values read from src/index.css (so a palette change is caught here).
@@ -34,7 +33,6 @@ const lum = ([r, g, b]: Rgb) => {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
 const ratio = (a: Rgb, b: Rgb) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi! + 0.05) / (lo! + 0.05) }
-const hexRgb = (hex: string): Rgb => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
 
 /** Resolve `color-mix(in srgb, A p%, B)` where A/B are var(--token) or the keyword black. */
 function resolveMix(value: string): Rgb {
@@ -43,28 +41,16 @@ function resolveMix(value: string): Rgb {
   const side = (s: string): Rgb => (s === 'black' ? [0, 0, 0] : rgb(/--([\w-]+)/.exec(s)![1]!))
   return mix(side(m[1]!), side(m[3]!), Number(m[2]) / 100)
 }
-const textRgb = (value: string): Rgb => (value.startsWith('color-mix') ? resolveMix(value) : rgb(/--([\w-]+)/.exec(value)![1]!))
 
 describe('review avatar initials', () => {
-  it('has the six-colour palette this test covers', () => {
-    expect(REVIEW_AVATAR_COLORS).toHaveLength(6)
+  // One quiet tile for every reviewer without a picture since 2026-12-22 (D4); it was a palette of six colours.
+  const reviewCss = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/mintDetail/css/17-round3-1222.css'), 'utf8')
+  it('sets the tile from two theme tokens', () => {
+    expect(reviewCss).toMatch(/--raised/)
+    expect(reviewCss).toMatch(/--text2/)
   })
-
-  it.each([...REVIEW_AVATAR_COLORS])('initial on %s reaches 4.5:1', tile => {
-    expect(ratio(textRgb(avatarTextColor(tile)), hexRgb(tile))).toBeGreaterThanOrEqual(4.5)
-  })
-
-  it('picks light text on dark tiles and dark text on light tiles', () => {
-    expect(avatarTextColor('#101010')).toBe(AVATAR_TEXT_LIGHT)
-    expect(avatarTextColor('#ffffff')).toBe(AVATAR_TEXT_DARK)
-    expect(ratio(textRgb(AVATAR_TEXT_LIGHT), hexRgb('#101010'))).toBeGreaterThanOrEqual(4.5)
-    expect(ratio(textRgb(AVATAR_TEXT_DARK), hexRgb('#ffffff'))).toBeGreaterThanOrEqual(4.5)
-  })
-
-  it('maps any pubkey to a palette colour (also non-hex input)', () => {
-    expect(REVIEW_AVATAR_COLORS as readonly string[]).toContain(reviewAvatarColor('zzzz'))
-    expect(REVIEW_AVATAR_COLORS as readonly string[]).toContain(reviewAvatarColor('0'.repeat(64)))
-    expect(hexLuminance('#000000')).toBe(0)
+  it('--text2 on --raised reaches 4.5:1', () => {
+    expect(ratio(rgb('text2'), rgb('raised'))).toBeGreaterThanOrEqual(4.5)
   })
 })
 

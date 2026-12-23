@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import {
-  ALPHA, BRAVO, NAME, mockNotifyApi, openWatchlist, card, alerts, flags, subscribeCalls, unsubscribeCalls,
+  ALPHA, BRAVO, NAME, mockNotifyApi, openWatchlist, openAlerts, card, alerts, flags, subscribeCalls, unsubscribeCalls,
 } from './fixtures/watchlistNotify'
 import { flush } from './fixtures/settle'
 
@@ -99,6 +99,7 @@ test.describe('Watchlist — removing a mint cancels its notifications', () => {
     await dashStar.click()
     await page.getByRole('link', { name: 'Watchlist' }).click()
     await expect(page.locator('.wl-grid .mint-card')).toHaveCount(4)
+    await openAlerts(page)
     await expect(alerts(page, ALPHA)).toHaveAttribute('aria-checked', 'false')
     expect(await flags(page, ALPHA)).toEqual({ down: false, up: false, confirmed: false })
     await flush(page)

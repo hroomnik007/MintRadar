@@ -68,3 +68,8 @@ Consequences: October 2026 has no payment table; November covers 3 weeks (10 to 
 
 ## Archive rows: score and longest outage (2026-12-20, report R1)
 Each row of `/reports` also shows "Score 80 (+1)" (the month's average score, the change from the previous month when it differs and a previous month exists) and "longest outage 4 d" (shown from one hour; `longestOutageMs` is the maximum over the month's outages). Fields `avgScore`, `prevAvgScore`, `longestOutageMs` come from the frozen report in `loadAll()`; no new stored data.
+
+## UI/UX round 3 (owner-approved 2026-12-22)
+- **Archive (R1):** each month's figures stand in fixed columns (`dl.rp-figs`), so months can be compared down the page.
+- **Report:** one opening sentence (`reportLede()`), the frozen date without the time, section tabs (`SectionTabs`), the figures in one strip (`.rp-kpis`), two columns for movers and software. Upgrades: two columns from 1100 px; phones show 5 with "Show all N upgrades". The stored document names only 10 upgrades, so "N more upgrades counted but not listed" stays.
+- **Day chart (B2):** the last date label no longer runs out of the chart.
