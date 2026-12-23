@@ -1,6 +1,6 @@
 import { hiddenMintsText } from '@/utils/tooltipTexts'
 import { DEGRADED_AFTER_HOURS } from '@/utils/networkHealthIndex'
-import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense, type ReactNode } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHead } from '@/components/layout/PageHead'
 import { ArrowLeftRight, Download } from 'lucide-react'
@@ -22,7 +22,7 @@ import { MintCard } from '@/components/mint/MintCard'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
-import { latencyColor, headlineLatencyMs, reliabilityColor, uptimeColor, uptime30dShown, formatUptime30d, displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames, mintStatusLabel, statusDotColor } from '@/utils/mintFormatting'
+import { latencyColor, headlineLatencyMs, reliabilityColor, uptimeColor, uptime30dShown, formatUptime30d, displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames, mintStatusLabel } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { parseCompareParam, buildCompareParam, resolveComparedMints } from '@/utils/compareUrlParam'
 import { listReliabilityScore } from '@/utils/reliabilitySort'
@@ -339,30 +339,26 @@ function NoMintsMatch({
 
 // DH1 (headers report v3, owner 2026-12-16): "Showing 61 mints (● 47 online, ● 14 offline)" above the grid, counted from
 // what the grid shows (before the phone cut), and "Last check 2 min ago from Nuremberg". Height kept while loading.
-// Phones and small tablets (M1, 2026-12-22): "59 mints · 46 online · 13 offline" and the view switch at the end of the line
-// (the toolbar has no room for it there).
-function ShowingHead({ mints, total, lastCheck, narrow, toggle }: { mints: KnownMint[] | null; total: number; lastCheck: Date | null; narrow: boolean; toggle: ReactNode }) {
+// Phones and small tablets (2026-12-22): "59 mints · 46 online · 13 offline", without the "Showing".
+function ShowingHead({ mints, total, lastCheck, narrow }: { mints: KnownMint[] | null; total: number; lastCheck: Date | null; narrow: boolean }) {
   const p = mints ? showingHeadParts(mints, total) : null
   if (narrow) {
     return (
-      <div className="dash-showing dash-showing-narrow" data-testid="dash-showing">
-        <div className="dash-showing-text" aria-live="polite">
-          <p className="dash-showing-count">
-            {p === null ? '— mints' : (
-              <>
-                <b>{p.lead.replace(/^Showing /, '')}</b>
-                {p.allOnline && ' · all online'}
-                {p.online !== null && ` · ${p.online} online`}
-                {p.offline !== null && ` · ${p.offline} offline`}
-              </>
-            )}
-          </p>
-          <p className="dash-showing-check">
-            Last check <span className="dash-status-time">{formatTimeAgo(lastCheck)}</span>{' '}
-            <span className="dash-status-note" data-testid="dash-latency-note">from {PROBE_LOCATION}</span>
-          </p>
-        </div>
-        {toggle}
+      <div className="dash-showing" data-testid="dash-showing" aria-live="polite">
+        <p className="dash-showing-count">
+          {p === null ? '— mints' : (
+            <>
+              <b>{p.lead.replace(/^Showing /, '')}</b>
+              {p.allOnline && ' · all online'}
+              {p.online !== null && ` · ${p.online} online`}
+              {p.offline !== null && ` · ${p.offline} offline`}
+            </>
+          )}
+        </p>
+        <p className="dash-showing-check">
+          Last check <span className="dash-status-time">{formatTimeAgo(lastCheck)}</span>{' '}
+          <span className="dash-status-note" data-testid="dash-latency-note">from {PROBE_LOCATION}</span>
+        </p>
       </div>
     )
   }
@@ -422,38 +418,6 @@ interface EmptyStateProps {
   onAddMint?: (() => void) | undefined
 }
 
-/** One mint in the phone list: icon, name with the state dot, "344 ms · 100% · ★ 5.0 (4)" and the score; the row is the link. */
-function MintRow({ mint, displayName }: { mint: KnownMint; displayName: string }) {
-  const isOnline = mint.online === true
-  const statusLabel = mintStatusLabel(mintStatus(mint))
-  const score = mint.reliabilityScore ?? null
-  const latency = headlineLatencyMs(mint)
-  const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
-  const rated = (mint.reviewCount ?? 0) > 0 && mint.reviewAvgRating != null
-  return (
-    <li className="mint-row">
-      <Link className="mint-row-link" to={`/mint/${encodeURIComponent(mint.url)}`}>
-        <MintFavicon url={mint.url} name={mint.name} iconUrl={mint.iconUrl ?? null} size={32} radius={8} />
-        <span className="mint-row-main">
-          <span className="mint-row-name">
-            <span className="mint-list-dot" aria-hidden="true" style={{ background: statusDotColor(statusLabel) }} />
-            <span className="mint-row-title">{displayName}</span>
-            <span className="sr-only">, {statusLabel}</span>
-          </span>
-          <span className="mint-row-facts">
-            {isOnline && latency !== null ? <><span className="sr-only">Latency </span>{latency} ms</> : statusLabel}
-            {uptime24h != null && <>{' · '}<span className="sr-only">uptime 24 h </span>{formatUptime30d(uptime24h)}%</>}
-            {rated && <>{' · '}<span className="mint-row-star" aria-hidden="true">★</span><span className="sr-only">rating </span> {mint.reviewAvgRating!.toFixed(1)} ({mint.reviewCount})</>}
-          </span>
-        </span>
-        <span className="mint-row-score" style={{ color: score != null && isOnline ? reliabilityColor(score) : 'var(--text3)' }}>
-          <span className="sr-only">Reliability score </span>{score ?? '–'}
-        </span>
-      </Link>
-    </li>
-  )
-}
-
 function MintListView({
   mints,
   search,
@@ -470,15 +434,12 @@ function MintListView({
   collapseOnlineTo = null,
   onShowAll,
   onShowLess,
-  narrow,
   onCompare,
 }: {
   mints: KnownMint[]
   search: string
   sortBy: 'name' | 'latency' | 'rating' | 'reliability' | 'reviewCount'
   sortDir: 'asc' | 'desc'
-  /** Phones: compact rows instead of the table (M1). */
-  narrow: boolean
   onCompare: (url: string) => void
   totalAll?: number
   unitExcluded?: KnownMint[]
@@ -506,15 +467,9 @@ function MintListView({
 
   const { shown, total: collapseTotal, collapsed } = collapseOnline(sortedFiltered, collapseOnlineTo)
 
-  // One row per mint with the facts of a card: a table on a desktop, compact two-line rows on a phone (M1, owner-approved
-  // 2026-12-22; phones had only the cards since 2026-11-19).
+  // One row per mint with the facts of a card. Desktop only: phones always show the cards.
   return (
     <>
-      {narrow ? (
-        <ul className="mint-rows">
-          {shown.map(mint => <MintRow key={mint.url} mint={mint} displayName={mintDisplayName(mint, duplicateDisplayNames)} />)}
-        </ul>
-      ) : (
       <div className="mint-list-table-wrap">
         <table className="mint-list-table">
           <thead>
@@ -583,7 +538,6 @@ function MintListView({
           </tbody>
         </table>
       </div>
-      )}
       {collapsed && onShowAll && <ShowAllButton total={collapseTotal} onClick={onShowAll} />}
       {!collapsed && onShowLess && collapseTotal > MOBILE_COLLAPSED_ONLINE && <ShowLessButton onClick={onShowLess} />}
       <div className="grid-foot-line">
@@ -731,8 +685,9 @@ export default function Dashboard() {
       return 'cards'
     }
   })
-  // Phones (<=768px) always show the cards: the list view is a desktop table (2026-11-19 redesign); the stored choice stays.
+  // Phones (<=768px) always show the cards and have no view switch (owner, 2026-12-23); the stored choice stays for wider screens.
   const isNarrow = useMediaQuery('(max-width: 768px)')
+  const showList = viewMode === 'list' && !isNarrow
 
   // Filter panel draft state — only committed to the URL (activeFilters) via
   // "Apply filter". Re-synced from activeFilters whenever the panel opens
@@ -1174,7 +1129,7 @@ export default function Dashboard() {
       )}
 
       {!knownError && (
-        <ShowingHead mints={knownLoading ? null : filteredMints} total={knownTotal} lastCheck={lastCheckTime} narrow={isNarrow} toggle={viewToggle} />
+        <ShowingHead mints={knownLoading ? null : filteredMints} total={knownTotal} lastCheck={lastCheckTime} narrow={isNarrow} />
       )}
 
       {knownError ? (
@@ -1185,10 +1140,9 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          {viewMode === 'list' ? (
+          {showList ? (
             <MintListView
               mints={filteredMints}
-              narrow={isNarrow}
               onCompare={openComparePicker}
               collapseOnlineTo={collapseOnlineTo}
               onShowAll={showAllMints}
