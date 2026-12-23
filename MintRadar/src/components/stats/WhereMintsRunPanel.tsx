@@ -47,7 +47,8 @@ interface Figure {
   unit?: string
   warn?: boolean
   text: string
-  parts: Array<{ name: string; n: number }>
+  /** Mints per row of the tab's list, biggest first (the names are in the list itself). */
+  parts: number[]
   total: number
 }
 
@@ -55,21 +56,11 @@ interface Figure {
 function SegBar({ parts, total }: { parts: Figure['parts']; total: number }) {
   if (total <= 0 || parts.length === 0) return <span className="stats-run-st-bar" aria-hidden="true" />
   const top = parts.slice(0, SEG_COLORS.length)
-  const rest = Math.max(0, total - top.reduce((a, p) => a + p.n, 0))
+  const rest = Math.max(0, total - top.reduce((a, n) => a + n, 0))
   return (
     <span className="stats-run-st-bar" aria-hidden="true">
-      {top.map((p, i) => <i key={i} style={{ width: `${(p.n / total) * 100}%`, background: SEG_COLORS[i] }} />)}
+      {top.map((n, i) => <i key={i} style={{ width: `${(n / total) * 100}%`, background: SEG_COLORS[i] }} />)}
       {rest > 0 && <i style={{ width: `${(rest / total) * 100}%`, background: SEG_REST }} />}
-    </span>
-  )
-}
-
-function Legend({ parts }: { parts: Figure['parts'] }) {
-  const top = parts.slice(0, 3)
-  if (top.length === 0) return <span className="stats-run-st-lg" aria-hidden="true">{'\u00a0'}</span>
-  return (
-    <span className="stats-run-st-lg" aria-hidden="true">
-      {top.map((p, i) => <span key={i}>{i > 0 && ' · '}{i === 0 ? <b>{p.name} {p.n}</b> : `${p.name} ${p.n}`}</span>)}
     </span>
   )
 }
@@ -164,22 +155,22 @@ export function WhereMintsRunPanel({
     host: {
       label: 'Web hosting', num: topHost ? String(topHost.percent) : null, unit: '%', warn: (topHost?.percent ?? 0) >= 25,
       text: 'of online mints on one host',
-      parts: hosts.map(h => ({ name: hostLabel(h.org, h.asn), n: h.mints })), total: conc?.hostedMints ?? 0,
+      parts: hosts.map(h => h.mints), total: conc?.hostedMints ?? 0,
     },
     ln: {
       label: 'Lightning nodes', num: conc ? String(conc.mintsOnSharedNodes) : null, warn: (conc?.mintsOnSharedNodes ?? 0) > 0,
       text: `${mintWord(conc?.mintsOnSharedNodes ?? 0)} on ${sharedCount} shared ${sharedCount === 1 ? 'node' : 'nodes'}`,
-      parts: nodes.map(n => ({ name: readableAlias(n.info?.alias) ?? shortNodeKey(n.node), n: n.mints.length })), total: conc?.lnCheckedMints ?? 0,
+      parts: nodes.map(n => n.mints.length), total: conc?.lnCheckedMints ?? 0,
     },
     lnh: {
       label: 'Node hosting', num: lnHosts?.top[0] ? String(lnHosts.top[0].percent) : null, unit: '%', warn: (lnHosts?.top[0]?.percent ?? 0) >= 20,
       text: 'of Lightning mints on one host',
-      parts: lnHostRows.map(h => ({ name: hostLabel(h.org, h.asn), n: h.mints })), total: lnHosts?.mints ?? 0,
+      parts: lnHostRows.map(h => h.mints), total: lnHosts?.mints ?? 0,
     },
     cities: {
       label: 'Cities', num: topCity ? String(topCity.count) : null,
       text: `${mintWord(topCity?.count ?? 0)} in one city`,
-      parts: cities.map(c => ({ name: c.display, n: c.count })), total: cityTotal,
+      parts: cities.map(c => c.count), total: cityTotal,
     },
   }
   const ORDER: RunTab[] = ['host', 'ln', 'lnh', 'cities']
@@ -269,7 +260,6 @@ export function WhereMintsRunPanel({
                 <span className="stats-run-st-t">{f.text}</span>
               </span>
               <SegBar parts={f.parts} total={f.total} />
-              <Legend parts={f.parts} />
             </button>
           )
         })}

@@ -46,6 +46,8 @@ test('Stats C: four figure tabs, every row listed, Lightning nodes open first; n
   await expect(page.getByTestId('stats-run-tiles').locator('.stats-run-st-lab')).toHaveText(['Web hosting', 'Lightning nodes', 'Node hosting', 'Cities'])
   await expect(tab(page, 'host')).toContainText('50%')
   await expect(tab(page, 'host')).toContainText('of online mints on one host')
+  // Owner 2026-12-24: no names under the share bar (they were cut off); they are in the list of the picked tab.
+  await expect(tab(page, 'host')).not.toContainText('Cloudflare')
   await expect(tab(page, 'ln')).toContainText('3mints on 1 shared node')
   await expect(tab(page, 'ln')).toHaveAttribute('aria-selected', 'true')
   const nodes = page.getByTestId('stats-run-nodes')
