@@ -789,6 +789,8 @@ a.token-action-btn:focus {
 }
 .tool-btn-primary:not(:disabled):hover { opacity: 1; background: color-mix(in srgb, var(--action) 88%, #fff); }
 .tool-btn-primary:disabled, .tool-act .tool-btn-primary:disabled { background: var(--action); color: var(--btn-primary-ink); border-color: var(--action); box-shadow: none; opacity: .45; }
+/* "Find my mint" is always the full copper, also while it measures (owner 2026-12-23). */
+.tool-btn-primary.find-my-mint-btn:disabled { opacity: 1; }
 .wizard-start-over-btn { height: var(--btn-h); }
 .wizard-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .wizard-actions .find-my-mint-btn { align-self: auto; }

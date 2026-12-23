@@ -24,7 +24,7 @@
 .submit-modal .submit-ok-btn:hover:not([aria-disabled="true"]):not(:disabled) {
   background: color-mix(in srgb, var(--action) 88%, #fff); border-color: var(--action); color: var(--btn-primary-ink); opacity: 1;
 }
-/* Disabled: the same faded copper as "Find my mint" (owner decision), never grey. */
+/* Disabled: a faded copper (owner decision), never grey. */
 .submit-modal .submit-ok-btn:disabled, .submit-modal .submit-ok-btn[aria-disabled="true"] {
   background: var(--action); border-color: var(--action); color: var(--btn-primary-ink); opacity: 0.45; cursor: not-allowed;
 }

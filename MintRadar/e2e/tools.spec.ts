@@ -628,7 +628,11 @@ test.describe('Tools', () => {
     const findBtn = page.getByRole('button', { name: 'Find my mint' })
     await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
     await expect(answers).toHaveCount(0)
-    await expect(findBtn).toBeDisabled()
+    // Always the full copper and clickable (owner 2026-12-23): a click with an answer missing goes to that question.
+    await expect(findBtn).toBeEnabled()
+    await expect(findBtn).toHaveCSS('opacity', '1')
+    await findBtn.click()
+    await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeFocused()
     await expect(page.locator('.wizard-hint')).toHaveText('Pick a currency and an amount')
     await expect(page.locator('.wizard-adv-toggle')).toHaveCount(0)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
@@ -636,7 +640,9 @@ test.describe('Tools', () => {
     // The third question appears with the amount (owner 2026-12-23).
     await expect(page.locator('.wizard-q').nth(2)).toHaveText('What matters to you?')
     await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
-    await expect(findBtn).toBeDisabled()
+    await findBtn.click()
+    await expect(page.locator('.wizard-opt', { hasText: 'Reliable' })).toBeFocused()
+    await expect(page.locator('.wizard-rec-row')).toHaveCount(0)
     await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await expect(page.locator('.wizard-hint')).toHaveCount(0)
     await findBtn.click()
@@ -799,17 +805,16 @@ test.describe('Tools', () => {
     await expect(page.locator('.wizard-rec-row')).toHaveCount(0)
   })
 
-  test('Best Mint Wizard "What matters" step is multi-select and disables Find until something is checked', async ({ page }) => {
+  test('Best Mint Wizard "What matters" step is multi-select and Find asks for a priority until something is checked', async ({ page }) => {
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
 
-    const findBtn = page.getByRole('button', { name: /Find my mint/ })
     const fastOpt = page.locator('.wizard-opt', { hasText: 'Fast from here' })
     const reliableOpt = page.locator('.wizard-opt', { hasText: 'Reliable' })
-    await expect(findBtn).toBeDisabled()
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
 
     await fastOpt.click()
-    await expect(findBtn).toBeEnabled()
+    await expect(page.locator('.wizard-hint')).toHaveCount(0)
     await expect(fastOpt).toHaveClass(/active/)
 
     // Both stay checked at once — this is a multi-select, not the old single-select preference.
@@ -817,10 +822,10 @@ test.describe('Tools', () => {
     await expect(fastOpt).toHaveClass(/active/)
     await expect(reliableOpt).toHaveClass(/active/)
 
-    // Unchecking everything disables Find again.
+    // Unchecking everything brings the hint back.
     await fastOpt.click()
     await reliableOpt.click()
-    await expect(findBtn).toBeDisabled()
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
   })
 
   test('Best Mint Wizard "What matters" step hides advanced options behind a disclosure', async ({ page }) => {

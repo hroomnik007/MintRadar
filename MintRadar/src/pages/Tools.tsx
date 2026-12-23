@@ -733,6 +733,7 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
   // After "Find my mint" the results start below the tall form (off screen on a phone), so each finished Find
   // scrolls them into view and moves focus to their heading for screen readers. Only a Find does this.
   const [findSeq, setFindSeq] = useState(0)
+  const cardRef = useRef<HTMLDivElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -792,7 +793,13 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
   const missingText = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]
 
   const handleFind = async () => {
-    if (checks.size === 0 || !selectedUnit || size === null) return
+    if (checks.size === 0 || !selectedUnit || size === null) {
+      // Like "Inspect request" (owner 2026-12-23): never greyed out; a click with an answer missing goes to that question,
+      // and the hint under the button names it.
+      const group = selectedUnit === null ? 'Currency unit' : size === null ? 'Amount' : 'What matters to you?'
+      cardRef.current?.querySelector<HTMLButtonElement>(`[aria-label="${group}"] button`)?.focus()
+      return
+    }
     setFinding(true)
     setRecs(null)
 
@@ -910,7 +917,7 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
   }
 
   return (
-    <div className="tool-card">
+    <div className="tool-card" ref={cardRef}>
       {/* T1 (owner-approved 2026-12-22): everything on one screen, it was two steps. Nothing is preselected (owner
           2026-12-23). */}
       <div className="tool-header wizard-head">
@@ -965,7 +972,7 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
             </div>
           )}
           <div className="wizard-actions">
-          <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
+          <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={finding} onClick={() => void handleFind()}>
             {finding ? 'Measuring latency…' : 'Find my mint'}
           </button>
           {size !== null && <button type="button" className="wizard-adv-toggle" aria-expanded={advancedOpen}
