@@ -52,7 +52,7 @@ The breakdown on each mint shows the points of every component and what they are
 - All tracked mints are shown by default; the line above the grid counts them, online and offline
 - **Download CSV** saves the mints the current search and filters show
 - Sort by Latency / Name / Reliability Score / **Rating** / **Most reviewed** (asc/desc) — Rating uses a confidence-adjusted average, (n·avg + 5·3.5) / (n + 5), so mints with few reviews rank lower and a mint with one 5★ review doesn't outrank one with eighty 4.8★ (the stars and counts shown do not change)
-- Compact (list) and expanded (card) view toggle
+- Compact (list) and expanded (card) view toggle on wider screens; phones show the cards
 - Single URL or bulk mint submission (paste multiple URLs at once)
 - Recently discovered mints get a **New** badge; known dev/test mints are badged separately
 
