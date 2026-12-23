@@ -955,6 +955,7 @@ test.describe('verdict-to-bar spacing', () => {
 
     test('failures: the bar follows the heading; the four figures share one row', async ({ page }) => {
       await gotoAuditTab(page, failures)
+      await expect(page.getByTestId('audit-verdict')).toBeVisible()
       const [text, last, verdict, bar] = await measureSettled(page, ['.au-verdict-text', '.au-verdict-text > :last-child', '.au-verdict', '.au-stack-wrap'])
       expect(text!.y + text!.height - (last!.y + last!.height)).toBeLessThan(4)
       expect(bar!.y - (verdict!.y + verdict!.height)).toBeGreaterThanOrEqual(0)
