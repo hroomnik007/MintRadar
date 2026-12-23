@@ -339,7 +339,7 @@ function NoMintsMatch({
 
 // DH1 (headers report v3, owner 2026-12-16): "Showing 61 mints (● 47 online, ● 14 offline)" above the grid, counted from
 // what the grid shows (before the phone cut), and "Last check 2 min ago from Nuremberg". Height kept while loading.
-// Phones and small tablets (2026-12-22): "59 mints · 46 online · 13 offline", without the "Showing".
+// Phones and small tablets (2026-12-22): "59 mints · ● 46 online · ● 13 offline", without the "Showing".
 function ShowingHead({ mints, total, lastCheck, narrow }: { mints: KnownMint[] | null; total: number; lastCheck: Date | null; narrow: boolean }) {
   const p = mints ? showingHeadParts(mints, total) : null
   if (narrow) {
@@ -350,8 +350,8 @@ function ShowingHead({ mints, total, lastCheck, narrow }: { mints: KnownMint[] |
             <>
               <b>{p.lead.replace(/^Showing /, '')}</b>
               {p.allOnline && ' · all online'}
-              {p.online !== null && ` · ${p.online} online`}
-              {p.offline !== null && ` · ${p.offline} offline`}
+              {p.online !== null && <>{' · '}<span className="dash-showing-on">{p.online} online</span></>}
+              {p.offline !== null && <>{' · '}<span className="dash-showing-off">{p.offline} offline</span></>}
             </>
           )}
         </p>

@@ -43,7 +43,8 @@ When our own probe lost its network in the last 24 h (a cycle classified as a su
   counted from the grid's result before the phone cut (`showingHeadParts`/`showingHeadText` in `utils/mintCounts.ts`:
   "Showing 47 of 61 mints (47 online)", "Showing 12 of 61 mints (10 online, 2 offline)", "Showing 61 mints (all
   online)"), and on the right (under it to 768 px) "Last check <time> from Nuremberg" (`.dash-status-time`,
-  `data-testid="dash-latency-note"`). Tests: `src/__tests__/uiQuickWins.test.tsx`.
+  `data-testid="dash-latency-note"`). Up to 768 px the line is "**59 mints** · ● 46 online · ● 13 offline" with the same
+  green and red dots. Tests: `src/__tests__/uiQuickWins.test.tsx`.
 - **Head:** "New to Cashu? Start with the basics." is its own line under the description (`.page-head-desc-line`).
 - **"Add a mint" (the plus):** at every width the copper outline and text of "Find a mint for me" (hover: `--action-soft`
   fill). Its accessible name stays "Add a mint".
