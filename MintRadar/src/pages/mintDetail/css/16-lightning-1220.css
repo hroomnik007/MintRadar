@@ -9,8 +9,10 @@
 .md-ln-name { font-family: var(--sans); font-weight: 600; max-width: 70%; overflow-wrap: anywhere; word-break: normal; }
 .md-ln-note { margin: 10px 0 0; font-size: var(--fs-label); line-height: 1.5; color: var(--text2); }
 .md-ln-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.md-ln-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; color: color-mix(in srgb, var(--amber) 75%, var(--text)); border-color: var(--amber-soft-strong); background: var(--amber-soft); font-size: var(--fs-sm); text-decoration: none; }
-.md-ln-chip:hover { border-color: var(--amber); }
+.md-ln-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px 0 6px; border: 1px solid var(--border); border-radius: 8px; color: color-mix(in srgb, var(--amber) 75%, var(--text)); border-color: var(--amber-soft-strong); background: var(--amber-soft); font-size: var(--fs-sm); text-decoration: none; }
+/* index.css a:hover underlines links and beats the class alone, so the hover rule says it again. */
+.md-ln-chip:hover { border-color: var(--amber); text-decoration: none; }
+.md-ln-chip-ic { display: inline-flex; flex: none; }
 .md-ln-namelink { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
 .md-ln-namelink:hover { color: var(--action); }
 .md-ln-shared { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
