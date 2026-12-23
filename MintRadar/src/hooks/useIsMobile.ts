@@ -24,6 +24,7 @@ export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     listener => subscribe(query, listener),
     () => getSnapshot(query),
+    () => false, // the prerendered pages (scripts/prerender-static.mjs) have no viewport: the wide layout
   )
 }
 
