@@ -12,6 +12,7 @@ test('FM1: each Find my mint result has its picture, "Mint QR" (the Add to walle
   await page.goto('/tools')
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
   await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+  await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
   await page.getByRole('button', { name: /Find my mint/ }).click()
   const row = page.locator('.wizard-rec-row').first()
   await expect(row).toBeVisible({ timeout: 20_000 })

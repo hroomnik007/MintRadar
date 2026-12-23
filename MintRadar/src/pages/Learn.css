@@ -49,7 +49,10 @@
 }
 
 /* LR1 (report 2026-12-20): reading progress kept in this browser. */
-.learn-progress { margin: 0 var(--page-pad) 14px; color: var(--text2); font-size: var(--fs-sm); }
+.learn-progress {
+  max-width: var(--dash-chrome-max); margin: 0 auto 14px; width: 100%; padding-inline: var(--page-pad); box-sizing: border-box; /* the page column, like .learn-course */
+  color: var(--text2); font-size: var(--fs-sm);
+}
 .learn-mod-done { display: inline-flex; vertical-align: middle; margin-right: 6px; color: var(--accent); }
 
 /* E1 (owner-approved 2026-12-22): on phones "The short version" comes first and each module has one short line. */

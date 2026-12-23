@@ -915,6 +915,8 @@ the page sorts the wallets **alphabetically** (`localeCompare`, case-insensitive
 **Mockup alignment:** `wallets.html`: four columns from 300 px (4 + 4 + 1 at 1440 px, as the mockup), platform tags as outlined code tags, the
 filter as the shared segmented control, the link arrow ↗ (lucide ArrowUpRight); "Run your own mint" is one panel
 (Nutshell first, then cdk-mintd) with the mockup's short lines; the Cashu.me, Linky and Zeus blurbs as in the mockup.
+**2026-12-23 (owner):** "For merchants" and "Run your own mint" are two compact panels side by side (`.wallets-more`; one under the other
+up to 900 px), title, line, then rows; each row's text left-aligned beside its name.
 
 ## Learn modules and their Nostr copy
 

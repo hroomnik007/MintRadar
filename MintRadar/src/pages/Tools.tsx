@@ -702,8 +702,8 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMints), [knownMints])
   const [unit, setUnit] = useState<string | null>(null)
   const isMobile = useIsMobile()
-  const [size, setSize] = useState<SizeOption>('small')
-  const [checks, setChecks] = useState<Set<WizardCheck>>(() => new Set(['reliable']))
+  const [size, setSize] = useState<SizeOption | null>(null)
+  const [checks, setChecks] = useState<Set<WizardCheck>>(() => new Set())
   const [finding, setFinding] = useState(false)
   const [recs, setRecs] = useState<WizardRec[] | null>(null)
   const [recsUnit, setRecsUnit] = useState<string | null>(null)
@@ -770,7 +770,8 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
     return satAt === -1 ? [...msat, ...rest] : [...rest.slice(0, satAt + 1), ...msat, ...rest.slice(satAt + 1)]
   }, [knownMints])
 
-  const selectedUnit = unit ?? availableUnits[0] ?? null
+  // Nothing is chosen in advance (owner 2026-12-23): the currency, the amount and the priorities are the user's answers.
+  const selectedUnit = unit !== null && availableUnits.includes(unit) ? unit : null
 
   const sizeHints = selectedUnit ? SIZE_HINTS[selectedUnit] : undefined
 
@@ -782,10 +783,16 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
     return next
   })
 
-  const ready = selectedUnit !== null && checks.size > 0
+  const missing = [
+    ...(selectedUnit === null ? ['a currency'] : []),
+    ...(size === null ? ['an amount'] : []),
+    ...(size !== null && checks.size === 0 ? ['at least one priority'] : []),
+  ]
+  const ready = missing.length === 0 && checks.size > 0
+  const missingText = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]
 
   const handleFind = async () => {
-    if (checks.size === 0 || !selectedUnit) return
+    if (checks.size === 0 || !selectedUnit || size === null) return
     setFinding(true)
     setRecs(null)
 
@@ -904,8 +911,8 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
 
   return (
     <div className="tool-card">
-      {/* T1 (owner-approved 2026-12-22): everything on one screen, with a small amount and "Reliable" chosen, so one click
-          gives an answer. It was two steps with nothing chosen. */}
+      {/* T1 (owner-approved 2026-12-22): everything on one screen, it was two steps. Nothing is preselected (owner
+          2026-12-23). */}
       <div className="tool-header wizard-head">
         <div className="tool-title">Find a mint for me</div>
       </div>
@@ -948,15 +955,20 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
             ))}
           </div>
 
-          <div className="wizard-q">What matters to you?</div>
-          <div className="wizard-options">
-            {BASIC_CHECKS.map(renderBasic)}
-          </div>
+          {/* Owner 2026-12-23: the priorities (and Advanced options) appear once an amount is chosen. */}
+          {size !== null && (
+            <div className="wizard-reveal">
+              <div className="wizard-q">What matters to you?</div>
+              <div className="wizard-options" role="group" aria-label="What matters to you?">
+                {BASIC_CHECKS.map(renderBasic)}
+              </div>
+            </div>
+          )}
           <div className="wizard-actions">
           <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
             {finding ? 'Measuring latency…' : 'Find my mint'}
           </button>
-          <button type="button" className="wizard-adv-toggle" aria-expanded={advancedOpen}
+          {size !== null && <button type="button" className="wizard-adv-toggle" aria-expanded={advancedOpen}
             aria-controls={advancedOpen ? 'wizard-advanced' : undefined}
             onClick={() => setAdvancedOpen(o => !o)}>
             <span className="wizard-adv-title">
@@ -970,10 +982,10 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
               )}
             </span>
             <ChevronDown size={16} aria-hidden="true" className="wizard-adv-chevron" />
-          </button>
+          </button>}
           </div>
-          {checks.size === 0 && <div className="wizard-hint">Pick at least one priority</div>}
-          {advancedOpen && (
+          {!ready && availableUnits.length > 0 && <div className="wizard-hint">Pick {missingText}</div>}
+          {size !== null && advancedOpen && (
             <div id="wizard-advanced" className="wizard-options">
               {ADVANCED_CHECKS.map(renderCheck)}
               {softwareOptions.length > 0 && (
@@ -1107,7 +1119,7 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
             <div className="wizard-latency-note" data-testid="wizard-latency-note">{latencyLimitNote(recsCtx.measured, recsCtx.total)}</div>
           )}
           <button type="button" className="wizard-start-over-btn"
-            onClick={() => { setSize('small'); setChecks(new Set(['reliable'])); setPreferredSoftware(null); setLatencyLimit(null); setRecs(null); setRecsCtx(null); setRecsUnit(null) }}>
+            onClick={() => { setUnit(null); setSize(null); setAdvancedOpen(false); setChecks(new Set()); setPreferredSoftware(null); setLatencyLimit(null); setRecs(null); setRecsCtx(null); setRecsUnit(null) }}>
             ← Start over
           </button>
           <span className="sr-only" role="status">{copiedRow ? 'Mint URL copied' : ''}</span>

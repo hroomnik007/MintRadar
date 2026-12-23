@@ -255,6 +255,7 @@ for (const width of WIDTHS) {
         await page.reload()
         await page.getByRole('radio', { name: 'SAT', exact: true }).click()
         await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+        await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
         await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
         await page.getByRole('button', { name: /Find my mint/ }).click()
         await expect(page.locator('.wizard-rec-row').first()).toBeVisible({ timeout: 15_000 })

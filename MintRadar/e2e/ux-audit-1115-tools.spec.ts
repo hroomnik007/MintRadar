@@ -114,6 +114,7 @@ async function openWizard(page: Page, size: [number, number], delays: Record<str
   await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
   await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+  await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
 }
 
 for (const size of [[390, 844], [1280, 800]] as [number, number][]) {
@@ -153,6 +154,7 @@ test('latency appears once per row: in the reason line when speed was asked for,
   await page.getByRole('button', { name: /Start over/ }).click()
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
   await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+  await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
   await page.getByRole('button', { name: /Find my mint/ }).click()
   const row2 = page.locator('.wizard-rec-row').first()
   await expect(row2.locator('.wizard-rec-meta')).toContainText(/\d+ ms from your browser/)

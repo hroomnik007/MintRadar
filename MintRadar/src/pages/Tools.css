@@ -266,6 +266,9 @@ a.token-action-btn:focus {
 }
 
 .wizard-step-body { display: flex; flex-direction: column; gap: 10px; }
+/* "What matters to you?" fades in when an amount is chosen (owner 2026-12-23); 0 under reduced motion, --d2. */
+.wizard-reveal { display: flex; flex-direction: column; gap: 10px; animation: wizard-reveal var(--d2) var(--eo); }
+@keyframes wizard-reveal { from { opacity: 0; transform: translateY(-6px); } }
 .wizard-q {
   font-size: var(--fs-md); font-weight: 400; color: var(--text);
   letter-spacing: -0.01em; overflow-wrap: break-word;

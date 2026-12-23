@@ -70,39 +70,42 @@ export default function Wallets() {
         Many Nostr apps keep a Cashu wallet too (NIP-60), for example Amethyst and YakiHonne.
       </p>
 
-      {merchants.length > 0 && (
-        <section className="wallets-selfhost wallets-merchants" aria-labelledby="wallets-merchants-title">
-          <div>
-            <h2 id="wallets-merchants-title" className="wallets-selfhost-title">For merchants</h2>
-            <p className="wallets-selfhost-sub">Take ecash payments in a shop.</p>
-          </div>
-          <dl className="wallets-selfhost-rows">
-            {merchants.map(w => (
-              <div key={w.name} className="wallets-selfhost-row">
-                <dt>{w.name}</dt>
-                <dd>{w.blurb} {w.platforms.join(', ')}. <a href={w.url} target="_blank" rel="noopener noreferrer">{hostname(w.url)}</a></dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      {/* Owner 2026-12-23: two compact panels side by side (one under the other on a narrow screen). */}
+      <div className="wallets-more">
+        {merchants.length > 0 && (
+          <section className="wallets-selfhost wallets-merchants" aria-labelledby="wallets-merchants-title">
+            <div>
+              <h2 id="wallets-merchants-title" className="wallets-selfhost-title">For merchants</h2>
+              <p className="wallets-selfhost-sub">Take ecash payments in a shop.</p>
+            </div>
+            <dl className="wallets-selfhost-rows">
+              {merchants.map(w => (
+                <div key={w.name} className="wallets-selfhost-row">
+                  <dt>{w.name}</dt>
+                  <dd>{w.blurb} {w.platforms.join(', ')}. <a href={w.url} target="_blank" rel="noopener noreferrer">{hostname(w.url)}</a></dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
 
-      {selfHost.length > 0 && (
-        <section className="wallets-selfhost" aria-labelledby="wallets-selfhost-title">
-          <div>
-            <h2 id="wallets-selfhost-title" className="wallets-selfhost-title">Run your own mint</h2>
-            <p className="wallets-selfhost-sub">Not a wallet: the reference software for operators and for scripting.</p>
-          </div>
-          <dl className="wallets-selfhost-rows">
-            {selfHost.map(w => (
-              <div key={w.name} className="wallets-selfhost-row">
-                <dt>{w.name}</dt>
-                <dd>{w.blurb} <a href={w.url} target="_blank" rel="noopener noreferrer">{hostname(w.url)}{new URL(w.url).pathname.replace(/\/$/, '')}</a></dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+        {selfHost.length > 0 && (
+          <section className="wallets-selfhost" aria-labelledby="wallets-selfhost-title">
+            <div>
+              <h2 id="wallets-selfhost-title" className="wallets-selfhost-title">Run your own mint</h2>
+              <p className="wallets-selfhost-sub">Not a wallet: the reference software for operators and for scripting.</p>
+            </div>
+            <dl className="wallets-selfhost-rows">
+              {selfHost.map(w => (
+                <div key={w.name} className="wallets-selfhost-row">
+                  <dt>{w.name}</dt>
+                  <dd>{w.blurb} <a href={w.url} target="_blank" rel="noopener noreferrer">{hostname(w.url)}{new URL(w.url).pathname.replace(/\/$/, '')}</a></dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+      </div>
 
       <div className="wallets-footnote">
         Listing is not an endorsement: we do not rank or review wallets. Check a wallet yourself before putting funds in it.

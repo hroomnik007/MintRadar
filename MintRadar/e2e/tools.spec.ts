@@ -617,23 +617,36 @@ test.describe('Tools', () => {
     })
   })
 
-  test('Best Mint Wizard is "Find a mint for me" on one screen with a preset, no endorsement disclaimer', async ({ page }) => {
+  test('Best Mint Wizard is "Find a mint for me" on one screen with nothing preselected, no endorsement disclaimer', async ({ page }) => {
     await expect(page.locator('.wizard-disclaimer')).toHaveCount(0)
     const head = page.locator('.tool-card', { hasText: 'Find a mint for me' }).locator('.wizard-head')
     await expect(head.locator('.tool-title')).toHaveText('Find a mint for me')
-    // T1 (2026-12-22): no steps. SAT, Small and Reliable are preset, so one click gives an answer.
+    // T1 (2026-12-22): no steps. Nothing is chosen in advance (owner 2026-12-23); the hint names what is missing.
     await expect(page.locator('.wizard-step-text, .wizard-step-bar')).toHaveCount(0)
-    await expect(page.locator('.wizard-q')).toHaveText(['Which currency do you want to hold?', 'How much do you plan to keep there?', 'What matters to you?'])
-    await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeChecked()
-    await expect(page.getByRole('radio', { name: /^Small/ })).toBeChecked()
-    await expect(page.locator('.wizard-opt.active')).toHaveCount(2)
-    await page.getByRole('button', { name: 'Find my mint' }).click()
+    await expect(page.locator('.wizard-q')).toHaveText(['Which currency do you want to hold?', 'How much do you plan to keep there?'])
+    const answers = page.locator('.wizard-opt.active, .wizard-unit-opt.active')
+    const findBtn = page.getByRole('button', { name: 'Find my mint' })
+    await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
+    await expect(answers).toHaveCount(0)
+    await expect(findBtn).toBeDisabled()
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick a currency and an amount')
+    await expect(page.locator('.wizard-adv-toggle')).toHaveCount(0)
+    await page.getByRole('radio', { name: 'SAT', exact: true }).click()
+    await page.getByRole('radio', { name: /^Small/ }).click()
+    // The third question appears with the amount (owner 2026-12-23).
+    await expect(page.locator('.wizard-q').nth(2)).toHaveText('What matters to you?')
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
+    await expect(findBtn).toBeDisabled()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
+    await expect(page.locator('.wizard-hint')).toHaveCount(0)
+    await findBtn.click()
     await expect(page.locator('.wizard-rec-row').first()).toBeVisible({ timeout: 15_000 })
   })
 
   test('Best Mint Wizard result rows use the card Reliability formatting (shield + "Reliability N")', async ({ page }) => {
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -648,6 +661,7 @@ test.describe('Tools', () => {
   test('Best Mint Wizard result rows show the community rating and say it counts only slightly', async ({ page }) => {
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
     const alpha = page.locator('.wizard-rec-row', { hasText: 'Alpha Mint' })
@@ -661,6 +675,7 @@ test.describe('Tools', () => {
   test('Best Mint Wizard shows why #1 is the best match, on the #1 result only', async ({ page }) => {
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
     await expect(page.locator('.wizard-rec-row')).toHaveCount(2, { timeout: 15_000 })
@@ -681,6 +696,7 @@ test.describe('Tools', () => {
     await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
     await page.getByRole('radio', { name: 'USD', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -697,6 +713,7 @@ test.describe('Tools', () => {
     await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
     await expect(page.locator('.wizard-rec-row').first()).toBeVisible({ timeout: 15_000 })
@@ -707,6 +724,7 @@ test.describe('Tools', () => {
     await expect(page.getByRole('radiogroup', { name: 'Currency unit' })).toBeVisible()
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
 
     await page.getByRole('button', { name: /Find my mint/ }).click()
@@ -745,6 +763,7 @@ test.describe('Tools', () => {
 
     await page.getByRole('radio', { name: 'USD', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -758,6 +777,7 @@ test.describe('Tools', () => {
     // and since only 2 of the 3 sat mints are old enough, a "fewer than 3" note shows.
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -771,6 +791,7 @@ test.describe('Tools', () => {
     // usd is only advertised by Bravo, which is too young (10d) for the age gate.
     await page.getByRole('radio', { name: 'USD', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -785,7 +806,6 @@ test.describe('Tools', () => {
     const findBtn = page.getByRole('button', { name: /Find my mint/ })
     const fastOpt = page.locator('.wizard-opt', { hasText: 'Fast from here' })
     const reliableOpt = page.locator('.wizard-opt', { hasText: 'Reliable' })
-    await reliableOpt.click() // preset
     await expect(findBtn).toBeDisabled()
 
     await fastOpt.click()
@@ -806,6 +826,7 @@ test.describe('Tools', () => {
   test('Best Mint Wizard "What matters" step hides advanced options behind a disclosure', async ({ page }) => {
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
 
     for (const name of ['Fast from here', 'Reliable', 'Lightning in and out'])
       await expect(page.locator('.wizard-opt', { hasText: name })).toBeVisible()
@@ -821,7 +842,8 @@ test.describe('Tools', () => {
 
   test('Best Mint Wizard shows the count of active choices as a badge on the Advanced toggle and a "Pick at least one priority" hint', async ({ page }) => {
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
-    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click() // preset: nothing is chosen now
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick an amount')
+    await page.locator('.wizard-opt', { hasText: 'Small' }).click()
     await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
     const badge = page.getByTestId('wizard-adv-badge')
     await expect(badge).toHaveCount(0) // nothing selected inside: no badge
@@ -846,6 +868,7 @@ test.describe('Tools', () => {
   test('Best Mint Wizard: "Preferred software" and "Max latency" live inside Advanced options, as option cards, after Live updates', async ({ page }) => {
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     const soft = page.getByRole('radiogroup', { name: 'Preferred software' })
     const lat = page.getByRole('radiogroup', { name: 'Max latency (measured from your browser)' })
     // collapsed: not in the page at all
@@ -884,6 +907,7 @@ test.describe('Tools', () => {
     // Fixture: Alpha (nutCount 12) and Delta (14) advertise NUT-17; Bravo (8) does not.
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.getByRole('button', { name: /Advanced options/ }).click()
     await page.locator('.wizard-opt', { hasText: 'Live updates' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
@@ -895,6 +919,7 @@ test.describe('Tools', () => {
   test('Best Mint Wizard "Reliable" checkbox weights results toward Reliability Score', async ({ page }) => {
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
     // Alpha has the highest Reliability Score (92) among sat mints old enough for the
@@ -928,6 +953,8 @@ test.describe('Tools wizard on touch', () => {
   test('Best Mint Wizard: size labels follow the selected currency', async ({ page }) => {
     const small = page.locator('.wizard-opt', { hasText: 'Small' })
     // In words since the 2026-11-19 redesign.
+    await expect(small.locator('.wizard-opt-sub')).toHaveCount(0) // no currency yet, no amounts
+    await page.getByRole('radio', { name: 'SAT', exact: true }).tap()
     await expect(small).toContainText('under 10,000 sat')
     await page.getByRole('radio', { name: 'USD', exact: true }).tap()
     await expect(small).toContainText('under about $10')
@@ -1081,7 +1108,7 @@ test.describe('Best Mint wizard currency control', () => {
     await page.reload()
     const opts = page.getByRole('radiogroup', { name: 'Currency unit' }).getByRole('radio')
     await expect(opts).toHaveText(['SAT', 'MSAT', 'USD', 'EUR'])
-    await expect(opts.first()).toHaveAttribute('aria-checked', 'true') // default selection stays SAT
+    await expect(page.getByRole('radiogroup', { name: 'Currency unit' }).getByRole('radio', { checked: true })).toHaveCount(0) // nothing preselected (owner 2026-12-23)
   })
 
   test('is one joined control: segments touch, share an outer border, selection still works', async ({ page }) => {
@@ -1106,6 +1133,7 @@ test.describe('Best Mint wizard currency control', () => {
     expect(styles.first).toBe('0px')
     expect(styles.second).toBe('1px') // the 1px divider
 
+    await opts.nth(0).click()
     await expect(opts.nth(0)).toHaveAttribute('aria-checked', 'true')
     await opts.nth(1).click()
     await expect(opts.nth(1)).toHaveAttribute('aria-checked', 'true')

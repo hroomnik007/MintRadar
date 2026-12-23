@@ -2,7 +2,7 @@
    Alphabetical cards, a platform filter, "Run your own mint" as one panel of rows. */
 .wallets-page { background: transparent; }
 
-.wallets-filter, .wallets-grid, .wallets-selfhost, .wallets-footnote {
+.wallets-filter, .wallets-grid, .wallets-more, .wallets-footnote {
   max-width: var(--dash-chrome-max);
   margin-inline: auto;
   width: 100%;
@@ -36,50 +36,30 @@ ul.wallets-grid { list-style: none; margin-block: 0; }
 .wallet-name { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
 .wallet-blurb { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text2); }
 
-.wallets-selfhost {
-  margin-top: 18px;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start;
-}
 .wallets-selfhost > * { min-width: 0; }
 .wallets-selfhost-title { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
-.wallets-selfhost-sub { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--text2); }
-.wallets-selfhost-rows { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px 20px; }
-.wallets-selfhost-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
-.wallets-selfhost-row:first-child { border-top: 0; }
-.wallets-selfhost-row dt { font-weight: 600; font-size: var(--fs-sm); }
-.wallets-selfhost-row dd { margin: 0; font-size: var(--fs-sm); color: var(--text2); overflow-wrap: anywhere; }
-.wallets-selfhost-row a { color: var(--action); }
+.wallets-selfhost-sub { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--text2); }
 
 .wallets-footnote { padding-block: 20px 32px; font-size: var(--fs-xs); color: var(--text3); }
 
-@media (max-width: 760px) {
-  .wallets-selfhost { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .wallets-selfhost-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-}
-
 /* ── Mockup alignment, 2026-11-19 (wallets.html) ─────────────────────────────────────────────────────────────────────
    Four columns on a wide screen (300 px minimum, the mockup's 4 + 4 + 1), the
-   filter as the shared segmented control (36 px, copper line under the chosen one), "Run your own mint" as ONE panel:
-   title and line on the left, the two rows on the right with the text right-aligned. */
+   filter as the shared segmented control (36 px, copper line under the chosen one), the two panels under the grid: .wallets-more. */
 .wallets-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .wallets-seg { border-color: var(--border-strong); }
 .wallets-seg button { height: 36px; min-height: 36px; padding: 0 14px; border-left-color: var(--border); font-weight: 500; }
 .wallets-seg button.on { background: var(--elevated); box-shadow: inset 0 -2px 0 var(--action); }
-.wallets-selfhost {
-  margin-top: 28px; padding: 22px 24px; max-width: calc(var(--dash-chrome-max) - var(--page-pad) * 2);
-  width: calc(100% - var(--page-pad) * 2);
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-}
-.wallets-selfhost-rows { background: none; border: 0; border-radius: 0; padding: 0; }
-.wallets-selfhost-row { grid-template-columns: minmax(90px, auto) minmax(0, 1fr); padding: 10px 0; align-items: baseline; }
-.wallets-selfhost-row dt { font-weight: 400; color: var(--text2); }
-.wallets-selfhost-row dd { text-align: right; color: var(--text); }
-.wallets-selfhost-row a { text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 760px) {
-  .wallets-selfhost { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; }
-  .wallets-selfhost-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .wallets-selfhost-row dd { text-align: left; }
-}
+/* Owner 2026-12-23: "For merchants" and "Run your own mint" side by side, the text beside its
+   name at the left (they were two full-width panels, half empty). */
+.wallets-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.wallets-selfhost { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px 10px; }
+.wallets-selfhost-rows { margin: 8px 0 0; }
+.wallets-selfhost-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding: 7px 0; align-items: baseline; }
+.wallets-selfhost-row + .wallets-selfhost-row { border-top: 1px solid var(--border); }
+.wallets-selfhost-row dt { font-size: var(--fs-sm); color: var(--text2); }
+.wallets-selfhost-row dd { margin: 0; font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
+.wallets-selfhost-row a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 900px) { .wallets-more { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 
 /* 2026-12-16: the NIP-60 sentence under the grid and the "For merchants" panel (the same panel as "Run your own mint"). */
 .wallets-nostr-note { max-width: var(--dash-chrome-max); margin: 14px auto 0; width: 100%; padding-inline: var(--page-pad); box-sizing: border-box; font-size: var(--fs-sm); color: var(--text2); }

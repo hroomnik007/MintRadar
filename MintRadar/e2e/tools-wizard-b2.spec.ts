@@ -42,6 +42,7 @@ async function open(page: Page, size: [number, number], delays: Record<string, n
 const basics = async (page: Page) => {
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
   await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+  await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
 }
 const check = (page: Page, label: string) => page.locator('.wizard-opt', { hasText: label }).click()
 // "Preferred software" and "Max latency" sit inside the collapsed "Advanced options": open it first when it is closed.
