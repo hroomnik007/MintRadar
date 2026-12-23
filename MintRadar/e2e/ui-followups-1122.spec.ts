@@ -24,6 +24,15 @@ for (const width of [1440, 390]) {
       const main = page.locator('.dash-showing-count')
       const sub = page.locator('.dash-showing-check')
       await expect(main).toHaveText(width > 768 ? 'Showing 4 mints (3 online, 1 offline)' : '4 mints · 3 online · 1 offline')
+      // The green and red dots before the counts, at every width.
+      const dots = await main.evaluate(e => ['.dash-showing-on', '.dash-showing-off'].map(sel => {
+        const el = e.querySelector(sel)
+        if (!el) return null
+        const cs = getComputedStyle(el, '::before')
+        return { width: cs.width, color: cs.backgroundColor }
+      }))
+      expect(dots.map(d => d?.width)).toEqual(['8px', '8px'])
+      expect(dots[0]!.color).not.toBe(dots[1]!.color)
       await expect(sub).toHaveText(/^\s*Last check .+ from Nuremberg\s*$/)
       const [m, s] = await Promise.all([main, sub].map(l => l.evaluate(e => {
         const cs = getComputedStyle(e)
