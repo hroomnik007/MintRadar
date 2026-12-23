@@ -6,6 +6,8 @@ import { Link } from 'react-router-dom'
 import { Zap, ExternalLink, Share2, Copy, Check } from 'lucide-react'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { LoadError } from '@/components/LoadError'
+import { MintFavicon } from '@/components/mint/MintFavicon'
+import { useKnownMints } from '@/hooks/useKnownMints'
 import { useLightningPublic } from '@/hooks/useLightningPublic'
 import { formatCapacityBtc, mempoolNodeUrl, nodeHosting, nodeName, shortNodeKey } from '@/utils/lightningFormat'
 
@@ -15,6 +17,7 @@ const LIGHTNING_HINT = 'The mint\'s deposit invoice (the one you pay to add ecas
 export function LightningPanel({ url }: { url: string; now?: number }) {
   const [copied, setCopied] = useState(false)
   const { data, isError, refetch } = useLightningPublic()
+  const { data: knownMints } = useKnownMints()
   if (isError && data === undefined) {
     return <section className="md-panel md-ln-panel"><h2 className="md-panel-title">Lightning</h2><LoadError message={LIGHTNING_ERROR} onRetry={() => { void refetch() }} /></section>
   }
@@ -50,7 +53,7 @@ export function LightningPanel({ url }: { url: string; now?: number }) {
         <div className="md-ln-shared" data-testid="ln-shared">
           <p className="md-ln-shared-lead"><Share2 size={14} aria-hidden="true" className="md-ln-shared-ic" />Shared with {ln.sharedWith.length === 1 ? '1 other mint' : `${ln.sharedWith.length} other mints`}</p>
           <ul className="md-ln-chips">
-            {ln.sharedWith.map(m => <li key={m.url}><Link className="md-ln-chip" to={`/mint/${encodeURIComponent(m.url)}`}>{m.name}</Link></li>)}
+            {ln.sharedWith.map(m => <li key={m.url}><Link className="md-ln-chip" to={`/mint/${encodeURIComponent(m.url)}`}><span className="md-ln-chip-ic" aria-hidden="true"><MintFavicon url={m.url} name={m.name} iconUrl={knownMints?.find(k => k.url === m.url)?.iconUrl ?? null} size={20} radius={5} /></span>{m.name}</Link></li>)}
           </ul>
         </div>
       )}
