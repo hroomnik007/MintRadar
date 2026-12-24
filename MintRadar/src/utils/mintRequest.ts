@@ -53,9 +53,10 @@ export function relayEndpoint(endpoint: string, mintUrl: string, origin: string)
 }
 
 /**
- * Is this mint tracked, asked from our server while the mint list is missing (loading or failed)? The relay answers 404
- * `not_tracked` only for an untracked mint. Anything else, also no answer, counts as tracked: the check then goes through
- * the relay or fails, and never shows the visitor's address to a tracked mint (audit run-6, finding 13).
+ * Is this mint tracked, asked from our server while the mint list is missing (loading or failed)? Our server marks the
+ * answer "untracked" with a header; the body does not count, since a tracked mint could write the same JSON. Anything
+ * else, also no answer, counts as tracked: the check then goes through the relay or fails, and never shows the visitor's
+ * address to a tracked mint (audit run-6, finding 13).
  */
 export async function askIsTrackedMint(mintUrl: string, signal?: AbortSignal): Promise<boolean> {
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
@@ -63,9 +64,7 @@ export async function askIsTrackedMint(mintUrl: string, signal?: AbortSignal): P
   if (!endpoint) return true
   try {
     const res = await fetch(endpoint, { credentials: 'omit', ...(signal ? { signal } : {}) })
-    if (res.status !== 404) return true
-    const body: unknown = await res.json()
-    return !(typeof body === 'object' && body !== null && (body as { error?: unknown }).error === 'not_tracked')
+    return !(res.status === 404 && res.headers.get('X-MintRadar-Not-Tracked') === '1')
   } catch {
     return true
   }

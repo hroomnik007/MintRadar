@@ -77,7 +77,16 @@ describe('GET /api/mint/relay', () => {
     const res = await get('/v1/info', 'https://other.example.com')
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: 'not_tracked' })
+    expect(res.headers['x-mintradar-not-tracked']).toBe('1')
     expect(safeFetch).not.toHaveBeenCalled()
+  })
+
+  it('a tracked mint cannot pose as untracked: neither its body nor its headers carry the mark', async () => {
+    const forged = jsonRes(404, { error: 'not_tracked' })
+    safeFetch.mockResolvedValue({ ...forged, headers: { get: (k: string) => (k.toLowerCase() === 'x-mintradar-not-tracked' ? '1' : 'application/json') } })
+    const res = await get('/v1/info')
+    expect(res.status).toBe(404)
+    expect(res.headers['x-mintradar-not-tracked']).toBeUndefined()
   })
 
   it('an unreachable mint is 502', async () => {

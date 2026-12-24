@@ -11,6 +11,15 @@ function relayError(res: Response, status: number, code: string): void {
   res.status(status).set('Cache-Control', 'no-store').json({ error: code })
 }
 
+/**
+ * Said in a header as well: the status and body of a tracked mint are passed on as they are, so it could write the same
+ * JSON itself and have the browser contact it directly. No header of the mint is ever passed on.
+ */
+function notTracked(res: Response): void {
+  res.setHeader('X-MintRadar-Not-Tracked', '1')
+  relayError(res, 404, 'not_tracked')
+}
+
 function send(res: Response, answer: RelayAnswer | null): void {
   if (!answer) { relayError(res, 502, 'mint_unreachable'); return }
   // The mint's own status and JSON body (a mint error is { detail, code }, which the browser library reads).
@@ -22,7 +31,7 @@ router.get('/api/mint/relay', (req: Request, res: Response): void => {
   if (!path) { relayError(res, 400, 'path_not_allowed'); return }
   trackedMintUrl(req.query['mint'])
     .then(async mint => {
-      if (!mint) { relayError(res, 404, 'not_tracked'); return }
+      if (!mint) { notTracked(res); return }
       const answer = await relayGet(mint, path)
       if (answer === 'busy') {
         res.setHeader('Retry-After', '60')
@@ -51,7 +60,7 @@ router.post('/api/mint/relay', (req: Request, res: Response): void => {
   }
   trackedMintUrl(req.query['mint'])
     .then(async mint => {
-      if (!mint) { relayError(res, 404, 'not_tracked'); return }
+      if (!mint) { notTracked(res); return }
       if (!takeCheckstateBudget(mint)) {
         res.setHeader('Retry-After', '60')
         relayError(res, 429, 'mint_busy')
