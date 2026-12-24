@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { createMintWallet, relayEndpoint, MintRelayUnavailableError } from '../utils/mintRequest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { askIsTrackedMint, createMintWallet, relayEndpoint, MintRelayUnavailableError } from '../utils/mintRequest'
 
 // Token Inspector via our relay for tracked mints (2026-12-13 review, U5): the mint sees our server, not the visitor.
 const O = 'https://mintradar.org'
@@ -45,5 +45,27 @@ describe('createMintWallet viaRelay', () => {
     const { created, deps } = setup(() => Promise.resolve())
     createMintWallet('https://m.example', 'sat', undefined, deps, true)
     await expect(created.at(-1)!.customRequest!({ endpoint: 'https://other.example/v1/info' })).rejects.toThrow(MintRelayUnavailableError)
+  })
+})
+
+describe('askIsTrackedMint: the mint list is loading or failed (audit run-6)', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  const answer = (status: number, body: string) => {
+    const f = vi.fn<(url: string) => Promise<Response>>(() => Promise.resolve(new Response(body, { status })))
+    vi.stubGlobal('fetch', f)
+    return f
+  }
+  it('only our own not_tracked answer means untracked, and only our server is asked', async () => {
+    const f = answer(404, '{"error":"not_tracked"}')
+    expect(await askIsTrackedMint('https://m.example/')).toBe(false)
+    expect(String(f.mock.calls[0]![0])).toContain(`/api/mint/relay?mint=${encodeURIComponent('https://m.example')}&path=${encodeURIComponent('/v1/info')}`)
+  })
+  it('everything else counts as tracked, so the mint is never contacted directly', async () => {
+    for (const [status, body] of [[200, '{}'], [404, '{"detail":"mint 404"}'], [404, 'x'], [429, '{}'], [502, '{}'], [503, '{}']] as const) {
+      answer(status, body)
+      expect(await askIsTrackedMint('https://m.example'), String(status)).toBe(true)
+    }
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))
+    expect(await askIsTrackedMint('https://m.example')).toBe(true)
   })
 })

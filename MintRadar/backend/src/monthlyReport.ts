@@ -252,8 +252,10 @@ export function softwareLabel(version: string): string {
 }
 
 function shortVersion(version: string): string {
-  const { versionNumber } = splitVersionString(version)
-  return versionNumber || version
+  // Only the number and a known pre-release word: anything else after it is the mint's free text, and this ends up in an
+  // article signed by MintRadar (audit run-6, finding 14).
+  const m = /^v?(\d{1,9}(?:\.\d{1,9}){1,3})(-(?:alpha|beta|rc|dev|pre)(?:[.-]?\d{1,4})?(?![0-9A-Za-z]))?/i.exec(splitVersionString(version).versionNumber.trim())
+  return m ? `${m[1]}${m[2] ?? ''}` : 'unknown'
 }
 
 // ── Build ──────────────────────────────────────────────────────
@@ -429,6 +431,8 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
   }
   const upgrades: MonthlyReport['software']['upgrades'] = []
   for (const a of live) {
+    // One line per mint, from its first version of the month to its last, so one mint cannot fill the list.
+    const own: MonthlyReport['software']['upgrades'] = []
     const rows = [...(versionsByUrl.get(a.url) ?? [])].sort((x, y) => x.firstSeenAt.getTime() - y.firstSeenAt.getTime())
     for (let i = 1; i < rows.length; i++) {
       const cur = rows[i]!, before = rows[i - 1]!
@@ -438,8 +442,9 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
       const f2 = canonicalSoftwareName(splitVersionString(cur.version).software)
       if (!f1 || f1 !== f2) continue
       if (compareMintVersionNumbers(splitVersionString(cur.version).versionNumber, splitVersionString(before.version).versionNumber) <= 0) continue
-      upgrades.push({ ...ref(a.url), from: shortVersion(before.version), to: shortVersion(cur.version), at: cur.firstSeenAt.toISOString(), software: softwareLabel(cur.version) })
+      own[0] = { ...ref(a.url), from: own[0]?.from ?? shortVersion(before.version), to: shortVersion(cur.version), at: cur.firstSeenAt.toISOString(), software: softwareLabel(cur.version) }
     }
+    upgrades.push(...own)
   }
   upgrades.sort((x, y) => x.at.localeCompare(y.at))
 

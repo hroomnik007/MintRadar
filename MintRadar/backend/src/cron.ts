@@ -5,7 +5,7 @@ import { runKeysetsTick } from './keysetsSync.js'
 import { runQuoteTick } from './quoteCheck.js'
 import { runTorChecks } from './torCheck.js'
 import { runLnNodeLookups } from './lnNodeInfo.js'
-import { discoverMintsFromNostr, discoverMintsFromApi } from './discovery.js'
+import { runDiscovery } from './discovery.js'
 import { syncAuditCz } from './auditCz.js'
 import { syncAuditCzDetails } from './auditCzDetail.js'
 import { syncAuditCzNetwork } from './auditCzNetwork.js'
@@ -15,7 +15,7 @@ import { startReviewsSyncTimer } from './reviewsSchedule.js'
 import { refreshReliabilityMoversRollup } from './reliabilityMoversRollup.js'
 import { recordDailySnapshots } from './networkDaily.js'
 import { refreshReviewSurgeBaseline } from './reviewSurgeRollup.js'
-import { pool, pruneOldNotificationSubscriptions, pruneOldMintChanges } from './db.js'
+import { pool, pruneOldNotificationSubscriptions, pruneOldMintChanges, pruneOldKeysets } from './db.js'
 import { logCronError } from './cronLog.js'
 import { refreshTlsExpiry } from './tlsExpiry.js'
 import { syncMaintenance } from './maintenance.js'
@@ -191,6 +191,7 @@ export function startCron(): void {
       await pruneOldHistory()
       const deleted = await pruneOldMintChanges()
       console.log(`[cron] pruned ${deleted} mint change row(s) older than the retention`)
+      console.log(`[cron] pruned ${await pruneOldKeysets()} keyset row(s) their mint no longer lists`)
     } catch (err) {
       logCronError('prune', err)
     }
@@ -279,8 +280,7 @@ export function startCron(): void {
       return
     }
     console.log('[cron] running initial discovery...')
-    await discoverMintsFromNostr()
-    await discoverMintsFromApi()
+    await runDiscovery()
   }, 10_000)
 
   // Backfill server_location for mints that were never resolved (one-time catch-up). Sends each mint's address to ipinfo.io,
@@ -361,7 +361,6 @@ export function startCron(): void {
   setInterval(async () => {
     if (isAllowlistMode()) return
     console.log('[cron] running scheduled discovery...')
-    await discoverMintsFromNostr()
-    await discoverMintsFromApi()
+    await runDiscovery()
   }, 6 * 60 * 60 * 1000)
 }

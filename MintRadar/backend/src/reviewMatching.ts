@@ -54,9 +54,11 @@ export function reviewUrlCandidate(raw: string): string | null {
 }
 
 function addId(map: Map<string, string>, key: string, url: string): void {
-  const k = key.trim()
-  if (!k || k.length > 2048) return
-  map.set(k.toLowerCase(), url)
+  const k = key.trim().toLowerCase()
+  // The first claimant keeps an identifier: rows come oldest first, so a mint added later that copies another mint's
+  // self-declared pubkey cannot take its reviews (audit run-6, finding 5).
+  if (!k || k.length > 2048 || map.has(k)) return
+  map.set(k, url)
 }
 
 /**
@@ -88,6 +90,7 @@ export function trustedAnnounceD(
   return ad
 }
 
+/** `mints` must be ordered oldest first (loadMintReviewIdentities): an identifier belongs to its first claimant. */
 export function buildMintReviewIndex(mints: readonly MintReviewIdentity[]): MintReviewIndex {
   const urls = new Set<string>()
   const byId = new Map<string, string>()
@@ -142,13 +145,15 @@ function resolveId(index: MintReviewIndex, id: string): string | null {
 
 /**
  * Stored mint URLs this review event targets, via u / d / a tags (IMF-compatible).
- * An event naming several tracked mints belongs to each of them.
+ * An event naming several tracked mints by URL belongs to each of them. A URL is exact, while a pubkey is self-declared by
+ * the mint, so pubkey and a-address identifiers count only when no URL of the event resolved (audit run-6).
  */
 export function mintUrlsForReviewEvent(
   tags: readonly (readonly string[])[],
   index: MintReviewIndex,
 ): Set<string> {
   const owners = new Set<string>()
+  const byIdentifier = new Set<string>()
   let dTag: string | undefined
   for (const t of tags) {
     const name = t[0]
@@ -173,14 +178,14 @@ export function mintUrlsForReviewEvent(
       if (!announcer || !id || id.length > 2048) continue
       if (!HEX64.test(announcer)) continue
       const byAddr = resolveId(index, `38172:${announcer}:${id}`)
-      if (byAddr) owners.add(byAddr)
+      if (byAddr) byIdentifier.add(byAddr)
       const idUrl = reviewUrlCandidate(id)
       if (idUrl) {
         const url = resolveUrl(index, idUrl)
         if (url) owners.add(url)
       } else if (isReviewMintPubkey(id)) {
         const byKey = resolveId(index, id)
-        if (byKey) owners.add(byKey)
+        if (byKey) byIdentifier.add(byKey)
       }
     }
   }
@@ -193,10 +198,10 @@ export function mintUrlsForReviewEvent(
       // Legacy / current: d=mint pubkey (or other identifier IMF indexes). Only accept
       // pubkey-shaped or already-indexed identifiers — never arbitrary free text.
       const byKey = resolveId(index, dTag)
-      if (byKey) owners.add(byKey)
+      if (byKey) byIdentifier.add(byKey)
     }
   }
-  return owners
+  return owners.size > 0 ? owners : byIdentifier
 }
 
 /** NIP-01 replaceable preference: higher created_at wins; equal → lower hex event id. */

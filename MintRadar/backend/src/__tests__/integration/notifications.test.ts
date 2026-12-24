@@ -616,6 +616,25 @@ describe('POST /api/notifications/subscribe', () => {
   })
 })
 
+describe('POST /api/notifications/subscribe: many keys from one address (audit run-6)', () => {
+  it('10 new subscriptions an hour per address and mint; another mint and an existing row are not affected', async () => {
+    resolvesTo({ address: '1.2.3.4', family: 4 })
+    let thisMint = 0
+    query.mockImplementation(async () => ({ rowCount: 1, rows: [{ total: 0, this_mint: thisMint, other_relays: [] }] }))
+    const subscribe = async (mintUrl: string) => {
+      const { header } = await nip98Header(SUBSCRIBE_PATH, 'POST')
+      return post(SUBSCRIBE_PATH, { mintUrl, notifyOnDown: true, notifyOnUp: true, relays: ['wss://relay.example.com'] }, header)
+    }
+    for (let i = 0; i < 10; i++) expect((await subscribe('https://mint.example.com')).status).toBe(200)
+    const res = await subscribe('https://mint.example.com')
+    expect(res.status).toBe(429)
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0)
+    expect((await subscribe('https://other.example.com')).status).toBe(200)
+    thisMint = 1
+    expect((await subscribe('https://mint.example.com')).status).toBe(200)
+  })
+})
+
 describe('POST /api/notifications/unsubscribe', () => {
   it('requires NIP-98 auth', async () => {
     const res = await post(UNSUBSCRIBE_PATH, { mintUrl: 'https://mint.example.com' })

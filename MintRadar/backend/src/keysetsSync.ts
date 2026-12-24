@@ -3,7 +3,7 @@
 //
 // Schedule: a cron tick every 5 minutes, offset from the probe cycle (cron.ts). Every mint has ONE fixed slot of
 // KEYSETS_SLOTS_PER_HOUR (a hash of its URL), so each mint is visited once per hour and the load is spread over the
-// whole hour; inside a tick the mints go one at a time after a random start offset. A tick right after a suspected
+// whole hour; inside a tick a few mints go at a time (KEYSETS_CONCURRENCY) after a random start offset. A tick right after a suspected
 // vantage outage (probeCycle.ts) does nothing. A mint with a pending keysets change (mintChanges.ts) is visited once more
 // in the next tick (if online) and in its own slot even while offline (keysetsTickUrls).
 //
@@ -25,6 +25,10 @@ export const KEYSETS_SLOTS_PER_HOUR = 12
 /** Hard cap on keysets processed per mint; the rest is ignored (counted in the log line). */
 export const KEYSETS_MAX_PER_MINT = 32
 export const KEYSETS_FETCH_TIMEOUT_MS = 10_000
+/** Total time for one mint. When it runs out the keyset list is stored and the remaining id checks wait for the next visit. */
+export const KEYSETS_MINT_BUDGET_MS = 30_000
+/** Mints of a tick visited at a time, so a few slow ones cannot hold up the slot (audit run-6, finding 7). */
+export const KEYSETS_CONCURRENCY = 4
 export const KEYSETS_TICK_JITTER_MAX_MS = 45_000
 export const KEYSETS_MINT_PAUSE_MS = 1_000
 /** A vantage outage classified this recently (the previous probe cycle) skips the tick. */
@@ -156,8 +160,9 @@ export interface MintKeysetsResult {
 
 const EMPTY: MintKeysetsResult = { ok: false, requests: 0, keysets: 0, verified: 0, legacy: 0, invalid: 0, skipped: 0, ignored: 0, v3: 0, v3Verified: 0, v3Invalid: 0 }
 
-/** One mint: at most 1 + (number of active v1/v2/v3 keysets) requests. Never throws. */
-export async function collectMintKeysets(url: string, deps: KeysetsDeps): Promise<MintKeysetsResult> {
+/** One mint: at most 1 + (number of active v1/v2/v3 keysets) requests, none started after KEYSETS_MINT_BUDGET_MS. Never throws. */
+export async function collectMintKeysets(url: string, deps: KeysetsDeps, clock: () => number = Date.now): Promise<MintKeysetsResult> {
+  const deadline = clock() + KEYSETS_MINT_BUDGET_MS
   let requests = 1
   const listRaw = await deps.fetchJson(`${url}/v1/keysets`, RESPONSE_CAPS.mintKeysets)
   const parsed = listRaw === null ? null : parseKeysetsResponse(listRaw)
@@ -187,7 +192,7 @@ export async function collectMintKeysets(url: string, deps: KeysetsDeps): Promis
     if (ks.idVersion === 'legacy') legacy++
     const isV3 = isV3KeysetId(ks.id)
     if (isV3) v3++
-    if (ks.active && (ks.idVersion === 'v1' || ks.idVersion === 'v2' || isV3)) {
+    if (ks.active && (ks.idVersion === 'v1' || ks.idVersion === 'v2' || isV3) && clock() < deadline) {
       requests++
       const keysRaw = await deps.fetchJson(`${url}/v1/keys/${encodeURIComponent(ks.id)}`, RESPONSE_CAPS.mintKeys)
       const keys = keysRaw === null ? null : parseKeysResponse(keysRaw, ks.id)
@@ -294,7 +299,7 @@ export interface KeysetsTickOptions {
   listOnlineUrls?: () => Promise<string[]>
   /** Mints with a pending keysets value (mint_change_state.pending_keysets). */
   listPendingKeysets?: () => Promise<PendingKeysetsMint[]>
-  /** `${url}\n${firstSeenAt}` of the pending values already re-checked outside their slot (one extra fetch each). */
+  /** URLs of the mints already re-checked outside their slot since something became pending (one extra fetch each). */
   fastRechecked?: Set<string>
   /** ISO time of the last suspected vantage outage (probeCycle.getLastVantageOutageAt), or null. */
   lastVantageOutageAt?: () => string | null
@@ -324,8 +329,9 @@ let running = false
 
 /**
  * The mints one tick visits: the online mints of its slot; the mints of its slot with a pending keysets value even when
- * offline (a pending value must not wait for the mint to look online again); and, once per pending value, an online mint
- * with a pending value outside its slot (fast confirmation, the next tick instead of the next hour). Exported for tests.
+ * offline (a pending value must not wait for the mint to look online again); and, once until nothing is pending any more, an
+ * online mint with a pending value outside its slot (fast confirmation, the next tick instead of the next hour). Not once
+ * per VALUE: a mint whose list differs on every visit would be fetched in every tick (audit run-6). Exported for tests.
  */
 export function keysetsTickUrls(online: readonly string[], pending: readonly PendingKeysetsMint[], slot: number, fastRechecked: Set<string>): string[] {
   const onlineSet = new Set(online)
@@ -333,24 +339,23 @@ export function keysetsTickUrls(online: readonly string[], pending: readonly Pen
   const picked = new Set(urls)
   const live = new Set<string>()
   for (const p of pending) {
-    const key = `${p.url}\n${p.firstSeenAt}`
-    live.add(key)
+    live.add(p.url)
     if (picked.has(p.url)) continue
     if (keysetsSlotOf(p.url) === slot) {
       urls.push(p.url)
       picked.add(p.url)
-    } else if (onlineSet.has(p.url) && !fastRechecked.has(key)) {
-      fastRechecked.add(key)
+    } else if (onlineSet.has(p.url) && !fastRechecked.has(p.url)) {
+      fastRechecked.add(p.url)
       urls.push(p.url)
       picked.add(p.url)
     }
   }
-  // Forget re-checks of values that are no longer pending (confirmed, replaced or cleared).
+  // Forget re-checks of mints with nothing pending any more (confirmed or cleared).
   for (const k of fastRechecked) if (!live.has(k)) fastRechecked.delete(k)
   return urls
 }
 
-/** One cron tick: the mints of keysetsTickUrls, one at a time. Never throws; logs one counts-only line. */
+/** One cron tick: the mints of keysetsTickUrls, KEYSETS_CONCURRENCY at a time. Never throws; logs one counts-only line. */
 export async function runKeysetsTick(opts: KeysetsTickOptions = {}): Promise<KeysetsTickStats> {
   const now = opts.now ?? (() => new Date())
   const random = opts.random ?? Math.random
@@ -383,7 +388,10 @@ export async function runKeysetsTick(opts: KeysetsTickOptions = {}): Promise<Key
     const urls = keysetsTickUrls(online, pending, slot, opts.fastRechecked ?? sharedFastRechecked)
     stats.mints = urls.length
     if (urls.length > 0) await sleep(Math.floor(random() * KEYSETS_TICK_JITTER_MAX_MS))
-    for (let i = 0; i < urls.length; i++) {
+    let next = 0
+    const visit = async (): Promise<void> => {
+      const i = next++
+      if (i >= urls.length) return
       if (i > 0) await sleep(KEYSETS_MINT_PAUSE_MS)
       const r = await collectMintKeysets(urls[i]!, deps)
       stats.requests += r.requests
@@ -398,7 +406,9 @@ export async function runKeysetsTick(opts: KeysetsTickOptions = {}): Promise<Key
       } else {
         stats.failed++
       }
+      await visit()
     }
+    await Promise.all(Array.from({ length: KEYSETS_CONCURRENCY }, visit))
   } catch {
     // The list query failed: nothing was fetched or written; the next tick tries again.
     stats.failed++

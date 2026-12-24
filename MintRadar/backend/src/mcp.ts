@@ -463,6 +463,13 @@ export async function handleRpc(msg: unknown, deps: McpDeps = defaultDeps): Prom
 
 // ── HTTP ───────────────────────────────────────────────────────────────────────
 
+/** All /64 networks of one IPv6 /48 together, per minute. */
+export const MCP_RATE_LIMIT_PER_IPV6_48 = 300
+/** The /48 of a rateLimitKey() /64, or null for IPv4. */
+function ipv6Wide(key: string): string | null {
+  return key.endsWith('::/64') ? `${key.slice(0, -5).split(':').slice(0, 3).join(':')}::/48` : null
+}
+
 const ipStore = new Map<string, RateLimitEntry>()
 const globalStore = new Map<string, RateLimitEntry>()
 setInterval(() => {
@@ -501,13 +508,18 @@ router.all(MCP_PATH, (req: Request, res: Response): void => {
     return
   }
   const ip = rateLimitKey(req.ip ?? req.socket.remoteAddress)
-  const g = checkFixedWindow(globalStore, MCP_RATE_LIMIT_GLOBAL, 'all')
-  const r = g.allowed ? checkFixedWindow(ipStore, MCP_RATE_LIMIT_PER_IP, ip) : g
+  // The client's own limits first: a refused request must not use up the budget all clients share (audit run-6, finding 10).
+  // An IPv6 /48 (65,536 of the /64 keys) also has a limit of its own.
+  let r = checkFixedWindow(ipStore, MCP_RATE_LIMIT_PER_IP, ip)
+  const wide = ipv6Wide(ip)
+  if (r.allowed && wide !== null) r = checkFixedWindow(ipStore, MCP_RATE_LIMIT_PER_IPV6_48, wide)
+  const ownLimit = !r.allowed
+  if (r.allowed) r = checkFixedWindow(globalStore, MCP_RATE_LIMIT_GLOBAL, 'all')
   callsThisHour++
   if (!r.allowed) {
     limitedThisHour++
     res.setHeader('Retry-After', String(Math.max(1, Math.ceil((r.resetAt - Date.now()) / 1000))))
-    res.status(g.allowed ? 429 : 503).json(rpcError(null, -32000, 'Too many requests. See Retry-After.'))
+    res.status(ownLimit ? 429 : 503).json(rpcError(null, -32000, 'Too many requests. See Retry-After.'))
     return
   }
   const len = Number(req.headers['content-length'] ?? 0)

@@ -14,6 +14,7 @@ import { SimplePool, useWebSocketImplementation } from 'nostr-tools/pool'
 import type { Event as NostrEvent } from 'nostr-tools'
 import { RelayWebSocket } from './wsPolyfill.js'
 import type { ClientRequestArgs } from 'http'
+import pLimit from 'p-limit'
 import { pool } from './db.js'
 import { safeLookup, isWellFormedMintUrl, isAllowedRelayPort } from './ssrf.js'
 import { reserveDmSlot, releaseDmSlot, resetSummaryFlag, type DmSlot } from './dmQuota.js'
@@ -495,6 +496,14 @@ type DeliveryOutcome = 'sent' | 'failed' | 'dropped'
 
 interface RunStats { skippedRelays: number }
 
+/** Subscribers of one alert served at a time: one with silent relays costs up to 10 s and must not hold up the rest. */
+export const DM_CONCURRENCY = 15
+
+async function forEachSubscriber<T>(rows: readonly T[], deliver: (row: T) => Promise<void>): Promise<void> {
+  const limit = pLimit(DM_CONCURRENCY)
+  await Promise.all(rows.map(row => limit(() => deliver(row))))
+}
+
 // The subscriber's own stored relays (the browser sends their DM inbox relays, kind 10050, then their NIP-65 relays,
 // or the fixed list when they have none). Stored relays on a port other than 80/443 (accepted before the port rule
 // existed) are skipped, not deleted; the skips are only counted.
@@ -624,9 +633,9 @@ export async function notifyTlsExpiry(mintUrl: string, expiresAt: Date, now: Dat
       ).catch(err => console.error(`[notify] failed to release tls claim for ${row.pubkey.slice(0, 8)}…:`, err))
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
-    for (const row of rows) {
+    await forEachSubscriber(rows, async row => {
       count[await deliverDm(secretKey, row, mintUrl, message, `tls send error for mint=${mintUrl}`, releaseClaim, stats)]++
-    }
+    })
     console.log(`[notify] tls-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
     console.error(`[notify] notifyTlsExpiry error for mint=${mintUrl}:`, err)
@@ -673,9 +682,9 @@ export async function notifyMaintenance(mintUrl: string, eventId: string, starts
       ).catch(err => console.error(`[notify] failed to release maintenance claim for ${row.pubkey.slice(0, 8)}…:`, err))
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
-    for (const row of rows) {
+    await forEachSubscriber(rows, async row => {
       count[await deliverDm(secretKey, row, mintUrl, message, `maintenance send error for mint=${mintUrl}`, releaseClaim, stats)]++
-    }
+    })
     console.log(`[notify] maintenance-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
     console.error(`[notify] notifyMaintenance error for mint=${mintUrl}:`, err)
@@ -810,9 +819,9 @@ export async function notifySubscribers(
 
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
-    for (const row of rows) {
+    await forEachSubscriber(rows, async row => {
       count[await deliverDm(secretKey, row, mintUrl, message, `send error for mint=${mintUrl}`, releaseClaim, stats)]++
-    }
+    })
 
     console.log(
       `[notify] ${direction}-alert (checked ${checkedAt.toISOString()}) for ${mintUrl}: ` +
@@ -902,9 +911,9 @@ export async function notifyAlert(mintUrl: string, kind: AlertKind, facts: DmFac
 
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
-    for (const row of rows) {
+    await forEachSubscriber(rows, async row => {
       count[await deliverDm(secretKey, row, mintUrl, message, `${kind} send error for mint=${mintUrl}`, releaseClaim, stats)]++
-    }
+    })
     console.log(`[notify] ${kind}-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
     console.error('[notify] notifyAlert(%s) error for mint=%s:', kind, mintUrl, err)
@@ -1011,9 +1020,9 @@ export async function notifyMintChanges(mintUrl: string, notices: readonly Chang
 
     const count = { sent: 0, failed: 0, dropped: 0 }
     const stats: RunStats = { skippedRelays: 0 }
-    for (const row of rows) {
+    await forEachSubscriber(rows, async row => {
       count[await deliverDm(secretKey, row, mintUrl, message, `change send error for mint=${mintUrl}`, releaseClaim, stats)]++
-    }
+    })
     console.log(`[notify] change-alert for ${mintUrl}: claimed ${rows.length}, ${summaryLine(count.sent, count.failed, count.dropped, stats.skippedRelays)}`)
   } catch (err) {
     console.error('[notify] notifyMintChanges error for mint=%s:', mintUrl, err)

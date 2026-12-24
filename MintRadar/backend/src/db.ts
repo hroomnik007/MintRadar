@@ -836,6 +836,21 @@ export async function pruneOldMintChanges(): Promise<number> {
   return result.rowCount ?? 0
 }
 
+/** A keyset its mint stopped listing is deleted this long after it was last seen. */
+export const KEYSETS_RETENTION_DAYS = 90
+
+/**
+ * Keysets a mint no longer lists, whatever their `active` flag (it stays as last seen). Compared with the mint's own last
+ * successful keysets check, so an offline mint keeps the list Mint Detail and the Token Inspector fall back to.
+ */
+export async function pruneOldKeysets(): Promise<number> {
+  const result = await pool.query(
+    `DELETE FROM mint_keysets k USING mints m
+      WHERE m.url = k.url AND k.last_seen_at < m.keysets_checked_at - INTERVAL '${KEYSETS_RETENTION_DAYS} days'`
+  )
+  return result.rowCount ?? 0
+}
+
 // 30-day retention: a subscription not touched (created/updated) in 30 days
 // is dropped. Returns the deleted row count for cron logging.
 export async function pruneOldNotificationSubscriptions(): Promise<number> {

@@ -120,6 +120,19 @@ describe('protocol', () => {
     expect(res.body.error.code).toBe(-32000)
   })
 
+  it('one client over its limit does not use up the budget of the others (audit run-6)', async () => {
+    const ping = (ip: string) => request(app).post('/api/mcp').set('X-Forwarded-For', ip).send({ jsonrpc: '2.0', id: 1, method: 'ping' })
+    for (let i = 0; i < 1250; i++) await ping('203.0.113.7')
+    expect((await ping('203.0.113.7')).status).toBe(429)
+    expect((await ping('203.0.113.8')).status).toBe(200)
+  }, 30_000)
+
+  it('the /64 networks of one IPv6 /48 share a limit of 300', async () => {
+    const ping = (n: number) => request(app).post('/api/mcp').set('X-Forwarded-For', `2001:db8:1:${n.toString(16)}::1`).send({ jsonrpc: '2.0', id: 1, method: 'ping' })
+    for (let i = 0; i < 300; i++) expect((await ping(i)).status).toBe(200)
+    expect((await ping(301)).status).toBe(429)
+  }, 30_000)
+
   it('MCP_ENABLED=off answers 404', async () => {
     process.env['MCP_ENABLED'] = 'off'
     expect((await rpc('ping')).status).toBe(404)

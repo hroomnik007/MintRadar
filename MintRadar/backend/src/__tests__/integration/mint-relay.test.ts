@@ -86,6 +86,40 @@ describe('GET /api/mint/relay', () => {
   })
 })
 
+describe('GET /api/mint/relay: a hostile mint or visitor (audit run-6)', () => {
+  const id = (i: number) => `/v1/keys/00${i.toString(16).padStart(14, '0')}`
+
+  it('keeps an error answer for 30 s instead of asking the mint again', async () => {
+    safeFetch.mockResolvedValue(jsonRes(429, { detail: 'slow down' }))
+    for (let i = 0; i < 5; i++) expect((await get(id(1))).status).toBe(429)
+    expect(safeFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks one mint at most 60 times a minute, from all addresses; cached paths still answer', async () => {
+    safeFetch.mockResolvedValue(jsonRes(200, {}))
+    for (let i = 0; i < 60; i++) expect((await get(id(i), MINT, `203.0.113.${i + 1}`)).status).toBe(200)
+    const res = await get(id(60), MINT, '203.0.113.200')
+    expect(res.status).toBe(429)
+    expect(res.body).toEqual({ error: 'mint_busy' })
+    expect(res.headers['retry-after']).toBe('60')
+    expect((await get(id(0), MINT, '203.0.113.200')).status).toBe(200)
+    expect(safeFetch).toHaveBeenCalledTimes(60)
+  })
+
+  it('holds a limited number of bytes and refuses an oversized keyset', async () => {
+    const relay = await import('../../mintRelay.js')
+    const answer = (bytes: number) => jsonRes(200, 'x'.repeat(bytes))
+    safeFetch.mockResolvedValue(answer(relay.RELAY_KEYSET_MAX_BYTES))
+    expect(await relay.relayGet(MINT, '/v1/keys/00aabbccddeeff')).toBeNull()
+    for (let i = 0; i < 300; i++) {
+      safeFetch.mockResolvedValue(answer(relay.RELAY_KEYSET_MAX_BYTES - 10))
+      expect(await relay.relayGet(`https://m${i}.example`, '/v1/keys/00aabbccddeeff')).not.toBeNull()
+      expect(relay.relayCacheBytes()).toBeLessThanOrEqual(relay.RELAY_CACHE_MAX_BYTES)
+    }
+    expect(relay.relayCacheBytes()).toBeGreaterThan(relay.RELAY_CACHE_MAX_BYTES / 2)
+  })
+})
+
 describe('POST /api/mint/relay (checkstate)', () => {
   it('forwards only the validated Ys', async () => {
     safeFetch.mockResolvedValue(jsonRes(200, { states: [{ Y, state: 'UNSPENT' }] }))

@@ -606,7 +606,9 @@ async function dispatch(url: string, changes: StoredChange[], notify: (url: stri
   if (changes.length === 0) return
   console.log(`[changes] ${url}: ${changes.map(c => c.type).join(', ')}`)
   const notices = noticesOf(changes)
-  if (enabled && notices.length > 0) await notify(url, notices)
+  // Not awaited: this runs inside the probe, and the network failures of a cycle are stored only after its last mint, so
+  // slow subscriber relays would delay them for every mint (audit run-6, finding 6). notify never throws.
+  if (enabled && notices.length > 0) void notify(url, notices).catch(err => console.error('[changes] notify failed for %s:', url, err))
 }
 
 /** Called by the probe after a successful /v1/info. Never throws: a failure here must not touch the probe result. */
@@ -709,6 +711,9 @@ export function pendingOf(src: PendingSource | null | undefined): PendingChanges
   return { firstSeenAt: new Date(first).toISOString(), diff }
 }
 
+/** At most this many keysets of one mint in GET /api/mints/changes, the most recently seen first. */
+export const KEYSETS_SEEN_MAX = 200
+
 /** When MintRadar first and last saw each keyset of the mint in a keysets check (mint_keysets), ordered by id. */
 export interface KeysetSeenRow { id: string; firstSeenAt: string; lastSeenAt: string }
 
@@ -727,7 +732,11 @@ export async function listMintChanges(url: string, limit: number = ROUTE_CHANGES
       `SELECT change_type, field, old_value, new_value, observed_at, first_seen_at
          FROM mint_changes WHERE url = $1 ORDER BY observed_at DESC, id DESC LIMIT $2`, [url, limit]),
     pool.query('SELECT tracking_since, info, keysets, pending_keysets, pending_keysets_first_seen_at, pending_info FROM mint_change_state WHERE url = $1', [url]),
-    pool.query('SELECT keyset_id, first_seen_at, last_seen_at FROM mint_keysets WHERE url = $1 ORDER BY keyset_id', [url]),
+    // The newest KEYSETS_SEEN_MAX, then by id: a mint that keeps inventing ids cannot grow the answer (audit run-6).
+    pool.query(
+      `SELECT keyset_id, first_seen_at, last_seen_at FROM (
+         SELECT keyset_id, first_seen_at, last_seen_at FROM mint_keysets WHERE url = $1 ORDER BY last_seen_at DESC, keyset_id LIMIT $2
+       ) k ORDER BY keyset_id`, [url, KEYSETS_SEEN_MAX]),
   ])
   const st = state.rows[0] as Record<string, unknown> | undefined
   const since = st?.['tracking_since'] as Date | string | undefined

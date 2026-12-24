@@ -9,8 +9,9 @@ import { MintFavicon } from '@/components/mint/MintFavicon'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { LoadError } from '@/components/LoadError'
 import { useNow } from '@/hooks/useNow'
-import { parseCashuToken, formatTokenAmount, decodeTokenWithMint, checkTokenSpentState, classifySignatureCheck, classifySpentCheck, tokenActionState, amountCarriesCurrencySymbol, stripTokenWhitespace, InvalidMintUrlError, UnsupportedKeysetError, tokenFeeFacts, localProofKeysetIds, unspentConfidence, unknownKeysetIds, type SignatureCheck, type TokenInfo, type TokenSpentCheck, type TokenFeeFacts } from '@/utils/cashuToken'
+import { parseCashuToken, formatTokenAmount, decodeTokenWithMint, checkTokenSpentState, classifySignatureCheck, classifySpentCheck, tokenActionState, amountCarriesCurrencySymbol, stripTokenWhitespace, assertProbeableMintUrl, InvalidMintUrlError, UnsupportedKeysetError, tokenFeeFacts, localProofKeysetIds, unspentConfidence, unknownKeysetIds, type SignatureCheck, type TokenInfo, type TokenSpentCheck, type TokenFeeFacts } from '@/utils/cashuToken'
 import { feeUnitLabel, formatFeeRate } from '@/utils/feesLimits'
+import { askIsTrackedMint } from '@/utils/mintRequest'
 import { startTokenRun, classifyRunError, createRunGuard, type TokenRun } from '@/utils/tokenRun'
 import { normalizeMintUrl, reliabilityColor, reliabilityScoreInfo, displayName as mintDisplayName, cardReliabilityLabel, cardLightningLabel, computeDuplicateMintNames } from '@/utils/mintFormatting'
 import { PaymentRequestInspector } from '@/components/PaymentRequestInspector'
@@ -205,7 +206,9 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
 
   // A tracked mint is contacted through our server (/api/mint/relay), so it does not see the visitor's address; an
   // untracked one is still contacted by the browser (owner decision 2026-12-13, review U5).
-  const isTrackedMint = (mint: string): boolean => knownMap.has(normalizeMintUrl(mint)) || knownMap.has(mint)
+  // While the list is missing our server is asked, so a tracked mint is never mistaken for an untracked one.
+  const isTrackedMint = async (mint: string, signal: AbortSignal): Promise<boolean> =>
+    knownMap.has(normalizeMintUrl(mint)) || knownMap.has(mint) || (list !== 'ready' && await askIsTrackedMint(normalizeMintUrl(mint), signal))
 
   const mintInfo = useMemo(() => {
     if (!result) return null
@@ -293,7 +296,9 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     let outcome: VerifyResult | null
     let facts: TokenFeeFacts | null = null
     try {
-      const decoded = await run.race(decodeTokenWithMint(token, { run, viaRelay: isTrackedMint(info.mint) }))
+      assertProbeableMintUrl(info.mint)
+      const viaRelay = await run.race(isTrackedMint(info.mint, run.signal))
+      const decoded = await run.race(decodeTokenWithMint(token, { run, viaRelay }))
       facts = decoded.keysets
       // Only a DLEQ that was present AND checked AND failed is "invalid"; a missing DLEQ
       // or an unresolved keyset is never evidence against the token (see classifySignatureCheck).
@@ -341,7 +346,9 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     let outcome: SpentCheckResult | null
     try {
       const tokenMint = parseCashuToken(token).info?.mint
-      const data = await run.race(checkTokenSpentState(token, { run, viaRelay: tokenMint !== undefined && isTrackedMint(tokenMint) }))
+      if (tokenMint !== undefined) assertProbeableMintUrl(tokenMint)
+      const viaRelay = tokenMint !== undefined && await run.race(isTrackedMint(tokenMint, run.signal))
+      const data = await run.race(checkTokenSpentState(token, { run, viaRelay }))
       outcome = { status: 'ok', data }
     } catch (err) {
       if (err instanceof InvalidMintUrlError) {

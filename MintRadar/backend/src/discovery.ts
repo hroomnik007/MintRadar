@@ -5,7 +5,7 @@ import { RelayWebSocket } from './wsPolyfill.js'
 import { pool } from './db.js'
 import { setAppState, DISCOVERY_LAST_SUCCESS_KEY } from './appState.js'
 import { probeMintToDb, isFunctioningCashuMint } from './prober.js'
-import { checkMintAdmission } from './mintAdmission.js'
+import { checkMintAdmission, baseDomain, MAX_MINTS_PER_BASE_DOMAIN } from './mintAdmission.js'
 import { safeFetch, readJsonLimited, RESPONSE_CAPS } from './ssrf.js'
 
 // Fast string-based pre-filter. isSafeUrl() in probeMintToDb is the authoritative SSRF
@@ -153,6 +153,62 @@ export const ANNOUNCEMENT_UPSERT_SQL =
        THEN EXCLUDED.nostr_announce_d ELSE mints.nostr_announce_d END
    RETURNING (xmax = 0) AS inserted`
 
+/** An announcement dated further ahead than this is ignored: it would block every later one for the same mint. */
+export const ANNOUNCEMENT_MAX_FUTURE_S = 15 * 60
+const MAX_D_TAG_LENGTH = 2048
+/** Untracked URLs one run may probe. Events are free, and each URL costs up to two requests of 10 s. */
+export const DISCOVERY_MAX_NEW_URLS_PER_RUN = 100
+
+/** False for an announcement whose time or `d` cannot be stored: such an event is skipped, an older good one counts. */
+export function isStorableAnnouncement(createdAt: number, dTag: string | null, nowS = Math.floor(Date.now() / 1000)): boolean {
+  if (!Number.isSafeInteger(createdAt) || createdAt <= 0 || createdAt > nowS + ANNOUNCEMENT_MAX_FUTURE_S) return false
+  // eslint-disable-next-line no-control-regex
+  return dTag === null || (dTag.length <= MAX_D_TAG_LENGTH && !/[\u0000-\u001f\u007f]/.test(dTag))
+}
+
+/**
+ * The URLs a run looks at: every tracked one, and of the untracked ones at most MAX_MINTS_PER_BASE_DOMAIN per base domain
+ * (more could never be added) and `max` in all. Over `max` the choice is random, so a flood of junk URLs cannot keep the
+ * same honest mint out of every run (audit run-6, finding 11).
+ */
+export function limitCandidates(urls: Iterable<string>, tracked: ReadonlySet<string>, max: number, random: () => number = Math.random): string[] {
+  const known: string[] = []
+  const fresh: string[] = []
+  const perBase = new Map<string, number>()
+  for (const url of urls) {
+    if (tracked.has(url)) { known.push(url); continue }
+    let base: string
+    try { base = baseDomain(new URL(url).hostname) } catch { continue }
+    const n = perBase.get(base) ?? 0
+    if (n >= MAX_MINTS_PER_BASE_DOMAIN) continue
+    perBase.set(base, n + 1)
+    fresh.push(url)
+  }
+  if (fresh.length <= max) return [...known, ...fresh]
+  const picked = fresh.map(url => ({ url, r: random() })).sort((a, b) => a.r - b.r).slice(0, Math.max(0, max)).map(x => x.url)
+  return [...known, ...picked]
+}
+
+let discoveryRunning = false
+/** One discovery round: Nostr, then audit.8333.space. Each part fails alone and rounds never overlap. */
+export async function runDiscovery(
+  parts: ReadonlyArray<() => Promise<number>> = [discoverMintsFromNostr, discoverMintsFromApi],
+): Promise<boolean> {
+  if (discoveryRunning) {
+    console.warn('[discovery] previous run still going, skipping this one')
+    return false
+  }
+  discoveryRunning = true
+  try {
+    for (const part of parts) {
+      try { await part() } catch (err) { console.error('[discovery] run failed:', err instanceof Error ? err.message : err) }
+    }
+  } finally {
+    discoveryRunning = false
+  }
+  return true
+}
+
 export async function discoverMintsFromNostr(): Promise<number> {
   // Always install 'ws' as globalThis.WebSocket — see nostrService.ts for why
   // this must not be guarded by `if (!globalThis.WebSocket)`: Node 22's native
@@ -224,9 +280,10 @@ export async function discoverMintsFromNostr(): Promise<number> {
           const h = parsed.hostname.toLowerCase().replace(/\.$/, '')
           if (isObviouslyPrivate(h)) continue
           const nurl = normalizeUrl(raw)
+          const dTag = event.tags.find((t: string[]) => t[0] === 'd')
+          if (!isStorableAnnouncement(event.created_at, dTag?.[1] || null)) continue
           const prev = discovered38172.get(nurl)
           if (!prev || event.created_at > prev.createdAt) {
-            const dTag = event.tags.find((t: string[]) => t[0] === 'd')
             discovered38172.set(nurl, {
               id: event.id,
               createdAt: event.created_at,
@@ -291,24 +348,41 @@ export async function discoverMintsFromNostr(): Promise<number> {
   // NIP-87 events are untrusted input: a new URL must pass the new-mint caps (mintAdmission.ts, the 'nostr' budget, so
   // published events cannot use up the slots for mints people add by hand) and then work as a mint (/v1/info + /v1/keys).
   let refused = 0
-  for (const [url, meta] of discovered38172) {
-    if (!(await checkMintAdmission(url, 'nostr')).ok) { refused++; continue }
-    if (!(await isFunctioningCashuMint(url))) continue
-    const r = await pool.query(ANNOUNCEMENT_UPSERT_SQL, [url, meta.createdAt, meta.id, meta.pubkey, meta.dTag])
-    // rowCount is 1 for a DO UPDATE as well; (xmax = 0) is true only for a row that was really inserted.
-    if (r.rows[0]?.['inserted'] === true) added38172++
+  const trackedRes = await pool.query('SELECT url FROM mints')
+  const tracked = new Set((trackedRes.rows as Array<{ url: string }>).map(r => r.url))
+  const announced = limitCandidates(discovered38172.keys(), tracked, DISCOVERY_MAX_NEW_URLS_PER_RUN)
+  for (const url of announced) {
+    const meta = discovered38172.get(url)!
+    // One bad row must not end the run (audit run-6, finding 3).
+    try {
+      if (!(await checkMintAdmission(url, 'nostr')).ok) { refused++; continue }
+      if (!(await isFunctioningCashuMint(url))) continue
+      const r = await pool.query(ANNOUNCEMENT_UPSERT_SQL, [url, meta.createdAt, meta.id, meta.pubkey, meta.dTag])
+      // rowCount is 1 for a DO UPDATE as well; (xmax = 0) is true only for a row that was really inserted.
+      if (r.rows[0]?.['inserted'] === true) added38172++
+    } catch (err) {
+      console.error('[discovery] announcement skipped:', err instanceof Error ? err.message : err)
+    }
   }
   console.log(`[discovery] kind:38172 found ${discovered38172.size} mints, added ${added38172} new`)
 
   let added38000 = 0
-  for (const url of discovered38000) {
-    if (!(await checkMintAdmission(url, 'nostr')).ok) { refused++; continue }
-    if (!(await isFunctioningCashuMint(url))) continue
-    const r = await pool.query(
-      `INSERT INTO mints (url, is_known, added_via) VALUES ($1, true, 'nostr') ON CONFLICT (url) DO NOTHING`,
-      [url]
-    )
-    if ((r.rowCount ?? 0) > 0) added38000++
+  // A review only ever adds a mint, so a tracked URL needs no probe; both kinds share the budget of new URLs.
+  const newAnnounced = announced.filter(url => !tracked.has(url))
+  const seen = new Set([...tracked, ...newAnnounced])
+  const reviewed = limitCandidates([...discovered38000].filter(url => !seen.has(url)), tracked, DISCOVERY_MAX_NEW_URLS_PER_RUN - newAnnounced.length)
+  for (const url of reviewed) {
+    try {
+      if (!(await checkMintAdmission(url, 'nostr')).ok) { refused++; continue }
+      if (!(await isFunctioningCashuMint(url))) continue
+      const r = await pool.query(
+        `INSERT INTO mints (url, is_known, added_via) VALUES ($1, true, 'nostr') ON CONFLICT (url) DO NOTHING`,
+        [url]
+      )
+      if ((r.rowCount ?? 0) > 0) added38000++
+    } catch (err) {
+      console.error('[discovery] reviewed mint skipped:', err instanceof Error ? err.message : err)
+    }
   }
   console.log(`[discovery] kind:38000 found ${discovered38000.size} mints, added ${added38000} new`)
   if (refused > 0) console.warn(`[discovery] ${refused} new URL(s) refused by the new-mint caps (mintAdmission.ts)`)

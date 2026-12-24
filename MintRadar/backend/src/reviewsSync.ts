@@ -78,6 +78,8 @@ export const REVIEW_SYNC_RELAYS = [
 ]
 
 const REVIEW_INSERT_BATCH = 1000
+/** A review dated further ahead than this is ignored (clock differences are minutes, not days). */
+export const REVIEW_MAX_FUTURE_S = 86_400
 
 export interface SyncedReview {
   eventId: string
@@ -89,9 +91,14 @@ export interface SyncedReview {
 
 export function dedupeAndParseReviewEvents(
   events: { id: string; pubkey: string; content?: string; tags: string[][]; created_at: number }[],
+  nowMs: number = Date.now(),
 ): SyncedReview[] {
   const byPubkey = new Map<string, (typeof events)[number]>()
+  const maxCreatedAt = Math.floor(nowMs / 1000) + REVIEW_MAX_FUTURE_S
   for (const e of events) {
+    // A time that is not a whole number cannot be stored (one such row would fail the whole mint), and one far in the
+    // future would shadow every later review of its author. Skipped before it can replace a good event.
+    if (!Number.isSafeInteger(e.created_at) || e.created_at < 0 || e.created_at > maxCreatedAt) continue
     const existing = byPubkey.get(e.pubkey)
     if (!existing || isPreferredReplaceable(e, existing)) byPubkey.set(e.pubkey, e)
   }
@@ -438,7 +445,7 @@ export async function runReviewsSync(deps: ReviewsSyncDeps): Promise<ReviewsSync
   let persistFailed = 0
   for (const url of urls) {
     if (!covered.has(url)) continue
-    const reviews = dedupeAndParseReviewEvents(byMint.get(url) ?? [])
+    const reviews = dedupeAndParseReviewEvents(byMint.get(url) ?? [], deps.now())
     try {
       await deps.persist(url, reviews)
       updated++
@@ -536,7 +543,8 @@ export async function pruneMisattributedReviews(
 
 async function loadMintReviewIdentities(): Promise<MintReviewIdentity[]> {
   const { rows } = await pool.query(
-    'SELECT url, pubkey, nostr_announce_pubkey, nostr_announce_d FROM mints',
+    // The oldest row first: buildMintReviewIndex gives an identifier claimed by several mints to the first one.
+    'SELECT url, pubkey, nostr_announce_pubkey, nostr_announce_d FROM mints ORDER BY discovered_at ASC NULLS LAST, url ASC',
   )
   return (rows as Array<{
     url: string

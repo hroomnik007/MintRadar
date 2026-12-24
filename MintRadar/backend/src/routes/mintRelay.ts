@@ -23,7 +23,13 @@ router.get('/api/mint/relay', (req: Request, res: Response): void => {
   trackedMintUrl(req.query['mint'])
     .then(async mint => {
       if (!mint) { relayError(res, 404, 'not_tracked'); return }
-      send(res, await relayGet(mint, path))
+      const answer = await relayGet(mint, path)
+      if (answer === 'busy') {
+        res.setHeader('Retry-After', '60')
+        relayError(res, 429, 'mint_busy')
+        return
+      }
+      send(res, answer)
     })
     .catch((err: unknown) => {
       if (IS_DEV) console.error('[/api/mint/relay]', err)

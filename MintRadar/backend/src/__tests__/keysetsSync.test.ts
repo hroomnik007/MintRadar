@@ -313,7 +313,7 @@ describe('slots and the tick', () => {
       return { deps, visited, stored }
     }
 
-    it('an online pending mint outside its slot is re-checked in the NEXT tick, once per pending value', async () => {
+    it('an online pending mint outside its slot is re-checked in the NEXT tick, once until nothing is pending', async () => {
       const other = outSlot(3)[0]!
       const fast = new Set<string>()
       const pending = [{ url: other, firstSeenAt: 111 }]
@@ -325,8 +325,11 @@ describe('slots and the tick', () => {
       expect(await run(minute(3))).toEqual([...inSlot(3), other])
       // the same pending value again (the re-check did not confirm, e.g. it failed): not every tick, it waits for its slot
       expect(await run(minute(4))).toEqual(inSlot(4).filter(u => u !== other).concat(keysetsSlotOf(other) === 4 ? [other] : []))
-      // a NEW pending value (another firstSeenAt) gets its own fast re-check
-      expect(await run(minute(3), [{ url: other, firstSeenAt: 222 }])).toContain(other)
+      // a list that differs on every visit gets no further fast re-check (audit run-6, finding 7)...
+      expect(await run(minute(3), [{ url: other, firstSeenAt: 222 }])).not.toContain(other)
+      // ...until the pending value was confirmed or cleared
+      await run(minute(3), [])
+      expect(await run(minute(3), [{ url: other, firstSeenAt: 333 }])).toContain(other)
     })
 
     it('an OFFLINE mint with a pending value is still fetched in its own slot, never outside it', () => {

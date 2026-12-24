@@ -131,12 +131,11 @@ describe('parseReviewRatingAndComment', () => {
     })
   })
 
-  describe('malformed rating tag (documents current NaN behavior)', () => {
-    it('yields NaN rating for a non-numeric rating tag with no content fallback', () => {
-      // parseInt('abc') = NaN; NaN passes the range guard untouched and no
-      // content marker matches. NaN serializes to null over JSON downstream.
+  describe('malformed rating tag', () => {
+    it('is no rating (null, never NaN) for a non-numeric or empty rating tag with no content fallback', () => {
       const result = parseReviewRatingAndComment([['rating', 'abc']], 'body')
-      expect(Number.isNaN(result.rating)).toBe(true)
+      expect(result.rating).toBeNull()
+      expect(parseReviewRatingAndComment([['rating']], 'body').rating).toBeNull()
       expect(result.comment).toBe('body')
     })
 

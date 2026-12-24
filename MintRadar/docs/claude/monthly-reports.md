@@ -28,7 +28,7 @@ Consequences: October 2026 has no payment table; November covers 3 weeks (10 to 
 - **Baseline**: no frozen previous month. No comparisons, no movers, no "came back", NUT section shows counts instead of changes.
 - NUT counts are shown as "48 of 48": the denominator `nuts.known` = live mints whose NUT list at month end is known (reports frozen before 2026-11-30 lack it; `publicReport` fills it from `perMint`).
 - **Rebuilt**: frozen more than a day after the month closed ("Built from history" in the archive, its own line on the page).
-- **Facts** (the delta rule, N1): joined with 7+ days online, went quiet, came back, movers, upgrades (only when 2 or more), NUTs changed by 2+ mints, average uptime moved 0.5+ points, payment rows with 50 %+ failed on the mint.
+- **Facts** (the delta rule, N1): joined with 7+ days online, went quiet, came back, movers, upgrades (only when 2 or more; one line per mint, first to last version of the month, and only the number with a known pre-release word, because the version is the mint's own text), NUTs changed by 2+ mints, average uptime moved 0.5+ points, payment rows with 50 %+ failed on the mint.
 
 ## Storage and jobs (backend/src/monthlyReportStore.ts)
 - Table `monthly_reports (month PK 'YYYY-MM', frozen_at, report JSONB, nostr_event_id, nostr_published_at)`, created in `db.ts`, never pruned. Mint facts only (aggregates, versions, NUT lists, review counts); no pubkeys, no review text, nothing about visitors.

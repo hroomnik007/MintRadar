@@ -100,7 +100,7 @@ export async function runProbeCycle(urls: string[]): Promise<void> {
         // The window is shown on the Mints page (GET /api/probe-gaps); a failed write only loses the banner.
         await recordVantageGap().catch(err => logCronError('vantage gap record', err))
         console.log(
-          `[probe] suspected vantage outage: ${decision.failed} of ${decision.previousOnline} previously online mints failed (network errors), ` +
+          `[probe] suspected vantage outage: ${decision.failed} of ${decision.previousOnline} previously online base domains failed (network errors), ` +
           `${decision.seenUp} of ${decision.covered} covered failures seen up by cashu.info: this cycle's failures are not recorded`,
         )
         return

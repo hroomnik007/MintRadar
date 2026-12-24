@@ -239,6 +239,17 @@ export function checkDiscoverRateLimit(ip: string, source: DiscoverSource): bool
   return checkWindowedLimit(discoverRateLimitStoreFor(source), max, ip)
 }
 
+// NEW subscriptions to one mint from one address per hour. Keys are free, and every fake subscriber costs seconds of the
+// DM run of that mint (audit run-6, finding 6). Per address AND mint: a cap per mint alone would lock out real people.
+export const NEW_SUBSCRIPTIONS_PER_ADDRESS_AND_MINT = 10
+export const newSubscriptionRateLimitStore = new Map<string, RateLimitEntry>()
+export function newSubscriptionKey(address: string, mintUrl: string): string {
+  return `${address} ${mintUrl}`
+}
+export function checkNewSubscriptionRateLimit(address: string, mintUrl: string): boolean {
+  return checkWindowedLimit(newSubscriptionRateLimitStore, NEW_SUBSCRIPTIONS_PER_ADDRESS_AND_MINT, newSubscriptionKey(address, mintUrl))
+}
+
 export function checkNotifySubscribeRateLimit(pubkey: string): boolean {
   return checkWindowedLimit(notifySubscribeRateLimitStore, NOTIFY_RATE_LIMIT_MAX, pubkey)
 }
@@ -257,7 +268,7 @@ export function checkNotifyTestRateLimit(pubkey: string): boolean {
 
 setInterval(() => {
   const now = Date.now()
-  for (const store of [submitRateLimitStore, discoverAutoRateLimitStore, discoverBulkRateLimitStore, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore]) {
+  for (const store of [submitRateLimitStore, discoverAutoRateLimitStore, discoverBulkRateLimitStore, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore, newSubscriptionRateLimitStore]) {
     for (const [key, entry] of store) {
       if (now >= entry.resetAt) store.delete(key)
     }

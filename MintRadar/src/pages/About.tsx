@@ -14,7 +14,7 @@ import './About.css'
 const REPO_URL = 'https://github.com/hroomnik007/MintRadar'
 const NPUB = 'npub1zatej55x47xzhnw06yarqr5ugz7y5el8vygcckek24e5qmrtx77qnmd6rg'
 const NIP05 = 'wildcitizen7@mintradar.org'
-const PRIVACY_UPDATED = '13 December 2026'
+const PRIVACY_UPDATED = '24 December 2026'
 const RULES_UPDATED = '17 October 2026'
 
 // Scrolls the element named by the URL hash into view and moves keyboard focus to it. The
@@ -132,7 +132,7 @@ export default function About() {
             <li>
               <strong>Server logs:</strong> the web server keeps ordinary access logs. A line records your IP
               address, the time, the page you asked for, the response status, and the user agent and referrer your
-              browser sent. We keep them to debug errors and spot abuse. They are not combined with anything else,
+              browser sent, and whether another website started the request. We keep them to debug errors and spot abuse. They are not combined with anything else,
               and they are not sold or shared. The IP address is not anonymised. Logs are kept about 14 days.
             </li>
             <li>

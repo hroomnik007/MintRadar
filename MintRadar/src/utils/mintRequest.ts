@@ -52,6 +52,25 @@ export function relayEndpoint(endpoint: string, mintUrl: string, origin: string)
   return `${origin}/api/mint/relay?mint=${encodeURIComponent(`${base.origin}${prefix}`)}&path=${encodeURIComponent(path)}`
 }
 
+/**
+ * Is this mint tracked, asked from our server while the mint list is missing (loading or failed)? The relay answers 404
+ * `not_tracked` only for an untracked mint. Anything else, also no answer, counts as tracked: the check then goes through
+ * the relay or fails, and never shows the visitor's address to a tracked mint (audit run-6, finding 13).
+ */
+export async function askIsTrackedMint(mintUrl: string, signal?: AbortSignal): Promise<boolean> {
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  const endpoint = relayEndpoint(`${mintUrl.replace(/\/+$/, '')}/v1/info`, mintUrl, origin)
+  if (!endpoint) return true
+  try {
+    const res = await fetch(endpoint, { credentials: 'omit', ...(signal ? { signal } : {}) })
+    if (res.status !== 404) return true
+    const body: unknown = await res.json()
+    return !(typeof body === 'object' && body !== null && (body as { error?: unknown }).error === 'not_tracked')
+  } catch {
+    return true
+  }
+}
+
 export function createMintWallet(mintUrl: string, unit: string, run?: TokenRun, deps: MintRequestDeps = {}, viaRelay = false): Wallet {
   const { MintCtor = Mint, WalletCtor = Wallet, requestTimeoutMs = REQUEST_TIMEOUT_MS } = deps
   if (!run && !viaRelay) return new WalletCtor(mintUrl, { unit })

@@ -676,7 +676,7 @@ describe('vantage outage interaction', () => {
   // mints (probeCycle.test.ts: "failures are not recorded"), so the snapshot the publisher reads is exactly the one of
   // the cycle before. This pins the premise (the scenario IS classified) and the consequence (no event, no relay call).
   it('a classified outage cycle leaves every mint as it was: no state-change event is produced', async () => {
-    const urls = Array.from({ length: 50 }, (_, i) => `https://mint${i + 1}.example.com`)
+    const urls = Array.from({ length: 50 }, (_, i) => `https://mint.example${i + 1}.com`)
     const results = new Map<string, VantageMintResult>(urls.map(u => [u, { previousOnline: true, failureKind: 'dns' }]))
     const cashu = new Map<string, VantageCashuInfo>(urls.map(u => [u, { state: 'ok', checkAgeMs: 2 * 60_000 }]))
     expect(evaluateVantageOutage(results, cashu).classified).toBe(true)

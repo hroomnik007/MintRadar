@@ -9,7 +9,9 @@
 // Y values. The body is rebuilt from the validated Ys, so no other field can be forwarded. Ys are never logged or stored.
 //
 // Our address must not get banned by a mint (owner, 2026-12-13): the GETs come from the cache (one shared request per
-// mint and path in flight), and checkstate is limited per visitor address (rateLimits.ts) and per mint (here).
+// mint and path in flight; a failed answer is kept 30 s), requests that miss the cache are limited per mint, and checkstate is
+// limited per visitor address (rateLimits.ts) and per mint (here). The cache is limited by bytes as well as entries, since a
+// mint chooses the size of its answers (audit run-6, findings 8 and 9).
 import { pool } from './db.js'
 import { normalizeUrl } from './discovery.js'
 import { isAllowedUrl } from './allowlist.js'
@@ -17,6 +19,13 @@ import { safeFetch, readBodyLimited, RESPONSE_CAPS } from './ssrf.js'
 
 export const RELAY_CACHE_TTL_MS = 10 * 60_000
 export const RELAY_CACHE_MAX_ENTRIES = 500
+/** A failed or error answer is repeated from here for this long instead of asking the mint again. */
+export const RELAY_ERROR_TTL_MS = 30_000
+export const RELAY_CACHE_MAX_BYTES = 48 * 1024 * 1024
+/** One keyset is a few KB (at most 128 keys). */
+export const RELAY_KEYSET_MAX_BYTES = 256 * 1024
+/** GETs to ONE mint that the cache could not answer, from all visitors together, per minute. */
+export const RELAY_MISSES_PER_MINT_PER_MINUTE = 60
 export const RELAY_TIMEOUT_MS = 8_000
 /** cashu-ts sends checkstate in chunks of the mint's max array length; 100 Ys covers the usual limit. */
 export const MAX_YS_PER_REQUEST = 100
@@ -60,12 +69,34 @@ export async function trackedMintUrl(raw: unknown): Promise<string | null> {
 
 export interface RelayAnswer { status: number; body: Buffer }
 
-const cache = new Map<string, { answer: RelayAnswer; expiresAt: number }>()
+const cache = new Map<string, { answer: RelayAnswer | null; expiresAt: number }>()
+let cacheBytes = 0
 const inFlight = new Map<string, Promise<RelayAnswer | null>>()
 const checkstateWindow = new Map<string, { count: number; resetAt: number }>()
+const missWindow = new Map<string, { count: number; resetAt: number }>()
+
+function dropCached(key: string): void {
+  cacheBytes -= cache.get(key)?.answer?.body.length ?? 0
+  cache.delete(key)
+}
+
+function putCached(key: string, answer: RelayAnswer | null, ttlMs: number): void {
+  dropCached(key)
+  cache.set(key, { answer, expiresAt: Date.now() + ttlMs })
+  cacheBytes += answer?.body.length ?? 0
+  for (const oldest of cache.keys()) {
+    if (cache.size <= RELAY_CACHE_MAX_ENTRIES && cacheBytes <= RELAY_CACHE_MAX_BYTES) break
+    dropCached(oldest)
+  }
+}
+
+/** Bytes held by the answer cache (tests). */
+export function relayCacheBytes(): number { return cacheBytes }
 
 export function _resetMintRelay(): void {
   cache.clear()
+  cacheBytes = 0
+  missWindow.clear()
   inFlight.clear()
   checkstateWindow.clear()
 }
@@ -74,7 +105,7 @@ function capFor(path: RelayPath): number {
   if (path === '/v1/info') return RESPONSE_CAPS.mintInfo
   if (path === '/v1/keysets') return RESPONSE_CAPS.mintKeysets
   if (path === '/v1/checkstate') return 256 * 1024
-  return RESPONSE_CAPS.mintKeys
+  return path === '/v1/keys' ? RESPONSE_CAPS.mintKeys : RELAY_KEYSET_MAX_BYTES
 }
 
 async function forward(mintUrl: string, path: RelayPath, jsonBody?: string): Promise<RelayAnswer | null> {
@@ -95,21 +126,20 @@ async function forward(mintUrl: string, path: RelayPath, jsonBody?: string): Pro
   }
 }
 
-/** A cached public GET of a tracked mint: one upstream request per mint and path in flight, 2xx kept 10 minutes. */
-export async function relayGet(mintUrl: string, path: RelayPath, now = Date.now()): Promise<RelayAnswer | null> {
+/**
+ * A cached public GET of a tracked mint: one upstream request per mint and path in flight, 2xx kept 10 minutes, anything
+ * else 30 s. 'busy' = the mint's budget of uncached requests is used up this minute.
+ */
+export async function relayGet(mintUrl: string, path: RelayPath, now = Date.now()): Promise<RelayAnswer | null | 'busy'> {
   const key = `${mintUrl}${path}`
   const hit = cache.get(key)
   if (hit && hit.expiresAt > now) return hit.answer
   const pending = inFlight.get(key)
   if (pending) return pending
+  if (!takeBudget(missWindow, mintUrl, RELAY_MISSES_PER_MINT_PER_MINUTE, now)) return 'busy'
   const p = forward(mintUrl, path).then(answer => {
-    if (answer && answer.status >= 200 && answer.status < 300) {
-      if (cache.size >= RELAY_CACHE_MAX_ENTRIES) {
-        const oldest = cache.keys().next().value
-        if (oldest !== undefined) cache.delete(oldest)
-      }
-      cache.set(key, { answer, expiresAt: Date.now() + RELAY_CACHE_TTL_MS })
-    }
+    const ok = answer !== null && answer.status >= 200 && answer.status < 300
+    putCached(key, answer, ok ? RELAY_CACHE_TTL_MS : RELAY_ERROR_TTL_MS)
     return answer
   }).finally(() => inFlight.delete(key))
   inFlight.set(key, p)
@@ -118,12 +148,16 @@ export async function relayGet(mintUrl: string, path: RelayPath, now = Date.now(
 
 /** True while the mint still has checkstate budget this minute (counts the request). */
 export function takeCheckstateBudget(mintUrl: string, now = Date.now()): boolean {
-  const w = checkstateWindow.get(mintUrl)
+  return takeBudget(checkstateWindow, mintUrl, CHECKSTATE_PER_MINT_PER_MINUTE, now)
+}
+
+function takeBudget(store: Map<string, { count: number; resetAt: number }>, key: string, max: number, now: number): boolean {
+  const w = store.get(key)
   if (!w || now >= w.resetAt) {
-    checkstateWindow.set(mintUrl, { count: 1, resetAt: now + 60_000 })
+    store.set(key, { count: 1, resetAt: now + 60_000 })
     return true
   }
-  if (w.count >= CHECKSTATE_PER_MINT_PER_MINUTE) return false
+  if (w.count >= max) return false
   w.count++
   return true
 }
@@ -134,7 +168,8 @@ export function relayCheckstate(mintUrl: string, body: string): Promise<RelayAns
 
 const sweep = setInterval(() => {
   const now = Date.now()
-  for (const [k, v] of cache) if (v.expiresAt <= now) cache.delete(k)
+  for (const [k, v] of cache) if (v.expiresAt <= now) dropCached(k)
+  for (const [k, v] of missWindow) if (v.resetAt <= now) missWindow.delete(k)
   for (const [k, v] of checkstateWindow) if (v.resetAt <= now) checkstateWindow.delete(k)
 }, 60_000)
 sweep.unref?.()
