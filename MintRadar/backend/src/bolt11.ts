@@ -29,6 +29,27 @@ export interface Bolt11Nodes {
   hintNodes: string[]
 }
 
+const MSAT_PER_UNIT = { '': 100_000_000_000n, m: 100_000_000n, u: 100_000n, n: 100n } as const
+
+/**
+ * The amount in millisatoshi of a BOLT 11 invoice of any network (a test mint may use a test network), or null for
+ * anything that is not one or names no amount. The bech32 checksum is verified, the signature is not. Never throws.
+ */
+export function bolt11AmountMsat(invoice: unknown): bigint | null {
+  if (typeof invoice !== 'string' || invoice.length === 0 || invoice.length > BOLT11_MAX_LENGTH) return null
+  try {
+    const { prefix, words } = bech32.decode(invoice.trim().toLowerCase() as `${string}1${string}`, false)
+    if (words.length < TIMESTAMP_WORDS + SIG_WORDS) return null
+    const m = /^ln(?:bcrt|bc|tbs|tb)([1-9]\d{0,17})([munp]?)$/.exec(prefix)
+    if (!m) return null
+    const digits = BigInt(m[1]!)
+    if (m[2] === 'p') return digits % 10n === 0n ? digits / 10n : null
+    return digits * MSAT_PER_UNIT[m[2] as '' | 'm' | 'u' | 'n']
+  } catch {
+    return null
+  }
+}
+
 /** 5-bit words to bytes; trailing bits that do not fill a byte are dropped (BOLT 11 field data). */
 function wordsToBytes(words: readonly number[]): Uint8Array {
   const out: number[] = []

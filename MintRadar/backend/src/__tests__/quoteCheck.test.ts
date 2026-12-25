@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
+import { bech32 } from '@scure/base'
 
 vi.mock('pg', () => ({ Pool: class { on = () => this; query = async () => ({ rows: [], rowCount: 0 }) } }))
 
-import { bolt11Nodes, BOLT11_MAX_LENGTH } from '../bolt11.js'
+import { bolt11AmountMsat, bolt11Nodes, BOLT11_MAX_LENGTH } from '../bolt11.js'
 import { quotePlanOf, checkMintQuotes, runQuoteTick, quoteSlotOf, QUOTE_MAX_AMOUNT_SAT, QUOTE_VANTAGE_SKIP_MS, type QuoteDeps, type QuoteOutcome } from '../quoteCheck.js'
 import { computeConcentration, LN_NODE_MAX_AGE_MS, type ConcentrationRow } from '../concentration.js'
 
@@ -74,16 +75,33 @@ function fake(routes: Record<string, QuoteOutcome>) {
   return { deps, posted, checks, nodes }
 }
 
+describe('bolt11AmountMsat', () => {
+  const inv = (prefix: string) => bech32.encode(prefix, new Array(120).fill(0), false)
+  it.each([
+    ['lnbc10n', 1000n], ['lnbc1u', 100_000n], ['lnbc20m', 2_000_000_000n], ['lnbc2', 200_000_000_000n],
+    ['lnbc10p', 1n], ['lnbc9678785340p', 967_878_534n], ['lntb10n', 1000n], ['lntbs10n', 1000n], ['lnbcrt10n', 1000n],
+    ['lnbc5p', null], ['lnbc', null], ['lnbc01n', null], ['lnxx10n', null], ['bc10n', null],
+  ])('%s', (prefix, msat) => { expect(bolt11AmountMsat(inv(prefix))).toBe(msat) })
+  it('reads the specification invoices, upper case too, and never throws', () => {
+    expect(bolt11AmountMsat(INV_HINTS.toUpperCase())).toBe(2_000_000_000n)
+    expect(bolt11AmountMsat(INV_TESTNET)).toBe(2_000_000_000n)
+    for (const v of [null, 42, '', 'lnbc1', INV_PLAIN, 'x'.repeat(BOLT11_MAX_LENGTH + 1)]) expect(bolt11AmountMsat(v)).toBeNull()
+  })
+})
+
+/** The amount of INV_HINTS and INV_TESTNET (20m BTC) in sat. */
+const AMOUNT = 2_000_000
+
 describe('checkMintQuotes', () => {
   it('asks both quotes for the same invoice and stores the node', async () => {
     const f = fake({
       [`${URL_}/v1/mint/quote/bolt11`]: { ok: true, body: { quote: 'q1', request: INV_HINTS } },
       [`${URL_}/v1/melt/quote/bolt11`]: { ok: true, body: { quote: 'm1', amount: 1, fee_reserve: 0 } },
     })
-    const r = await checkMintQuotes(URL_, { mintAmount: 1, melt: true }, f.deps)
+    const r = await checkMintQuotes(URL_, { mintAmount: AMOUNT, melt: true }, f.deps)
     expect(r).toEqual({ mintOk: true, meltOk: true, nodes: { payee: SPEC_PAYEE, hintNodes: [HINT_NODE] } })
     expect(f.posted).toEqual([
-      { url: `${URL_}/v1/mint/quote/bolt11`, body: { amount: 1, unit: 'sat' } },
+      { url: `${URL_}/v1/mint/quote/bolt11`, body: { amount: AMOUNT, unit: 'sat' } },
       { url: `${URL_}/v1/melt/quote/bolt11`, body: { request: INV_HINTS, unit: 'sat' } },
     ])
     expect(f.checks).toEqual([{ url: URL_, rows: [{ kind: 'mint', ok: true, reason: null }, { kind: 'melt', ok: true, reason: null }] }])
@@ -91,7 +109,7 @@ describe('checkMintQuotes', () => {
   })
   it('records a failed deposit quote and asks no withdrawal quote', async () => {
     const f = fake({ [`${URL_}/v1/mint/quote/bolt11`]: { ok: false, reason: 'http-500' } })
-    const r = await checkMintQuotes(URL_, { mintAmount: 1, melt: true }, f.deps)
+    const r = await checkMintQuotes(URL_, { mintAmount: AMOUNT, melt: true }, f.deps)
     expect(r).toEqual({ mintOk: false, meltOk: null, nodes: null })
     expect(f.posted).toHaveLength(1)
     expect(f.checks).toEqual([{ url: URL_, rows: [{ kind: 'mint', ok: false, reason: 'http-500' }] }])
@@ -99,18 +117,35 @@ describe('checkMintQuotes', () => {
   })
   it('a response without an invoice is a failure; an undecodable invoice keeps the stored node', async () => {
     const f = fake({ [`${URL_}/v1/mint/quote/bolt11`]: { ok: true, body: { quote: 'q1' } } })
-    expect((await checkMintQuotes(URL_, { mintAmount: 1, melt: false }, f.deps)).mintOk).toBe(false)
+    expect((await checkMintQuotes(URL_, { mintAmount: AMOUNT, melt: false }, f.deps)).mintOk).toBe(false)
     const g = fake({ [`${URL_}/v1/mint/quote/bolt11`]: { ok: true, body: { quote: 'q1', request: INV_TESTNET } } })
-    expect(await checkMintQuotes(URL_, { mintAmount: 1, melt: false }, g.deps)).toEqual({ mintOk: true, meltOk: null, nodes: null })
+    expect(await checkMintQuotes(URL_, { mintAmount: AMOUNT, melt: false }, g.deps)).toEqual({ mintOk: true, meltOk: null, nodes: null })
     expect(g.nodes).toEqual([])
   })
   it('a refused withdrawal quote is recorded with its reason', async () => {
     const f = fake({
-      [`${URL_}/v1/mint/quote/bolt11`]: { ok: true, body: { quote: 'q1', request: INV_PLAIN } },
+      [`${URL_}/v1/mint/quote/bolt11`]: { ok: true, body: { quote: 'q1', request: INV_HINTS } },
       [`${URL_}/v1/melt/quote/bolt11`]: { ok: false, reason: 'http-400' },
     })
-    expect((await checkMintQuotes(URL_, { mintAmount: 1, melt: true }, f.deps)).meltOk).toBe(false)
+    expect((await checkMintQuotes(URL_, { mintAmount: AMOUNT, melt: true }, f.deps)).meltOk).toBe(false)
     expect(f.checks).toEqual([{ url: URL_, rows: [{ kind: 'mint', ok: true, reason: null }, { kind: 'melt', ok: false, reason: 'http-400' }] }])
+  })
+  it.each([
+    ['not an invoice', 'pay me'],
+    ['a broken checksum', INV_HINTS.slice(0, -1) + 'q'],
+    ['no amount', INV_PLAIN],
+    ['no signature part', bech32.encode('lnbc20m', new Array(20).fill(0), false)],
+  ])('%s is a failed deposit quote: no withdrawal quote, the stored node stays', async (_name, request) => {
+    const f = fake({ [`${URL_}/v1/mint/quote/bolt11`]: { ok: true, body: { quote: 'q1', request } } })
+    expect(await checkMintQuotes(URL_, { mintAmount: AMOUNT, melt: true }, f.deps)).toEqual({ mintOk: false, meltOk: null, nodes: null })
+    expect(f.checks).toEqual([{ url: URL_, rows: [{ kind: 'mint', ok: false, reason: 'bad-invoice' }] }])
+    expect(f.posted).toHaveLength(1)
+    expect(f.nodes).toEqual([])
+  })
+  it('an invoice for another amount is a failed deposit quote', async () => {
+    const f = fake({ [`${URL_}/v1/mint/quote/bolt11`]: { ok: true, body: { quote: 'q1', request: INV_HINTS } } })
+    expect((await checkMintQuotes(URL_, { mintAmount: 1, melt: true }, f.deps)).mintOk).toBe(false)
+    expect(f.checks).toEqual([{ url: URL_, rows: [{ kind: 'mint', ok: false, reason: 'bad-invoice' }] }])
   })
   it('asks nothing without a plan', async () => {
     const f = fake({})

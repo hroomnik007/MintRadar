@@ -212,7 +212,8 @@ export default function Methodology() {
             <strong>Own quote check (since methodology 13).</strong> When there is no cashu.info data for the mint, or the
             stored data is older than {M.audit.maxAgeHours} hours, and IMF has fewer than {M.audit.minSwaps} swaps, the part comes from MintRadar&apos;s own check instead.
             Once a day the mint is asked for a Lightning deposit quote (NUT-04) for its smallest amount and, if it offers
-            withdrawals, a withdrawal quote (NUT-05) for that same invoice. Nothing is paid and no sats move. With at
+            withdrawals, a withdrawal quote (NUT-05) for that same invoice. Nothing is paid and no sats move. A deposit quote
+            counts as answered only with a valid invoice for exactly the amount asked (since version 18). With at
             least {M.audit.quoteFallback.minChecks} quotes in the last {M.audit.quoteFallback.windowDays} days, the share
             the mint did not answer gives the points below. It can earn at most {M.audit.quoteFallback.maxPoints} of{' '}
             {w.audit}: answering a quote shows the mint takes payment requests, not that payments go through.
