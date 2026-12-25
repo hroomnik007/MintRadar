@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 // A startup restore of an older remote-signer session whose connect() is still pending must not
 // tear down (or log out) a NEWER login that happened meanwhile.
 const logout = vi.hoisted(() => vi.fn())
+const watchlist = vi.hoisted(() => ({ resetInMemory: vi.fn(), clearWatchlist: vi.fn() }))
 vi.mock('nostr-tools/nip46', () => ({
   BunkerSigner: { fromURI: vi.fn(), fromBunker: vi.fn() },
   parseBunkerInput: vi.fn(async () => ({ pubkey: 'b'.repeat(64), relays: ['wss://r.example'], secret: null })),
@@ -12,6 +13,7 @@ vi.mock('nostr-tools/nip46', () => ({
 vi.mock('nostr-tools/pool', () => ({ SimplePool: class { destroy = vi.fn() } }))
 vi.mock('@/core/nostr/pool', () => ({ sharedPool: { subscribeMany: vi.fn(), querySync: vi.fn() } }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: { getState: () => ({ logout }) } }))
+vi.mock('@/stores/watchlist.store', () => ({ useWatchlistStore: { getState: () => watchlist } }))
 
 import { initBunkerQR, restoreBunkerSession } from '@/core/nostr/client'
 import { BunkerSigner } from 'nostr-tools/nip46'
@@ -46,6 +48,7 @@ async function freshQrLogin() {
 beforeEach(() => {
   sessionStorage.clear()
   logout.mockReset()
+  watchlist.resetInMemory.mockReset()
   delete (window as { nostr?: unknown }).nostr
 })
 
@@ -58,6 +61,7 @@ describe('restoreBunkerSession vs a fresh login', () => {
     const newSigner = await freshQrLogin()
     expect(signer.close).toHaveBeenCalled() // old one torn down by the new login
     expect(logout).not.toHaveBeenCalled()
+    expect(watchlist.resetInMemory).not.toHaveBeenCalled()
     expect(newSigner.close).not.toHaveBeenCalled()
     expect(sessionStorage.getItem('bunkerPubkey')).toBe(NEW_PK)
     expect(await (window as unknown as { nostr: { getPublicKey(): Promise<string> } }).nostr.getPublicKey()).toBe(NEW_PK)
@@ -84,6 +88,8 @@ describe('restoreBunkerSession vs a fresh login', () => {
     settle().reject(new Error('relay down'))
     await new Promise(r => setTimeout(r, 0))
     expect(logout).toHaveBeenCalledTimes(1)
+    expect(watchlist.resetInMemory).toHaveBeenCalledTimes(1) // the list is off the screen,
+    expect(watchlist.clearWatchlist).not.toHaveBeenCalled() // the copy in Dexie stays
     expect(sessionStorage.getItem('bunkerPubkey')).toBeNull()
     expect((window as { nostr?: unknown }).nostr).toBeUndefined()
   })

@@ -271,4 +271,21 @@ describe('kind 30078 watchlist, kind 10003 bookmarks untouched (security audit r
     expect(signEvent).toHaveBeenCalledTimes(1)
     expect(signEvent.mock.calls[0]![0]).toMatchObject({ kind: 30078, tags: [['d', WATCHLIST_D]], content: '["https://a.mint"]' })
   })
+
+  it('publishes nothing when the signer answers with another account', async () => {
+    publish.mockReset()
+    const signEvent = vi.fn(async (e: object) => ({ ...e, id: 'x', pubkey: OTHER_PK, sig: 's' }))
+    ;(window as unknown as { nostr: unknown }).nostr = { nip44: { encrypt: vi.fn(async (_p: string, c: string) => c) }, signEvent }
+    await publishWatchlist(PK, ['https://a.mint'])
+    expect(signEvent).toHaveBeenCalledTimes(1)
+    expect(publish).not.toHaveBeenCalled()
+  })
+
+  it('a signer without nip44 is a failed read, not an empty list', async () => {
+    for (const nostr of [undefined, { signEvent: vi.fn() }]) {
+      ;(window as unknown as { nostr: unknown }).nostr = nostr
+      expect(await fetchRemoteWatchlist(PK)).toEqual({ urls: [], failed: true })
+    }
+    expect(querySync).not.toHaveBeenCalled()
+  })
 })

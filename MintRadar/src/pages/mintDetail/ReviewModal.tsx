@@ -145,7 +145,8 @@ export function ReviewModal({ url, displayName, profile, authMethod, form, dialo
                     setSubmitting(true)
                     setError(null)
                     try {
-                      await submitMintReview(url, rating, comment)
+                      if (!profile) throw new Error('Unable to sign — please reconnect your Nostr account')
+                      await submitMintReview(profile.pubkey, url, rating, comment)
                       setSuccess(true)
                       setTimeout(() => { onClose() }, 1500)
                     } catch (err) {

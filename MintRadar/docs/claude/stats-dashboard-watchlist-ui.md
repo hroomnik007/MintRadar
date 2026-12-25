@@ -430,7 +430,7 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 
 **Rule:** Logout MUST call `resetInMemory()`, NOT `clearWatchlist()`. Dexie must survive logout.
 
-**Why:** `fetchRemoteWatchlist()` returns `[]` when `window.nostr?.nip44` is unavailable (nsec login, older extensions, relay timeout). If Dexie was cleared on logout and the relay returns empty, the watchlist is permanently lost.
+**Why:** `fetchRemoteWatchlist()` returns no urls when `window.nostr?.nip44` is unavailable (older extensions) or the relays time out; both are `failed: true` (a missing `nip44` since 2026-12-25; before, it passed as an empty list, so a later publish could replace the saved one). If Dexie was cleared on logout and the relay returns empty, the watchlist is permanently lost.
 
 **Implementation:**
 - Dexie `meta` table (version 2): stores `{ key: 'watchlistOwner', value: pubkeyHex }` after every successful sync
@@ -451,7 +451,8 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
   4. too few answered → nothing, the next change asks again.
   Unpublished changes are kept in Dexie `meta` (`watchlistEdits`, with the account), so a later successful sync applies
   them instead of dropping them. Tests: `watchlistSync.test.ts`, `useWatchlistSync.test.ts`, `watchlist-load-more.spec.ts`.
-- `handleLogout` in `AppShell.tsx` calls `resetInMemory()` (in-memory Zustand reset only)
+- `handleLogout` in `AppShell.tsx` calls `resetInMemory()` (in-memory Zustand reset only); so does a remote-signer restore whose `connect()` fails (`restoreBunkerSession()` in `client.ts`, since 2026-12-25)
+- `publishWatchlist` publishes only an event signed by the logged-in account: an extension switched to another account would replace that account's list
 
 ## Watchlist notification toggles
 

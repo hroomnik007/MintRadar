@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import About from '@/pages/About'
+import { hashTargetId } from '@/hooks/useDocPageScroll'
 import { WALLET_API_FACTS } from '@/constants/forWalletsPage'
 
 function renderAbout() {
@@ -54,11 +55,30 @@ describe('About: Rules', () => {
   })
 })
 
+describe('About: direct contacts', () => {
+  it('names the domain of a NIP-05 remote signer address', () => {
+    renderAbout()
+    expect(squash(sectionOf('privacy').textContent)).toContain('when you log in to a remote signer with a NIP-05 address (name@domain), that domain.')
+  })
+
+  it.each(['#%', '#%E0%A4%A', '#%zz'])('opens with the broken hash %s', hash => {
+    expect(hashTargetId(hash)).toBe('')
+    render(<MemoryRouter initialEntries={[`/about${hash}`]}><About /></MemoryRouter>)
+    expect(sectionOf('privacy')).toBeTruthy()
+  })
+
+  it('a valid hash still names its section', () => {
+    expect(hashTargetId('#contact')).toBe('contact')
+    expect(hashTargetId('#caf%C3%A9')).toBe('café')
+    expect(hashTargetId('')).toBe('')
+  })
+})
+
 describe('About: dates', () => {
   it('"Your data" and "Rules" each carry their own last-updated date', () => {
     renderAbout()
     const date = (id: string) => squash(sectionOf(id).querySelector('.about-updated')?.textContent)
-    expect(date('privacy')).toBe('Last updated 24 December 2026')
+    expect(date('privacy')).toBe('Last updated 25 December 2026')
     expect(date('terms')).toBe('Last updated 17 October 2026')
   })
 })

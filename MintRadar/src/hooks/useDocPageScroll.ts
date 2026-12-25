@@ -4,6 +4,11 @@ import type { MutableRefObject, RefObject } from 'react'
 // The two scroll helpers of the long static text pages (/methodology, /for-wallets). They behave like the
 // private ones in pages/About.tsx, which stays as it is.
 
+/** The element id a URL hash names; '' when there is none or its percent-encoding is broken (`#%`). */
+export function hashTargetId(hash: string): string {
+  try { return decodeURIComponent(hash.replace(/^#/, '')) } catch { return '' }
+}
+
 // Scrolls the element named by the URL hash into view and moves keyboard focus to it. The AppShell resets
 // the scroll to the top on every pathname change from an effect that runs AFTER this page's effects, so the
 // scroll waits one frame; it is repeated once the web fonts are in because they re-wrap the text above.
@@ -11,7 +16,7 @@ import type { MutableRefObject, RefObject } from 'react'
 // that one hash change is then left alone instead of being jumped to a second time.
 export function useHashScroll(hash: string, handledRef?: MutableRefObject<boolean>): void {
   useEffect(() => {
-    const id = decodeURIComponent(hash.replace(/^#/, ''))
+    const id = hashTargetId(hash)
     if (!id) return
     if (handledRef?.current) { handledRef.current = false; return }
     let cancelled = false

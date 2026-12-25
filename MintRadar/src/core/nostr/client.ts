@@ -9,6 +9,7 @@ import { sharedPool } from '@/core/nostr/pool'
 import { sanitizeUserRelays } from '@/core/nostr/relayHints'
 import { isAcceptedEvent } from '@/core/nostr/profileEvents'
 import { useAuthStore } from '@/stores/auth.store'
+import { useWatchlistStore } from '@/stores/watchlist.store'
 import { BUNKER_URI_KEY, BUNKER_SECRET_KEY, BUNKER_PUBKEY_KEY } from '@/core/nostr/bunkerSessionKeys'
 
 export interface NostrProfile {
@@ -680,6 +681,8 @@ export async function restoreBunkerSession(): Promise<void> {
       if (activeBunkerSigner !== signer) return
       removeBunkerShim()
       useAuthStore.getState().logout()
+      // As in AppShell's handleLogout: the list leaves the screen, the copy in Dexie stays.
+      useWatchlistStore.getState().resetInMemory()
     })
   } catch {
     sessionStorage.removeItem(BUNKER_URI_KEY)

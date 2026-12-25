@@ -43,7 +43,7 @@ function mergeUserRelays(userRelays: string[] | null | undefined): string[] {
 export interface RemoteWatchlistResult {
   urls: string[]
   /**
-   * true when the fetch could not be completed (relay timeout, decrypt/parse
+   * true when the fetch could not be completed (no nip44 on the signer, relay timeout, decrypt/parse
    * failure, or every relay rejecting for a reason other than "no matching
    * event") — as opposed to a genuinely empty remote list. Lets the caller
    * show an error fallback instead of silently treating "couldn't sync" the
@@ -90,7 +90,8 @@ export async function fetchRemoteWatchlist(pubkey: string, userWriteRelays?: str
 
   if (!window.nostr?.nip44) {
     console.warn(`[watchlist-sync] no nip44 support on signer, skipping remote fetch (pubkey=${pk}, method=${method})`)
-    return { urls: [], failed: false }
+    // Nothing was read, so this is not "no list": reported as empty, a later publish could replace the saved list.
+    return { urls: [], failed: true }
   }
 
   const nip44 = window.nostr.nip44
@@ -225,6 +226,11 @@ export async function publishWatchlist(pubkey: string, mints: string[], userWrit
       content: encrypted,
     }
     const signed = await window.nostr.signEvent(event) as NostrEvent
+    // An extension can be switched to another account after login; its signature would replace THAT account's list.
+    if (signed.pubkey !== pubkey) {
+      console.warn('[watchlistSync] the signer uses a different account than the logged-in one, nothing published')
+      return
+    }
     const publishPromises = sharedPool.publish(relays, signed)
     publishPromises.forEach(p => p.catch(() => {}))
     await Promise.any(publishPromises).catch((err: unknown) => {
