@@ -1,4 +1,4 @@
-import type { AuditBoth } from './auditBoth.js'
+import type { AuditBoth, ImfDirections } from './auditBoth.js'
 import { createHash } from 'node:crypto'
 import type { Request, Response } from 'express'
 import { NEW_MINT_MAX_DAYS, isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from './shared/reliabilityScore.js'
@@ -44,7 +44,7 @@ export interface KnownMintLike {
   auditCzLongTotal?: number | null
   auditCzLongBlamed?: number | null
   auditCzLongDays?: number | null
-  /** Both audits added up (auditBoth.ts): read ONLY for auditNeutralReason. `audit`, `auditLong` and `sample` stay cashu.info. */
+  /** Both audits added up (auditBoth.ts): `audit`, `auditLong`, `sample` and auditNeutralReason. Absent: cashu.info alone. */
   auditBoth?: Pick<AuditBoth, 'blamed' | 'total' | 'fetchedAt' | 'long'> | null
   discoveredAt: string | Date | null
   reliabilityScore: number | null
@@ -94,6 +94,8 @@ export interface WalletExtra {
   contactChecks?: ContactCheck[]
   /** cashu.info's 7-day swaps split by direction (audit_cz_detail), with the time MintRadar stored them; null when none are stored. */
   auditDirections?: AuditDirectionsRow | null
+  /** IMF's swaps of the same 7 days per direction; null when the sum does not use IMF. */
+  imfDirections?: ImfDirections | null
 }
 
 /** The part of audit_cz_detail.detail.swaps7d the per-direction facts read, as the snapshot query hands it over. */
@@ -103,7 +105,7 @@ export interface AuditDirectionsRow {
   fetchedAt: string | Date | null
 }
 
-/** One direction of cashu.info's 7-day swaps. melt = the mint was the source of a swap (it paid the invoice), mint = it was the destination. */
+/** One direction of the 7-day swaps of both audits; `source` names the audits they come from. melt = the mint was the source of a swap (it paid the invoice), mint = it was the destination. */
 export interface AuditDirection { attempts: number; failures: number; windowDays: number; source: string; syncedAt: string }
 
 /** One confirmed change (docs/API.md "Mint change log"); times are ISO 8601, the Nostr tags use UNIX seconds. */
@@ -211,7 +213,7 @@ export interface WalletMint {
   feeExamples: FeeExampleUnit[]
   /** Only with include=facts: the limits the mint declares in /v1/info for NUT-04 (mint) and NUT-05 (melt), per method and unit. null when neither is stored. */
   limits: { mint: WalletLimit[]; melt: WalletLimit[] } | null
-  /** Only with include=facts: cashu.info's 7-day swaps per direction. A part is null when that direction has no stored numbers. */
+  /** Only with include=facts: the 7-day swaps of both audits per direction. A part is null when that direction has no stored numbers. */
   auditByDirection: { mint: AuditDirection | null; melt: AuditDirection | null }
   /** The long audit window of the score (methodology 8): sums of 7-day totals that do not overlap; null until two of them are stored. */
   auditLong: { swaps: number; attributedFailures: number; windowDays: number } | null
@@ -306,7 +308,8 @@ export function limitsOf(mint: Record<string, unknown>[] | null | undefined, mel
   return { mint: pick(m.mint), melt: pick(m.melt) }
 }
 
-const AUDIT_DIRECTION_SOURCE = 'cashu.info'
+const CZ_SOURCE = 'cashu.info'
+const IMF_SOURCE = 'audit.imf.gg'
 const AUDIT_DIRECTION_WINDOW_DAYS = 7
 
 /** One direction of the stored cashu.info detail; null when attempts or failures is not a non-negative integer or the store time is unusable. */
@@ -315,12 +318,27 @@ function auditDirectionOf(d: { total?: unknown; failed?: unknown } | null | unde
   const { total, failed } = d
   if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) return null
   if (typeof failed !== 'number' || !Number.isSafeInteger(failed) || failed < 0) return null
-  return { attempts: total, failures: Math.min(failed, total), windowDays: AUDIT_DIRECTION_WINDOW_DAYS, source: AUDIT_DIRECTION_SOURCE, syncedAt: at }
+  return { attempts: total, failures: Math.min(failed, total), windowDays: AUDIT_DIRECTION_WINDOW_DAYS, source: CZ_SOURCE, syncedAt: at }
 }
 
-export function auditByDirectionOf(row: AuditDirectionsRow | null | undefined): WalletMint['auditByDirection'] {
+/** Both audits of one direction added up. `source` names only the audits that have swaps in it, `syncedAt` belongs to the first of them. */
+function withImf(cz: AuditDirection | null, imf: { total: number; failed: number }, imfAt: string): AuditDirection {
+  if (cz !== null && imf.total === 0) return cz
+  const alone = cz === null || cz.attempts === 0
+  return {
+    attempts: (cz?.attempts ?? 0) + imf.total,
+    failures: (cz?.failures ?? 0) + Math.min(imf.failed, imf.total),
+    windowDays: AUDIT_DIRECTION_WINDOW_DAYS,
+    source: alone ? IMF_SOURCE : `${CZ_SOURCE}, ${IMF_SOURCE}`,
+    syncedAt: alone ? imfAt : cz.syncedAt,
+  }
+}
+
+export function auditByDirectionOf(row: AuditDirectionsRow | null | undefined, imf?: ImfDirections | null): WalletMint['auditByDirection'] {
   const at = row ? toIso(row.fetchedAt) : null
-  return { mint: auditDirectionOf(row?.asDest, at), melt: auditDirectionOf(row?.asSource, at) }
+  const mint = auditDirectionOf(row?.asDest, at), melt = auditDirectionOf(row?.asSource, at)
+  if (!imf) return { mint, melt }
+  return { mint: withImf(imf.withCz ? mint : null, imf.mint, imf.fetchedAt), melt: withImf(imf.withCz ? melt : null, imf.melt, imf.fetchedAt) }
 }
 
 /** The changes_json column of the snapshot query (newest first) as WalletChange[]; entries of the wrong shape are dropped. */
@@ -364,17 +382,21 @@ export function keysetsOf(raw: unknown): WalletKeyset[] {
   return out
 }
 
+/** The figures the score used: both audits added up since methodology 17, so the API never contradicts the audit points. */
+function auditFiguresOf(m: KnownMintLike): Pick<AuditBoth, 'blamed' | 'total' | 'fetchedAt' | 'long'> {
+  return m.auditBoth ?? { blamed: m.auditCzBlamed, total: m.auditCzTotal, fetchedAt: m.auditCzFetchedAt, long: { blamed: m.auditCzLongBlamed, total: m.auditCzLongTotal, days: m.auditCzLongDays } }
+}
+
 /** The long window as the API shows it; null while it holds no more than the 7-day window does. */
 function auditLongOf(m: KnownMintLike): WalletMint['auditLong'] {
-  const { auditCzLongTotal: total, auditCzLongBlamed: blamed, auditCzLongDays: days } = m
+  const { total, blamed, days } = auditFiguresOf(m).long
   if (typeof total !== 'number' || typeof blamed !== 'number' || typeof days !== 'number' || days <= 7) return null
   return { swaps: total, attributedFailures: Math.min(blamed, total), windowDays: days }
 }
 
 /** Why the audit component is neutral (shared/auditScore.ts decides); null while it is scored. */
 function auditNeutralReasonOf(m: KnownMintLike, now: number): AuditNeutralReason | null {
-  // The figures the score used (both audits since methodology 17), so the reason never contradicts the audit points.
-  const a = m.auditBoth ?? { blamed: m.auditCzBlamed, total: m.auditCzTotal, fetchedAt: m.auditCzFetchedAt, long: { blamed: m.auditCzLongBlamed, total: m.auditCzLongTotal, days: m.auditCzLongDays } }
+  const a = auditFiguresOf(m)
   switch (auditDataState(a.blamed, a.total, a.fetchedAt, now, a.long)) {
     case 'scored': return null
     case 'too-few': return 'low_sample'
@@ -387,7 +409,8 @@ export function toWalletMint(m: KnownMintLike, now: number = Date.now(), reviews
   const status = statusOf(m)
   const score = typeof m.reliabilityScore === 'number' ? m.reliabilityScore : null
   const test = isTestMint(m.url)
-  const auditOk = typeof m.auditCzTotal === 'number' && typeof m.auditCzBlamed === 'number' && toIso(m.auditCzFetchedAt) !== null
+  const a = auditFiguresOf(m)
+  const auditAt = toIso(a.fetchedAt)
   return {
     url: m.url,
     name: m.name ?? null,
@@ -406,8 +429,8 @@ export function toWalletMint(m: KnownMintLike, now: number = Date.now(), reviews
     software: typeof m.version === 'string' ? m.version.slice(0, MAX_VERSION_LENGTH) : null,
     outdated: outdatedOf(m.version, m.softwareLatest),
     isTest: test,
-    audit: auditOk
-      ? { swaps7d: m.auditCzTotal as number, attributedFailures: Math.min(m.auditCzBlamed as number, m.auditCzTotal as number), fetchedAt: toIso(m.auditCzFetchedAt) as string }
+    audit: typeof a.total === 'number' && typeof a.blamed === 'number' && auditAt !== null
+      ? { swaps7d: a.total, attributedFailures: Math.min(a.blamed, a.total), fetchedAt: auditAt }
       : null,
     // While review_rated_count is NULL the stored reviews are counted at read time (the snapshot carries them), so
     // ratedCount is never a misleading 0; 0 only when there really are no rated reviews.
@@ -430,7 +453,7 @@ export function toWalletMint(m: KnownMintLike, now: number = Date.now(), reviews
     authRequired: m.nutsLimits === null || m.nutsLimits === undefined || typeof m.nutsLimits !== 'object'
       ? null
       : { clear: isNutDeclaredSupported(m.nutsLimits['21']), blind: isNutDeclaredSupported(m.nutsLimits['22']) },
-    sample: { probes24h: extra?.probes24h ?? null, swaps7d: typeof m.auditCzTotal === 'number' ? m.auditCzTotal : null },
+    sample: { probes24h: extra?.probes24h ?? null, swaps7d: typeof a.total === 'number' ? a.total : null },
     auditNeutralReason: auditNeutralReasonOf(m, now),
     keysets: extra?.keysets ?? [],
     keysetsCheckedAt: extra?.keysetsCheckedAt ?? null,
@@ -441,7 +464,7 @@ export function toWalletMint(m: KnownMintLike, now: number = Date.now(), reviews
     contactChecks: extra?.contactChecks ?? [],
     feeExamples: feeExamplesOf(extra?.keysets ?? []),
     limits: limitsOf(m.mintMethods, m.meltMethods),
-    auditByDirection: auditByDirectionOf(extra?.auditDirections),
+    auditByDirection: auditByDirectionOf(extra?.auditDirections, extra?.imfDirections),
     auditLong: auditLongOf(m),
     latency24h: extra?.latency24h ?? null,
     nip87: nip87AnnouncementOf({ announcedAt: m.nostrAnnouncedAt, announceD: m.nostrAnnounceD, infoPubkey: m.pubkey, checkedAt: m.nostrCheckedAt }),

@@ -526,15 +526,15 @@ components:
             - type: 'null'
         auditByDirection:
           description: >-
-            Only with `include=facts` (always on the single-mint endpoint). cashu.info's swaps of the last 7 days split by direction,
+            Only with `include=facts` (always on the single-mint endpoint). The test swaps of the last 7 days of both audits (cashu.info and audit.imf.gg) split by direction,
             the same stored data the audit part of the score counts in total (the score uses the combined number). Added 2026-10-21.
           allOf:
             - $ref: '#/components/schemas/AuditByDirection'
         auditLong:
           description: >-
             Only with `include=facts` (always on the single-mint endpoint). The long audit window of the score (methodology 8):
-            the sum of 7-day totals of cashu.info that do not overlap, stored 7 days apart. The audit part of the score is the
-            worse result of the 7-day window (`audit`) and of this one. Null until two such totals are stored. Added 2026-11-13.
+            both audits added up (cashu.info: 7-day totals that do not overlap, stored 7 days apart; IMF: its last 28 days). The audit part of the score is the
+            worse result of the 7-day window (`audit`) and of this one. Null until there is such a window. Added 2026-11-13.
           oneOf:
             - $ref: '#/components/schemas/AuditLong'
             - type: 'null'
@@ -713,9 +713,9 @@ components:
       required: [attempts, failures, windowDays, source, syncedAt]
       properties:
         attempts: { type: integer, minimum: 0 }
-        failures: { type: integer, minimum: 0, description: Every failed swap of this direction, including the ones cashu.info does not blame on the mint; never more than attempts. }
+        failures: { type: integer, minimum: 0, description: Every failed swap of this direction, including the ones not blamed on the mint; never more than attempts. }
         windowDays: { type: integer, enum: [7] }
-        source: { type: string, enum: [cashu.info] }
+        source: { type: string, enum: ['cashu.info', 'audit.imf.gg', 'cashu.info, audit.imf.gg'], description: The audits the swaps come from. }
         syncedAt: { type: string, format: date-time, description: When MintRadar stored the data. }
     Change:
       type: object
@@ -762,7 +762,7 @@ components:
       required: [probes24h, swaps7d]
       properties:
         probes24h: { type: [integer, 'null'], minimum: 0, description: Probes recorded in the last 24 hours. }
-        swaps7d: { type: [integer, 'null'], minimum: 0, description: Swaps in the stored cashu.info 7-day window (the number the audit part of the score uses); null when no detail is stored. }
+        swaps7d: { type: [integer, 'null'], minimum: 0, description: Test swaps of the last 7 days, both audits added up (the number the audit part of the score uses); null when no detail is stored. }
     Keyset:
       type: object
       required: [id, unit, active, inputFeePpk, finalExpiry, idVersion, idValid]
@@ -829,7 +829,7 @@ components:
           type: object
           description: >-
             Since methodology 12 (absent in a breakdown stored before it). The correction (0 or negative) the cap of 49
-            made when more than half of at least 10 cashu.info swaps in the last 7 days failed on the mint's side, and
+            made when more than half of at least 10 audit swaps in the last 7 days failed on the mint's side, and
             the cap. Applied before `newMintCap`.
           required: [points, cap]
           properties:
@@ -839,7 +839,7 @@ components:
           type: object
           description: >-
             Since methodology 13; present only when the audit points came from MintRadar's own quote check because
-            cashu.info had no usable data. The deposit and withdrawal quotes asked in the last 7 days and how many the
+            there was no usable audit data. The deposit and withdrawal quotes asked in the last 7 days and how many the
             mint answered (nothing is ever paid).
           required: [ok, total]
           properties:
@@ -864,15 +864,15 @@ components:
       required: [swaps, attributedFailures, windowDays]
       properties:
         swaps: { type: integer, minimum: 0, description: All swaps in the window. }
-        attributedFailures: { type: integer, minimum: 0, description: Failures cashu.info attributes to this mint, never more than `swaps`. }
+        attributedFailures: { type: integer, minimum: 0, description: 'Swaps that failed because of this mint, never more than `swaps`.' }
         windowDays: { type: integer, enum: [14, 21, 28], description: Days the sum covers. }
     Audit:
       type: object
-      description: The 7-day swap window published by cashu.info. The Reliability Score takes the worse result of this window and of the long window (`auditLong`); a window with fewer than 10 swaps is not used, and data older than 168 hours scores neutral.
+      description: The test swaps of the last 7 days of two auditors, cashu.info and IMF (audit.imf.gg), added up. The Reliability Score takes the worse result of this window and of the long window (`auditLong`); a window with fewer than 10 swaps is not used, and data older than 168 hours scores neutral.
       required: [swaps7d, attributedFailures, fetchedAt]
       properties:
         swaps7d: { type: integer, minimum: 0, description: All swaps in the window. }
-        attributedFailures: { type: integer, minimum: 0, description: Failures cashu.info attributes to this mint. }
+        attributedFailures: { type: integer, minimum: 0, description: Swaps that failed because of this mint. }
         fetchedAt: { type: string, format: date-time }
     Reviews:
       type: object

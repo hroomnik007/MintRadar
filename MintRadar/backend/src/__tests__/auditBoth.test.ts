@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { auditBothOf, combineAudits, readImfSums, type AuditFigures } from '../auditBoth.js'
+import { auditBothOf, combineAudits, imfDirectionsOf, readImfSums, type AuditFigures } from '../auditBoth.js'
+import { auditByDirectionOf, toWalletMint } from '../walletApi.js'
 import type { ImfSums } from '../auditImf.js'
 import { auditFailingWindow, auditPartPoints } from '../shared/auditScore.js'
 
@@ -70,5 +71,53 @@ describe('auditBothOf', () => {
   })
   it('nothing stored: only nulls', () => {
     expect(auditBothOf({}, NOW)).toMatchObject({ blamed: null, total: null, fetchedAt: null, ok: null, longOk: null })
+  })
+})
+
+// Owner, 2026-12-25: the wallet API serves the same sums as the score. Values only: the keys and types stay as they were.
+describe('the wallet API numbers', () => {
+  const SYNCED = new Date(NOW - 60_000).toISOString()
+  const row = (over: Record<string, unknown> = {}) => ({
+    audit_cz_total: 16, audit_cz_blamed: 0, audit_cz_fetched_at: new Date(FRESH), audit_cz_long_total: 60, audit_cz_long_blamed: 1, audit_cz_long_days: 28,
+    audit_directions_json: { asDest: { total: 9, failed: 1 }, asSource: { total: 7, failed: 2 }, fetchedAt: FRESH },
+    audit_imf: imf({ total: 8, ok: 5, blamed: 1, withdrawals: 3, failedDeposits: 2, failedWithdrawals: 1, longTotal: 20, longBlamed: 2 }), audit_imf_fetched_at: new Date(SYNCED), score_breakdown: null, ...over,
+  })
+  const NONE = { audit_cz_total: null, audit_cz_blamed: null, audit_cz_fetched_at: null, audit_cz_long_total: null, audit_cz_long_blamed: null, audit_cz_long_days: null, audit_directions_json: null }
+  const wallet = (r: Record<string, unknown>) => toWalletMint({
+    url: 'https://a.example', auditCzTotal: r['audit_cz_total'], auditCzBlamed: r['audit_cz_blamed'], auditCzFetchedAt: r['audit_cz_fetched_at'] ? FRESH : null, auditBoth: auditBothOf(r, NOW),
+  } as never, NOW, undefined, { probes24h: 1, keysets: [], keysetsCheckedAt: null, changes: [], downSince: null, scoreBreakdown: null, auditDirections: r['audit_directions_json'], imfDirections: imfDirectionsOf(r, NOW) } as never)
+  it('both audits added up; the directions add up to swaps7d and name both', () => {
+    const w = wallet(row())
+    expect(w.audit).toEqual({ swaps7d: 24, attributedFailures: 1, fetchedAt: FRESH })
+    expect(w.sample.swaps7d).toBe(24)
+    expect(w.auditLong).toEqual({ swaps: 80, attributedFailures: 3, windowDays: 28 })
+    expect(w.auditByDirection).toEqual({
+      mint: { attempts: 14, failures: 3, windowDays: 7, source: 'cashu.info, audit.imf.gg', syncedAt: FRESH },
+      melt: { attempts: 10, failures: 3, windowDays: 7, source: 'cashu.info, audit.imf.gg', syncedAt: FRESH },
+    })
+  })
+  it('IMF alone, and cashu.info alone', () => {
+    const w = wallet(row(NONE))
+    expect(w.audit).toEqual({ swaps7d: 8, attributedFailures: 1, fetchedAt: SYNCED })
+    expect(w.auditByDirection.melt).toEqual({ attempts: 3, failures: 1, windowDays: 7, source: 'audit.imf.gg', syncedAt: SYNCED })
+    const c = wallet(row({ audit_imf: null }))
+    expect(c.audit).toEqual({ swaps7d: 16, attributedFailures: 0, fetchedAt: FRESH })
+    expect(c.auditByDirection.mint).toMatchObject({ attempts: 9, source: 'cashu.info' })
+  })
+  it('source names only the audits with swaps in that direction', () => {
+    const cz = { asDest: { total: 0, failed: 0 }, asSource: { total: 4, failed: 0 }, fetchedAt: FRESH }
+    const d = auditByDirectionOf(cz, { mint: { total: 2, failed: 0 }, melt: { total: 0, failed: 0 }, fetchedAt: SYNCED, withCz: true })
+    expect(d.mint).toMatchObject({ attempts: 2, source: 'audit.imf.gg', syncedAt: SYNCED })
+    expect(d.melt).toMatchObject({ attempts: 4, source: 'cashu.info', syncedAt: FRESH })
+  })
+  it('fewer than 10 IMF swaps and nothing from cashu.info: still null', () => {
+    const w = wallet(row({ ...NONE, audit_imf: imf({ total: 2, withdrawals: 1, longTotal: 9 }) }))
+    expect([w.audit, w.auditLong, w.sample.swaps7d]).toEqual([null, null, null])
+    expect(w.auditByDirection).toEqual({ mint: null, melt: null })
+  })
+  it('sums stored before the direction count existed: the score still uses them, the directions wait for the next sync', () => {
+    const r = row({ audit_imf: imf({ total: 8, longTotal: 20 }) })
+    expect(auditBothOf(r, NOW).total).toBe(24)
+    expect(imfDirectionsOf(r, NOW)).toBeNull()
   })
 })

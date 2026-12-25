@@ -3,7 +3,7 @@
 // It pays real swaps between mints and publishes every one of them. We read the swap list once an hour (cron.ts), store
 // the last IMF_RETENTION_DAYS days in audit_imf_swaps and copy each mint's 7- and 28-day sums onto mints.audit_imf, the
 // input of the score (auditBoth.ts). Visitors never trigger a request and the browser never contacts the source. The
-// wallet API's `audit` fields stay cashu.info only.
+// wallet API's audit fields are the same sums the score uses (owner, 2026-12-25).
 //
 // The list is their public JSON API (GET /api/swaps/, the trailing slash is needed), newest swap first.
 //
@@ -134,6 +134,8 @@ export interface ImfSums {
   longBlamed: number
   longWithdrawals: number
   longWithdrawalsOk: number
+  /** Withdrawals of the last 7 days (the rest of `total` are deposits); absent in sums stored before 2026-12-25 noon. */
+  withdrawals?: number
 }
 
 /** Pure: the sums of every mint in the list, by URL. */
@@ -145,7 +147,7 @@ export function sumImfByMint(swaps: readonly ImfSwap[], now: number): Map<string
     if (age > IMF_LONG_DAYS * DAY_MS) continue
     const blamed = blamedMintOf(s, dead)
     for (const url of [s.fromUrl, s.toUrl]) {
-      const q = out.get(url) ?? { total: 0, ok: 0, blamed: 0, failedDeposits: 0, failedWithdrawals: 0, longTotal: 0, longOk: 0, longBlamed: 0, longWithdrawals: 0, longWithdrawalsOk: 0 }
+      const q = out.get(url) ?? { total: 0, ok: 0, blamed: 0, failedDeposits: 0, failedWithdrawals: 0, longTotal: 0, longOk: 0, longBlamed: 0, longWithdrawals: 0, longWithdrawalsOk: 0, withdrawals: 0 }
       const isFrom = url === s.fromUrl
       q.longTotal++
       if (s.ok) q.longOk++
@@ -153,6 +155,7 @@ export function sumImfByMint(swaps: readonly ImfSwap[], now: number): Map<string
       if (isFrom) { q.longWithdrawals++; if (s.ok) q.longWithdrawalsOk++ }
       if (age <= IMF_SHORT_DAYS * DAY_MS) {
         q.total++
+        if (isFrom) q.withdrawals = (q.withdrawals ?? 0) + 1
         if (s.ok) q.ok++
         else if (isFrom) q.failedWithdrawals++
         else q.failedDeposits++

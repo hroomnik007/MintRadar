@@ -297,7 +297,7 @@ export default function ForWallets() {
             <li data-testid="additions-fees-limits">
               Also added {F.walletFactsAddedOn}: the mint fields <code>feeExamples</code>, <code>limits</code> and <code>auditByDirection</code> (on the single-mint endpoint, and in the list with <code>include=facts</code>).
               <code>feeExamples</code> gives the input fee in plain amounts per unit, for spending 1, 16 and 100 proofs (NUT-02, rounded up), computed from the stored keysets. <code>limits</code> is what the mint declares in its <code>/v1/info</code> for deposits (NUT-04) and withdrawals (NUT-05); a limit it does not declare is <code>null</code>, and Lightning fee reserves are not included because they are only known when a quote is requested.
-              <code>auditByDirection</code> splits cashu.info&apos;s last 7 days into deposits (<code>mint</code>) and withdrawals (<code>melt</code>), with attempts, failures and the time MintRadar stored them; the score uses the combined number. The default list is unchanged.
+              <code>auditByDirection</code> splits the test swaps of the last 7 days (cashu.info and IMF) into deposits (<code>mint</code>) and withdrawals (<code>melt</code>), with attempts, failures and the time MintRadar stored them; the score uses the combined number. The default list is unchanged.
             </li>
             <li data-testid="additions-score-stale">
               Also added {F.walletScoreStaleAddedOn}: the mint field <code>scoreStale</code>, on every object (the default list included). It is <code>true</code> when <code>status</code> is not <code>online</code> (offline, degraded or archived)

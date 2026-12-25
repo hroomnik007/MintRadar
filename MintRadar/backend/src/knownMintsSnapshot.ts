@@ -16,7 +16,7 @@ import { getHourlyUptime } from './hourlyUptime.js'
 import { keysetsOf, changesOf, type Snapshot, type WalletExtra, type AuditDirectionsRow, latency24hOf } from './walletApi.js'
 import { torCheckOf, TOR_WINDOW_DAYS } from './torCheck.js'
 import { readStoredBreakdown } from './scoreBreakdown.js'
-import { auditBothOf } from './auditBoth.js'
+import { auditBothOf, imfDirectionsOf } from './auditBoth.js'
 import { readStoredContactChecks } from './contactChecks.js'
 import { createSwrCache, makeRefreshErrorLogger } from './knownMintsCache.js'
 import { timedSnapshot } from './snapshotTiming.js'
@@ -254,7 +254,7 @@ export function computeKnownMints(): Promise<Snapshot> {
           auditCzFailedDeposits: failedCountOf((r.audit_directions_json as AuditDirectionsRow | null)?.asDest),
           auditCzFailedWithdrawals: failedCountOf((r.audit_directions_json as AuditDirectionsRow | null)?.asSource),
           // The figures behind the audit part of the stored score since methodology 17: cashu.info and IMF added up
-          // (auditBoth.ts). Website only; the auditCz* fields above stay cashu.info alone, as the wallet API needs them.
+          // (auditBoth.ts). The website and the wallet API show these; the auditCz* fields above are cashu.info alone.
           auditBoth: auditBothOf(r),
           // Mean time_taken (ms) over the OK swaps in the same rolling window
           // as auditRecentTotal/Errors — see mint_audit_swaps / computeSwapStats()
@@ -373,6 +373,7 @@ export function computeKnownMints(): Promise<Snapshot> {
           changesPending: pendingOf(r.pending_state_json as PendingSource | null) ?? null,
           contactChecks: readStoredContactChecks(r.contact_checks) ?? [],
           auditDirections: (r.audit_directions_json as AuditDirectionsRow | null) ?? null,
+          imfDirections: imfDirectionsOf(r),
         })
       }
       const now = Date.now()

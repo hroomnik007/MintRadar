@@ -63,6 +63,6 @@ it('sumImfByMint: both windows, both directions, only the last 28 days', () => {
     parse(failed({ failed_mint_id: 2, created_at: '2026-12-10T00:00:00Z' })),
     parse(raw({ created_at: '2026-11-20T00:00:00Z' })),
   ], NOW)
-  expect(m.get(A)).toEqual({ total: 2, ok: 1, blamed: 1, failedDeposits: 0, failedWithdrawals: 1, longTotal: 3, longOk: 1, longBlamed: 1, longWithdrawals: 3, longWithdrawalsOk: 1 })
-  expect(m.get(B)).toEqual({ total: 2, ok: 1, blamed: 0, failedDeposits: 1, failedWithdrawals: 0, longTotal: 3, longOk: 1, longBlamed: 1, longWithdrawals: 0, longWithdrawalsOk: 0 })
+  expect(m.get(A)).toEqual({ total: 2, ok: 1, blamed: 1, failedDeposits: 0, failedWithdrawals: 1, longTotal: 3, longOk: 1, longBlamed: 1, longWithdrawals: 3, longWithdrawalsOk: 1, withdrawals: 2 })
+  expect(m.get(B)).toEqual({ total: 2, ok: 1, blamed: 0, failedDeposits: 1, failedWithdrawals: 0, longTotal: 3, longOk: 1, longBlamed: 1, longWithdrawals: 0, longWithdrawalsOk: 0, withdrawals: 0 })
 })

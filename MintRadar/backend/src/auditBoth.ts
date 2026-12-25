@@ -3,8 +3,7 @@
 // 7 days and up to 28 days. The bands, the minimum of 10 swaps and the caps of shared/auditScore.ts then apply to the sums.
 //
 // One function for the score (prober.ts) and for what the website shows beside it (`auditBoth` of /api/mints/known,
-// knownMintsSnapshot.ts), so the numbers on the page are the ones behind the points. The wallet API's `audit` fields do
-// not use it: they stay cashu.info only.
+// knownMintsSnapshot.ts) and in the wallet API (walletApi.ts), so the numbers shown are the ones behind the points.
 import { AUDIT_MIN_SAMPLES, auditAgeHours, AUDIT_MAX_AGE_HOURS, auditFailingCapApplies, auditPartPoints, type AuditLongWindow, type QuoteChecks } from './shared/auditScore.js'
 import { readStoredBreakdown } from './scoreBreakdown.js'
 import { IMF_LONG_DAYS, type ImfSums } from './auditImf.js'
@@ -87,11 +86,8 @@ export interface AuditBoth {
 const count = (v: unknown): number | null => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null)
 const plus = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a + b)
 
-/**
- * Pure: `auditBoth` from a row of the snapshot query. The outage flag and the quote check are the ones stored with the
- * score, so the page explains the score that is shown.
- */
-export function auditBothOf(r: Record<string, unknown>, now: number = Date.now()): AuditBoth {
+/** The two audits of one snapshot row and what the sum took from them. */
+function resolveBoth(r: Record<string, unknown>, now: number) {
   const cz: AuditFigures = {
     blamed: count(r['audit_cz_blamed']), total: count(r['audit_cz_total']), fetchedAt: (r['audit_cz_fetched_at'] as Date | string | null) ?? null,
     long: { blamed: count(r['audit_cz_long_blamed']), total: count(r['audit_cz_long_total']), days: count(r['audit_cz_long_days']), withdrawals: count(r['audit_cz_long_wd_total']), withdrawalsOk: count(r['audit_cz_long_wd_ok']) },
@@ -99,13 +95,22 @@ export function auditBothOf(r: Record<string, unknown>, now: number = Date.now()
   const stored = readStoredBreakdown(r['score_breakdown'])
   const imf = readImfSums(r['audit_imf'])
   const both = combineAudits(cz, imf, (r['audit_imf_fetched_at'] as Date | string | null) ?? null, stored?.auditQuotes ?? null, stored?.uptimeInputs?.ongoingOutage === true, now)
+  const usesImf = both !== cz && imf !== null
+  // Without usable cashu.info figures the sum is IMF alone.
+  const czIn = !usesImf || both.fetchedAt === cz.fetchedAt
+  return { cz, imf, both, usesImf, czIn }
+}
+
+/**
+ * Pure: `auditBoth` from a row of the snapshot query. The outage flag and the quote check are the ones stored with the
+ * score, so the page explains the score that is shown.
+ */
+export function auditBothOf(r: Record<string, unknown>, now: number = Date.now()): AuditBoth {
+  const { cz, imf, both, usesImf, czIn } = resolveBoth(r, now)
   const dirs = r['audit_directions_json'] as { asDest?: { failed?: unknown } | null; asSource?: { failed?: unknown } | null } | null | undefined
   const czDep = count(dirs?.asDest?.failed), czWd = count(dirs?.asSource?.failed)
   const czFailed = plus(czDep, czWd)
   const czOk = cz.total === null || czFailed === null ? null : Math.max(0, cz.total - czFailed)
-  const usesImf = both !== cz && imf !== null
-  // Without usable cashu.info figures the sum is IMF alone.
-  const czIn = !usesImf || both.fetchedAt === cz.fetchedAt
   const add = (c: number | null, i: number): number | null => (!usesImf ? c : czIn ? plus(c, i) : i)
   const czLongOk = cz.long.total === null ? czOk : count(r['audit_cz_long_ok'])
   return {
@@ -116,5 +121,26 @@ export function auditBothOf(r: Record<string, unknown>, now: number = Date.now()
     longOk: add(czLongOk, imf?.longOk ?? 0),
     failedDeposits: add(czDep, imf?.failedDeposits ?? 0),
     failedWithdrawals: add(czWd, imf?.failedWithdrawals ?? 0),
+  }
+}
+
+/** IMF's part of the 7 days per direction, for the wallet API's `auditByDirection`. */
+export interface ImfDirections {
+  mint: { total: number; failed: number }
+  melt: { total: number; failed: number }
+  fetchedAt: string
+  /** False: cashu.info has nothing usable, the figures are IMF alone. */
+  withCz: boolean
+}
+
+/** Pure: null when the sum does not use IMF, or its stored sums do not know the directions yet. */
+export function imfDirectionsOf(r: Record<string, unknown>, now: number = Date.now()): ImfDirections | null {
+  const { imf, usesImf, czIn } = resolveBoth(r, now)
+  const at = r['audit_imf_fetched_at'] as Date | string | null | undefined
+  const melt = count(imf?.withdrawals)
+  if (!usesImf || imf === null || !at || melt === null || melt > imf.total) return null
+  return {
+    mint: { total: imf.total - melt, failed: imf.failedDeposits }, melt: { total: melt, failed: imf.failedWithdrawals },
+    fetchedAt: new Date(at).toISOString(), withCz: czIn,
   }
 }
