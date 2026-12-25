@@ -20,6 +20,8 @@ export interface AuditImfData {
   source: string
   /** When our server last read their list; null before the first time. */
   fetchedAt: string | null
+  /** Their number of this mint (its page is /mints/<number>). */
+  mintId?: number | null
   swaps: AuditImfSwap[]
 }
 

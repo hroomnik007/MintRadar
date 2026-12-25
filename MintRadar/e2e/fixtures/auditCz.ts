@@ -116,7 +116,7 @@ let imfId = 500
 export const imfSwap = (hoursAgo: number, over: Record<string, unknown> = {}) => ({
   id: imfId++, at: ago(hoursAgo * H), direction: 'from', otherMintUrl: 'https://imf-other.example', amount: 12, fee: 1, durationMs: 2000, outcome: 'ok', stage: null, error: null, ...over,
 })
-export const imfResponse = (swaps: unknown[]) => ({ source: 'audit.imf.gg', fetchedAt: ago(20 * 60_000), swaps })
+export const imfResponse = (swaps: unknown[]) => ({ source: 'audit.imf.gg', fetchedAt: ago(20 * 60_000), mintId: 53, swaps })
 
 export interface AuditCzSetup {
   /** Body of /api/mints/audit-imf (default NO_IMF). */

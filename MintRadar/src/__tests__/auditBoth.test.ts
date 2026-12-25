@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { addDaily, addPeriods, addWeeks, buildAuditTabView, imfPeriod, openingPeriod } from '@/utils/auditBoth'
+import { addDaily, addPeriods, addWeeks, buildAuditTabView, imfMintHref, imfPeriod, openingPeriod } from '@/utils/auditBoth'
 import { auditOf, workedSwaps } from '@/utils/auditWindows'
 import { auditSuccessTile } from '@/utils/auditCz'
 import type { AuditImfSwap } from '@/hooks/useAuditImf'
@@ -48,6 +48,11 @@ describe('buildAuditTabView', () => {
     expect(v.syncNote).toMatchObject({ text: 'synced 1 min ago', stale: false })
     expect(openingPeriod(buildAuditTabView(null, data([swap(1), swap(12)]), NOW)!)).toBe(7)
   })
+})
+
+it('imfMintHref: the mint\'s own page, nothing for anything but a positive integer', () => {
+  expect(imfMintHref(53)).toBe('https://audit.imf.gg/mints/53')
+  for (const bad of [null, undefined, 0, -1, 1.5, '53', '../receive']) expect(imfMintHref(bad)).toBeNull()
 })
 
 describe('one meaning of "worked"', () => {

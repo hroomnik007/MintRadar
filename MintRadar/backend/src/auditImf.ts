@@ -36,6 +36,9 @@ export interface ImfSwap {
   at: Date
   fromUrl: string
   toUrl: string
+  /** Their numbers of the two mints (the mint's page is /mints/<number>). */
+  fromId: number | null
+  toId: number | null
   amount: number | null
   fee: number | null
   durationMs: number | null
@@ -83,6 +86,8 @@ export function parseImfSwap(raw: unknown): ImfSwap | null {
   const time = r['time_taken']
   return {
     id, at, fromUrl, toUrl,
+    fromId: intIn(r['from_id'], Number.MAX_SAFE_INTEGER),
+    toId: intIn(r['to_id'], Number.MAX_SAFE_INTEGER),
     amount: intIn(r['amount'], 1_000_000_000),
     fee: intIn(r['fee'], 1_000_000_000),
     durationMs: typeof time === 'number' && Number.isFinite(time) && time >= 0 && time <= 30 * DAY_MS ? time : null,
@@ -179,28 +184,31 @@ async function fetchPage(skip: number): Promise<unknown[] | null> {
 async function storeSwaps(swaps: readonly ImfSwap[]): Promise<void> {
   if (swaps.length === 0) return
   await pool.query(
-    `INSERT INTO audit_imf_swaps (id, at, from_url, to_url, amount, fee, duration_ms, ok, failed_side, stage, error)
+    `INSERT INTO audit_imf_swaps (id, at, from_url, to_url, amount, fee, duration_ms, ok, failed_side, stage, error, from_id, to_id)
      SELECT * FROM unnest($1::bigint[], $2::timestamptz[], $3::text[], $4::text[], $5::integer[], $6::integer[],
-                          $7::double precision[], $8::boolean[], $9::text[], $10::text[], $11::text[])
+                          $7::double precision[], $8::boolean[], $9::text[], $10::text[], $11::text[], $12::bigint[], $13::bigint[])
      ON CONFLICT (id) DO UPDATE SET at = EXCLUDED.at, from_url = EXCLUDED.from_url, to_url = EXCLUDED.to_url,
        amount = EXCLUDED.amount, fee = EXCLUDED.fee, duration_ms = EXCLUDED.duration_ms, ok = EXCLUDED.ok,
-       failed_side = EXCLUDED.failed_side, stage = EXCLUDED.stage, error = EXCLUDED.error`,
+       failed_side = EXCLUDED.failed_side, stage = EXCLUDED.stage, error = EXCLUDED.error,
+       from_id = EXCLUDED.from_id, to_id = EXCLUDED.to_id`,
     [
       swaps.map(s => s.id), swaps.map(s => s.at.toISOString()), swaps.map(s => s.fromUrl), swaps.map(s => s.toUrl),
       swaps.map(s => s.amount), swaps.map(s => s.fee), swaps.map(s => s.durationMs), swaps.map(s => s.ok),
       swaps.map(s => s.failedSide), swaps.map(s => s.stage), swaps.map(s => s.error),
+      swaps.map(s => s.fromId), swaps.map(s => s.toId),
     ],
   )
 }
 
 async function readSwaps(days: number): Promise<ImfSwap[]> {
   const r = await pool.query(
-    `SELECT id, at, from_url, to_url, amount, fee, duration_ms, ok, failed_side, stage, error
+    `SELECT id, at, from_url, to_url, from_id, to_id, amount, fee, duration_ms, ok, failed_side, stage, error
        FROM audit_imf_swaps WHERE at > NOW() - make_interval(days => $1) ORDER BY at DESC, id DESC`,
     [days],
   )
   return (r.rows as Array<Record<string, unknown>>).map(x => ({
     id: Number(x['id']), at: new Date(x['at'] as string | Date), fromUrl: x['from_url'] as string, toUrl: x['to_url'] as string,
+    fromId: x['from_id'] === null ? null : Number(x['from_id']), toId: x['to_id'] === null ? null : Number(x['to_id']),
     amount: x['amount'] as number | null, fee: x['fee'] as number | null, durationMs: x['duration_ms'] as number | null,
     ok: x['ok'] === true, failedSide: x['failed_side'] as ImfSwap['failedSide'], stage: x['stage'] as string | null, error: x['error'] as string | null,
   }))
@@ -238,7 +246,8 @@ export async function syncAuditImf(opts: { now?: () => number; sleep?: (ms: numb
   if (running) return result
   running = true
   try {
-    const newest = await pool.query('SELECT MAX(id) AS id FROM audit_imf_swaps')
+    // Only rows with the mints' numbers count as known: older ones are read and stored once more.
+    const newest = await pool.query('SELECT MAX(id) AS id FROM audit_imf_swaps WHERE from_id IS NOT NULL')
     const newestId = Number(newest.rows[0]?.['id'] ?? 0)
     const oldest = now() - IMF_RETENTION_DAYS * DAY_MS
     const swaps: ImfSwap[] = []
@@ -288,6 +297,8 @@ export interface ImfMintView {
   source: 'audit.imf.gg'
   /** When the list was last read; null before the first sync: the page then shows cashu.info alone. */
   fetchedAt: string | null
+  /** Their number of this mint, for the link to its page; null when no swap says it. */
+  mintId: number | null
   swaps: Array<{
     id: number
     at: string
@@ -313,10 +324,12 @@ export async function getImfForMint(url: string): Promise<ImfMintView> {
   }
   const { swaps, dead, fetchedAt } = viewCache
   const mint = normalizeUrl(url).replace(/\/+$/, '')
+  const own = swaps.filter(s => s.fromUrl === mint || s.toUrl === mint)
   return {
     source: 'audit.imf.gg',
     fetchedAt,
-    swaps: swaps.filter(s => s.fromUrl === mint || s.toUrl === mint).map(s => ({
+    mintId: own[0] ? (own[0].fromUrl === mint ? own[0].fromId : own[0].toId) : null,
+    swaps: own.map(s => ({
       id: s.id,
       at: s.at.toISOString(),
       direction: s.fromUrl === mint ? 'from' as const : 'to' as const,

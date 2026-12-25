@@ -38,10 +38,15 @@ export interface AuditTabView {
   swapsSince: string | null
   /** The mint's page on cashu.info; null when there is none. */
   czHref: string | null
+  /** The mint's page on audit.imf.gg; null when IMF has no swap with it in the last 30 days. */
+  imfHref: string | null
   syncNote: { text: string; stale: boolean; tip: string | null } | null
 }
 
-export const IMF_HOME_URL = 'https://audit.imf.gg/'
+/** The mint's own page on audit.imf.gg; null unless the number is a plain positive integer. */
+export function imfMintHref(id: unknown): string | null {
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? `https://audit.imf.gg/mints/${id}` : null
+}
 
 const emptySplit = (): AuditCzPeriodSplit => ({ success: 0, total: 0, failed: 0 })
 const inWindow = (at: string, days: number, now: number) => now - Date.parse(at) <= days * DAY_MS
@@ -195,6 +200,7 @@ export function buildAuditTabView(cz: AuditCzView | null, data: AuditImfData | u
     swaps: rows,
     swapsSince: cz?.swapsSince ?? null,
     czHref: cz?.sourceHref ?? null,
+    imfHref: imfMintHref(imf?.mintId),
     syncNote: bothSyncNote(cz, imf, now),
   }
 }

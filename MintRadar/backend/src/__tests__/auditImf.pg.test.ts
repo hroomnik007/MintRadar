@@ -40,6 +40,7 @@ describe.skipIf(!url)('audit.imf.gg sync against a real Postgres', () => {
       const { app } = await import('../index.js')
       const view = (await request(app).get('/api/mints/audit-imf').query({ url: M })).body
       expect(view.fetchedAt).not.toBeNull()
+      expect(view.mintId).toBe(1)
       expect(view.swaps.map((s: { id: number; direction: string; outcome: string; otherMintUrl: string }) => [s.id, s.direction, s.outcome, s.otherMintUrl]))
         .toEqual([[3, 'from', 'mint', O], [2, 'from', 'ok', O], [1, 'from', 'ok', O]])
       expect((await request(app).get('/api/mints/audit-imf').query({ url: 'http://x' })).status).toBe(400)

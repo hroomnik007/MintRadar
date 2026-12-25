@@ -292,6 +292,9 @@ export async function initDb(): Promise<void> {
   const migrations = [
     // Small key/value store for one-time application state (first user: 'known_mints_seeded', see
     // cron.ts seedKnownMints). Additive and idempotent.
+    // Their numbers of the two mints (2026-12-25), for the link to https://audit.imf.gg/mints/<number>. NULL in rows stored
+    // before; the next sync reads those pages again (auditImf.ts).
+    'ALTER TABLE audit_imf_swaps ADD COLUMN IF NOT EXISTS from_id BIGINT, ADD COLUMN IF NOT EXISTS to_id BIGINT',
     `CREATE TABLE IF NOT EXISTS app_state (
        key TEXT PRIMARY KEY,
        value TEXT NOT NULL,

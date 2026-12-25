@@ -6,7 +6,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { AuditVerdictBlock, AuditSources, AuditDirections, AuditDays, AuditWeeks, AuditSwapList } from '@/components/AuditCzCards'
-import { IMF_HOME_URL, openingPeriod, type AuditTabView } from '@/utils/auditBoth'
+import { openingPeriod, type AuditTabView } from '@/utils/auditBoth'
 import { auditVerdictFromPeriod, auditDirectionsFromPeriod, auditAvgFromPeriod, auditSwapsForPeriod, auditSwapsSinceNote } from '@/utils/auditCz'
 import { auditNoDataText, auditViewText } from '@/utils/tooltipTexts'
 
@@ -127,10 +127,10 @@ function AuditTabBody({ view, now }: { view: AuditTabView; now: number }) {
         </div>
         {/* No totals sent (selected null): the tiles stay, a side without numbers says "No data". */}
         <AuditDirections directions={selected ? auditDirectionsFromPeriod(selected.sum) : view.directions} avgSwapTime={selected ? auditAvgFromPeriod(selected.sum) : null} verdict={verdict} days={days} />
-        {(view.czHref || view.hasImf) && (
+        {(view.czHref || view.imfHref) && (
           <p className="md-audit-src">
             {view.czHref && <a href={view.czHref} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open this mint on cashu.info</a>}
-            {view.hasImf && <a href={IMF_HOME_URL} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open audit.imf.gg</a>}
+            {view.imfHref && <a href={view.imfHref} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open this mint on audit.imf.gg</a>}
           </p>
         )}
       </section>

@@ -17,7 +17,7 @@ for (const width of [360, 1280]) {
     expect(cz).toBeGreaterThan(0)
     await expect(panel.locator('[data-source="IMF"] .au-source-n')).toHaveText('3')
     await expect(page.getByTestId('audit-verdict-headline')).toContainText(`in ${cz + 3} swaps over 7 days`)
-    await expect(panel.getByRole('link', { name: 'Open audit.imf.gg' })).toHaveAttribute('href', 'https://audit.imf.gg/')
+    await expect(panel.getByRole('link', { name: 'Open this mint on audit.imf.gg' })).toHaveAttribute('href', 'https://audit.imf.gg/mints/53')
     const list = page.getByTestId('audit-swap-list')
     await expect(list.locator('.au-tag:visible', { hasText: 'IMF' })).toHaveCount(3)
     await expect(list.locator('.au-tag:visible', { hasText: 'cashu.info' })).toHaveCount(2)
