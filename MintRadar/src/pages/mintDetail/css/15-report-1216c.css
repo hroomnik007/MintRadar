@@ -113,3 +113,21 @@
   .mint-detail .md-audit .au-table td:nth-child(5), .mint-detail .md-audit .au-table td:nth-child(6) { display: none; }
   .mint-detail .md-audit .au-table col { width: auto; }
 }
+
+/* ── Two audits, cashu.info and IMF (owner-approved mockup, 2026-12-24) ─────────────────────────────────────────────── */
+/* One bar per audit: its name, the bar, its number of swaps. */
+.au-source { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 8px 0; font-size: var(--fs-sm); color: var(--text2); }
+.au-source-n { min-width: 24px; text-align: right; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.au-source-none { font-size: var(--fs-label); color: var(--text3); }
+/* Under five swaps, or none: the big number says little, so it is neither red nor green. */
+.mint-detail .au-headline-n.au-verdict-few { color: var(--text2); }
+.md-audit-one .md-audit-src { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+/* The audit of each swap: a second column inside "When" on wide screens, beside the time on phones. */
+.au-tag { display: inline-block; padding: 0 6px; border: 1px solid var(--border-strong, var(--border)); border-radius: 5px; font-family: var(--font-body); font-size: var(--fs-label); line-height: 1.5; color: var(--text2); white-space: nowrap; }
+.au-tagged .au-when { display: inline-block; min-width: 72px; }
+.au-table.au-tagged col.au-w-when { width: 168px; }
+.au-table.au-tagged col.au-w-res { width: 21%; }
+.au-table.au-tagged col.au-w-swap { width: auto; }
+@media (max-width: 767px) {
+  .au-tagged .au-when { min-width: 0; margin-right: 8px; }
+}

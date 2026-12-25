@@ -14,7 +14,7 @@ import { type KnownMint } from '@/hooks/useKnownMints'
 import { classifyMintVersion, latestMapFor } from '@/utils/versionRule'
 import { TRACKED_NUT_KEYS, NUT_NAMES } from '@/constants/nuts'
 import { AUDIT_MIN_SAMPLES, auditDataState } from '@/utils/auditScore'
-import { auditLongOf } from '@/utils/auditWindows'
+import { auditOf } from '@/utils/auditWindows'
 import { auditReliabilityColor, formatTimeAgo, LOW_RELIABILITY_TEXT, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { useNow } from '@/hooks/useNow'
@@ -52,14 +52,12 @@ function scoreColor(score: number): string {
   return LOW_RELIABILITY_TEXT
 }
 
-// Audit row (COMPARE_AUDIT_LABEL): the same cashu.info 7-day window, minimum-sample floor and staleness rule the
+// Audit row (COMPARE_AUDIT_LABEL): the same 7-day window of both audits (auditOf), minimum-sample floor and staleness rule the
 // Reliability Score's audit part scores on (auditDataState() from shared/auditScore.ts). "Without a mint fault" means
-// swaps not attributed to the mint (cashu.info attributes only the failures the mint caused).
+// swaps not attributed to the mint (only the failures the mint caused are).
 function auditSuccessDisplay(mint: KnownMint, now: number): { text: string; color: string } {
-  const total = mint.auditCzTotal ?? null
-  const blamed = mint.auditCzBlamed ?? null
-  const long = auditLongOf(mint)
-  if (auditDataState(blamed, total, mint.auditCzFetchedAt ?? null, now, long) !== 'scored' || total === null || total < AUDIT_MIN_SAMPLES) {
+  const { blamed, total, fetchedAt, long } = auditOf(mint)
+  if (auditDataState(blamed, total, fetchedAt, now, long) !== 'scored' || total === null || total < AUDIT_MIN_SAMPLES) {
     return { text: 'n/a', color: 'var(--text3)' }
   }
   return { text: auditSuccessText(blamed, total) ?? 'n/a', color: auditReliabilityColor(total, blamed, AUDIT_MIN_SAMPLES) }

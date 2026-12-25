@@ -11,6 +11,7 @@ import { mintStatus } from './mintStatus'
 import { cardLightningLabel } from './mintFormatting'
 import { sortUnits } from './sortUnits'
 import { auditDataState } from './auditScore'
+import { auditOf } from './auditWindows'
 
 export const MINTS_CSV_COLUMNS = [
   'name', 'url', 'status', 'reliability_score', 'uptime_24h_pct', 'uptime_30d_pct', 'latency_ms', 'units', 'lightning',
@@ -32,9 +33,10 @@ export function csvCell(v: Cell): string {
 
 function auditCells(m: KnownMint, now: number): [Cell, Cell] {
   // Only a usable 7-day window (the one the score reads); stale or missing data stays empty.
-  const state = auditDataState(m.auditCzBlamed, m.auditCzTotal, m.auditCzFetchedAt, now)
+  const { blamed, total, fetchedAt } = auditOf(m)
+  const state = auditDataState(blamed, total, fetchedAt, now)
   if (state === 'no-data' || state === 'too-old') return [null, null]
-  return [Math.min(m.auditCzBlamed as number, m.auditCzTotal as number), m.auditCzTotal]
+  return [Math.min(blamed as number, total as number), total]
 }
 
 export function mintsCsvRow(m: KnownMint, now: number): Cell[] {

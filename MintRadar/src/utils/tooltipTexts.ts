@@ -138,7 +138,7 @@ export function uptimeRowTooltip(stored: StoredScoreBreakdown | null | undefined
   ].join(' ')
 }
 export function auditRowText(): string {
-  return `Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days counts. Under ${AUDIT_MIN_SAMPLES} swaps: neutral ${AUDIT_NEUTRAL} of ${AUDIT_POINTS}. No recent data: our quote check, at most ${QUOTE_FALLBACK_MAX}.`
+  return `Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days counts. Under ${AUDIT_MIN_SAMPLES} swaps: neutral ${AUDIT_NEUTRAL} of ${AUDIT_POINTS}. No recent data: our quote check, at most ${QUOTE_FALLBACK_MAX}.`
 }
 export const NUT_ROW_TEXT = 'Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.'
 export function versionRowText(): string {
@@ -194,7 +194,7 @@ export const KEYSET_LEGACY_TEXT = 'An older id format the mint still lists.'
 /** Compare modal. */
 export const INPUT_FEE_TEXT = "Fee per 1000 coins spent, from the active keyset of the mint's main unit (NUT-02 input_fee_ppk). \"free\" = none, n/a = not reported."
 export function compareAuditSuccessText(): string {
-  return `Last ${AUDIT_WINDOW_DAYS} days from cashu.info; only failures attributed to the mint count. n/a below ${AUDIT_MIN_SAMPLES} swaps. Not a solvency or reserves signal.`
+  return `Last ${AUDIT_WINDOW_DAYS} days from cashu.info and IMF; only failures attributed to the mint count. n/a below ${AUDIT_MIN_SAMPLES} swaps. Not a solvency or reserves signal.`
 }
 
 /** Compare modal, NUT Support row: what a green and a grey chip mean. A chip is green when the NUT's key is present in the
@@ -211,22 +211,22 @@ export function sameOperatorText(hosts: readonly string[]): string {
   return `Same public key as ${hosts.join(', ')}. Kept as separate mints.`
 }
 
-/** cashu.info tiles (Mint Detail > Audit). */
+/** Swap tiles (Mint Detail > Audit); both audits. */
 export function depositsTileText(days: number = AUDIT_WINDOW_DAYS): string {
-  return `Deposits into this mint (mint operations) in the last ${days} days, counted by cashu.info: successful of all.`
+  return `Deposits into this mint (mint operations) in the last ${days} days: successful of all.`
 }
 export function withdrawalsTileText(days: number = AUDIT_WINDOW_DAYS): string {
-  return `Withdrawals from this mint (melt operations) in the last ${days} days, counted by cashu.info: successful of all.`
+  return `Withdrawals from this mint (melt operations) in the last ${days} days: successful of all.`
 }
 
-/** Audit tab: the ⓘ of the cashu.info view. */
-export function cashuInfoViewText(): string {
-  return `The Reliability Score takes the worse result of two cashu.info windows: the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days. The 30-day view is not an input to the score. Swaps per day: UTC, as stored by MintRadar.`
+/** Audit tab: the ⓘ of the panel. */
+export function auditViewText(): string {
+  return `Real test swaps by two auditors, cashu.info and IMF (audit.imf.gg), added up. The Reliability Score counts both: the worse of the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days. The 30-day view is not part of it.`
 }
 
 /** Audit tab: the ⓘ of the "No audit data" panel. */
 export function auditNoDataText(): string {
-  return `Audit stats come from cashu.info, which runs test swaps through mints. It has no data for this mint; the Reliability Score then counts the audit part as neutral.`
+  return `Audit stats come from cashu.info and IMF, which run test swaps between mints. Neither has data for this mint; the Reliability Score then counts the audit part as neutral.`
 }
 
 /** Mint Detail > Keysets: the visible line under the title (it replaced the tooltip). */
@@ -273,14 +273,14 @@ export function auditQuoteFallbackText(ok: number, total: number, ageDays: numbe
 }
 
 /**
- * Mints card: the red pill after the units when cashu.info blamed swaps on the mint in the last 7 days (2026-12-14).
+ * Mints card: the red pill after the units when swaps were blamed on the mint in the last 7 days (2026-12-14).
  * Two parts: the card drops `tail` from view when the foot has no room for it (the tooltip says it in full).
  */
 export function failedPayoutsPillText(blamed: number, kind: 'deposit' | 'payout' | 'swap' = 'swap'): { lead: string; tail: string } {
   return { lead: `${blamed} failed`, tail: blamed === 1 ? kind : `${kind}s` }
 }
 export function failedPayoutsTooltip(blamed: number, total: number): string {
-  return `${blamed} of ${total} cashu.info test swaps in the last ${AUDIT_WINDOW_DAYS} days failed on the mint's side. Details on the mint's Audit tab.`
+  return `${blamed} of ${total} test swaps in the last ${AUDIT_WINDOW_DAYS} days failed on the mint's side. Details on the mint's Audit tab.`
 }
 
 /** Mint Detail > Reviews: the visible line that explains the "Operator" badge (it replaced the badge's tooltip). */

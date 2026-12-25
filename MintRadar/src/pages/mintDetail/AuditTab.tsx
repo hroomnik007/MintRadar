@@ -1,16 +1,14 @@
-// Mint Detail "Audit" tab: the Audit stats panel of cashu.info (the audit source of the Reliability Score) — the
-// sync note, a 7/30-day period switch, the verdict, the bar, the four tiles, Swaps per day or Swaps per week, and one swap list.
-// The audit query (useAuditCz) stays in MintDetail; this component holds the period switch (default 7 days) and
-// AuditSyncNote's wrap measurement.
-// audit.8333.space is no longer shown (the service has not answered since 2026-09-27); the backend still syncs and
-// serves its fields (/api/mints/known, /api/mints/swaps, /health sources.audit8333) for API clients.
+// Mint Detail "Audit" tab: ONE panel for both audits, cashu.info and IMF (audit.imf.gg), and one list of their swaps
+// (owner-approved mockup v4, 2026-12-24). Every figure is the sum of the two (utils/auditBoth.ts); the bars stay one per
+// audit, and each swap of the list names its audit. Without IMF data the tab is cashu.info alone, as before.
+// The queries (useAuditCz, useAuditImf) stay in MintDetail; this component holds the period switch and AuditSyncNote's
+// wrap measurement.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { InfoTooltip } from '@/components/InfoTooltip'
-import { AuditVerdictBlock, AuditStack, AuditDirections, AuditDays, AuditWeeks, AuditSwapList } from '@/components/AuditCzCards'
-import type { AuditCzView } from '@/utils/auditCz'
-import { auditVerdictFromPeriod, auditDirectionsFromPeriod, auditAvgFromPeriod, auditWeeksForChart, auditSwapsForPeriod, auditSwapsSinceNote } from '@/utils/auditCz'
-import { auditNoDataText, cashuInfoViewText } from '@/utils/tooltipTexts'
-
+import { AuditVerdictBlock, AuditSources, AuditDirections, AuditDays, AuditWeeks, AuditSwapList } from '@/components/AuditCzCards'
+import { IMF_HOME_URL, openingPeriod, type AuditTabView } from '@/utils/auditBoth'
+import { auditVerdictFromPeriod, auditDirectionsFromPeriod, auditAvgFromPeriod, auditSwapsForPeriod, auditSwapsSinceNote } from '@/utils/auditCz'
+import { auditNoDataText, auditViewText } from '@/utils/tooltipTexts'
 
 // ⓘ next to the "Audit stats" heading. A local component so the identical icon can be dropped into both the desktop
 // header and the mobile heading.
@@ -58,18 +56,17 @@ function AuditSyncNote({ note, testId }: { note: { text: string; stale: boolean;
 }
 
 export interface AuditTabProps {
-  auditCzLoading: boolean
-  /** The cashu.info view of this mint; null when cashu.info has no stored detail for it. */
-  czView: AuditCzView | null
-  czSyncNote: { text: string; stale: boolean; tip: string | null } | null
+  loading: boolean
+  /** Both audits of this mint; null when neither has tested it. */
+  view: AuditTabView | null
   now: number
 }
 
-export function AuditTab({ auditCzLoading, czView, czSyncNote, now }: AuditTabProps) {
-  if (auditCzLoading) {
+export function AuditTab({ loading, view, now }: AuditTabProps) {
+  if (loading) {
     return <div className="md-audit-loading" style={{fontSize:13,color:'var(--text3)',fontFamily:'var(--font-body)'}} role="status">Loading audit data…</div>
   }
-  if (czView === null) {
+  if (view === null) {
     return (
       <div className="md-panel">
         <div className="md-audit-header">
@@ -80,46 +77,38 @@ export function AuditTab({ auditCzLoading, czView, czSyncNote, now }: AuditTabPr
       </div>
     )
   }
-  const infoText = cashuInfoViewText()
-  return <AuditTabBody czView={czView} czSyncNote={czSyncNote} now={now} infoText={infoText} />
+  return <AuditTabBody view={view} now={now} />
 }
 
-function AuditTabBody({ czView, czSyncNote, now, infoText }: {
-  czView: AuditCzView
-  czSyncNote: { text: string; stale: boolean; tip: string | null } | null
-  now: number
-  infoText: string
-}) {
-  const [period, setPeriod] = useState<7 | 30>(7)
-  const d7 = czView.periods.d7
-  const d30 = czView.periods.d30
-  const has30 = d30 !== null
+function AuditTabBody({ view, now }: { view: AuditTabView; now: number }) {
+  // Opens on 7 days, or on 30 when nothing happened in the last 7: an empty week hid that all older swaps had failed.
+  const [period, setPeriod] = useState<7 | 30>(() => openingPeriod(view))
+  const has30 = view.d30 !== null
   const days: 7 | 30 = period === 30 && has30 ? 30 : 7
-  const selected = days === 30 ? d30 : d7
-  const verdict = selected ? auditVerdictFromPeriod(selected) : (days === 7 ? czView.verdict : null)
-  const directions = selected ? auditDirectionsFromPeriod(selected) : (days === 7 ? czView.directions : czView.directions.map(d => ({ ...d, ok: null, total: null, failed: 0, tooltip: d.tooltip })))
-  const avgSwapTime = selected ? auditAvgFromPeriod(selected) : (days === 7 ? czView.avgSwapTime : null)
-  const hasDays = czView.daily.some(d => d.ok + d.failed > 0)
-  const hasWeeks = auditWeeksForChart(czView.weeks).some(w => w.swaps > 0)
-  const swapRows = auditSwapsForPeriod(czView.swaps, days, now)
-  const swapsSinceNote = auditSwapsSinceNote(czView.swapsSince, days, now)
+  const selected = days === 30 ? view.d30 : view.d7
+  const verdict = selected ? auditVerdictFromPeriod(selected.sum) : null
+  const hasDays = view.daily.some(d => d.ok + d.failed > 0)
+  const hasWeeks = view.weeks.some(w => w.swaps > 0)
+  const swapRows = auditSwapsForPeriod(view.swaps, days, now)
+  const swapsSinceNote = auditSwapsSinceNote(view.swapsSince, days, now)
   // AU1 (report 1216c, owner-approved 2026-12-16): ONE panel. Head: the title, the source, the sync time and the 7 / 30 days
-  // switch on the right. Body: the verdict, its bar and legend on the left; the small Swaps per day (7 days) or Swaps per
-  // week (30 days) chart on the right. Then the four figures as one strip and the link to the source. Phones: stacked,
-  // the figures 2 x 2. (Until then: three panels, the chart 150 px tall at the full width.)
+  // switch on the right. Body: the verdict, its bars and legend on the left; the small Swaps per day (7 days) or Swaps per
+  // week (30 days) chart on the right. Then the four figures as one strip and the links to the sources. Phones: stacked,
+  // the figures 2 x 2.
   const today = new Date(now).toISOString().slice(0, 10)
   const chart = days === 7
-    ? (hasDays ? <AuditDays daily={czView.daily} today={today} /> : null)
-    : (hasWeeks ? <AuditWeeks weeks={czView.weeks} /> : null)
+    ? (hasDays ? <AuditDays daily={view.daily} today={today} /> : null)
+    : (hasWeeks ? <AuditWeeks weeks={view.weeks} note={view.hasImf ? 'Last four 7-day windows' : 'Last four stored 7-day windows from cashu.info'} /> : null)
+  const via = [view.hasCz && 'cashu.info', view.hasImf && 'IMF'].filter(Boolean).join(' and ')
   return (
     <div className="md-audit">
       <section className="md-panel md-audit-one" aria-labelledby="md-audit-title" data-testid="audit-panel">
         <div className="md-audit-head">
           <div className="md-audit-header md-audit-header-main">
             <h2 className="md-panel-title" id="md-audit-title">Audit stats</h2>
-            <span className="md-audit-via">via cashu.info</span>
-            <AuditSourceInfoIcon text={infoText} />
-            {czSyncNote && <AuditSyncNote note={czSyncNote} testId="audit-cz-sync" />}
+            <span className="md-audit-via">via {via}</span>
+            <AuditSourceInfoIcon text={auditViewText()} />
+            {view.syncNote && <AuditSyncNote note={view.syncNote} testId="audit-cz-sync" />}
           </div>
           <div className="md-audit-period" data-testid="audit-period-switch">
             <div className="md-seg" role="group" aria-label="Period">
@@ -132,14 +121,16 @@ function AuditTabBody({ czView, czSyncNote, now, infoText }: {
         <div className={`md-audit-body${chart ? '' : ' no-chart'}`}>
           <div className="md-audit-verdict">
             {verdict && <AuditVerdictBlock verdict={verdict} days={days} />}
-            {verdict && <AuditStack verdict={verdict} />}
+            {verdict && selected && <AuditSources verdict={verdict} sources={selected.sources} />}
           </div>
           {chart && <div className="md-audit-chart" aria-label={days === 7 ? 'Swaps per day' : 'Swaps per week'} role="group">{chart}</div>}
         </div>
-        <AuditDirections directions={directions} avgSwapTime={avgSwapTime} verdict={verdict} days={days} />
-        {czView.sourceHref && (
+        {/* No totals sent (selected null): the tiles stay, a side without numbers says "No data". */}
+        <AuditDirections directions={selected ? auditDirectionsFromPeriod(selected.sum) : view.directions} avgSwapTime={selected ? auditAvgFromPeriod(selected.sum) : null} verdict={verdict} days={days} />
+        {(view.czHref || view.hasImf) && (
           <p className="md-audit-src">
-            <a href={czView.sourceHref} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open this mint on cashu.info</a>
+            {view.czHref && <a href={view.czHref} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open this mint on cashu.info</a>}
+            {view.hasImf && <a href={IMF_HOME_URL} target="_blank" rel="noopener noreferrer" className="audit-external-link">Open audit.imf.gg</a>}
           </p>
         )}
       </section>

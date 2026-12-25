@@ -6,6 +6,7 @@ import { runQuoteTick } from './quoteCheck.js'
 import { runTorChecks } from './torCheck.js'
 import { runLnNodeLookups } from './lnNodeInfo.js'
 import { runDiscovery } from './discovery.js'
+import { syncAuditImf } from './auditImf.js'
 import { syncAuditCz } from './auditCz.js'
 import { syncAuditCzDetails } from './auditCzDetail.js'
 import { syncAuditCzNetwork } from './auditCzNetwork.js'
@@ -171,6 +172,17 @@ export function startCron(): void {
       await syncAuditCzDetails()
     } catch (err) {
       logCronError('cashu.info detail', err)
+    }
+  })
+
+  // audit.imf.gg swap list (auditImf.ts, the second audit of the score since methodology 17): once an hour, usually one
+  // page of 100 swaps. They make about ten swaps a day. A failed fetch changes nothing.
+  cron.schedule('23 * * * *', async () => {
+    if (isAllowlistMode()) return
+    try {
+      await syncAuditImf()
+    } catch (err) {
+      logCronError('audit.imf.gg sync', err)
     }
   })
 

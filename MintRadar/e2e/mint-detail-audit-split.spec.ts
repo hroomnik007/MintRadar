@@ -53,10 +53,10 @@ test.describe('direction figures', () => {
   test('the tooltips say what mint and melt mean for this mint', async ({ page }) => {
     await gotoAuditTab(page, czOnly(auditCzResponse()))
     await tile(page, 'mints').locator('.info-tooltip').hover()
-    await expect(page.getByRole('tooltip')).toHaveText('Deposits into this mint (mint operations) in the last 7 days, counted by cashu.info: successful of all.')
+    await expect(page.getByRole('tooltip')).toHaveText('Deposits into this mint (mint operations) in the last 7 days: successful of all.')
     await page.mouse.move(0, 0)
     await tile(page, 'melts').locator('.info-tooltip').hover()
-    await expect(page.getByRole('tooltip')).toHaveText('Withdrawals from this mint (melt operations) in the last 7 days, counted by cashu.info: successful of all.')
+    await expect(page.getByRole('tooltip')).toHaveText('Withdrawals from this mint (melt operations) in the last 7 days: successful of all.')
   })
 })
 
@@ -72,7 +72,7 @@ test.describe('no source line; header tooltip', () => {
   test('the Audit stats ⓘ names the two windows of the score', async ({ page }) => {
     await gotoAuditTab(page, czOnly(auditCzResponse()))
     await page.locator('.md-audit-header-main .md-audit-info').hover()
-    await expect(page.getByRole('tooltip')).toHaveText('The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The 30-day view is not an input to the score. Swaps per day: UTC, as stored by MintRadar.')
+    await expect(page.getByRole('tooltip')).toHaveText('Real test swaps by two auditors, cashu.info and IMF (audit.imf.gg), added up. The Reliability Score counts both: the worse of the last 7 days and up to 28 days. The 30-day view is not part of it.')
   })
 })
 

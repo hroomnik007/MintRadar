@@ -27,7 +27,7 @@ vi.mock('../prober.js', () => ({
   getKnownMints: vi.fn(), probeMintToDb: vi.fn(), pruneOldHistory: vi.fn(), pruneUnvalidatedMints: vi.fn(), pruneAbandonedMints: vi.fn(),
   revalidateMints: vi.fn(), backfillServerLocations: vi.fn(), refreshServerLocations: vi.fn(),
 }))
-vi.mock('../discovery.js', () => ({ discoverMintsFromNostr: vi.fn(), discoverMintsFromApi: vi.fn(), normalizeUrl: (u: string) => u }))
+vi.mock('../discovery.js', () => ({ discoverMintsFromNostr: vi.fn(), normalizeUrl: (u: string) => u }))
 vi.mock('../auditCz.js', () => ({ syncAuditCz: vi.fn() }))
 vi.mock('../auditCzDetail.js', () => ({ syncAuditCzDetails: vi.fn() }))
 vi.mock('../auditCzNetwork.js', () => ({ syncAuditCzNetwork: vi.fn() }))

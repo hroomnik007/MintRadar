@@ -88,11 +88,12 @@ const walletMintsOf = (snap: Snapshot): Array<{ row: KnownMintLike; mint: Wallet
 
 export type ReliableCheck = 'fresh' | 'age' | 'uptime' | 'notTest' | 'noBlamed'
 
-/** cashu.info swaps blamed on the mint in its fresh (≤ 7 days) 7-day window; null when none or no fresh data. */
+/** Test swaps blamed on the mint in its fresh (≤ 7 days) 7-day window, both audits (auditBoth.ts); null when none or no fresh data. */
 function blamedSwaps(row: KnownMintLike, now: number): { blamed: number; total: number } | null {
-  const b = row.auditCzBlamed, t = row.auditCzTotal
+  const a = row.auditBoth ?? { blamed: row.auditCzBlamed, total: row.auditCzTotal, fetchedAt: row.auditCzFetchedAt }
+  const b = a.blamed, t = a.total
   if (typeof b !== 'number' || typeof t !== 'number' || t <= 0 || b <= 0) return null
-  const at = row.auditCzFetchedAt ? Date.parse(row.auditCzFetchedAt) : Number.NaN
+  const at = a.fetchedAt ? Date.parse(a.fetchedAt) : Number.NaN
   if (!Number.isFinite(at) || now - at > AUDIT_MAX_AGE_HOURS * 3_600_000) return null
   return { blamed: Math.min(b, t), total: t }
 }
@@ -123,7 +124,7 @@ export function checkText(check: ReliableCheck, row: KnownMintLike, mint: Wallet
     case 'notTest': return 'A test mint'
     case 'noBlamed': {
       const f = blamedSwaps(row, now)
-      return f ? `${f.blamed} of ${f.total} test swaps failed on the mint's side in 7 days (cashu.info)` : ''
+      return f ? `${f.blamed} of ${f.total} test swaps failed on the mint's side in 7 days (cashu.info and IMF)` : ''
     }
   }
 }
@@ -152,7 +153,7 @@ export function recommendMints(snap: Snapshot, args: { unit?: string; limit: num
       `Tracked for ${MIN_RECOMMENDATION_AGE_DAYS} days or more`,
       `Uptime ${MIN_RECOMMENDATION_UPTIME_30D_PCT} % or more over 30 days`,
       'Not a test mint',
-      `No test swap failed on the mint's side in ${AUDIT_MAX_AGE_HOURS / 24} days (cashu.info data)`,
+      `No test swap failed on the mint's side in ${AUDIT_MAX_AGE_HOURS / 24} days (cashu.info and IMF data)`,
     ],
     recommended: pass.slice(0, args.limit).map(mintSummary),
     recommendedTotal: pass.length,
@@ -225,7 +226,7 @@ export function explainScore(mint: WalletMint | null): object {
     page: `${SITE}/methodology`,
     components: [
       { part: 'uptime', max: 40, detail: `last 24 h ${UPTIME_24H_MAX}, last 30 days ${UPTIME_30D_MAX}, longest outage in 30 days ${LONGEST_OUTAGE_MAX}, number of outages in 30 days ${OUTAGE_COUNT_MAX}` },
-      { part: 'audit', max: 25, detail: `test swaps failing on the mint's side (cashu.info); without usable cashu.info data MintRadar's own daily quote check, at most ${QUOTE_FALLBACK_MAX}` },
+      { part: 'audit', max: 25, detail: `test swaps failing on the mint's side (cashu.info and IMF added up); without usable audit data MintRadar's own daily quote check, at most ${QUOTE_FALLBACK_MAX}` },
       { part: 'nuts', max: 15, detail: 'share of the tracked NUTs the mint offers' },
       { part: 'version', max: 15, detail: 'how many minor versions the software is behind its latest stable release' },
       { part: 'contact', max: 5, detail: 'contact entries in a recognised format, up to 3' },

@@ -7,27 +7,31 @@ import {
   type AuditSwapRow, type AuditSwapFilter, type AuditVerdict, type AuditDirectionFigure, type AuditDay,
 } from '@/utils/auditCz'
 import type { AuditCzWeek } from '@/hooks/useAuditCz'
+import type { AuditSourceFigures } from '@/utils/auditBoth'
 import { mintHostname, formatTimeAgo } from '@/utils/mintFormatting'
 import { formatDateTimeUtc, DATE_MONTHS } from '@/utils/formatDate'
 
-// The cashu.info view of the Audit tab below the header: the period switch's verdict and tiles (7 or 30 days),
+// The parts of the Audit tab below the header (cashu.info and IMF added up, utils/auditBoth.ts): the period switch's verdict and tiles (7 or 30 days),
 // Swaps per day (7 days) or Swaps per week (30 days), and one swap list with a filter. Every string from the source is rendered as plain text (React escapes it).
 //
-// Colours: red is only the failures cashu.info attributes to THIS mint (a 7-day total, the verdict and the bar).
+// Colours: red is only the failures caused by THIS mint (a 7-day total, the verdict and the bar).
 // A failed swap whose cause is not known has the grey hatch of "failed elsewhere" in the bars (F1, 2026-12-22) and an amber
 // word in the swap list; a swap that succeeded is plain text there (F2), so only the failures stand out.
 
 const ROWS_DEFAULT = 8
+/** Fewer swaps than this say little: a failure among them is grey, not red. */
+const FEW_SWAPS = 5
 
 /** The period heading and the score hint. The grey longer-window line was removed in favour of the 7/30-day switch. */
 export function AuditVerdictBlock({ verdict, days }: { verdict: AuditVerdict; days: 7 | 30 }) {
+  const tone = verdict.total === 0 || (verdict.blamed > 0 && verdict.total < FEW_SWAPS) ? 'au-verdict-few' : verdict.blamed > 0 ? 'au-verdict-bad' : 'au-verdict-ok'
   return (
     // The big number beside its sentence, on phones too (owner, 2026-11-18); the readout names the whole headline.
     <div className="au-verdict au-headline" data-testid="audit-verdict">
-      <span className={`au-headline-n ${verdict.blamed > 0 ? 'au-verdict-bad' : 'au-verdict-ok'}`} role="img" aria-label={auditVerdictHeadline(verdict, days)} data-testid="audit-verdict-n">{auditVerdictSentence(verdict, days).number}</span>
+      <span className={`au-headline-n ${tone}`} role="img" aria-label={auditVerdictHeadline(verdict, days)} data-testid="audit-verdict-n">{auditVerdictSentence(verdict, days).number}</span>
       <div className="au-verdict-text">
         <span>
-          <strong className={verdict.blamed > 0 ? 'au-verdict-bad' : undefined} data-testid="audit-verdict-headline" aria-hidden="true">{auditVerdictSentence(verdict, days).words}</strong>
+          <strong className={tone === 'au-verdict-bad' ? tone : undefined} data-testid="audit-verdict-headline" aria-hidden="true">{auditVerdictSentence(verdict, days).words}</strong>
           {' '}<InfoTooltip iconSize={12} width={240} about="failures and the score" text={AUDIT_SCORE_HINT} />
         </span>
       </div>
@@ -46,6 +50,37 @@ export function AuditStack({ verdict }: { verdict: AuditVerdict }) {
         {verdict.failedElsewhere > 0 && <i className="au-seg-else" style={{ flexGrow: verdict.failedElsewhere }} />}
         {verdict.blamed > 0 && <i className="au-seg-mint" style={{ flexGrow: verdict.blamed }} />}
       </div>
+      <div className="au-legend" data-testid="audit-legend">
+        <span><i className="au-seg-ok" />{n(verdict.ok)} succeeded</span>
+        <span><i className="au-seg-else" />{n(verdict.failedElsewhere)} failed elsewhere</span>
+        <span><i className="au-seg-mint" />{n(verdict.blamed)} caused by this mint</span>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * One bar per audit under each other, each with its number of swaps, and one legend with the sums. With a single audit
+ * (no IMF data) the plain bar of AuditStack.
+ */
+export function AuditSources({ verdict, sources }: { verdict: AuditVerdict; sources: AuditSourceFigures[] }) {
+  if (sources.length < 2 || verdict.total <= 0) return <AuditStack verdict={verdict} />
+  const n = (v: number) => v.toLocaleString('en-US')
+  return (
+    <div className="au-stack-wrap" data-testid="audit-sources">
+      {sources.map(({ name, figures: f }) => (
+        <div className="au-source" key={name} data-source={name}>
+          <span className="au-source-name">{name}</span>
+          {f.swaps > 0 ? (
+            <div className="au-stack" role="img" aria-label={`${n(f.succeeded)} succeeded, ${n(f.failedElsewhere)} failed elsewhere, ${n(f.attributedFailures)} caused by this mint`}>
+              {f.succeeded > 0 && <i className="au-seg-ok" style={{ flexGrow: f.succeeded }} />}
+              {f.failedElsewhere > 0 && <i className="au-seg-else" style={{ flexGrow: f.failedElsewhere }} />}
+              {f.attributedFailures > 0 && <i className="au-seg-mint" style={{ flexGrow: f.attributedFailures }} />}
+            </div>
+          ) : <span className="au-source-none">no swaps</span>}
+          <span className="au-source-n">{n(f.swaps)}</span>
+        </div>
+      ))}
       <div className="au-legend" data-testid="audit-legend">
         <span><i className="au-seg-ok" />{n(verdict.ok)} succeeded</span>
         <span><i className="au-seg-else" />{n(verdict.failedElsewhere)} failed elsewhere</span>
@@ -218,10 +253,10 @@ function weekStack(w: AuditCzWeek): { ok: number; elsewhere: number; blamed: num
 }
 
 /**
- * The newest four stored weekly snapshots (cashu.info 7-day windows), shown on the 30-day view.
+ * The newest four weekly windows (cashu.info's stored 7-day windows, IMF's swaps added), shown on the 30-day view.
  * Only weeks that exist are drawn — missing weeks are not shown as empty columns.
  */
-export function AuditWeeks({ weeks }: { weeks: AuditCzWeek[] }) {
+export function AuditWeeks({ weeks, note }: { weeks: AuditCzWeek[]; note: string }) {
   const { active, rootProps, columnProps } = useColumnReadout()
   const shown = auditWeeksForChart(weeks)
   const stacks = shown.map(weekStack)
@@ -231,7 +266,7 @@ export function AuditWeeks({ weeks }: { weeks: AuditCzWeek[] }) {
   const hasSplit = stacks.some(s => s.split)
   return (
     <div className="au-days-wrap au-weeks-wrap" data-testid="audit-weeks">
-      <div className="au-days-title">Swaps per week <span>Last four stored 7-day windows from cashu.info</span></div>
+      <div className="au-days-title">Swaps per week <span>{note}</span></div>
       <div className="au-days au-weeks" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }} {...rootProps}>
         {shown.map((w, i) => {
           const s = stacks[i]!
@@ -340,6 +375,8 @@ export function AuditSwapList({ rows, now, days = 7 }: { rows: AuditSwapRow[]; n
   if (rows.length === 0) return <p className="audit-cz-muted" data-testid="audit-swaps-empty">No swaps collected in the last {days} days.</p>
   const byFilter = filterAuditSwaps(rows, filter)
   const filtered = byFilter
+  // Two audits: every row names its own, beside the time (its own column on wide screens, by CSS).
+  const tagged = rows.some(r => r.audit !== undefined)
   const shown = expanded ? filtered : filtered.slice(0, ROWS_DEFAULT)
   return (
     <div className="au-swaps" data-testid="audit-swap-list">
@@ -356,19 +393,19 @@ export function AuditSwapList({ rows, now, days = 7 }: { rows: AuditSwapRow[]; n
         <p className="audit-cz-muted" data-testid="audit-swaps-none">No swaps match this filter.</p>
       ) : (
         <div className="audit-swaps-table-wrap" tabIndex={0} role="group" aria-label={`Swaps of the last ${days} days (scrollable)`}>
-          <table className="audit-swaps-table au-table">
+          <table className={`audit-swaps-table au-table${tagged ? ' au-tagged' : ''}`}>
             <colgroup><col className="au-w-when" /><col className="au-w-res" /><col className="au-w-swap" /><col className="au-w-amt" /><col className="au-w-fee" /><col className="au-w-dur" /></colgroup>
             <thead>
               {/* AU2 (report 1216c, 2026-12-16): fixed column shares, the result read first, "Direction" and "Other mint" one
                   column ("Withdrawal to antifiat.cash"), the numbers last and right-aligned, the fee with its unit. */}
-              <tr><th className="au-col-when">When</th><th className="au-col-res">Result</th><th className="au-col-swap">Swap</th><th className="au-num au-col-amt">Amount</th><th className="au-num au-col-fee">Fee</th><th className="au-num au-col-dur">Time</th></tr>
+              <tr><th className="au-col-when"><span className="au-when">When</span>{tagged && <span>Audit</span>}</th><th className="au-col-res">Result</th><th className="au-col-swap">Swap</th><th className="au-num au-col-amt">Amount</th><th className="au-num au-col-fee">Fee</th><th className="au-num au-col-dur">Time</th></tr>
             </thead>
             <tbody>
               {shown.map(s => {
                 const at = s.createdAt ? new Date(s.createdAt) : null
                 return (
                   <tr key={s.swapId} className={s.state === 'OK' ? '' : s.neutral ? 'audit-swap-row-neutral' : 'au-row-fail'} {...(s.neutral === 'limits' || s.neutral === 'balance' ? { title: AUDIT_CZ_NEUTRAL_TITLE[s.neutral] } : {})}>
-                    <td className="au-col-when">{at ? <time dateTime={at.toISOString()} title={formatDateTimeUtc(at)}>{formatTimeAgo(at, now)}</time> : '—'}</td>
+                    <td className="au-col-when">{at ? <time className="au-when" dateTime={at.toISOString()} title={formatDateTimeUtc(at)}>{formatTimeAgo(at, now)}</time> : <span className="au-when">—</span>}{s.audit && <span className="au-tag">{s.audit}</span>}</td>
                     <td className="au-col-res"><span className={`au-res ${s.state === 'OK' ? 'au-res-ok' : s.neutral ? 'au-res-neutral' : 'au-res-fail'}`}><AuditStateText row={s} /></span></td>
                     <td className="au-col-swap"><span className="au-swap-dir">{s.direction === 'to' ? 'Deposit' : 'Withdrawal'}<span className="au-swap-prep">{s.direction === 'to' ? ' from' : ' to'}</span></span>{' '}<span className="au-mono au-swap-host">{s.toUrl ? mintHostname(s.toUrl) : '—'}</span></td>
                     <td className="au-num au-col-amt">{s.amount !== null ? `${s.amount} sat` : '—'}</td>

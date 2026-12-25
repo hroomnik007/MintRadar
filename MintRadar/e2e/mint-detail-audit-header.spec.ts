@@ -4,7 +4,7 @@ import { auditCzResponse, czSwapList } from './fixtures/auditCz'
 
 const ALPHA = MOCK_MINTS[0]!.url
 const detailPath = `/mint/${encodeURIComponent(ALPHA)}`
-const TOOLTIP_RE = /worse result of two cashu\.info windows/i
+const TOOLTIP_RE = /Real test swaps by two auditors/i
 
 type Page = import('@playwright/test').Page
 

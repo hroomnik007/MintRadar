@@ -115,7 +115,7 @@ async function fetchDetail(id: string): Promise<unknown | null> {
 export const LONG_STEP_DAYS = 7
 export const LONG_MAX_ROWS = 4
 
-export interface DailyRow { day: string; total: number; blamed: number; source_total?: number | null; source_success?: number | null }
+export interface DailyRow { day: string; total: number; blamed: number; success?: number | null; source_total?: number | null; source_success?: number | null }
 
 /** UTC day of a timestamp as YYYY-MM-DD. */
 export function utcDay(ms: number): string {
@@ -127,7 +127,7 @@ export function utcDay(ms: number): string {
  * are added while each one exists; the first missing row ends the sum (no gaps inside the window). Null when
  * today's row is missing.
  */
-export function sumLongWindow(rows: DailyRow[], today: string): { total: number; blamed: number; days: number; withdrawals?: number; withdrawalsOk?: number } | null {
+export function sumLongWindow(rows: DailyRow[], today: string): { total: number; blamed: number; days: number; withdrawals?: number; withdrawalsOk?: number; ok?: number } | null {
   const byDay = new Map(rows.map(r => [r.day, r]))
   const t0 = Date.parse(`${today}T00:00:00Z`)
   let total = 0
@@ -135,17 +135,20 @@ export function sumLongWindow(rows: DailyRow[], today: string): { total: number;
   // Withdrawals (methodology 16) only when every summed row has them: rows from before 2026-11 may not.
   let withdrawals: number | null = 0
   let withdrawalsOk: number | null = 0
+  // Swaps that worked, by the same rule (display only: "Swaps worked" on the mint page).
+  let ok: number | null = 0
   let n = 0
   for (; n < LONG_MAX_ROWS; n++) {
     const r = byDay.get(utcDay(t0 - n * LONG_STEP_DAYS * 86_400_000))
     if (!r) break
     total += r.total
     blamed += Math.min(r.blamed, r.total)
+    ok = typeof r.success === 'number' && ok !== null ? ok + r.success : null
     const known = typeof r.source_total === 'number' && typeof r.source_success === 'number'
     withdrawals = known && withdrawals !== null ? withdrawals + (r.source_total as number) : null
     withdrawalsOk = known && withdrawalsOk !== null ? withdrawalsOk + (r.source_success as number) : null
   }
-  return n === 0 ? null : { total, blamed, days: n * LONG_STEP_DAYS, ...(withdrawals !== null && withdrawalsOk !== null ? { withdrawals, withdrawalsOk } : {}) }
+  return n === 0 ? null : { total, blamed, days: n * LONG_STEP_DAYS, ...(withdrawals !== null && withdrawalsOk !== null ? { withdrawals, withdrawalsOk } : {}), ...(ok !== null ? { ok } : {}) }
 }
 
 /** The first-of-day snapshot written to audit_cz_daily (score columns plus the display fields). */
@@ -213,7 +216,7 @@ async function storeDailyAndSumLong(url: string, snap: AuditCzDailySnapshot, now
       ],
     )
     const r = await pool.query(
-      `SELECT to_char(day, 'YYYY-MM-DD') AS day, total, blamed, source_total, source_success FROM audit_cz_daily
+      `SELECT to_char(day, 'YYYY-MM-DD') AS day, total, blamed, success, source_total, source_success FROM audit_cz_daily
         WHERE url = $1 AND day > $2::date - $3::integer AND day <= $2::date`,
       [url, today, LONG_STEP_DAYS * LONG_MAX_ROWS],
     )
@@ -283,10 +286,11 @@ export async function syncAuditCzDetails(opts: DetailRunOptions = {}): Promise<D
                   audit_cz_long_blamed = $6::integer,
                   audit_cz_long_days = $7::smallint,
                   audit_cz_long_wd_total = $8::integer,
-                  audit_cz_long_wd_ok = $9::integer
+                  audit_cz_long_wd_ok = $9::integer,
+                  audit_cz_long_ok = $10::integer
             WHERE rtrim(m.url, '/') = $1
                OR rtrim(m.url, '/') IN (SELECT a.alias_url FROM audit_cz_aliases a WHERE a.mint_url = $1)`,
-          [row.url, JSON.stringify(detail), usable ? total : null, usable ? blamed : null, long?.total ?? null, long?.blamed ?? null, long?.days ?? null, long?.withdrawals ?? null, long?.withdrawalsOk ?? null],
+          [row.url, JSON.stringify(detail), usable ? total : null, usable ? blamed : null, long?.total ?? null, long?.blamed ?? null, long?.days ?? null, long?.withdrawals ?? null, long?.withdrawalsOk ?? null, long?.ok ?? null],
         )
         stats.stored++
       } catch {

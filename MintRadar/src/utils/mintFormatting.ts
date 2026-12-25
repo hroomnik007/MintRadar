@@ -4,6 +4,7 @@
 
 import { MIN_RECOMMENDATION_UPTIME_30D_PCT } from '@/utils/reliabilityScore'
 import { auditAgeHours, AUDIT_MAX_AGE_HOURS } from '@/utils/auditScore'
+import { auditOf, type AuditMintFields } from '@/utils/auditWindows'
 import { cleanMintName } from '@/utils/cleanMintName'
 import { duplicateNamesOf, mintHostname, resolveStrippedMintName, stripCleanedNameQuotes } from '@/utils/mintSlug'
 import type { MintStatus } from '@/utils/mintStatus'
@@ -248,19 +249,18 @@ function methodsHaveLightning(methods: CardMethodEntry[] | null | undefined): bo
 }
 
 /**
- * The card's failed-payouts pill (2026-12-14, owner-approved mockup): cashu.info swaps of the last 7 days whose failure
- * it blames on the mint, from fresh data (the score's own freshness rule), any number of swaps. null = no pill.
+ * The card's failed-payouts pill (2026-12-14, owner-approved mockup): test swaps of the last 7 days (both audits) whose failure
+ * is blamed on the mint, from fresh data (the score's own freshness rule), any number of swaps. null = no pill.
  */
 export function cardFailedPayouts(
-  mint: { auditCzBlamed?: number | null; auditCzTotal?: number | null; auditCzFetchedAt?: string | null; auditCzFailedDeposits?: number | null; auditCzFailedWithdrawals?: number | null },
+  mint: AuditMintFields,
   now: number = Date.now(),
 ): { blamed: number; total: number; kind: 'deposit' | 'payout' | 'swap' } | null {
-  const { auditCzBlamed: b, auditCzTotal: t } = mint
+  const { blamed: b, total: t, fetchedAt, failedDeposits: dep, failedWithdrawals: wd } = auditOf(mint)
   if (typeof b !== 'number' || typeof t !== 'number' || !Number.isFinite(b) || !Number.isFinite(t) || t <= 0 || b <= 0) return null
-  const age = auditAgeHours(mint.auditCzFetchedAt, now)
+  const age = auditAgeHours(fetchedAt, now)
   if (age === null || age > AUDIT_MAX_AGE_HOURS) return null
-  // One side only when the other had no failure at all: cashu.info does not say which side a blamed failure was on.
-  const { auditCzFailedDeposits: dep, auditCzFailedWithdrawals: wd } = mint
+  // One side only when the other had no failure at all: the audits do not say which side a blamed failure was on.
   const kind = typeof dep !== 'number' || typeof wd !== 'number' ? 'swap' : dep > 0 && wd === 0 ? 'deposit' : wd > 0 && dep === 0 ? 'payout' : 'swap'
   return { blamed: Math.min(b, t), total: t, kind }
 }

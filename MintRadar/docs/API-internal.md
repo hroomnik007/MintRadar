@@ -19,8 +19,9 @@ Health check. Available at `/health` and `/api/v1/health` (identical payload). T
   "auditCz": { "lastSyncAt": "2026-06-25T09:53:00.000Z", "mintsStored": 62, "swapsStored": 98, "skipped": { "mints": 0, "swaps": 2 } },
   "sources": { "ownProbe": { "usedForScore": true, "lastProbeAt": "2026-06-25T09:58:12.000Z" },
     "cashuInfo": { "usedForScore": true, "lastSyncAt": "2026-06-25T09:53:00.000Z", "status": "ok" },
+    "imf": { "usedForScore": true, "lastSyncAt": "2026-06-25T09:23:04.000Z", "status": "ok" },
     "reviews": { "usedForScore": false, "lastSyncAt": "2026-06-25T07:12:44.000Z" },
-    "audit8333": { "usedForScore": false, "legacy": true, "lastSyncAt": "2026-06-25T06:00:03.000Z", "status": "ok" } } }
+    "audit8333": { "usedForScore": false, "legacy": true, "lastSyncAt": "2026-06-25T06:00:03.000Z", "status": "unknown" } } }
 ```
 
 `ready` is a boolean: `false` while the backend is starting (database routes under `/api/` and `/sitemap.xml` answer `503` with `{"error":"starting"}` and `Retry-After: 2` then), `true` afterwards. `/health` itself always answers `200`; while `ready` is `false` it makes no database call, so `lastAuditSyncAt` and `lastReviewsSyncAt` are `null` (and `lastProbeAt` is `null` too until the first probe cycle).
@@ -29,7 +30,7 @@ Health check. Available at `/health` and `/api/v1/health` (identical payload). T
 
 `lastVantageOutageAt` is when a probe cycle was last classified as a suspected outage on MintRadar's own side (ISO 8601 UTC), or `null`. A cycle is classified when at least half of the mints that were online (and at least 20) fail from our server with network errors while cashu.info, which probes on its own, still sees them up; the failures of that cycle are then not recorded, so they leave a gap in the history and trigger no notification. In memory only: `null` after every restart until the next such cycle, and in normal operation it stays `null`.
 
-`lastAuditSyncAt` is the newest `audit_synced_at` in the database (`MAX(audit_synced_at)` over all mints, cached in-process for 30s), so it **survives restarts and deploys**. It is `null` only if no mint has ever synced. If it stays old, the audit.8333.space data (Audit tab, `auditRecent*`) is stale; the Reliability Score's audit part does not depend on it (it uses cashu.info, see `auditCzFetchedAt`).
+`lastAuditSyncAt` is the newest `audit_synced_at` in the database (`MAX(audit_synced_at)` over all mints, cached in-process for 30s), so it **survives restarts and deploys**. It is `null` only if no mint has ever synced. It belongs to audit.8333.space, which stopped answering on 2026-09-27 and is not asked since 2026-12-25, so it no longer moves.
 
 `lastReviewsSyncAt` is the newest `reviews_checked_at` in the database (`MAX(reviews_checked_at)`, read in the same query and the same 30s cache as `lastAuditSyncAt`), so it also **survives restarts**. It is `null` only if no mint has ever been reviews-synced. It is stamped for every mint that at least one relay answered for (and whose DB write completed) in the hourly reviews sync, even when nothing changed, so it should advance about every 60 minutes (+ up to a few minutes of start offset and jitter). Caveat: an answer with no events still counts, so this proves the sync job is running and at least one relay is reachable, not that every relay is. If no relay answers at all, nothing is stamped.
 
@@ -43,8 +44,9 @@ Health check. Available at `/health` and `/api/v1/health` (identical payload). T
 |---|---|---|
 | `sources.ownProbe` | `lastProbeAt` (the same value as top-level `lastProbeAt`) | **yes** — MintRadar's own 5-minute probes: uptime, NUTs, software version and contact |
 | `sources.cashuInfo` | `lastSyncAt` (the last cashu.info sync cycle, as `auditCz.lastSyncAt`), `status` | **yes** — the audit part (25 points) comes from cashu.info's 7-day swap data. `status`: `ok` (both feeds stored in the last cycle), `partial` (one), `down` (none), `unknown` (no cycle yet since the last restart) |
+| `sources.imf` | `lastSyncAt` (the last successful read of the audit.imf.gg swap list by this process), `status` (`ok`, `down`, `unknown` before the first hourly run after a restart); added 2026-12-25 | **yes** — its swaps are added to cashu.info's in the audit part (methodology 17) |
 | `sources.reviews` | `lastSyncAt` (as top-level `lastReviewsSyncAt`) | no — Community Rating is shown next to the score and never part of it |
-| `sources.audit8333` | `lastSyncAt` (as top-level `lastAuditSyncAt`), `status` (the last audit.8333.space sync attempt, 6h cron: `ok`, `down`, `unknown`; no longer the top-level `auditUpstream`) | **no — legacy, display only** (`legacy: true` since 2026-12-14: a `down` here is audit.8333.space (no successful sync since 2026-09-27), not an outage of MintRadar). audit.8333.space data is shown on a mint's Audit tab; since methodology 2 (2026-10-08) it is not an input of the score |
+| `sources.audit8333` | `lastSyncAt` (as top-level `lastAuditSyncAt`), `status` (always `unknown`) | **no — archive** (`legacy: true`): audit.8333.space stopped answering on 2026-09-27 and is not asked since 2026-12-25. The stored data is still served (`auditRecent*` of `/api/mints/known`, `GET /api/mints/swaps`) |
 
 Only timestamps, counts and these short status words are exposed — no error messages, upstream URL or status codes.
 
@@ -232,6 +234,12 @@ Software version timeline for a single mint. `latestGlobalVersion` is `<family>/
 ```
 
 ---
+
+### GET /api/mints/audit-imf?url=
+
+Swaps of the second audit, audit.imf.gg ("IMF", Cashu Mint Auditor), with one mint in the last 30 days, newest first; website only (Mint Detail, Audit tab), added 2026-12-25. Database only: our server reads their swap list once an hour. `400` for an invalid `url`, otherwise always `200`; `Cache-Control: max-age=60`; the read bucket. `{ "source": "audit.imf.gg", "fetchedAt": ISO | null, "swaps": [{ "id", "at", "direction": "from" | "to", "otherMintUrl", "amount", "fee", "durationMs", "outcome", "stage", "error" }] }`. `fetchedAt` is `null` before the first sync. `from` = this mint paid out (withdrawal), `to` = it received (deposit). `outcome`: `ok`, `mint` (failed because of this mint) or `elsewhere`. `stage` and `error` are external text, at most 60 and 300 characters. Attempts that never reached a mint, or that the auditor could not fund, are not stored.
+
+`GET /api/mints/known` carries `auditBoth` per mint since the same day: the figures of both audits added up, exactly what the audit part of the score uses (`blamed`, `total`, `fetchedAt`, `long`), plus `ok`, `longOk`, `failedDeposits` and `failedWithdrawals` for the website. The `auditCz*` fields and the wallet API stay cashu.info alone.
 
 ### `GET /api/mints/audit-cz`
 

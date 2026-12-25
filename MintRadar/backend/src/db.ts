@@ -195,11 +195,8 @@ export async function initDb(): Promise<void> {
       found BOOLEAN NOT NULL
     );
 
-    -- Per-swap rows for the audit.8333.space rolling window (see discovery.ts's
-    -- fetchRecentSwaps/persistMintAuditSwaps). Fully replaced (DELETE + INSERT,
-    -- same atomic-per-mint-replace pattern as mint_reviews) every 6h discovery
-    -- cycle, so this table only ever holds each mint's current ~100-swap window,
-    -- not history across cycles. swap_id is audit.8333.space's own per-swap id.
+    -- ARCHIVE: the last ~100 swaps per mint of audit.8333.space, which stopped answering on 2026-09-27. Nothing writes
+    -- it since 2026-12-25; GET /api/mints/swaps still serves it.
     CREATE TABLE IF NOT EXISTS mint_audit_swaps (
       url TEXT NOT NULL REFERENCES mints(url) ON DELETE CASCADE,
       swap_id BIGINT NOT NULL,
@@ -264,6 +261,23 @@ export async function initDb(): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_audit_cz_swaps_from ON audit_cz_swaps(from_url, at DESC);
     CREATE INDEX IF NOT EXISTS idx_audit_cz_swaps_to ON audit_cz_swaps(to_url, at DESC);
     CREATE INDEX IF NOT EXISTS idx_audit_cz_swaps_at ON audit_cz_swaps(at DESC);
+
+    -- Swaps of audit.imf.gg (auditImf.ts, methodology 17), the last 40 days, filled by the hourly cron. Only swaps that
+    -- count: attempts that never reached the mint or that the auditor could not fund are left out on reading.
+    CREATE TABLE IF NOT EXISTS audit_imf_swaps (
+      id BIGINT PRIMARY KEY,
+      at TIMESTAMPTZ NOT NULL,
+      from_url TEXT NOT NULL,
+      to_url TEXT NOT NULL,
+      amount INTEGER,
+      fee INTEGER,
+      duration_ms DOUBLE PRECISION,
+      ok BOOLEAN NOT NULL,
+      failed_side TEXT,
+      stage TEXT,
+      error TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_audit_imf_swaps_at ON audit_imf_swaps(at DESC);
 
     -- Validated subset of the per-mint detail (auditCzDetail.ts), filled by the 30-minute cron.
     -- Keyed like audit_cz_mints. Never holds an IP address, the onion address, score or reviews.
@@ -560,6 +574,11 @@ export async function initDb(): Promise<void> {
     // Withdrawals tried / through in the same long window (methodology 16); null until the next detail run stores them.
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_cz_long_wd_total INTEGER',
     'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_cz_long_wd_ok INTEGER',
+    // Swaps that worked in the long window (what the site shows as "worked"); null until the next detail run.
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_cz_long_ok INTEGER',
+    // Methodology 17: this mint's sums of the audit.imf.gg swaps (ImfSums, auditImf.ts) and when that list was last read.
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_imf JSONB',
+    'ALTER TABLE mints ADD COLUMN IF NOT EXISTS audit_imf_fetched_at TIMESTAMPTZ',
     // Backfill from the stored detail rows so scores don't drop to neutral between a deploy and the
     // next detail cron run. Idempotent (a second run matches nothing); a mint with no detail row stays NULL.
     AUDIT_CZ_BACKFILL_SQL,

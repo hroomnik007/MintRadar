@@ -108,7 +108,19 @@ export const SWAPS_8333 = {
   })),
 }
 
+/** Body of /api/mints/audit-imf before our server ever read the list: the tab is then cashu.info alone. */
+export const NO_IMF = { source: 'audit.imf.gg', fetchedAt: null, swaps: [] as unknown[] }
+
+let imfId = 500
+/** One audit.imf.gg swap as /api/mints/audit-imf serves it; `hoursAgo` old. */
+export const imfSwap = (hoursAgo: number, over: Record<string, unknown> = {}) => ({
+  id: imfId++, at: ago(hoursAgo * H), direction: 'from', otherMintUrl: 'https://imf-other.example', amount: 12, fee: 1, durationMs: 2000, outcome: 'ok', stage: null, error: null, ...over,
+})
+export const imfResponse = (swaps: unknown[]) => ({ source: 'audit.imf.gg', fetchedAt: ago(20 * 60_000), swaps })
+
 export interface AuditCzSetup {
+  /** Body of /api/mints/audit-imf (default NO_IMF). */
+  imf?: unknown
   /** Overrides of Alpha's /api/mints/known row (audit.8333.space data). */
   alpha?: Record<string, unknown>
   /** Body of /api/mints/audit-cz. */
@@ -161,7 +173,8 @@ export async function gotoAuditTab(page: Page, setup: AuditCzSetup = {}, openAud
     if (setup.hold) { heldAtMock = true; await setup.hold }
     await route.fulfill({ status: setup.czStatus ?? 200, json: setup.cz ?? NOT_COVERED })
   })
-  await page.route(/^https?:\/\/(cashu\.info|audit\.8333\.space|api\.audit\.8333\.space)\//, route => route.abort())
+  await page.route('**/api/mints/audit-imf**', route => route.fulfill({ json: setup.imf ?? NO_IMF }))
+  await page.route(/^https?:\/\/(cashu\.info|audit\.imf\.gg|audit\.8333\.space|api\.audit\.8333\.space)\//, route => route.abort())
 
   await page.goto(ALPHA_PATH)
   await expect(page.locator('.md-tabs')).toBeVisible()

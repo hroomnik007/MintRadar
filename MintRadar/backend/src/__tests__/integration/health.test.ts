@@ -67,7 +67,7 @@ describe('GET /health', () => {
         expect(res.body, `${path} ${k}`).toHaveProperty(k)
       }
       const s = res.body.sources
-      expect(Object.keys(s).sort(), path).toEqual(['audit8333', 'cashuInfo', 'ownProbe', 'reviews'])
+      expect(Object.keys(s).sort(), path).toEqual(['audit8333', 'cashuInfo', 'imf', 'ownProbe', 'reviews'])
       expect(s.ownProbe).toEqual({ usedForScore: true, lastProbeAt: '2026-10-20T09:58:12.000Z' })
       expect(Object.keys(s.cashuInfo).sort()).toEqual(['lastSyncAt', 'status', 'usedForScore'])
       expect(s.cashuInfo.usedForScore).toBe(true)

@@ -5,6 +5,7 @@ import { InfoTooltip } from '@/components/InfoTooltip'
 import { CLIENT_LATENCY_BUTTON_LABEL, PROBE_LOCATION } from '@/constants/probeLocation'
 import { TRACKED_NUTS } from '@/constants/nuts'
 import { MIN_MEANINGFUL_REVIEWS } from '@/utils/mintFormatting'
+import { AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
 import { reviewSurgeText } from '@/utils/tooltipTexts'
 import { starString } from './reviewFormat'
 import { uptimeColor } from './uptimeColor'
@@ -144,7 +145,7 @@ export function MintSummaryStrip({
           <div className="md-sc-value sm" style={{color:'var(--text-faint)'}}>No data</div>
         )}
         <div className="md-sc-label">Swaps worked</div>
-        <div className="md-sc-sub">{swaps && swaps.total > 0 ? `${swaps.ok} of ${swaps.total} in ${swaps.days} d` : 'No swaps audited yet'}</div>
+        <div className="md-sc-sub">{swaps && swaps.total > 0 ? `${swaps.ok} of ${swaps.total} in ${swaps.days} d` : `Fewer than ${AUDIT_MIN_SAMPLES} swaps`}</div>
       </div>
     </div>
   )

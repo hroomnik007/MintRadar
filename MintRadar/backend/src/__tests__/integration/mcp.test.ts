@@ -147,7 +147,7 @@ describe('tools', () => {
     expect(s['recommended'].map((m: { url: string }) => m.url)).toEqual(['https://a.example.com', 'https://c.example.com'])
     const almost = s['almost'] as Array<{ url: string; missingCheck: string; why: string }>
     expect(almost.map(a => [a.url, a.missingCheck])).toEqual([['https://b.example.com', 'noBlamed'], ['https://new.example.com', 'age']])
-    expect(almost[0]!.why).toBe("3 of 104 test swaps failed on the mint's side in 7 days (cashu.info)")
+    expect(almost[0]!.why).toBe("3 of 104 test swaps failed on the mint's side in 7 days (cashu.info and IMF)")
     expect(JSON.parse(r.content[0]!.text)).toEqual(s)
     expect((await call('recommend_mints', { unit: 'usd' })).structuredContent!['recommended'].map((m: { url: string }) => m.url)).toEqual(['https://c.example.com'])
   })

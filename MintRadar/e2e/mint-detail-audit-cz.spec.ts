@@ -97,7 +97,7 @@ test('only cz has data: header, verdict, bar, directions, one swap list with a f
   await expect(rateTile.getByTestId('audit-success-all')).toHaveText('84.9% counting failures elsewhere')
   await expectNeutralRate(page)
   await expect(rateTile).toHaveAttribute('aria-label', 'Success, this mint · 7 days: 100%, 84.9% counting failures elsewhere')
-  await expectScoreHint(page, 'The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.')
+  await expectScoreHint(page, 'The Reliability Score counts only the failures caused by this mint. A payment that fails somewhere else on Lightning is not held against it.')
   await expect(page.getByTestId('audit-legend').locator('span')).toHaveText(['107 succeeded', '19 failed elsewhere', '0 caused by this mint'])
   // No long window in the response: the longer-window line is hidden.
   await expect(page.getByTestId('audit-longer-line')).toHaveCount(0)
@@ -151,7 +151,7 @@ test('only cz has data: header, verdict, bar, directions, one swap list with a f
 })
 
 // ── b) the browser only talks to our own backend ────────────────
-test('the browser never requests cashu.info: only /api/mints/audit-cz?direction=both&days=30&limit=500', async ({ page }) => {
+test('the browser never requests cashu.info: only /api/mints/audit-imf and /api/mints/audit-cz?direction=both&days=30&limit=500', async ({ page }) => {
   await page.addInitScript(() => {
     ;(window as unknown as { __csp: string[] }).__csp = []
     document.addEventListener('securitypolicyviolation', e => (window as unknown as { __csp: string[] }).__csp.push(e.blockedURI))
@@ -165,12 +165,12 @@ test('the browser never requests cashu.info: only /api/mints/audit-cz?direction=
   // CSP blocks a direct fetch before it becomes a request, so a blocked attempt is checked separately.
   expect(await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp.filter(u => /audit|cashu\.cz|8333/i.test(u)))).toEqual([])
 
-  // Every /api/ request that mentions the audit is this one endpoint.
+  // Every /api/ request that mentions an audit is one of our two endpoints.
   const apiAudit = h.requests.filter(u => { const p = new URL(u); return p.pathname.startsWith('/api/') && /audit/i.test(p.pathname) })
   expect(apiAudit.length).toBeGreaterThan(0)
-  for (const u of apiAudit) expect(new URL(u).pathname).toBe('/api/mints/audit-cz')
+  for (const u of apiAudit) expect(['/api/mints/audit-cz', '/api/mints/audit-imf']).toContain(new URL(u).pathname)
   const queries = h.czQueries()
-  expect(queries.length).toBe(apiAudit.length)
+  expect(queries.length).toBe(apiAudit.filter(u => new URL(u).pathname === '/api/mints/audit-cz').length)
   for (const q of queries) {
     expect(q.get('direction')).toBe('both')
     expect(q.get('days')).toBe('30')
@@ -246,7 +246,7 @@ test.describe('verdict and directions from the stored detail', () => {
     await gotoAuditTab(page, onlyCz([], { detail: cleanCase(229, 207, 202) }))
     await expect(headline(page)).toHaveAttribute('aria-label', 'Last 7 days: 229 swaps, 202 failures caused by this mint')
     await expect(headline(page)).toHaveClass(/au-verdict-bad/)
-    await expect(rate(page).locator('.au-dir-value')).toHaveText('11.8%') // AU1: (229 - 202) / 229
+    await expect(rate(page).locator('.au-dir-value')).toHaveText('9.8%') // 22 / (22 + 202)
     await expect(rate(page).getByTestId('audit-success-all')).toHaveText('9.6% counting failures elsewhere') // 22/229
     await expectNeutralRate(page)
     await expect(legend(page)).toHaveText(['22 succeeded', '5 failed elsewhere', '202 caused by this mint'])
@@ -389,8 +389,8 @@ test.describe('verdict and directions from the stored detail', () => {
   test('the info icons carry the honest tooltips', async ({ page }) => {
     await gotoAuditTab(page, onlyCz([]))
     const expected: Record<string, string> = {
-      mints: 'Deposits into this mint (mint operations) in the last 7 days, counted by cashu.info: successful of all.',
-      melts: 'Withdrawals from this mint (melt operations) in the last 7 days, counted by cashu.info: successful of all.',
+      mints: 'Deposits into this mint (mint operations) in the last 7 days: successful of all.',
+      melts: 'Withdrawals from this mint (melt operations) in the last 7 days: successful of all.',
     }
     for (const [key, text] of Object.entries(expected)) {
       await tile(page, key).locator('.info-tooltip').hover()
@@ -464,8 +464,8 @@ test.describe('7 days / 30 days period switch', () => {
     await expect(page.getByTestId('audit-verdict-headline')).toHaveText('failures caused by this mint in 400 swaps over 30 days')
     await expect(page.getByTestId('audit-legend').locator('span')).toHaveText(['380 succeeded', '15 failed elsewhere', '5 caused by this mint'])
     await expect(rate(page).locator('.au-dir-label')).toHaveText('Success, this mint · 30 days')
-    await expect(rate(page).locator('.au-dir-value')).toHaveText('98.8%') // (400 - 5) / 400, same formula as the 7-day tile
-    await expect(rate(page)).toHaveAttribute('aria-label', 'Success, this mint · 30 days: 98.8%, 95% counting failures elsewhere')
+    await expect(rate(page).locator('.au-dir-value')).toHaveText('98.7%') // 380 / (380 + 5), same formula as the 7-day tile
+    await expect(rate(page)).toHaveAttribute('aria-label', 'Success, this mint · 30 days: 98.7%, 95% counting failures elsewhere')
     await expect(tileValue(page, 'mints')).toHaveText('180 of 190')
     await expect(tileValue(page, 'melts')).toHaveText('200 of 210')
     await expect(tileValue(page, 'avg')).toHaveText('1.2 s')
@@ -968,7 +968,7 @@ test.describe('verdict-to-bar spacing', () => {
 // ── score breakdown row: identical whether or not the Audit tab was opened ──
 test.describe('Reliability breakdown: audit row', () => {
   const auditRow = (page: Page) => page.locator('.md-reliability-panel .rb-row', { hasText: 'Audit reliability (25%)' })
-  const TIP = 'Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.'
+  const TIP = 'Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.'
   const detail = () => czDetail({ swaps7d: { all: { total: 105, success: 89, failed: 16, avgMs: 9418 }, asSource: { total: 54, success: 42, failed: 12 }, asDest: { total: 51, success: 47, failed: 4 }, errorsBlamed: 0, dleq: { valid: 47, invalid: 0, missing: 0 } } })
   const snapshot = async (page: Page) => ({
     detail: await auditRow(page).locator('.rb-row-detail').count(),

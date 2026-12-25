@@ -6,7 +6,7 @@
 // so the frontend copy src/utils/methodology.ts is byte-identical (code, comments aside);
 // src/__tests__/sharedModules.test.ts fails when they drift.
 
-export const METHODOLOGY_VERSION = 16
+export const METHODOLOGY_VERSION = 17
 
 /** Band words of a mint's Reliability Score (display only: the score and the formula are unchanged): High from
  *  SCORE_BAND_HIGH, Moderate from SCORE_BAND_MODERATE, Low below. High moved 70 -> 80 on 2026-12-15 (review F2: a 70
@@ -38,4 +38,5 @@ export const METHODOLOGY_CHANGES: readonly MethodologyChange[] = [
   { version: 14, date: '2026-12-20', summary: 'Audit part for a mint that is down: while a mint has an ongoing outage, audit data that is missing, too old or too thin no longer earns the neutral 12.5 points, it scores 0 (the data went stale because the mint stopped answering). Data that is still scored, and the own quote check, count as before. Online mints are unaffected.' },
   { version: 15, date: '2026-12-22', summary: 'Mints where most swaps fail: the cap of the whole score goes from 49 to 39, the top of the Low band, and it also applies when more than half of at least 10 swaps of the long audit window (up to 28 days) failed on the mint\'s side, not only of the last 7 days.' },
   { version: 16, date: '2026-12-22', summary: 'Mints nobody can withdraw from: the cap of 39 also applies when none of at least 10 withdrawals in the long audit window (up to 28 days) went through and at least 10 failures there are blamed on the mint. Deposits that worked no longer hide it; one successful withdrawal ends it.' },
+  { version: 17, date: '2026-12-25', summary: 'Audit part from two audits: the test swaps of audit.imf.gg (IMF, Cashu Mint Auditor) are added to those of cashu.info, in the 7-day and in the long window (up to 28 days); bands, minimum of swaps and caps are unchanged and apply to the sums. While a mint has an ongoing outage, the IMF swaps can only lower its audit part, never raise it. When IMF data is missing or older than 7 days, cashu.info counts alone.' },
 ]

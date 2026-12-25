@@ -2,7 +2,7 @@
 // computation the page uses when the server has no stored score.
 import { useMemo } from 'react'
 import { formatDate } from '@/utils/formatDate'
-import { auditLongOf } from '@/utils/auditWindows'
+import { auditOf } from '@/utils/auditWindows'
 import { computeReliabilityScore as sharedComputeReliabilityScore, type AuditInput } from '@/utils/reliabilityScore'
 import { latestMapFor, type LatestVersions } from '@/utils/versionRule'
 import { type KnownMint } from '@/hooks/useKnownMints'
@@ -47,12 +47,7 @@ export function useHistLineData(chartHistoryData: ChartHistory, chartInterval: C
     const segs = chartHistoryData?.segments ?? []
     const nutCount = knownMint?.nutCount ?? 0
     const versionStr = knownMint?.version ?? data?.info?.version ?? null
-    const auditInput: AuditInput = {
-      blamed: knownMint?.auditCzBlamed ?? null,
-      total: knownMint?.auditCzTotal ?? null,
-      fetchedAt: knownMint?.auditCzFetchedAt ?? null,
-      long: auditLongOf(knownMint),
-    }
+    const auditInput: AuditInput = auditOf(knownMint)
     const emailVal = data?.info?.contact?.find((c: { method: string }) => c.method === 'email')?.info
     const twitterVal = data?.info?.contact?.find((c: { method: string }) => c.method === 'twitter')?.info
     const nostrVal = data?.info?.contact?.find((c: { method: string }) => c.method === 'nostr')?.info

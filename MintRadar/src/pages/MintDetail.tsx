@@ -35,9 +35,11 @@ import { operatorPubkeys } from '@/utils/operatorPubkeys'
 import { cleanMintNameDetailed } from '@/utils/cleanMintName'
 import { urlIsOnion, listHasOnion } from '@/utils/mintProbeDisplay'
 import { auditComponent, auditDataState, auditAgeHours, auditFailingWindow, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
-import { auditLongOf, decidingAuditWindow } from '@/utils/auditWindows'
+import { auditOf, decidingAuditWindow, workedSwaps } from '@/utils/auditWindows'
 import { useAuditCz } from '@/hooks/useAuditCz'
-import { adaptAuditCz, auditCzSyncNote } from '@/utils/auditCz'
+import { useAuditImf } from '@/hooks/useAuditImf'
+import { buildAuditTabView } from '@/utils/auditBoth'
+import { adaptAuditCz } from '@/utils/auditCz'
 import { uptimeComponent, nutComponent, versionComponent, contactComponent } from '@/utils/reliabilityScore'
 import { classifyMintVersion, latestMapFor } from '@/utils/versionRule'
 import { useNow } from '@/hooks/useNow'
@@ -193,13 +195,13 @@ function MintDetailContent({ url }: { url: string }) {
     // Keeps the router's state (D1: a mint opened from Stats keeps its "Stats" back link after a reload).
     if (window.location.hash !== newHash) window.history.replaceState(window.history.state, '', newHash)
   }
-  // cashu.info view: each of the two swap tables expands on its own.
   // Keysets card: inactive keysets are folded by default. Keyed by mint like reviewsPageState, so switching mints folds them again without a reset effect.
   const [keysetsExpandedFor, setKeysetsExpandedFor] = useState<string | null>(null)
-  // cashu.info data: fetched (from our own /api/mints/audit-cz, never from them) only while
+  // The two audits: fetched (from our own /api/mints/audit-cz and /api/mints/audit-imf, never from them) only while
   // the Audit tab is open and the known-mints list has loaded. The breakdown's Audit row does not use it.
   const { data: auditCzData, loading: auditCzLoading } = useAuditCz(url, activeTab === 'audit')
-  const czData = adaptAuditCz(auditCzData, now)
+  const { data: auditImfData, loading: auditImfLoading } = useAuditImf(url, activeTab === 'audit')
+  const auditView = buildAuditTabView(adaptAuditCz(auditCzData, now), auditImfData, now)
   const [showComparePicker, setShowComparePicker] = useState(false)
   const [compareSelectedUrls, setCompareSelectedUrls] = useState<Set<string>>(new Set())
   const [showComparisonModal, setShowComparisonModal] = useState(false)
@@ -378,7 +380,8 @@ function MintDetailContent({ url }: { url: string }) {
   // The stored (server-side) score wins. Without one, the score is computed here from the 24 h uptime: until that history
   // has arrived (or when its request failed) there is no score to show, and computing it with uptime 0 showed a wrong
   // number for a moment (Task F3). Every place below shows SCORE_PENDING_* while `reliabilityScore` is null.
-  const fallbackScore = () => computeReliabilityScore(uptimePct, offeredNuts.length, version, scoreEmail, scoreTwitter, scoreNostr, { blamed: knownMint?.auditCzBlamed ?? null, total: knownMint?.auditCzTotal ?? null, fetchedAt: knownMint?.auditCzFetchedAt ?? null, long: auditLongOf(knownMint) }, versionLatestMap)
+  const audit = auditOf(knownMint)
+  const fallbackScore = () => computeReliabilityScore(uptimePct, offeredNuts.length, version, scoreEmail, scoreTwitter, scoreNostr, audit, versionLatestMap)
   const reliabilityScore: number | null = knownMint?.reliabilityScore ?? (uptime24hData ? fallbackScore() : null)
   const scorePending = reliabilityScore === null
   const scoreText = scorePending ? SCORE_PENDING_TEXT : String(reliabilityScore)
@@ -404,17 +407,14 @@ function MintDetailContent({ url }: { url: string }) {
   const breakdownContactDisplay = breakdownContactFields.length === 0
     ? (storedBreakdown && storedBreakdown.contact.points > 0 ? (contactKindsText(data?.contactChecks) ?? 'Listed at last check') : 'None')
     : (scoreEmail ? 'Email' : '') + (scoreTwitter ? (scoreEmail ? ' + Twitter' : 'Twitter') : '') + (scoreNostr ? ((scoreEmail || scoreTwitter) ? ' + Nostr' : 'Nostr') : '')
-  // Audit part of the score: cashu.info's 7-day attributed failures (mints.audit_cz_*), the same
-  // functions the server scores with (shared/auditScore.ts).
-  const auditCzBlamed = knownMint?.auditCzBlamed ?? null
-  const auditCzTotal = knownMint?.auditCzTotal ?? null
-  const auditCzFetchedAt = knownMint?.auditCzFetchedAt ?? null
-  const auditLong = auditLongOf(knownMint)
-  const breakdownAScore = auditComponent(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now, auditLong)
-  const auditState = auditDataState(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now, auditLong)
+  // Audit part of the score: the failures of both audits blamed on this mint (auditOf), the same functions the server
+  // scores with (shared/auditScore.ts).
+  const { blamed: auditBlamed, total: auditTotal, fetchedAt: auditFetchedAt, long: auditLong } = audit
+  const breakdownAScore = auditComponent(auditBlamed, auditTotal, auditFetchedAt, now, auditLong)
+  const auditState = auditDataState(auditBlamed, auditTotal, auditFetchedAt, now, auditLong)
   // The window the part takes its points from (the worse one); its numbers are the ones the row shows.
-  const auditWindow = decidingAuditWindow(auditCzBlamed, auditCzTotal, auditLong)
-  const auditAgeH = auditAgeHours(auditCzFetchedAt, now)
+  const auditWindow = decidingAuditWindow(auditBlamed, auditTotal, auditLong)
+  const auditAgeH = auditAgeHours(auditFetchedAt, now)
   // A scored row has no line under it; only the neutral states explain themselves.
   // Methodology 13: the stored score took the audit part from our own quote check (cashu.info had nothing usable).
   const auditQuotes = storedBreakdown?.auditQuotes ?? null
@@ -424,7 +424,7 @@ function MintDetailContent({ url }: { url: string }) {
       ? auditTooFewDetail()
       : auditState === 'too-old'
         ? auditTooOldDetail()
-        : 'No cashu.info audit data: neutral'
+        : 'No audit data: neutral'
   // Swaps without an attributed failure / all swaps, the same figure as Compare's "No mint fault (7d)" row (it used to show the
   // attributed failures, "0 / 13", next to 25/25, which read as 0 successes).
   const breakdownAuditDisplay = auditQuotes
@@ -435,11 +435,8 @@ function MintDetailContent({ url }: { url: string }) {
     : 'neutral'
   const auditAgeDays = !auditQuotes && auditAgeH !== null && auditAgeH > 24 && (auditState === 'scored' || auditState === 'too-few') ? Math.floor(auditAgeH / 24) : null
   const auditStaleNote = auditAgeDays !== null ? `data ${auditAgeDays} ${auditAgeDays === 1 ? 'day' : 'days'} old` : undefined
-  // Breakdown row colour: same error-rate colouring over the cashu.info window, muted while neutral.
+  // Breakdown row colour: same error-rate colouring over the audit window, muted while neutral.
   const auditRowColor = auditQuotes ? breakdownPointsColor(storedBreakdown!.audit.points, AUDIT_POINTS) : auditReliabilityColor(auditState === 'scored' && auditWindow ? auditWindow.total : null, auditWindow?.blamed ?? null, AUDIT_MIN_SAMPLES)
-  // Audit tab: the cashu.info view (the audit source of the score); null while the mint has no stored detail.
-  const czView = czData
-  const czSyncNote = czView ? auditCzSyncNote(czView, now) : null
 
   // Latest successful /v1/info fetch: the latest probe while the mint is online, else the last time it was seen online.
   const rowUScore = breakdownRowScore(storedBreakdown, 'uptime', uptimeRowPending ? null : breakdownUScore)
@@ -481,7 +478,7 @@ function MintDetailContent({ url }: { url: string }) {
     ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Failed-swaps cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
     : null
   // Methodology 12: the red line under the Audit row while most swaps of the 7-day or the long window failed on the mint's side.
-  const failingWindow = auditFailingWindow(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now, auditLong)
+  const failingWindow = auditFailingWindow(auditBlamed, auditTotal, auditFetchedAt, now, auditLong)
   const auditCapNote = failingWindow?.withdrawals ? noWithdrawalText(failingWindow.total, failingWindow.days)
     : failingWindow ? auditFailingCapText(failingWindow.blamed, failingWindow.total, failingWindow.days) : null
   // Methodology 13: the amber line under the Audit row while the part comes from the quote check.
@@ -490,7 +487,7 @@ function MintDetailContent({ url }: { url: string }) {
     : null
   const scoreRows = { reliabilityBreakdownRows, auditCapNote, auditQuoteNote, excused: excused || null, storedAuditCapLine, storedCapLine, onSelectTab: selectTab }
   // "Limited data": the audit part is neutral, or the new-mint cap applies (the score's own constants).
-  const limitedReasons = limitedDataReasons({ auditBlamed: auditCzBlamed, auditTotal: auditCzTotal, auditFetchedAt: auditCzFetchedAt, auditLong, auditFromQuotes: auditQuotes !== null, discoveredAt, now })
+  const limitedReasons = limitedDataReasons({ auditBlamed: auditBlamed, auditTotal: auditTotal, auditFetchedAt: auditFetchedAt, auditLong, auditFromQuotes: auditQuotes !== null, discoveredAt, now })
   const limitedDataLabel = limitedReasons.length > 0 ? (
     <InfoTooltip className="md-limited-data" width={240} text={limitedDataText(limitedReasons)}>
       <span className="md-limited-data-chip">Limited data</span>
@@ -681,7 +678,7 @@ function MintDetailContent({ url }: { url: string }) {
         version={version}
         isOutdated={isOutdated}
         disabledNuts={disabledNuts}
-        swaps={auditState === 'scored' && auditWindow ? { ok: auditWindow.total - Math.min(auditWindow.blamed ?? 0, auditWindow.total), total: auditWindow.total, days: auditWindow.days } : null}
+        swaps={auditState === 'scored' ? workedSwaps(audit, auditWindow) : null}
       />
 
       {/* The 30 daily bars, wide (2026-11-19 redesign, phase 4): the same data as the mint cards (/api/mints/known
@@ -844,9 +841,9 @@ function MintDetailContent({ url }: { url: string }) {
 
           {activeTab === 'audit' && (
             <AuditTab
-              auditCzLoading={auditCzLoading}
-              czView={czView}
-              czSyncNote={czSyncNote}
+              key={url}
+              loading={auditCzLoading || auditImfLoading}
+              view={auditView}
               now={now}
             />
           )}

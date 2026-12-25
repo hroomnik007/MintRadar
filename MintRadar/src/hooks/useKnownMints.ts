@@ -1,5 +1,6 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import type { StoredScoreBreakdown } from '@/utils/mintDetailFacts'
+import type { AuditBothFields } from '@/utils/auditWindows'
 
 export interface KnownMint {
   url: string
@@ -53,6 +54,8 @@ export interface KnownMint {
   // Withdrawals tried / through in the long window (methodology 16).
   auditCzLongWithdrawals?: number | null
   auditCzLongWithdrawalsOk?: number | null
+  /** Both audits added up (methodology 17): what the score and every page use, read through auditOf (utils/auditWindows.ts). The auditCz* fields are cashu.info alone. */
+  auditBoth?: AuditBothFields | null
   discoveredAt?: string | null
   nostrAnnouncedAt?: string | null
   nostrAnnounceId?: string | null

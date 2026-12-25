@@ -651,13 +651,22 @@ Helpers in `utils/historyTimeline.ts` (unit test `historyTimeline.test.ts`), sty
   red (ongoing with a halo), update a green ring (`--green-bright`), switch of software a grey dot, first sighting a small
   faint dot (`.md-ev-update` / `.md-ev-switch` / `.md-ev-first`). There is no separate version-history or outage table.
 
-## Audit tab: cashu.info view
+## Audit tab: cashu.info and IMF (2026-12-25)
+
+Owner-approved mockup v4 (2026-12-24, artifact TUNpYBBo5zipKyHYLpKxyG). Where this block and the older bullets below differ, this block wins.
+- **One panel, both audits added up:** `buildAuditTabView()` (`src/utils/auditBoth.ts`) merges `adaptAuditCz()` and `useAuditImf()` (`GET /api/mints/audit-imf`). Headline, chart, four tiles and the list filters are sums (average time weighted by the swaps that worked). "via cashu.info and IMF"; one bar per audit with its number of swaps, "no swaps" when none (`AuditSources`, `data-testid="audit-sources"`). Links: "Open this mint on cashu.info" and "Open audit.imf.gg" (no per-mint address there).
+- **Without IMF data** (no sync yet, request failed) the tab is cashu.info alone: one bar, no tags. A mint only IMF knows shows IMF alone. The split into two tabs or panels was rejected by the owner, as was an "unclear" category.
+- **List:** each row names its audit (`.au-tag` in the When cell: a second column on wide screens, beside the time on phones; not a table column, so the `nth-child` rules stay valid).
+- **"Success, this mint" = worked / (worked + failed because of this mint)** (`auditSuccessTile`); it was (total − blamed) / total, which counted failures elsewhere as successes. "Swaps worked" in the figure strip is the same share over the window the score takes (`workedSwaps`, `auditWindows.ts`); without a stored count of successes the old share. Nothing usable for the score (none, or only IMF with fewer than 10 swaps): "No data" / "Fewer than 10 swaps".
+- **Opens on 30 days** when the last 7 are empty and older swaps exist (`openingPeriod`). Under 5 swaps, or none, the big number is grey (`.au-verdict-few`), neither red nor green.
+- Weeks at 30 days: IMF swaps fall into cashu.info's stored weeks by UTC day; without stored weeks the last 28 days.
+
+### Audit tab, older description (cashu.info only)
 
 `mintDetail/AuditTab.tsx`, `components/AuditCzCards.tsx`, adapter `src/utils/auditCz.ts`, classes `au-*` in the "phase 4e"
 block of `MintDetail.css`. The whole tab is `.md-audit` (one grid column `minmax(0, 1fr)`, so the swap table never widens
 the page).
-- **Source:** the tab shows cashu.info only. audit.8333.space is no longer shown (it has not answered since 2026-09-27); on
-  purpose the backend sync, DB columns, `/api/mints/known`'s 8333 fields, `/api/mints/swaps`, the wallet API and `/health`
+- **Source (until 2026-12-25):** the tab showed cashu.info only. audit.8333.space is no longer shown nor synced; the DB columns, `/api/mints/known`'s 8333 fields, `/api/mints/swaps`, the wallet API and `/health`
   `sources.audit8333` are unchanged. Shown when the mint is covered AND the backend has a stored detail; otherwise the "No
   audit data available" panel ("No audit data available for this mint.") with `auditNoDataText()` as its ⓘ. While the
   request runs the tab shows "Loading audit data…" (`.md-audit-loading`, see "Audit deep link").

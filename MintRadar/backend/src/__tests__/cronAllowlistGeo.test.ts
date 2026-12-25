@@ -28,7 +28,7 @@ vi.mock('../probeCycle.js', () => ({ runProbeCycle: vi.fn(), getLastVantageOutag
 vi.mock('../keysetsSync.js', () => ({ runKeysetsTick: vi.fn() }))
 vi.mock('../discovery.js', async () => {
   const actual = await vi.importActual<typeof import('../discovery.js')>('../discovery.js')
-  return { ...actual, discoverMintsFromNostr: vi.fn(), discoverMintsFromApi: vi.fn() }
+  return { ...actual, discoverMintsFromNostr: vi.fn() }
 })
 vi.mock('../auditCz.js', () => ({ syncAuditCz: vi.fn() }))
 vi.mock('../auditCzDetail.js', () => ({ syncAuditCzDetails: vi.fn() }))

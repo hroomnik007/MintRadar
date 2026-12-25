@@ -263,6 +263,7 @@ export async function installApiMocks(page: Page): Promise<void> {
     route.fulfill({ json: { history: [{ version: 'Nutshell/0.16.0', firstSeenAt: daysAgo(30) }], latestGlobalVersion: 'Nutshell/0.16.0' } }),
   )
   await page.route('**/api/mints/nostr-reviews**', route => route.fulfill({ json: [] }))
+  await page.route('**/api/mints/audit-imf**', route => route.fulfill({ json: { source: 'audit.imf.gg', fetchedAt: null, swaps: [] } }))
   // Mint changes (dates next to keysets, fees, mint info): a mint with no recorded changes (specs that look at dates override this route).
   await page.route('**/api/mints/changes**', route => {
     const target = new URL(route.request().url()).searchParams.get('url') ?? ''

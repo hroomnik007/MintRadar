@@ -30,7 +30,7 @@ Five components feed the score:
 | Component | Basis |
 |-----------|-------|
 | Uptime | Availability over the last 24 hours and the last 30 days, plus the longest outage and the number of outages in 30 days |
-| Audit Reliability | Share of swaps whose failure [cashu.info](https://cashu.info) attributes to the mint: the worse result of the last 7 days' swaps and a longer window of up to 28 days. Without usable cashu.info data, MintRadar's own daily quote check (it asks for a deposit and a withdrawal quote, nothing is paid) is used, and without either a neutral middle value; a mint that is down gets no neutral points. audit.8333.space is not used for the score |
+| Audit Reliability | Share of test swaps that failed because of the mint, from two audits added up, [cashu.info](https://cashu.info) and [IMF](https://audit.imf.gg): the worse result of the last 7 days' swaps and a longer window of up to 28 days. Without usable audit data, MintRadar's own daily quote check (it asks for a deposit and a withdrawal quote, nothing is paid) is used, and without either a neutral middle value; a mint that is down gets no neutral points. |
 | NUT Support | Supported NUT specs, out of the set of mint-side NUTs MintRadar tracks. A NUT-04 or NUT-05 the mint has switched off (`"disabled": true` in `/v1/info`) does not count |
 | Version Freshness | How far the mint's software (Nutshell or cdk) is behind the newest stable release of the same software |
 | Contact Info | Contact methods provided (email, Twitter, Nostr) in a recognised format; capped, so a long contact list cannot inflate the score |
@@ -69,7 +69,7 @@ The breakdown on each mint shows the points of every component and what they are
 - Charts for **Latency**, **Uptime**, and **Reliability Score** over 24 h / 7 d / 30 d / 90 d
 - Per-period averages for latency and uptime, with the change vs. the previous period
 - One timeline of outages and software changes, and the mint's announced maintenance
-- **Audit tab** on each mint: swap data from **cashu.info** with the failures it attributes to the mint and a list of recent swaps. The Reliability Score uses the stored cashu.info detail, and the breakdown says when that detail is getting old
+- **Audit tab** on each mint: swap data from **cashu.info** and **IMF** (audit.imf.gg) added up, with the failures caused by the mint and one list of recent swaps, each marked with its audit. The Reliability Score uses both, and the breakdown says when that detail is getting old
 
 ### 🌐 Global Stats
 
@@ -98,7 +98,7 @@ Compare up to **4** mints side by side: Reliability Score and its components, up
 
 ### 📡 Nostr NIP-87 Discovery
 
-Automatic mint discovery on a schedule from a set of public Nostr relays, using **kind:38172** mint announcements and **kind:38000** review events (URL mining), plus the audit.8333.space API — the sources run in parallel.
+Automatic mint discovery on a schedule from a set of public Nostr relays, using **kind:38172** mint announcements and **kind:38000** review events (URL mining).
 
 ### 🔧 Tools
 
@@ -267,7 +267,7 @@ While the list is active, the backend does not:
 - run the Nostr reviews sync (and the reviewer profile sync that rides on it);
 - publish the daily service profile or the monthly report article;
 - publish the signed health assertions (Nostr kind 30385), even if `ATTESTATION_SERVICE_NSEC` is set;
-- sync the cashu.info feed or its per-mint audit detail. The audit part of the Reliability Score is then neutral (its stored data, if any, goes stale and counts as neutral);
+- sync the cashu.info feed, its per-mint audit detail or the audit.imf.gg swap list. The audit part of the Reliability Score is then neutral (its stored data, if any, goes stale and counts as neutral);
 - look up mint locations (ipinfo.io: the daily refresh, the start-up catch-up and the geolocation step of the probe) or refresh mint IP addresses. Mints in this mode have no location.
 
 `POST /api/mint/submit` and `GET /api/mint/probe` answer `403` for a URL that is not in the list, and `POST /api/mints/discover` answers `403` to every request.

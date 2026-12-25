@@ -1,3 +1,4 @@
+import type { AuditBoth } from './auditBoth.js'
 import { createHash } from 'node:crypto'
 import type { Request, Response } from 'express'
 import { NEW_MINT_MAX_DAYS, isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from './shared/reliabilityScore.js'
@@ -43,6 +44,8 @@ export interface KnownMintLike {
   auditCzLongTotal?: number | null
   auditCzLongBlamed?: number | null
   auditCzLongDays?: number | null
+  /** Both audits added up (auditBoth.ts): read ONLY for auditNeutralReason. `audit`, `auditLong` and `sample` stay cashu.info. */
+  auditBoth?: Pick<AuditBoth, 'blamed' | 'total' | 'fetchedAt' | 'long'> | null
   discoveredAt: string | Date | null
   reliabilityScore: number | null
   uptimePct24h: number | null
@@ -370,7 +373,9 @@ function auditLongOf(m: KnownMintLike): WalletMint['auditLong'] {
 
 /** Why the audit component is neutral (shared/auditScore.ts decides); null while it is scored. */
 function auditNeutralReasonOf(m: KnownMintLike, now: number): AuditNeutralReason | null {
-  switch (auditDataState(m.auditCzBlamed, m.auditCzTotal, m.auditCzFetchedAt, now, { blamed: m.auditCzLongBlamed, total: m.auditCzLongTotal, days: m.auditCzLongDays })) {
+  // The figures the score used (both audits since methodology 17), so the reason never contradicts the audit points.
+  const a = m.auditBoth ?? { blamed: m.auditCzBlamed, total: m.auditCzTotal, fetchedAt: m.auditCzFetchedAt, long: { blamed: m.auditCzLongBlamed, total: m.auditCzLongTotal, days: m.auditCzLongDays } }
+  switch (auditDataState(a.blamed, a.total, a.fetchedAt, now, a.long)) {
     case 'scored': return null
     case 'too-few': return 'low_sample'
     case 'too-old': return 'stale'
