@@ -99,7 +99,7 @@ describe('parsePaymentRequest: bitcoin: links', () => {
   })
 
   it('a creqA value inside a URI behaves as if pasted alone', () => {
-    const a = new PaymentRequest(undefined, 'req-42', 21, 'sat', ['https://alpha.mint.example'], 'Tea').toEncodedCreqA()
+    const a = new PaymentRequest({ id: 'req-42', amount: 21, unit: 'sat', mints: ['https://alpha.mint.example'], description: 'Tea' }).toEncodedCreqA()
     expect(view(`bitcoin:?creq=${a}`).view).toEqual(view(a).view)
     expect(view(`bitcoin:?creq=${a}`).view.description).toBe('Tea')
   })

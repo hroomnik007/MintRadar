@@ -1,16 +1,17 @@
 // The keyset ids a Cashu token carries, read from the token text alone (no library decode, no network), and which of
-// them use a keyset id version the installed cashu-ts cannot resolve yet (keysets v3, version byte 02: NUT-02 after
-// cashubtc/nuts#443). The library's own decode throws for such a token ("Unknown keyset ID version"), which the Token
-// Inspector used to show as "Could not reach the mint". With these ids it names the real reason before any request.
+// them use a keyset id version newer than the installed cashu-ts resolves (cashu-ts 5 resolves keysets v3, version byte
+// 02: NUT-02 after cashubtc/nuts#443, so today only a future 03+ is flagged). cashu-ts 4.x threw for such a token
+// ("Unknown keyset ID version"), which the Token Inspector used to show as "Could not reach the mint". With these ids it
+// names the real reason before any request.
 //
 // cashuA: base64url JSON { token: [{ mint, proofs: [{ id }] }] }. cashuB: CBOR { t: [{ i: bytes, p: [...] }] } (NUT-00);
 // the minimal CBOR reader below covers the definite-length major types a token uses and gives up (null) on anything else.
 
 /**
- * The highest keyset id version byte the installed @cashu/cashu-ts decodes (4.x: 01). Raise it together with the
- * library upgrade that resolves keysets v3 (02); cashuToken.test.ts pins it against the library's behaviour.
+ * The highest keyset id version byte the installed @cashu/cashu-ts decodes (4.x: 01, 5.x: 02 = keysets v3). Raise it
+ * together with a library upgrade that resolves a newer version; tokenKeysetIds.test.ts pins it against the library.
  */
-export const MAX_SUPPORTED_KEYSET_VERSION_BYTE = 1
+export const MAX_SUPPORTED_KEYSET_VERSION_BYTE = 2
 
 const MAX_ITEMS = 10_000
 
@@ -131,7 +132,7 @@ export function keysetIdVersionByte(id: string): number | null {
   return /^[0-9a-f]{16,}$/i.test(id) && id.length % 2 === 0 ? parseInt(id.slice(0, 2), 16) : null
 }
 
-/** The ids whose version byte the installed cashu-ts cannot resolve (keysets v3 today). */
+/** The ids whose version byte the installed cashu-ts cannot resolve (03 and above with cashu-ts 5). */
 export function unsupportedKeysetIds(ids: readonly string[]): string[] {
   return ids.filter(id => {
     const v = keysetIdVersionByte(id)
