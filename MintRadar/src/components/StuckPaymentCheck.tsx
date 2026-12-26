@@ -71,38 +71,43 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const mintRef = useRef<HTMLInputElement | null>(null)
-  const quoteRef = useRef<HTMLInputElement | null>(null)
+  const quoteRef = useRef<HTMLTextAreaElement | null>(null)
   const resultRef = useRef<HTMLElement | null>(null)
   const run = useRef<TokenRun | null>(null)
   useEffect(() => () => run.current?.cancel(), [])
 
   const known = useMemo(() => new Map(knownMints.map(m => [m.url, m] as const)), [knownMints])
-  const missing = mint.trim() === '' ? 'Enter the mint first.' : quoteId.trim() === '' ? 'Paste the quote ID first.' : null
+  const missing = quoteId.trim() === '' ? 'Paste the payment first.' : mint.trim() === '' ? 'Choose the mint first.' : null
+  // Most wallets copy the mint along with the payment. The field is there only for those that do not: a quote ID does
+  // not say which mint made it, and asking every mint would show the payment to all of them.
+  const mintFound = fromRecord === 'id-and-mint'
+  const mintKey = mintFound ? normalizeMintUrl(mint).replace(/\/+$/, '') : ''
+  const askMint = !mintFound && (mint.trim() !== '' || quoteIdProblem(quoteId) === null)
 
   // An edit clears the answer and drops a running check: an answer never stands under other input.
-  const edited = () => {
+  const clearAnswer = () => {
     run.current?.cancel()
     run.current = null
     setBusy(false)
     setError(null)
     setOutcome(null)
-    setFromRecord(null)
   }
 
   const quoteEdited = (value: string) => {
-    edited()
+    clearAnswer()
     const record = paymentFromWalletRecord(value)
     setQuoteId(record ? record.quoteId : value)
     setFromRecord(record ? (record.mintUrl ? 'id-and-mint' : 'id') : null)
     if (record?.mintUrl) setMint(record.mintUrl)
+    else if (mintFound) setMint('') // it belonged to the payment that was here before
   }
 
   async function check(): Promise<void> {
-    if (mint.trim() === '') { mintRef.current?.focus(); return }
     const problem = quoteIdProblem(quoteId)
     if (problem === 'empty') { quoteRef.current?.focus(); return }
-    edited()
+    clearAnswer()
     if (problem !== null) { setError({ field: 'quote', text: QUOTE_ID_PROBLEM_TEXT[problem] }); return }
+    if (mint.trim() === '') { mintRef.current?.focus(); return }
     const mintUrl = mintUrlFromInput(mint)
     try { assertProbeableMintUrl(mintUrl) } catch { setError({ field: 'mint', text: MINT_URL_ERROR }); return }
     const url = normalizeMintUrl(mintUrl).replace(/\/+$/, '')
@@ -151,28 +156,23 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
 
       <form className="sp-form" noValidate onSubmit={e => { e.preventDefault(); void check() }}>
         <div className="sp-field">
-          <label htmlFor={`${id}-mint`}>Mint</label>
-          <input
-            id={`${id}-mint`} ref={mintRef} className="sp-input" type="text" inputMode="url" list={`${id}-mints`}
-            placeholder="Choose a mint or enter its address" value={mint} autoComplete="off" autoCapitalize="none" spellCheck={false}
-            aria-invalid={error?.field === 'mint'} aria-describedby={error?.field === 'mint' ? `${id}-error` : undefined}
-            onChange={e => { edited(); setMint(e.target.value) }}
-          />
-          <datalist id={`${id}-mints`}>
-            {knownMints.filter(m => m.archived !== true).map(m => <option key={m.url} value={m.url}>{displayName(m)}</option>)}
-          </datalist>
-        </div>
-        <div className="sp-field">
-          <label htmlFor={`${id}-quote`}>Quote ID</label>
-          <input
-            id={`${id}-quote`} ref={quoteRef} className="sp-input" type="text" value={quoteId} autoComplete="off" autoCapitalize="none" spellCheck={false}
+          <label htmlFor={`${id}-quote`}>Payment details or quote ID</label>
+          <textarea
+            id={`${id}-quote`} ref={quoteRef} className="sp-input sp-paste" rows={1} value={quoteId} autoComplete="off" autoCapitalize="none" spellCheck={false}
             aria-invalid={error?.field === 'quote'} aria-describedby={`${id}-hint${error?.field === 'quote' ? ` ${id}-error` : ''}`}
             onChange={e => { quoteEdited(e.target.value) }}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }}
           />
-          <span className="sp-hint" id={`${id}-hint`}>In your wallet, open the payment and look for its details. Never paste a token or your seed phrase.</span>
-          <span className="sp-found" role="status" data-testid="sp-found">
-            {fromRecord === 'id-and-mint' ? 'Found the quote ID and the mint in what you pasted.' : fromRecord === 'id' ? 'Found the quote ID in what you pasted.' : ''}
+          <span className="sp-hint" id={`${id}-hint`}>In your wallet, open the payment, copy its details and paste them here. Never paste a token or your seed phrase.</span>
+          <span className="sr-only" role="status" data-testid="sp-found">
+            {mintFound ? 'Found the quote ID and the mint in what you pasted.' : fromRecord === 'id' ? 'Found the quote ID in what you pasted.' : ''}
           </span>
+          {mintFound && (
+            <div className="sp-mintline" data-testid="sp-mintline">
+              <span>Mint: {known.has(mintKey) ? displayName(known.get(mintKey)!) : mintHostname(mint)}</span>
+              <button type="button" className="sp-change" onClick={() => { clearAnswer(); setFromRecord('id'); requestAnimationFrame(() => mintRef.current?.focus()) }}>Change</button>
+            </div>
+          )}
           <details className="sp-where" data-testid="sp-where">
             <summary className="disclosure-row"><span>Where to find it in your wallet</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
             <dl>
@@ -181,6 +181,20 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
             <p>{WALLETS_WITHOUT_QUOTE_ID}</p>
           </details>
         </div>
+        {askMint && (
+          <div className="sp-field">
+            <label htmlFor={`${id}-mint`}>Mint you paid from</label>
+            <input
+              id={`${id}-mint`} ref={mintRef} className="sp-input" type="text" inputMode="url" list={`${id}-mints`}
+              placeholder="Choose a mint or enter its address" value={mint} autoComplete="off" autoCapitalize="none" spellCheck={false}
+              aria-invalid={error?.field === 'mint'} aria-describedby={error?.field === 'mint' ? `${id}-error` : undefined}
+              onChange={e => { clearAnswer(); setMint(e.target.value) }}
+            />
+            <datalist id={`${id}-mints`}>
+              {knownMints.filter(m => m.archived !== true).map(m => <option key={m.url} value={m.url}>{displayName(m)}</option>)}
+            </datalist>
+          </div>
+        )}
         {error && <div className="token-error" id={`${id}-error`} role="alert" data-testid="sp-error">{error.text}</div>}
         <div className="tool-act">
           <button type="submit" className="tool-btn-primary" disabled={busy}>{busy ? 'Asking the mint…' : 'Check payment'}</button>

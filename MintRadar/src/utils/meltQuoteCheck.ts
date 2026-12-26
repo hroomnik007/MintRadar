@@ -19,11 +19,26 @@ export type QuoteIdProblem = 'empty' | 'record' | 'token' | 'seed' | 'invoice' |
 export function quoteIdProblem(raw: string): QuoteIdProblem | null {
   const text = raw.trim()
   if (text === '') return 'empty'
-  if (/^[[{]/.test(text)) return 'record' // paymentFromWalletRecord() found nothing in it
+  if (/^[[{]/.test(text) || isDetailsText(text)) return 'record' // paymentFromWalletRecord() found nothing in it
   if (/^(?:cashu:(?:\/\/)?)?cashu[ab]/i.test(text)) return 'token'
   if (text.split(/\s+/).length >= 12) return 'seed'
   if (/^(?:lightning:)?ln(?:bc|tb|bcrt)/i.test(text)) return 'invoice'
   return QUOTE_ID_RE.test(text) ? null : 'format'
+}
+
+/** Several "Label: value" lines, as the wallets' "Copy all" writes them. */
+const isDetailsText = (text: string): boolean => (text.match(/^[A-Za-z#][^:\n]{0,40}: \S/gm) ?? []).length >= 2
+
+/** The payment in such lines: Cashu.me app, Sovran, Bey Wallet ("Quote ID") and Nutshell's `cashu invoices` ("Melt quote", "ID"). */
+function paymentFromDetailsText(text: string): { quoteId: string; mintUrl: string | null } | null {
+  // A deposit or an on-chain payment: its id is not asked for (see the top of this file).
+  if (/^(?:type: mint(?: quote)?|direction: incoming|method:.*on-?chain.*)$/im.test(text) || /mint quote \(incoming/i.test(text)) return null
+  const values = (label: RegExp) => [...new Set([...text.matchAll(label)].map(m => m[1]!.trim()))]
+  const ids = values(/melt quote \(outgoing/i.test(text) ? /^ID: (.+)$/gm : /^Quote ID: (.+)$/gim)
+  const mints = values(/^Mint(?: URL)?: (https:\/\/\S+)$/gim)
+  // Two payments at once: we do not guess which one is meant.
+  if (ids.length !== 1 || !QUOTE_ID_RE.test(ids[0]!)) return null
+  return { quoteId: ids[0]!, mintUrl: mints.length === 1 ? mints[0]! : null }
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -34,7 +49,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
  * Nutstash has it in the address of the payment's page. Read in the browser; nothing else of the record is kept. Deposits (`mintQuote`) and on-chain withdrawals give null.
  */
 export function paymentFromWalletRecord(raw: string): { quoteId: string; mintUrl: string | null } | null {
-  const text = raw.trim()
+  const text = raw.trim().replace(/\r\n?/g, '\n')
+  if (isDetailsText(text) && text.length <= MAX_RECORD_CHARS) return paymentFromDetailsText(text)
   const fromAddress = NUTSTASH_PAYMENT_RE.exec(text)?.[1]
   if (fromAddress && QUOTE_ID_RE.test(fromAddress)) return { quoteId: fromAddress, mintUrl: null }
   if (!/^[[{]/.test(text) || text.length > MAX_RECORD_CHARS) return null
@@ -52,7 +68,7 @@ export function paymentFromWalletRecord(raw: string): { quoteId: string; mintUrl
 }
 
 export const QUOTE_ID_PROBLEM_TEXT: Record<Exclude<QuoteIdProblem, 'empty'>, string> = {
-  record: 'We found no Lightning withdrawal in this record. It was not sent anywhere. Open a payment you sent over Lightning and copy its record.',
+  record: 'We found no Lightning withdrawal here, or there were several. Nothing was sent anywhere. Copy the details of one payment you sent over Lightning.',
   token: 'This is a Cashu token, not a quote ID. It was not sent anywhere. Never share a token you want to keep.',
   seed: 'This looks like a seed phrase, not a quote ID. It was not sent anywhere. Never paste your seed phrase into a website.',
   invoice: 'This is a Lightning invoice. The mint finds a payment only by its quote ID.',

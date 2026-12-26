@@ -30,8 +30,10 @@ async function open(page: Page, answer: { status?: number; json: unknown }): Pro
 }
 
 async function check(page: Page, quote = ID, mint = MINT): Promise<void> {
-  await card(page).getByRole('combobox', { name: 'Mint' }).fill(mint)
-  await card(page).getByRole('textbox', { name: 'Quote ID' }).fill(quote)
+  await card(page).getByRole('textbox', { name: 'Payment details or quote ID' }).fill(quote)
+  // Asked for only after a usable quote ID, and only when the pasted text does not name the mint.
+  const mintField = card(page).getByRole('combobox', { name: 'Mint you paid from' })
+  if (await mintField.count() > 0) await mintField.fill(mint)
   await card(page).getByRole('button', { name: 'Check payment' }).click()
 }
 
@@ -47,7 +49,7 @@ test('a paid withdrawal: the proof is checked and can be copied; the ID travels 
   expect(sent[0]).toMatch(/^POST /)
   expect(sent[0]!.split(' ')[1]).not.toContain(ID)
   // An edit clears the answer: it never stands under another ID.
-  await card(page).getByRole('textbox', { name: 'Quote ID' }).fill(`${ID}x`)
+  await card(page).getByRole('textbox', { name: 'Payment details or quote ID' }).fill(`${ID}x`)
   await expect(card(page).getByTestId('sp-result')).toHaveCount(0)
 })
 
@@ -99,9 +101,10 @@ test('nothing overflows at 320 px, with the longest answer open', async ({ page 
 test('a whole Minibits audit trail can be pasted: the ID and the mint are taken from it, the rest is dropped', async ({ page }) => {
   const sent = await open(page, { json: { ...QUOTE, state: 'PAID', payment_preimage: PREIMAGE } })
   const record = [{ status: 'DRAFT', mintBalanceToTransferFrom: { mintUrl: MINT, balances: { sat: 98765 } }, meltQuote: { ...QUOTE, state: 'UNPAID' } }, { status: 'COMPLETED' }]
-  await card(page).getByRole('textbox', { name: 'Quote ID' }).fill(JSON.stringify(record))
-  await expect(card(page).getByRole('textbox', { name: 'Quote ID' })).toHaveValue(ID)
-  await expect(card(page).getByRole('combobox', { name: 'Mint' })).toHaveValue(MINT)
+  await card(page).getByRole('textbox', { name: 'Payment details or quote ID' }).fill(JSON.stringify(record))
+  await expect(card(page).getByRole('textbox', { name: 'Payment details or quote ID' })).toHaveValue(ID)
+  await expect(card(page).getByRole('combobox', { name: 'Mint you paid from' })).toHaveCount(0)
+  await expect(card(page).getByTestId('sp-mintline')).toContainText('Mint: Alpha Mint')
   await expect(card(page).getByTestId('sp-found')).toHaveText('Found the quote ID and the mint in what you pasted.')
   await card(page).getByRole('button', { name: 'Check payment' }).click()
   await expect(card(page).getByTestId('sp-state')).toHaveText('Paid')
@@ -116,6 +119,26 @@ test('the address of a Nutstash payment page can be pasted, and the guide names 
   await expect(card(page).getByTestId('sp-where')).toContainText('Audit trail')
   expect(await card(page).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await check(page, `https://nutstash.app/#/wallet/send/ln/${ID}`)
-  await expect(card(page).getByRole('textbox', { name: 'Quote ID' })).toHaveValue(ID)
+  await expect(card(page).getByRole('textbox', { name: 'Payment details or quote ID' })).toHaveValue(ID)
   await expect(card(page).getByTestId('sp-state')).toHaveText('Still in progress')
+})
+
+test('the mint is asked for only when the pasted text does not name it, and a found one can be changed', async ({ page }) => {
+  await open(page, { json: { ...QUOTE, state: 'PENDING', payment_preimage: null } })
+  const paste = card(page).getByRole('textbox', { name: 'Payment details or quote ID' })
+  const mint = card(page).getByRole('combobox', { name: 'Mint you paid from' })
+  await expect(mint).toHaveCount(0)
+  await paste.fill(`Transaction\nStatus: Pending\nMint: ${MINT}\n\nQuote\nQuote ID: ${ID}\nType: Melt quote`)
+  await expect(paste).toHaveValue(ID)
+  await expect(mint).toHaveCount(0)
+  await paste.press('Enter')
+  await expect(card(page).getByTestId('sp-state')).toHaveText('Still in progress')
+  await card(page).getByRole('button', { name: 'Change' }).click()
+  await expect(mint).toHaveValue(MINT)
+  await expect(mint).toBeFocused()
+  await expect(card(page).getByTestId('sp-result')).toHaveCount(0)
+  // The mint of the payment before never stays with a bare ID pasted after it.
+  await paste.fill(`Mint: ${MINT}\nQuote ID: ${ID}`)
+  await paste.fill(`${ID}x`)
+  await expect(mint).toHaveValue('')
 })
