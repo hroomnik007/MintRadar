@@ -34,6 +34,7 @@ test('typing narrows the list by name, a tap fills in the address and closes it'
   await open(page, 390, 520)
   await field(page).pressSequentially('alph')
   await expect(list(page).getByRole('option')).toHaveCount(1)
+  await expect(list(page).locator('.mint-combo-icon')).toHaveCount(1)
   await list(page).getByRole('option', { name: 'Alpha Mint' }).click()
   await expect(field(page)).toHaveValue(ALPHA)
   await expect(list(page)).toHaveCount(0)

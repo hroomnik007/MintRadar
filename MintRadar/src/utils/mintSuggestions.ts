@@ -1,6 +1,6 @@
 import { displayName, mintHostname } from '@/utils/mintFormatting'
 
-export interface SuggestedMint { url: string; name: string | null; archived?: boolean }
+export interface SuggestedMint { url: string; name: string | null; iconUrl?: string | null; archived?: boolean }
 
 const withoutScheme = (text: string): string => text.trim().toLowerCase().replace(/^https?:\/\//, '')
 

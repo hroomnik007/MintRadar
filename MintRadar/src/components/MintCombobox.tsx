@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { MintFavicon } from '@/components/mint/MintFavicon'
 import { displayName } from '@/utils/mintFormatting'
 import { mintSuggestions, type SuggestedMint } from '@/utils/mintSuggestions'
 
@@ -96,8 +97,12 @@ export function MintCombobox({ id, inputRef, mints, value, onChange, placeholder
               className={`mint-combo-option${i === active ? ' is-active' : ''}${m.url === value ? ' is-selected' : ''}`}
               onClick={() => { choose(m.url) }}
             >
-              <span className="mint-combo-name">{displayName(m)}</span>
-              <span className="mint-combo-url">{m.url.replace(/^https:\/\//, '')}</span>
+              {/* Hidden: the name stands beside it, and the monogram's label would become part of the option's name. */}
+              <span className="mint-combo-icon" aria-hidden="true"><MintFavicon url={m.url} name={m.name} iconUrl={m.iconUrl ?? null} size={28} radius={7} /></span>
+              <span className="mint-combo-text">
+                <span className="mint-combo-name">{displayName(m)}</span>
+                <span className="mint-combo-url">{m.url.replace(/^https:\/\//, '')}</span>
+              </span>
             </li>
           ))}
         </ul>
