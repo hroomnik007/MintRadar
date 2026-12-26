@@ -408,7 +408,7 @@ test.describe('layout', () => {
   // 2026-12-19 (owner) "Find a mint for me" comes first at every width: left column on desktop, the inspectors stacked right.
   const boxes = (page: Page) => page.evaluate(() => {
     const r = (sel: string) => { const b = document.querySelector(sel)!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom } }
-    const order = Array.from(document.querySelectorAll('.tools-grid [id]')).filter(e => ['token', 'payment-request', 'pick'].includes(e.id)).map(e => e.id)
+    const order = Array.from(document.querySelectorAll('.tools-grid [id]')).filter(e => ['token', 'stuck-payment', 'payment-request', 'pick'].includes(e.id)).map(e => e.id)
     return { token: r('#token'), pr: r('#payment-request'), pick: r('#pick'), order, input: r('.pr-input'), prCard: r('[data-testid="payment-request-inspector"]') }
   })
 
@@ -417,7 +417,7 @@ test.describe('layout', () => {
       await open(page, [w, 900])
       await layoutReady(page)
       const b = await boxes(page)
-      expect(b.order, 'DOM order').toEqual(['pick', 'token', 'payment-request'])
+      expect(b.order, 'DOM order').toEqual(['pick', 'token', 'stuck-payment', 'payment-request'])
       expect(Math.abs(b.pr.x - b.token.x), `${w}: same column`).toBeLessThanOrEqual(1)
       expect(Math.abs(b.pr.w - b.token.w), `${w}: same width`).toBeLessThanOrEqual(1)
       expect(b.pr.y, `${w}: stacked under the Token inspector`).toBeGreaterThanOrEqual(b.token.b - 1)
@@ -437,7 +437,7 @@ test.describe('layout', () => {
       await open(page, [w, 900])
       await layoutReady(page)
       const b = await boxes(page)
-      expect(b.order, 'DOM order').toEqual(['pick', 'token', 'payment-request'])
+      expect(b.order, 'DOM order').toEqual(['pick', 'token', 'stuck-payment', 'payment-request'])
       expect(Math.abs(b.pr.x - b.token.x)).toBeLessThanOrEqual(1)
       expect(Math.abs(b.pick.x - b.token.x)).toBeLessThanOrEqual(1)
       expect(b.token.y).toBeGreaterThanOrEqual(b.pick.b - 1)

@@ -78,7 +78,8 @@ export function checkNip05VerifyRateLimit(ip: string): RateLimitResult {
 }
 
 // Token Inspector relay checkstate (POST /api/mint/relay, mintRelay.ts; 2026-12-13 review, U5): at most 10 a minute per
-// address, so one visitor cannot make our address hammer a mint. One "Check if spent" is one request for a usual token.
+// address, so one visitor cannot make our address hammer a mint. One "Check if spent" is one request for a usual token;
+// the Stuck payment check (POST with a quote id) counts here too.
 export const RELAY_CHECKSTATE_RATE_LIMIT_MAX = 10
 export const relayCheckstateRateLimitStore = new Map<string, RateLimitEntry>()
 export function checkRelayCheckstateRateLimit(ip: string): RateLimitResult {
