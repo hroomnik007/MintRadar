@@ -95,6 +95,8 @@ for (const width of [360, 390]) {
         expect(r.covers, `${label} covers`).toEqual([])
       }
       const first = page.locator(sel).first()
+      // The loop scrolled down to the last ⓘ (the Stuck payment check made the page longer): bring the first one back.
+      await first.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       const b = (await first.boundingBox())!
       await page.touchscreen.tap(b.x + b.width / 2 + 20, b.y + b.height / 2) // 20px right of the centre: outside the 27px button, inside the band
       await expect(page.getByRole('tooltip')).toBeVisible()
