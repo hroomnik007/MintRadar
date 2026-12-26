@@ -162,7 +162,7 @@ test.describe('Learn module 3 → Tools wizard', () => {
 
       await page.goto('/')
       await expect(page.locator('.mint-card').first()).toBeVisible()
-      await page.getByRole('link', { name: 'Find a mint for me' }).click()
+      await page.getByRole('link', { name: 'Find a mint' }).click()
       await expect(page).toHaveURL(/\/tools#pick$/)
       await expect(page.locator('#pick')).toHaveClass(/tool-anchor-hl/)
       await expect(page.locator('#pick')).toBeFocused()
