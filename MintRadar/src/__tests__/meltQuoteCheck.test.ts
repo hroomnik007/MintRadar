@@ -51,6 +51,13 @@ describe('paymentFromWalletRecord', () => {
     expect(paymentFromWalletRecord(JSON.stringify([entry(ID), later]))).toEqual({ quoteId: ID, mintUrl: 'https://a.example/Bitcoin' })
     expect(paymentFromWalletRecord(JSON.stringify([entry('older-quote'), entry(ID)]))?.quoteId).toBe(ID)
   })
+  it('takes the id from the address of a Nutstash payment, never from the one of a deposit', () => {
+    expect(paymentFromWalletRecord(` https://nutstash.app/#/wallet/send/ln/${ID} `)).toEqual({ quoteId: ID, mintUrl: null })
+    for (const path of [`receive/ln/${ID}`, `send/ln/multi/${ID}`, `send/cashu/${ID}`, 'send/ln/']) {
+      expect(paymentFromWalletRecord(`https://nutstash.app/#/wallet/${path}`), path).toBeNull()
+      expect(quoteIdProblem(`https://nutstash.app/#/wallet/${path}`), path).toBe('format')
+    }
+  })
   it('finds nothing in a deposit, an on-chain withdrawal or another text, and says so', () => {
     const deposit = JSON.stringify([{ status: 'DRAFT', mintQuote: ID, amount: 10 }])
     const onchain = JSON.stringify([entry(ID), { status: 'PREPARED', method: 'onchain' }])

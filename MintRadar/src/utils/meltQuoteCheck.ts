@@ -10,6 +10,8 @@ const MELT_QUOTE_PATH = '/v1/melt/quote/bolt11'
 const QUOTE_ID_RE = /^[A-Za-z0-9_-]{8,128}$/
 const MAX_ANSWER_CHARS = 64 * 1024
 const MAX_RECORD_CHARS = 256 * 1024
+/** The page of one sent Lightning payment in Nutstash: its address holds the id, its screen only the first 8 characters. */
+const NUTSTASH_PAYMENT_RE = /^https:\/\/[^\s/]+\/(?:#\/)?wallet\/send\/ln\/([^\s/?#]+)\/?$/
 
 export type QuoteIdProblem = 'empty' | 'record' | 'token' | 'seed' | 'invoice' | 'format'
 
@@ -29,10 +31,12 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 /**
  * The quote id and the mint in a payment record copied from a wallet, or null. Minibits shows the id only inside its
  * "Audit trail" (Copy gives JSON: one entry per state, the first one with `meltQuote` and `mintBalanceToTransferFrom`).
- * Read in the browser; nothing else of the record is kept. Deposits (`mintQuote`) and on-chain withdrawals give null.
+ * Nutstash has it in the address of the payment's page. Read in the browser; nothing else of the record is kept. Deposits (`mintQuote`) and on-chain withdrawals give null.
  */
 export function paymentFromWalletRecord(raw: string): { quoteId: string; mintUrl: string | null } | null {
   const text = raw.trim()
+  const fromAddress = NUTSTASH_PAYMENT_RE.exec(text)?.[1]
+  if (fromAddress && QUOTE_ID_RE.test(fromAddress)) return { quoteId: fromAddress, mintUrl: null }
   if (!/^[[{]/.test(text) || text.length > MAX_RECORD_CHARS) return null
   let parsed: unknown
   try { parsed = JSON.parse(text) } catch { return null }

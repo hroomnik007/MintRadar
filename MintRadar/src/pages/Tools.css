@@ -862,6 +862,11 @@ a.token-action-btn:focus {
 .sp-missing { font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
 .sp-found { font: 400 var(--fs-label)/1.45 var(--font-body); color: var(--green-bright); }
 .sp-found:empty { display: none; }
+.sp-where { min-width: 0; font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
+.sp-where dl { display: grid; gap: 10px; margin: 6px 0 0; }
+.sp-where dt { font-weight: 500; color: var(--text); }
+.sp-where dd { margin: 0; overflow-wrap: anywhere; }
+.sp-where p { margin: 12px 0 0; }
 .sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sp-actions:empty { display: none; }
 .sp-copyline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }

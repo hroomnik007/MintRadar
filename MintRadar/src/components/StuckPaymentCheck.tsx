@@ -1,9 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { CopyTextButton } from '@/components/mint/CopyTextButton'
 import type { KnownMint } from '@/hooks/useKnownMints'
 import { probeMint } from '@/core/mint/api'
+import { QUOTE_ID_STEPS, WALLETS_WITHOUT_QUOTE_ID } from '@/constants/quoteIdHelp'
 import { STUCK_PAYMENT_PRIVACY_TEXT } from '@/utils/tooltipTexts'
 import { assertProbeableMintUrl } from '@/utils/cashuToken'
 import { displayName, mintHostname, mintStatusLabel, normalizeMintUrl, statusDotColor } from '@/utils/mintFormatting'
@@ -167,10 +169,17 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
             aria-invalid={error?.field === 'quote'} aria-describedby={`${id}-hint${error?.field === 'quote' ? ` ${id}-error` : ''}`}
             onChange={e => { quoteEdited(e.target.value) }}
           />
-          <span className="sp-hint" id={`${id}-hint`}>In your wallet, open the payment and look for its details. In Minibits: Audit trail, Show, Copy, then paste it all here. Never paste a token or your seed phrase.</span>
+          <span className="sp-hint" id={`${id}-hint`}>In your wallet, open the payment and look for its details. Never paste a token or your seed phrase.</span>
           <span className="sp-found" role="status" data-testid="sp-found">
-            {fromRecord === 'id-and-mint' ? 'Found the quote ID and the mint in your record.' : fromRecord === 'id' ? 'Found the quote ID in your record.' : ''}
+            {fromRecord === 'id-and-mint' ? 'Found the quote ID and the mint in what you pasted.' : fromRecord === 'id' ? 'Found the quote ID in what you pasted.' : ''}
           </span>
+          <details className="sp-where" data-testid="sp-where">
+            <summary className="disclosure-row"><span>Where to find it in your wallet</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
+            <dl>
+              {QUOTE_ID_STEPS.map(w => <div key={w.wallet}><dt>{w.wallet}</dt><dd>{w.steps}</dd></div>)}
+            </dl>
+            <p>{WALLETS_WITHOUT_QUOTE_ID}</p>
+          </details>
         </div>
         {error && <div className="token-error" id={`${id}-error`} role="alert" data-testid="sp-error">{error.text}</div>}
         <div className="tool-act">
