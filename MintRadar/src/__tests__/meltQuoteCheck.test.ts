@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { bolt11PaymentHash, preimageMatchesInvoice } from '@/utils/bolt11'
 import {
-  checkMeltQuote, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, quoteIdProblem, readMeltQuoteAnswer,
+  checkMeltQuote, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, paymentFromWalletRecord, quoteIdProblem, readMeltQuoteAnswer,
 } from '@/utils/meltQuoteCheck'
 import { testInvoice } from '../../e2e/fixtures/bolt11'
 
@@ -36,6 +36,26 @@ describe('quoteIdProblem', () => {
     expect(quoteIdProblem(Array(12).fill('abandon').join(' '))).toBe('seed')
     expect(quoteIdProblem(INVOICE)).toBe('invoice')
     expect(quoteIdProblem('../../v1/info')).toBe('format')
+  })
+})
+
+describe('paymentFromWalletRecord', () => {
+  // The shape of the Minibits audit trail (transferOperationApi.ts, 0.4.5-beta.13).
+  const entry = (quote: string) => ({
+    status: 'DRAFT', mintBalanceToTransferFrom: { mintUrl: 'https://a.example/Bitcoin', balances: { sat: 500 } }, amountToTransfer: 10, unit: 'sat',
+    meltQuote: { quote, amount: 10, fee_reserve: 2, state: 'UNPAID', request: INVOICE }, createdAt: '2026-12-26T17:00:00.000Z',
+  })
+  const later = { status: 'PENDING', createdAt: '2026-12-26T17:00:02.000Z' }
+
+  it('takes only the quote id and the mint', () => {
+    expect(paymentFromWalletRecord(JSON.stringify([entry(ID), later]))).toEqual({ quoteId: ID, mintUrl: 'https://a.example/Bitcoin' })
+    expect(paymentFromWalletRecord(JSON.stringify([entry('older-quote'), entry(ID)]))?.quoteId).toBe(ID)
+  })
+  it('finds nothing in a deposit, an on-chain withdrawal or another text, and says so', () => {
+    const deposit = JSON.stringify([{ status: 'DRAFT', mintQuote: ID, amount: 10 }])
+    const onchain = JSON.stringify([entry(ID), { status: 'PREPARED', method: 'onchain' }])
+    for (const text of [deposit, onchain, '[broken', '{}', ID, JSON.stringify([entry('../x')])]) expect(paymentFromWalletRecord(text), text).toBeNull()
+    expect(quoteIdProblem(deposit)).toBe('record')
   })
 })
 

@@ -9,20 +9,46 @@ const MELT_QUOTE_PATH = '/v1/melt/quote/bolt11'
 /** Same rule as backend/src/mintRelay.ts QUOTE_ID_RE. */
 const QUOTE_ID_RE = /^[A-Za-z0-9_-]{8,128}$/
 const MAX_ANSWER_CHARS = 64 * 1024
+const MAX_RECORD_CHARS = 256 * 1024
 
-export type QuoteIdProblem = 'empty' | 'token' | 'seed' | 'invoice' | 'format'
+export type QuoteIdProblem = 'empty' | 'record' | 'token' | 'seed' | 'invoice' | 'format'
 
 /** Why a pasted text is not sent, or null for a usable quote id. A token or seed phrase must never leave the browser. */
 export function quoteIdProblem(raw: string): QuoteIdProblem | null {
   const text = raw.trim()
   if (text === '') return 'empty'
+  if (/^[[{]/.test(text)) return 'record' // paymentFromWalletRecord() found nothing in it
   if (/^(?:cashu:(?:\/\/)?)?cashu[ab]/i.test(text)) return 'token'
   if (text.split(/\s+/).length >= 12) return 'seed'
   if (/^(?:lightning:)?ln(?:bc|tb|bcrt)/i.test(text)) return 'invoice'
   return QUOTE_ID_RE.test(text) ? null : 'format'
 }
 
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/**
+ * The quote id and the mint in a payment record copied from a wallet, or null. Minibits shows the id only inside its
+ * "Audit trail" (Copy gives JSON: one entry per state, the first one with `meltQuote` and `mintBalanceToTransferFrom`).
+ * Read in the browser; nothing else of the record is kept. Deposits (`mintQuote`) and on-chain withdrawals give null.
+ */
+export function paymentFromWalletRecord(raw: string): { quoteId: string; mintUrl: string | null } | null {
+  const text = raw.trim()
+  if (!/^[[{]/.test(text) || text.length > MAX_RECORD_CHARS) return null
+  let parsed: unknown
+  try { parsed = JSON.parse(text) } catch { return null }
+  const entries = (Array.isArray(parsed) ? parsed : [parsed]).filter(isObj)
+  if (entries.some(e => e['method'] === 'onchain')) return null
+  // The last one: a payment tried again from a draft adds its newer quote after the first.
+  const entry = entries.filter(e => isObj(e['meltQuote'])).at(-1)
+  const quoteId = entry && isObj(entry['meltQuote']) ? entry['meltQuote']['quote'] : null
+  if (typeof quoteId !== 'string' || !QUOTE_ID_RE.test(quoteId)) return null
+  const from = entry?.['mintBalanceToTransferFrom']
+  const mintUrl = isObj(from) ? from['mintUrl'] : null
+  return { quoteId, mintUrl: typeof mintUrl === 'string' && mintUrl.startsWith('https://') ? mintUrl : null }
+}
+
 export const QUOTE_ID_PROBLEM_TEXT: Record<Exclude<QuoteIdProblem, 'empty'>, string> = {
+  record: 'We found no Lightning withdrawal in this record. It was not sent anywhere. Open a payment you sent over Lightning and copy its record.',
   token: 'This is a Cashu token, not a quote ID. It was not sent anywhere. Never share a token you want to keep.',
   seed: 'This looks like a seed phrase, not a quote ID. It was not sent anywhere. Never paste your seed phrase into a website.',
   invoice: 'This is a Lightning invoice. The mint finds a payment only by its quote ID.',
