@@ -85,7 +85,7 @@ test('Tools: a failed mint request says so and Try again loads the units', async
   await installApiMocks(page)
   let fail = true
   await page.route('**/api/mints/known**', r => fail ? r.fulfill({ status: 500, json: { error: 'x' } }) : r.fallback())
-  await page.goto('/tools')
+  await page.goto('/tools#pick')
   const step = page.locator('.wizard-step-body')
   await expect(step.getByRole('status')).toHaveText('Loading the mints…')
   await expect(step.getByRole('alert')).toContainText('Could not load the mints. The server did not answer.', { timeout: 20_000 })
