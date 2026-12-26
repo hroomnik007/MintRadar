@@ -106,6 +106,14 @@ export const WALLETS: WalletInfo[] = [
     merchant: true,
   },
   {
+    // Added 2026-12-26 (owner's request): Android only (APK and Zapstore on bey.cash), listed by awesome-cashu.
+    name: 'Bey Wallet',
+    platforms: ['Android'],
+    blurb: 'Cashu and Lightning wallet with NFC payments, offline ecash, Nostr contacts and a checkout for shops.',
+    url: 'https://bey.cash',
+    source: 'https://github.com/Bey-Wallet/BeyWallet',
+  },
+  {
     name: 'Nutshell',
     platforms: ['CLI'],
     blurb: 'Python, mint and CLI wallet.',
