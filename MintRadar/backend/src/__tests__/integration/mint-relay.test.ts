@@ -177,3 +177,40 @@ describe('POST /api/mint/relay (checkstate)', () => {
     expect(res.body).toEqual({ error: 'mint_busy' })
   })
 })
+
+describe('POST /api/mint/relay (state of a withdrawal, Stuck payment check)', () => {
+  const PATH = '/v1/melt/quote/bolt11'
+  const ID = '019b5a3e-7c1d-7e42-9a60-3f5b8c21d704'
+  const ask = (body: unknown, ip = '198.51.100.60', mint = MINT) => post(body, mint, ip, PATH)
+
+  it('asks the mint with a GET, passes its answer on and does not cache it', async () => {
+    safeFetch.mockResolvedValueOnce(jsonRes(200, { quote: ID, state: 'PENDING' })).mockResolvedValueOnce(jsonRes(200, { quote: ID, state: 'PAID' }))
+    expect((await ask({ quote: ID })).body.state).toBe('PENDING')
+    const second = await ask({ quote: ID })
+    expect(second.body.state).toBe('PAID')
+    expect(second.headers['cache-control']).toBe('no-store')
+    expect(safeFetch.mock.calls[0]![0]).toBe(`${MINT}${PATH}/${ID}`)
+    expect(safeFetch.mock.calls[0]![1]).not.toHaveProperty('jsonBody')
+  })
+
+  it('refuses anything but one well-formed quote id, without contacting the mint', async () => {
+    for (const body of [{ quote: '../../info' }, { quote: 'abc' }, { quote: `${ID}?x=1` }, { quote: ID, token: 'cashuB' }, { quote: 'a'.repeat(129) }, { quote: 5 }, [ID], {}]) {
+      expect((await ask(body)).status, JSON.stringify(body)).toBe(400)
+    }
+    expect(safeFetch).not.toHaveBeenCalled()
+  })
+
+  it('passes on the error of a mint, 502 for no answer, 404 for an untracked mint', async () => {
+    safeFetch.mockResolvedValueOnce(jsonRes(400, { detail: 'quote not found', code: 20000 })).mockResolvedValueOnce(null)
+    expect((await ask({ quote: ID })).status).toBe(400)
+    expect((await ask({ quote: ID })).status).toBe(502)
+    const other = await ask({ quote: ID }, '198.51.100.60', 'https://other.example.com')
+    expect(other.headers['x-mintradar-not-tracked']).toBe('1')
+  })
+
+  it('allows 10 a minute per address', async () => {
+    safeFetch.mockImplementation(async () => jsonRes(200, { state: 'UNPAID' }))
+    for (let i = 0; i < 10; i++) expect((await ask({ quote: ID }, '198.51.100.61')).status).toBe(200)
+    expect((await ask({ quote: ID }, '198.51.100.61')).status).toBe(429)
+  })
+})

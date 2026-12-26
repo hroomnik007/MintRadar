@@ -4,15 +4,25 @@
 
 ## Page layout and shared controls
 
-- **Columns (owner, review 2026-12-19: "Find a mint for me" first at every width):** desktop (>=901px) left column = Best mint for me (`#pick`); right column `.tools-col` (flex column) = Token inspector (`#token`), then Payment request inspector (`#payment-request`). Grid `align-items: start` (natural card heights, no stretching). DOM order is `#pick`, `#token`, `#payment-request` on every width (no CSS `order`).
+- **Columns (owner, review 2026-12-19: "Find a mint for me" first at every width):** desktop (>=901px) left column = Best mint for me (`#pick`); right column `.tools-col` (flex column) = Token inspector (`#token`), then Stuck payment check (`#stuck-payment`, 2026-12-26), then Payment request inspector (`#payment-request`). Grid `align-items: start` (natural card heights, no stretching). DOM order is `#pick`, `#token`, `#stuck-payment`, `#payment-request` on every width (no CSS `order`).
 - **Phone/tablet (<=900px, one column, M10):** the same order as the DOM (`.tools-col { display: contents }`).
 - **Subtitles (X11, review 2026-12-19):** one short line each ("See the mint, amount and reliability before you redeem it." / "See what it asks for and which mints it accepts."); the formats are named by the field placeholders. The two fields grow with what is pasted (`field-sizing: content`, 84 to 240 px).
-- **Anchor highlight:** the tool a link opens (`#pick`, `#token`, `#payment-request`) gets `.tool-anchor-hl` for 2.8 s: copper (`--action` border, `--action-soft` ring); its focus ring is copper too (green is the colour of a mint's health).
+- **Anchor highlight:** the tool a link opens (`#pick`, `#token`, `#stuck-payment`, `#payment-request`) gets `.tool-anchor-hl` for 2.8 s: copper (`--action` border, `--action-soft` ring); its focus ring is copper too (green is the colour of a mint's health).
 - **Primary action** (`.tool-btn-primary`): solid copper; **disabled = faded copper (opacity .45)** as in the mockup (owner's choice over the neutral grey of the 2026-11-15 audit). Styles of the 2026-11-19 redesign are in the "phase 6c" block of `Tools.css`; approved mockups in `~/Claude/refs/mintradar-redesign-1118/tools.html`, `mintradar-tools-mockup-1128`, `mintradar-inspectors-mockup-1128`.
 - **Privacy sentences are tooltips** (owner, 2026-11-28): the ⓘ right after each inspector's title (`TOKEN_PRIVACY_TEXT` "Where the token goes"; `PAYMENT_REQUEST_PRIVACY_TEXT` "Where the payment request goes"); no visible privacy rows. `.tool-title` has a 6 px gap before its ⓘ.
 - **Move to the result** (owner, 2026-11-28): after an "Inspect token" click (only that click, not later updates) and after a payment request is pasted (`onPaste`; typing does not move the page), the page scrolls so the result card / summary (or the request's error) starts 12 px under the sticky navbar, unless its top is already in the upper 55 % of the screen (`utils/revealResult.ts`, `revealTarget()` pure + unit-tested; smooth, instant with reduced motion). e2e: `e2e/tools-reveal-result.spec.ts`.
 - `"→"` arrows are not used on "Find my mint", "Browse tracked mints" or the Learn CTA links.
 - Not done on purpose: a privacy line in the wizard (W4, owner); the page layout stays (L1 A).
+
+## Stuck payment check (`StuckPaymentCheck.tsx`, `src/utils/meltQuoteCheck.ts`, `src/utils/bolt11.ts`; owner-approved 2026-12-26)
+
+- Asks the mint for the state of ONE Lightning withdrawal by its quote id (NUT-05 `GET /v1/melt/quote/bolt11/<id>`) and says what to do next. **Withdrawals only, on purpose:** the id of a deposit quote can be enough for a stranger to claim the money.
+- **Never sent:** a Cashu token, a seed phrase (12 or more words), an invoice or anything that is not 8 to 128 URL-safe characters (`quoteIdProblem()`); the message says it was not sent.
+- **Route:** a tracked mint through `POST /api/mint/relay` with `{ quote }` (the id is in the body, so it is in no access log; the server asks the mint with a GET, does not cache or log, shares the checkstate limits: 10 a minute per address, 30 per mint); an untracked mint directly from the browser. While the list is missing, `askIsTrackedMint()` decides.
+- **Outcomes** (`PaymentCheck`, wording in `paymentCheckView()`): paid with a matching proof (green) / paid without a proof or with one that does not match ("Mint says paid", amber), in progress, not paid, not found, refused, login needed, busy, no answer, unclear. "Not found" only when the mint's own error says it does not know the quote (`UNKNOWN_QUOTE_RE`, any 4xx or 5xx: old cdk sends a 500); any other 4xx is "Mint refused to answer" (a closing mint answers every request with a 400). A failed request is never shown as a payment state; text written by the mint in an error is never shown.
+- **Proof:** `sha256(payment_preimage)` = the payment hash of the invoice, computed in the browser. The invoice itself comes from the mint, hence "Check that it is the one you paid."
+- **Operator:** in progress, refused, no answer, or paid without a good proof: the contacts of the mint (`probeMint`: listed now, else the last ones seen; plain text, not links) and "Copy message for the operator" (`operatorReport()`: mint, quote id, amount, state, time; no invoice, proof or token).
+- An edit of either field clears the answer. Tests: `meltQuoteCheck.test.ts`, backend `integration/mint-relay.test.ts`, `e2e/stuck-payment.spec.ts`.
 
 ## Best Mint Wizard (`Tools.tsx` `BestMintWizard`, title "Find a mint for me")
 
@@ -119,7 +129,7 @@ Rows: Mint (always a picture, name as link, host `.trc-host`), Mint status (dot 
 - Per keyset (`token-keyset-status`): id, coin count, rate (`formatFeeRate` + `feeUnitLabel`), Active / "Inactive. The mint no longer issues coins from this keyset. Swap these coins to an active keyset soon." / "Unknown. Not listed by the mint."
 - Source: the keysets `decodeTokenWithMint` already loaded (`wallet.keyChain.hasKeyset` / `getKeyset(id)`, cross-unit, `.isActive`, `.fee`), no extra request. Mint unreachable: stored `KnownMint.lastKeysets` with "From MintRadar's last keyset check (<UTC time>). The mint did not answer now." (per-proof ids via `localProofKeysetIds`; null for short v2 ids → fee unknown).
 - **Unknown keyset:** an amber `role="alert"` block (`.token-unknown-keyset`, `data-testid="token-unknown-keyset"`) above the fee: "This mint does not list keyset <id>. The token may not come from this mint, or may be invalid." (`unknownKeysetIds()`).
-- Tests: `cashuToken.test.ts`, `e2e/token-claim-fee.spec.ts`; `tools-token-test-mint` tooltip count is 3.
+- Tests: `cashuToken.test.ts`, `e2e/token-claim-fee.spec.ts`; `tools-token-test-mint` tooltip count is in `e2e/fixtures/tooltipExpected.ts`.
 
 ### Request cancellation and timeouts (`src/utils/mintRequest.ts`, `src/utils/tokenRun.ts`)
 

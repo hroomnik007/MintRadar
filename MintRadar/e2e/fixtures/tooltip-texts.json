@@ -1078,10 +1078,11 @@
       "Decoded in your browser. Our server never sees the token; checking it contacts only the mint named in it.",
       "MintRadar",
       "Not for real funds — for testing and development only",
+      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer.",
       "The mint's input fee for swapping all of this token's coins, as its keysets state it: the per-coin fees added up and rounded up to a whole unit.",
       "“Check if spent” asks the mint whether these coins were redeemed; the mint will see that you checked. Open in cashu.me puts the token in the link; the wallet may keep it in its history."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "tools-token-test-mint@390": {
     "texts": [
@@ -1090,26 +1091,29 @@
       "Decoded in your browser. Our server never sees the token; checking it contacts only the mint named in it.",
       "MintRadar",
       "Not for real funds — for testing and development only",
+      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer.",
       "The mint's input fee for swapping all of this token's coins, as its keysets state it: the per-coin fees added up and rounded up to a whole unit.",
       "“Check if spent” asks the mint whether these coins were redeemed; the mint will see that you checked. Open in cashu.me puts the token in the link; the wallet may keep it in its history."
     ],
-    "triggers": 6
+    "triggers": 7
   },
   "tools@1440": {
     "texts": [
       "Decoded in your browser. Nothing you paste here is sent anywhere.",
       "Decoded in your browser. Our server never sees the token; checking it contacts only the mint named in it.",
-      "MintRadar"
+      "MintRadar",
+      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer."
     ],
-    "triggers": 2
+    "triggers": 3
   },
   "tools@390": {
     "texts": [
       "Decoded in your browser. Nothing you paste here is sent anywhere.",
       "Decoded in your browser. Our server never sees the token; checking it contacts only the mint named in it.",
-      "MintRadar"
+      "MintRadar",
+      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer."
     ],
-    "triggers": 2
+    "triggers": 3
   },
   "wallets@1440": {
     "texts": [

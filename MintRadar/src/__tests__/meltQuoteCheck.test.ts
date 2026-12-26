@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createHash } from 'node:crypto'
+import { bolt11PaymentHash, preimageMatchesInvoice } from '@/utils/bolt11'
+import {
+  checkMeltQuote, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, quoteIdProblem, readMeltQuoteAnswer,
+} from '@/utils/meltQuoteCheck'
+import { testInvoice } from '../../e2e/fixtures/bolt11'
+
+const PREIMAGE = '11'.repeat(32)
+const HASH = createHash('sha256').update(Buffer.from(PREIMAGE, 'hex')).digest('hex')
+const INVOICE = testInvoice(HASH)
+const ID = '019b5a3e-7c1d-7e42-9a60-3f5b8c21d704'
+// BOLT 11 example "Please make a donation of any amount": its payment hash is named in the spec.
+const SPEC_INVOICE = 'lnbc1pvjluezsp5zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygspp5qqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqqqsyqcyq5rqwzqfqypqdpl2pkx2ctnv5sxxmmwwd5kgetjypeh2ursdae8g6twvus8g6rfwvs8qun0dfjkxaq9qrsgq357wnc5r2ueh7ck6q93dj32dlqnls087fxdwk8qakdyafkq3yap9us6v52vjjsrvywa6rt52cm9r9zqt8r2t7mlcwspyetp5h2tztugp9lfyql'
+
+describe('proof of payment', () => {
+  it('reads the payment hash of an invoice', () => {
+    expect(bolt11PaymentHash(SPEC_INVOICE)).toBe('0001020304050607080900010203040506070809000102030405060708090102')
+    expect(bolt11PaymentHash(SPEC_INVOICE.toUpperCase())).toBe(bolt11PaymentHash(SPEC_INVOICE))
+    expect(bolt11PaymentHash(INVOICE)).toBe(HASH)
+    for (const bad of ['', 'lnbc1', 'hello', 'lnbc1!!!', SPEC_INVOICE.slice(0, 60)]) expect(bolt11PaymentHash(bad), bad).toBeNull()
+  })
+  it('matches a preimage only with its own invoice', async () => {
+    expect(await preimageMatchesInvoice(PREIMAGE, INVOICE)).toBe(true)
+    expect(await preimageMatchesInvoice(PREIMAGE, SPEC_INVOICE)).toBe(false)
+    expect(await preimageMatchesInvoice('xyz', INVOICE)).toBeNull()
+  })
+})
+
+describe('quoteIdProblem', () => {
+  it('stops tokens, seed phrases and invoices before anything is sent', () => {
+    expect(quoteIdProblem(` ${ID} `)).toBeNull()
+    expect(quoteIdProblem('')).toBe('empty')
+    expect(quoteIdProblem('cashuBo2F0gaJhaUgA')).toBe('token')
+    expect(quoteIdProblem('cashu:cashuAeyJ0b2tlbiI6')).toBe('token')
+    expect(quoteIdProblem(Array(12).fill('abandon').join(' '))).toBe('seed')
+    expect(quoteIdProblem(INVOICE)).toBe('invoice')
+    expect(quoteIdProblem('../../v1/info')).toBe('format')
+  })
+})
+
+describe('readMeltQuoteAnswer', () => {
+  const base = { quote: ID, amount: 21000, unit: 'sat', request: INVOICE }
+  const read = async (status: number, body: unknown) => readMeltQuoteAnswer(status, body)
+
+  it('tells a proven payment from one the mint only claims', async () => {
+    expect(await read(200, { ...base, state: 'PAID', payment_preimage: PREIMAGE })).toMatchObject({ kind: 'paid', proof: 'match' })
+    expect(await read(200, { ...base, state: 'PAID', payment_preimage: '22'.repeat(32) })).toMatchObject({ kind: 'paid', proof: 'mismatch' })
+    expect(await read(200, { ...base, state: 'PAID', payment_preimage: null })).toMatchObject({ kind: 'paid', proof: 'none' })
+  })
+  it('reads the other states, and the `paid` flag of old mints', async () => {
+    expect((await read(200, { ...base, state: 'PENDING' })).kind).toBe('pending')
+    expect((await read(200, { ...base, state: 'UNPAID' })).kind).toBe('unpaid')
+    expect((await read(200, { ...base, paid: false })).kind).toBe('unpaid')
+    expect((await read(200, { ...base, state: 'ELSE' })).kind).toBe('unclear')
+    expect((await read(200, null)).kind).toBe('unclear')
+  })
+  it('never calls a failed request a payment state', async () => {
+    for (const [status, kind] of [[400, 'refused'], [404, 'refused'], [401, 'login'], [403, 'login'], [429, 'busy'], [502, 'unreachable']] as const) {
+      expect((await read(status, { state: 'PAID' })).kind, String(status)).toBe(kind)
+    }
+  })
+  it('says "not found" only when the mint says so, whatever the status', async () => {
+    // Answers of live mints, 2026-12-26: Nutshell, cdk, Nutshell-CF, cdk 0.13.
+    for (const [status, body] of [
+      [400, { detail: 'quote not found', code: 0 }], [400, { code: 50000, detail: 'Unknown quote' }],
+      [404, { error: 'quote_not_found', detail: 'Melt quote not found' }], [500, { code: 9999, detail: 'Unknown quote' }],
+    ] as const) expect((await read(status, body)).kind, JSON.stringify(body)).toBe('not-found')
+    const closing = await read(400, { detail: 'This mint is closing. Deposits and Lightning withdrawals are off.', code: 20000 })
+    expect(closing.kind).toBe('refused')
+    expect(needsOperator(closing)).toBe(true)
+    expect((await read(429, { detail: 'quote not found' })).kind).toBe('busy')
+  })
+})
+
+describe('checkMeltQuote', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const stub = (res: () => Promise<Response>) => { const f = vi.fn(res); vi.stubGlobal('fetch', f); return f as unknown as ReturnType<typeof vi.fn> }
+  const signal = new AbortController().signal
+
+  it('keeps the id out of the URL through our server, and asks an untracked mint directly', async () => {
+    const f = stub(async () => new Response(JSON.stringify({ state: 'PENDING' })))
+    expect((await checkMeltQuote('https://a.example', ID, true, signal)).kind).toBe('pending')
+    expect(f.mock.calls[0]![0]).toMatch(/^\/api\/mint\/relay\?/)
+    expect(f.mock.calls[0]![0]).not.toContain(ID)
+    expect(JSON.parse(f.mock.calls[0]![1].body)).toEqual({ quote: ID })
+    await checkMeltQuote('https://a.example', ID, false, signal)
+    expect(f.mock.calls[1]![0]).toBe(`https://a.example/v1/melt/quote/bolt11/${ID}`)
+  })
+  it('sends nothing for a token and calls a network error "did not answer"', async () => {
+    const f = stub(async () => { throw new TypeError('failed') })
+    await checkMeltQuote('https://a.example', 'cashuBabcdefghijk', true, signal)
+    expect(f).not.toHaveBeenCalled()
+    expect((await checkMeltQuote('https://a.example', ID, true, signal)).kind).toBe('unreachable')
+  })
+  it('does not read our own "not in the list" answer as "quote not found"', async () => {
+    stub(async () => new Response('{"error":"not_tracked"}', { status: 404, headers: { 'X-MintRadar-Not-Tracked': '1' } }))
+    expect((await checkMeltQuote('https://a.example', ID, true, signal)).kind).toBe('unreachable')
+  })
+})
+
+describe('wording', () => {
+  it('writes a message for the operator without invoice or proof', () => {
+    const check = { kind: 'pending', quote: { amount: 21000, unit: 'sat', invoice: INVOICE, preimage: PREIMAGE } } as const
+    const text = operatorReport({ mintUrl: 'https://a.example', quoteId: ID, check, now: Date.UTC(2026, 11, 26, 15) })
+    expect(text).toContain('Amount: 21,000 sat')
+    expect(text).toContain('State: Still in progress')
+    expect(text).not.toContain(INVOICE)
+    expect(text).not.toContain(PREIMAGE)
+    expect(needsOperator(check)).toBe(true)
+  })
+  it('says "do not pay again" while the outcome is open', () => {
+    expect(paymentCheckView({ kind: 'unreachable' }).text).toContain('Do not pay again')
+    expect(paymentCheckView({ kind: 'refused' }).text).toContain('Do not pay again')
+    expect(paymentCheckView({ kind: 'pending', quote: { amount: null, unit: 'sat', invoice: null, preimage: null } }).text).toContain('Do not pay again')
+  })
+  it('accepts a bare host as the mint', () => {
+    expect(mintUrlFromInput(' mint.example.com ')).toBe('https://mint.example.com')
+    expect(mintUrlFromInput('http://a.example')).toBe('http://a.example')
+  })
+})

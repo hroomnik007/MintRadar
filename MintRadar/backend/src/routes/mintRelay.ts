@@ -3,7 +3,7 @@ import { Router, type Request, type Response } from 'express'
 import { IS_DEV } from '../serverConfig.js'
 import { rateLimitKey } from '../mintAdmission.js'
 import { checkRelayCheckstateRateLimit } from '../rateLimits.js'
-import { relayPathFor, checkstateBody, trackedMintUrl, relayGet, relayCheckstate, takeCheckstateBudget, type RelayAnswer } from '../mintRelay.js'
+import { relayPathFor, checkstateBody, meltQuoteIdOf, MELT_QUOTE_PATH, trackedMintUrl, relayGet, relayCheckstate, relayMeltQuote, takeCheckstateBudget, type RelayAnswer } from '../mintRelay.js'
 
 export const router = Router()
 
@@ -50,7 +50,9 @@ router.post('/api/mint/relay', (req: Request, res: Response): void => {
   const path = relayPathFor('POST', req.query['path'])
   if (!path) { relayError(res, 400, 'path_not_allowed'); return }
   // Only { Ys: [...] } with valid points: never a proof, secret or token (the body forwarded is rebuilt from the Ys).
-  const body = checkstateBody(req.body)
+  // For a withdrawal's state only { quote: "<id>" }.
+  const isMeltQuote = path === MELT_QUOTE_PATH
+  const body = isMeltQuote ? meltQuoteIdOf(req.body) : checkstateBody(req.body)
   if (!body) { relayError(res, 400, 'body_not_allowed'); return }
   const limit = checkRelayCheckstateRateLimit(rateLimitKey(req.ip ?? req.socket.remoteAddress))
   if (!limit.allowed) {
@@ -66,11 +68,11 @@ router.post('/api/mint/relay', (req: Request, res: Response): void => {
         relayError(res, 429, 'mint_busy')
         return
       }
-      send(res, await relayCheckstate(mint, body))
+      send(res, await (isMeltQuote ? relayMeltQuote(mint, body) : relayCheckstate(mint, body)))
     })
     .catch((err: unknown) => {
-      // Never log the request body (the Ys).
-      if (IS_DEV) console.error('[/api/mint/relay checkstate]', err instanceof Error ? err.message : 'error')
+      // Never log the request body (the Ys, the quote id).
+      if (IS_DEV) console.error('[/api/mint/relay POST]', err instanceof Error ? err.message : 'error')
       relayError(res, 500, 'internal')
     })
 })

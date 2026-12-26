@@ -14,6 +14,7 @@ import { feeUnitLabel, formatFeeRate } from '@/utils/feesLimits'
 import { askIsTrackedMint } from '@/utils/mintRequest'
 import { startTokenRun, classifyRunError, createRunGuard, type TokenRun } from '@/utils/tokenRun'
 import { normalizeMintUrl, reliabilityColor, reliabilityScoreInfo, displayName as mintDisplayName, cardReliabilityLabel, cardLightningLabel, computeDuplicateMintNames } from '@/utils/mintFormatting'
+import { StuckPaymentCheck } from '@/components/StuckPaymentCheck'
 import { PaymentRequestInspector } from '@/components/PaymentRequestInspector'
 import { PageHead } from '@/components/layout/PageHead'
 import { QrCode, Copy, Check, ShieldCheck, Zap, KeyRound, Lock, Satellite, ChevronDown, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
@@ -1161,7 +1162,7 @@ export default function Tools() {
   useEffect(() => {
     const applyHash = () => {
       const target = window.location.hash.replace('#', '')
-      if (target !== 'pick' && target !== 'token' && target !== 'payment-request') return
+      if (target !== 'pick' && target !== 'token' && target !== 'stuck-payment' && target !== 'payment-request') return
       const el = document.getElementById(target)
       if (!el) return
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -1181,7 +1182,7 @@ export default function Tools() {
     <div className="tools-page">
       <PageHead
         title="Tools"
-        description="Check a token before you redeem it, or find the mint that fits what you need."
+        description="Check a token before you redeem it, find out what happened to a payment, or find the mint that fits what you need."
       />
       {/* Owner 2026-12-19: "Find a mint for me" first at every width (left column on desktop, top on phones). */}
       <div className="tools-grid">
@@ -1191,6 +1192,10 @@ export default function Tools() {
         <div className="tools-col">
           <div id="token" tabIndex={-1} className="tool-anchor">
             <TokenInspector knownMints={mints} list={listState} />
+          </div>
+          {/* Owner 2026-12-26: under the Token inspector. */}
+          <div id="stuck-payment" tabIndex={-1} className="tool-anchor">
+            <StuckPaymentCheck knownMints={mints} list={listState} />
           </div>
           <div id="payment-request" tabIndex={-1} className="tool-anchor">
             <PaymentRequestInspector knownMints={mints} list={listState} />
