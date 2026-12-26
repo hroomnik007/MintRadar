@@ -95,3 +95,16 @@ test('nothing overflows at 320 px, with the longest answer open', async ({ page 
   expect(await card(page).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
+
+test('a whole Minibits audit trail can be pasted: the ID and the mint are taken from it, the rest is dropped', async ({ page }) => {
+  const sent = await open(page, { json: { ...QUOTE, state: 'PAID', payment_preimage: PREIMAGE } })
+  const record = [{ status: 'DRAFT', mintBalanceToTransferFrom: { mintUrl: MINT, balances: { sat: 98765 } }, meltQuote: { ...QUOTE, state: 'UNPAID' } }, { status: 'COMPLETED' }]
+  await card(page).getByRole('textbox', { name: 'Quote ID' }).fill(JSON.stringify(record))
+  await expect(card(page).getByRole('textbox', { name: 'Quote ID' })).toHaveValue(ID)
+  await expect(card(page).getByRole('combobox', { name: 'Mint' })).toHaveValue(MINT)
+  await expect(card(page).getByTestId('sp-found')).toHaveText('Found the quote ID and the mint in your record.')
+  await card(page).getByRole('button', { name: 'Check payment' }).click()
+  await expect(card(page).getByTestId('sp-state')).toHaveText('Paid')
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).not.toContain('98765')
+})
