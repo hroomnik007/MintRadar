@@ -1174,10 +1174,11 @@ export default function Tools() {
   const listState: ListState = knownMintsData ? 'ready' : knownMintsError ? 'error' : 'loading'
 
   // Owner 2026-12-26: one tool is open at a time. The others stay mounted (hidden), so what was typed or found in them is
-  // still there on the way back. On one column the open tool can be closed too (`folded`); beside the list one is always open.
-  const [active, setActive] = useState<ToolId>(() => toolFromHash() ?? 'pick')
-  const [folded, setFolded] = useState(false)
+  // still there on the way back. On one column all start closed unless the address names one (owner, same day) and the open
+  // one can be closed again (`folded`); beside the list one is always open.
   const oneColumn = useMediaQuery('(max-width: 900px)')
+  const [active, setActive] = useState<ToolId>(() => toolFromHash() ?? 'pick')
+  const [folded, setFolded] = useState(() => oneColumn && toolFromHash() === null)
   const shown = oneColumn && folded ? null : active
 
   // Counts the deep links and the clicks in the list, so the effects below run once for each of them.

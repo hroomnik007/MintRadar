@@ -45,7 +45,7 @@ for (const [width, limit] of [[390, TOOLS_LIMIT], [1440, TOOLS_LIMIT_DESKTOP]] a
   test(`/tools at ${width}px: layout shift below ${limit}`, async ({ page }) => {
     await prepare(page, width)
     await page.goto('/tools')
-    await expect(page.locator('.tool-title').first()).toBeVisible()
+    await expect(page.getByTestId('tool-pick-pick')).toBeVisible()
     await networkQuiet(page)
     await layoutReady(page)
     await frames(page, 3)

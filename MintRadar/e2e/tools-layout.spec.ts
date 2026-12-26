@@ -48,9 +48,9 @@ for (const w of [1440, 901]) {
 }
 
 for (const w of [900, 390, 320]) {
-  test(`${w}px: one column, a tool opens under its place in the list and can be closed`, async ({ page }) => {
+  test(`${w}px: one column, all tools start closed; one opens under its place in the list and can be closed`, async ({ page }) => {
     await open(page, w)
-    await expectOpen(page, 'pick')
+    await expectOpen(page, null)
     await row(page, 'payment-request').click()
     await expectOpen(page, 'payment-request')
     await expect(page.locator('#payment-request .tool-title')).toBeInViewport()
@@ -65,6 +65,22 @@ for (const w of [900, 390, 320]) {
     await expectOpen(page, 'token')
   })
 }
+
+test('390px: a link to a tool opens it, also the first one', async ({ page }) => {
+  for (const id of ['pick', 'stuck-payment'] as const) {
+    await page.goto('about:blank')
+    await open(page, 390, `/tools#${id}`)
+    await expectOpen(page, id)
+  }
+})
+
+test('the tool open on a desktop stays open when the window becomes narrow', async ({ page }) => {
+  await open(page, 1280)
+  await expectOpen(page, 'pick')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(row(page, 'token')).toBeVisible()
+  await expectOpen(page, 'pick')
+})
 
 test('what was typed in a tool is still there after a look at another one', async ({ page }) => {
   await open(page, 1280, '/tools#stuck-payment')
