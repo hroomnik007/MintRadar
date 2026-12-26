@@ -69,7 +69,13 @@ export function MintCombobox({ id, inputRef, mints, value, onChange, placeholder
         autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={invalid} aria-describedby={describedBy}
         role="combobox" aria-autocomplete="list" aria-expanded={shown} aria-controls={shown ? listId : undefined}
         aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
-        onChange={e => { onChange(e.target.value); setActive(-1); setOpen(true) }}
+        onChange={e => {
+          const typed = e.target.value
+          onChange(typed)
+          setActive(-1)
+          // A whole tracked address (a paste) leaves nothing to suggest; an open list would only cover the button below.
+          setOpen(!mints.some(m => m.url === typed))
+        }}
         onClick={openList}
         onBlur={close}
         onKeyDown={e => {

@@ -930,10 +930,12 @@ a.token-action-btn:focus {
 .mint-combo-name, .mint-combo-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mint-combo-name { font: 500 var(--fs-sm)/1.4 var(--font-body); color: var(--text); }
 .mint-combo-url { font: 400 var(--fs-label)/1.4 var(--font-body); color: var(--text2); }
-.sp-hint { font: 400 var(--fs-label)/1.45 var(--font-body); color: var(--text3); }
 .sp-missing { font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
-.sp-found { font: 400 var(--fs-label)/1.45 var(--font-body); color: var(--green-bright); }
-.sp-found:empty { display: none; }
+.sp-paste { resize: none; overflow: hidden; }
+.sp-mintline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.sp-change { min-height: 28px; padding: 0; border: 0; background: none; color: var(--action); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sp-change:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
+@media (pointer: coarse) { .sp-change { min-height: 44px; min-width: 44px; } }
 .sp-where { min-width: 0; font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
 .sp-where dl { display: grid; gap: 10px; margin: 6px 0 0; }
 .sp-where dt { font-weight: 500; color: var(--text); }

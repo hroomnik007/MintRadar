@@ -48,8 +48,8 @@ for (const [w, h] of [[1536, 720], [1920, 1000], [390, 700]] as const) {
   test(`${w}x${h}: Check payment moves the page so the whole answer, or as much as fits, is on the screen`, async ({ page }) => {
     await open(page, w, h, 'stuck-payment', 'Stuck payment check')
     await page.route('**/api/mint/relay**', r => r.fulfill({ json: { quote: 'abc12345', amount: 21, unit: 'sat', state: 'PAID', request: 'lnbc1', fee_reserve: 1, expiry: null, payment_preimage: null } }))
-    await page.getByRole('combobox', { name: 'Mint' }).fill(MOCK_MINTS[0]!.url)
     await page.getByRole('textbox', { name: 'Quote ID' }).fill('abc12345')
+    await page.getByRole('combobox', { name: 'Mint you paid from' }).fill(MOCK_MINTS[0]!.url)
     await page.getByRole('button', { name: 'Check payment' }).click()
     await expect(page.getByTestId('sp-result')).toBeVisible()
     const nav = await navH(page)

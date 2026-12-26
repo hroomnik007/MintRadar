@@ -51,6 +51,27 @@ describe('paymentFromWalletRecord', () => {
     expect(paymentFromWalletRecord(JSON.stringify([entry(ID), later]))).toEqual({ quoteId: ID, mintUrl: 'https://a.example/Bitcoin' })
     expect(paymentFromWalletRecord(JSON.stringify([entry('older-quote'), entry(ID)]))?.quoteId).toBe(ID)
   })
+  it('reads the lines copied from the Cashu.me app, Sovran, Bey Wallet and Nutshell', () => {
+    const found = { quoteId: ID, mintUrl: 'https://a.example/Bitcoin' }
+    const cashuMe = `Transaction\nDirection: Outgoing\nStatus: Pending\nMint: ${found.mintUrl}\n\nQuote\nQuote ID: ${ID}\nType: Melt quote\nRequest: ${INVOICE}`
+    const sovran = `State: PENDING\nQuote ID: ${ID}\nMint: ${found.mintUrl}\nUnit: sat\nType: melt`
+    const bey = `Transaction\nMethod: Lightning (BOLT11)\nMint URL: ${found.mintUrl}\n\nQuote\nQuote ID: ${ID}\nType: Melt quote`
+    const nutshell = `#1 Melt quote (outgoing invoice)\nAmount: 21\nMint: ${found.mintUrl}\nID: ${ID}\nState: PENDING\n\nPayment request: ${INVOICE}`
+    for (const text of [cashuMe, sovran, bey, nutshell, cashuMe.replaceAll('\n', '\r\n')]) expect(paymentFromWalletRecord(text), text).toEqual(found)
+    expect(paymentFromWalletRecord(`State: PENDING\nQuote ID: ${ID}`)).toEqual({ quoteId: ID, mintUrl: null })
+  })
+  it('takes nothing from the lines of a deposit, an on-chain or ecash payment, or of two payments', () => {
+    const lines = `Mint: https://a.example\nQuote ID: ${ID}`
+    const refused = [
+      `${lines}\nType: Mint quote`, `${lines}\nType: mint`, `Direction: Incoming\n${lines}`, `Method: On-chain\n${lines}`,
+      `${lines}\nQuote ID: ${ID}2`, 'Mint: https://a.example\nStatus: Completed',
+      `#1 Mint quote (incoming invoice)\nAmount: 21\nMint: https://a.example\nID: ${ID}`,
+    ]
+    for (const text of refused) {
+      expect(paymentFromWalletRecord(text), text).toBeNull()
+      expect(quoteIdProblem(text), text).toBe('record')
+    }
+  })
   it('takes the id from the address of a Nutstash payment, never from the one of a deposit', () => {
     expect(paymentFromWalletRecord(` https://nutstash.app/#/wallet/send/ln/${ID} `)).toEqual({ quoteId: ID, mintUrl: null })
     for (const path of [`receive/ln/${ID}`, `send/ln/multi/${ID}`, `send/cashu/${ID}`, 'send/ln/']) {

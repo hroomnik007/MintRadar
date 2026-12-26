@@ -12,6 +12,8 @@ async function open(page: Page, width: number, height: number): Promise<void> {
   await mockRelays(page)
   await installApiMocks(page)
   await page.goto('/tools#stuck-payment')
+  // The field is there only for a payment whose pasted text does not name the mint.
+  await page.getByRole('textbox', { name: 'Payment details or quote ID' }).fill('019b5a3e-7c1d-7e42-9a60-3f5b8c21d704')
   await expect(field(page)).toBeVisible()
 }
 
@@ -42,6 +44,14 @@ test('typing narrows the list by name, a tap fills in the address and closes it'
   await field(page).click()
   expect(await list(page).getByRole('option').count()).toBeGreaterThan(1)
   await expect(list(page).getByRole('option', { selected: true })).toHaveCount(1)
+})
+
+test('a whole tracked address closes the list, so it does not cover the button below', async ({ page }) => {
+  await open(page, 390, 844)
+  await field(page).click()
+  await expect(list(page)).toBeVisible()
+  await field(page).fill(ALPHA)
+  await expect(list(page)).toHaveCount(0)
 })
 
 test('keyboard: arrows and Enter choose without sending the form, Escape and leaving the field close the list', async ({ page }) => {
