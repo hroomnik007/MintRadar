@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { InfoTooltip } from '@/components/InfoTooltip'
+import { MintCombobox } from '@/components/MintCombobox'
 import { CopyTextButton } from '@/components/mint/CopyTextButton'
 import type { KnownMint } from '@/hooks/useKnownMints'
 import { probeMint } from '@/core/mint/api'
@@ -160,15 +161,11 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
       <form className="sp-form" noValidate onSubmit={e => { e.preventDefault(); void check() }}>
         <div className="sp-field">
           <label htmlFor={`${id}-mint`}>Mint</label>
-          <input
-            id={`${id}-mint`} ref={mintRef} className="sp-input" type="text" inputMode="url" list={`${id}-mints`}
-            placeholder="Choose a mint or enter its address" value={mint} autoComplete="off" autoCapitalize="none" spellCheck={false}
-            aria-invalid={error?.field === 'mint'} aria-describedby={error?.field === 'mint' ? `${id}-error` : undefined}
-            onChange={e => { edited(); setMint(e.target.value) }}
+          <MintCombobox
+            id={`${id}-mint`} inputRef={mintRef} mints={knownMints} value={mint} placeholder="Choose a mint or enter its address"
+            invalid={error?.field === 'mint'} describedBy={error?.field === 'mint' ? `${id}-error` : undefined}
+            onChange={value => { edited(); setMint(value) }}
           />
-          <datalist id={`${id}-mints`}>
-            {knownMints.filter(m => m.archived !== true).map(m => <option key={m.url} value={m.url}>{displayName(m)}</option>)}
-          </datalist>
         </div>
         <div className="sp-field">
           <label htmlFor={`${id}-quote`}>Quote ID</label>
