@@ -61,9 +61,18 @@ test('a payment in progress: do not pay again, the contact and a message for the
 })
 
 test('an unknown ID shows our words, not the mint\'s', async ({ page }) => {
-  await open(page, { status: 400, json: { detail: 'visit evil.example', code: 20000 } })
+  await open(page, { status: 400, json: { detail: 'quote not found, visit evil.example', code: 0 } })
   await check(page)
   await expect(card(page).getByTestId('sp-state')).toHaveText('Not found')
+  await expect(card(page)).not.toContainText('evil.example')
+})
+
+test('a mint that refuses to answer (closing) is not "not found": the contact is offered, not the mint\'s words', async ({ page }) => {
+  await open(page, { status: 400, json: { detail: 'This mint is closing, visit evil.example', code: 20000 } })
+  await check(page)
+  await expect(card(page).getByTestId('sp-state')).toHaveText('Mint refused to answer')
+  await expect(card(page).getByTestId('sp-operator')).toContainText('email: operator@alpha.example')
+  await expect(card(page).getByRole('button', { name: 'Copy message for the operator' })).toBeVisible()
   await expect(card(page)).not.toContainText('evil.example')
 })
 

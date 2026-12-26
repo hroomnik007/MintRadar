@@ -40,16 +40,27 @@ export interface MeltQuote {
 export type PaymentCheck =
   | { kind: 'paid'; quote: MeltQuote; proof: 'match' | 'mismatch' | 'none' }
   | { kind: 'pending' | 'unpaid'; quote: MeltQuote }
-  | { kind: 'not-found' | 'login' | 'busy' | 'unreachable' | 'unclear' }
+  | { kind: 'not-found' | 'refused' | 'login' | 'busy' | 'unreachable' | 'unclear' }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
+
+/** "quote not found" (Nutshell), "quote_not_found" (Nutshell-CF), "Unknown quote" (cdk). NUT-05 fixes no status or code for it. */
+const UNKNOWN_QUOTE_RE = /\bquote[ _]not[ _]found\b|\bunknown quote\b/i
+
+function saysUnknownQuote(body: unknown): boolean {
+  if (typeof body !== 'object' || body === null) return false
+  const o = body as Record<string, unknown>
+  return [o['detail'], o['error']].some(v => typeof v === 'string' && UNKNOWN_QUOTE_RE.test(v))
+}
 
 /** The mint's HTTP answer as one of the outcomes. Text written by the mint (an error's `detail`) is never shown. */
 export async function readMeltQuoteAnswer(status: number, body: unknown): Promise<PaymentCheck> {
   if (status === 429) return { kind: 'busy' }
   if (status === 401 || status === 403) return { kind: 'login' }
+  // Only the mint's own words make it "not found": a closing mint answers every request with a 400, old cdk says it with a 500.
+  if (status >= 400 && saysUnknownQuote(body)) return { kind: 'not-found' }
   if (status >= 500) return { kind: 'unreachable' }
-  if (status >= 400) return { kind: 'not-found' }
+  if (status >= 400) return { kind: 'refused' }
   if (typeof body !== 'object' || body === null) return { kind: 'unclear' }
   const o = body as Record<string, unknown>
   const quote: MeltQuote = {
@@ -108,6 +119,8 @@ export function paymentCheckView(c: PaymentCheck): PaymentCheckView {
       return { tone: 'neutral', chip: 'Not paid', text: 'The mint says it has not paid this invoice. Refresh the payment in your wallet and check your balance before you pay again.' }
     case 'not-found':
       return { tone: 'neutral', chip: 'Not found', text: 'The mint does not know this quote ID. Check the mint and the ID, and that it is a Lightning withdrawal, not a deposit.' }
+    case 'refused':
+      return { tone: 'warn', chip: 'Mint refused to answer', text: 'The mint answered, but did not say what happened to this payment. Do not pay again yet, keep your wallet and ask the operator.' }
     case 'login':
       return { tone: 'neutral', chip: 'Login needed', text: 'This mint answers only wallets that are logged in to it, so we cannot ask about the payment.' }
     case 'busy':
@@ -141,7 +154,7 @@ export function operatorReport(i: { mintUrl: string; quoteId: string; check: Pay
 
 /** Outcomes where writing to the operator is the next step. */
 export function needsOperator(c: PaymentCheck): boolean {
-  return c.kind === 'pending' || c.kind === 'unreachable' || (c.kind === 'paid' && c.proof !== 'match')
+  return c.kind === 'pending' || c.kind === 'refused' || c.kind === 'unreachable' || (c.kind === 'paid' && c.proof !== 'match')
 }
 
 /** A typed or picked mint as an https URL ("mint.example.com" works too). */

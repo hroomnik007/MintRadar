@@ -56,9 +56,20 @@ describe('readMeltQuoteAnswer', () => {
     expect((await read(200, null)).kind).toBe('unclear')
   })
   it('never calls a failed request a payment state', async () => {
-    for (const [status, kind] of [[400, 'not-found'], [404, 'not-found'], [401, 'login'], [403, 'login'], [429, 'busy'], [502, 'unreachable']] as const) {
+    for (const [status, kind] of [[400, 'refused'], [404, 'refused'], [401, 'login'], [403, 'login'], [429, 'busy'], [502, 'unreachable']] as const) {
       expect((await read(status, { state: 'PAID' })).kind, String(status)).toBe(kind)
     }
+  })
+  it('says "not found" only when the mint says so, whatever the status', async () => {
+    // Answers of live mints, 2026-12-26: Nutshell, cdk, Nutshell-CF, cdk 0.13.
+    for (const [status, body] of [
+      [400, { detail: 'quote not found', code: 0 }], [400, { code: 50000, detail: 'Unknown quote' }],
+      [404, { error: 'quote_not_found', detail: 'Melt quote not found' }], [500, { code: 9999, detail: 'Unknown quote' }],
+    ] as const) expect((await read(status, body)).kind, JSON.stringify(body)).toBe('not-found')
+    const closing = await read(400, { detail: 'This mint is closing. Deposits and Lightning withdrawals are off.', code: 20000 })
+    expect(closing.kind).toBe('refused')
+    expect(needsOperator(closing)).toBe(true)
+    expect((await read(429, { detail: 'quote not found' })).kind).toBe('busy')
   })
 })
 
@@ -100,6 +111,7 @@ describe('wording', () => {
   })
   it('says "do not pay again" while the outcome is open', () => {
     expect(paymentCheckView({ kind: 'unreachable' }).text).toContain('Do not pay again')
+    expect(paymentCheckView({ kind: 'refused' }).text).toContain('Do not pay again')
     expect(paymentCheckView({ kind: 'pending', quote: { amount: null, unit: 'sat', invoice: null, preimage: null } }).text).toContain('Do not pay again')
   })
   it('accepts a bare host as the mint', () => {
