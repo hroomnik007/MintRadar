@@ -112,7 +112,7 @@ for (const w of [1440, 390]) {
       await page.locator('.md-picker-confirm').click()
       await expect(page.getByText(/^Compare [2-4] mints$/)).toBeVisible()
       all.push(...(await scan(page)))
-      await page.goto('/tools')
+      await page.goto('/tools#token')
       await page.locator('.token-input').fill(makeCashuToken('https://testnut.cashu.space', [21]))
       await page.getByRole('button', { name: 'Inspect token' }).click()
       await expect(page.locator('.token-test-mint-badge')).toBeVisible()

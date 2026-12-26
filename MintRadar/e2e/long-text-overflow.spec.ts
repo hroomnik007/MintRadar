@@ -247,12 +247,12 @@ for (const width of WIDTHS) {
     for (const key of ['name91', 'word60'] as const) {
       test(`Tools — Token Inspector + Best Mint results — ${key}`, async ({ page }) => {
         const { url } = await mount(page, CASES[key]!, { width })
-        await page.goto('/tools')
+        await page.goto('/tools#token')
         await page.locator('.token-input').fill(makeCashuToken(url, [21, 8]))
         await page.getByRole('button', { name: 'Inspect token' }).click()
         await expect(page.locator('.token-details')).toBeVisible()
         await expectNoOverflow(page, `tools-inspect/${key}`)
-        await page.reload()
+        await page.getByTestId('tool-pick-pick').click()
         await page.getByRole('radio', { name: 'SAT', exact: true }).click()
         await page.locator('.wizard-opt', { hasText: 'Small' }).click()
         await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()

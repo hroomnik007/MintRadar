@@ -17,7 +17,7 @@ import { normalizeMintUrl, reliabilityColor, reliabilityScoreInfo, displayName a
 import { StuckPaymentCheck } from '@/components/StuckPaymentCheck'
 import { PaymentRequestInspector } from '@/components/PaymentRequestInspector'
 import { PageHead } from '@/components/layout/PageHead'
-import { QrCode, Copy, Check, ShieldCheck, Zap, KeyRound, Lock, Satellite, ChevronDown, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
+import { QrCode, Copy, Check, ShieldCheck, Zap, KeyRound, Lock, Satellite, ChevronDown, Search, LoaderCircle, TriangleAlert, ExternalLink, Ticket, Hourglass, ReceiptText, type LucideIcon } from 'lucide-react'
 import { isTestMint } from '@/constants/testMints'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
 import { depositsAndWithdrawalsOn } from '@/utils/nutSupport'
@@ -32,7 +32,7 @@ import { formatDateTimeUtc } from '@/utils/formatDate'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
-import { useIsMobile } from '@/hooks/useIsMobile'
+import { useIsMobile, useMediaQuery } from '@/hooks/useIsMobile'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { MintQrModal } from '@/pages/mintDetail/MintQrModal'
 import './Tools.css'
@@ -1152,29 +1152,83 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
   )
 }
 
+type ToolId = 'pick' | 'token' | 'stuck-payment' | 'payment-request'
+
+const TOOLS: { id: ToolId; name: string; note: string; icon: LucideIcon }[] = [
+  { id: 'pick', name: 'Find a mint for me', note: 'Answer a few questions', icon: Search },
+  { id: 'token', name: 'Token inspector', note: 'Check a token before you redeem it', icon: Ticket },
+  { id: 'stuck-payment', name: 'Stuck payment check', note: 'See what happened to a withdrawal', icon: Hourglass },
+  { id: 'payment-request', name: 'Payment request inspector', note: 'See what a request asks for', icon: ReceiptText },
+]
+
+/** The tool the address names (`/tools#token`), null for none. */
+function toolFromHash(): ToolId | null {
+  if (typeof window === 'undefined') return null
+  const id = window.location.hash.slice(1)
+  return TOOLS.find(t => t.id === id)?.id ?? null
+}
+
 export default function Tools() {
   const { data: knownMintsData, isError: knownMintsError, refetch: refetchMints } = useKnownMints()
   const mints = knownMintsData ?? []
   const listState: ListState = knownMintsData ? 'ready' : knownMintsError ? 'error' : 'loading'
 
-  // Deep links: #pick focuses the wizard, #token the inspector.
-  // Honoured on first load and on hashchange.
+  // Owner 2026-12-26: one tool is open at a time. The others stay mounted (hidden), so what was typed or found in them is
+  // still there on the way back. On one column the open tool can be closed too (`folded`); beside the list one is always open.
+  const [active, setActive] = useState<ToolId>(() => toolFromHash() ?? 'pick')
+  const [folded, setFolded] = useState(false)
+  const oneColumn = useMediaQuery('(max-width: 900px)')
+  const shown = oneColumn && folded ? null : active
+
+  // Counts the deep links and the clicks in the list, so the effects below run once for each of them.
+  const [linkSeq, setLinkSeq] = useState(() => (toolFromHash() ? 1 : 0))
+  const [pickSeq, setPickSeq] = useState(0)
+
+  // Deep links (#pick, #token, #stuck-payment, #payment-request) open their tool, on first load and on hashchange.
   useEffect(() => {
-    const applyHash = () => {
-      const target = window.location.hash.replace('#', '')
-      if (target !== 'pick' && target !== 'token' && target !== 'stuck-payment' && target !== 'payment-request') return
-      const el = document.getElementById(target)
+    const onHash = () => {
+      const target = toolFromHash()
+      if (!target) return
+      setActive(target)
+      setFolded(false)
+      setLinkSeq(n => n + 1)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  // The tool a link opened is scrolled to, takes the focus and lights up for a moment.
+  useEffect(() => {
+    if (linkSeq === 0) return
+    const id = requestAnimationFrame(() => {
+      const target = toolFromHash()
+      const el = target && document.getElementById(target)
       if (!el) return
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
       el.focus({ preventScroll: true })
       document.querySelectorAll('.tool-anchor-hl').forEach(n => n.classList.remove('tool-anchor-hl'))
       el.classList.add('tool-anchor-hl')
       window.setTimeout(() => el.classList.remove('tool-anchor-hl'), 2800)
+    })
+    return () => cancelAnimationFrame(id)
+  }, [linkSeq])
+
+  // On one column the tool that closes above moves the opened one up, possibly out of view.
+  useEffect(() => {
+    if (pickSeq > 0) revealResult(document.getElementById(active))
+  }, [pickSeq, active])
+
+  const choose = (id: ToolId) => {
+    if (id === shown) {
+      if (oneColumn) setFolded(true)
+      return
     }
-    requestAnimationFrame(applyHash)
-    window.addEventListener('hashchange', applyHash)
-    return () => window.removeEventListener('hashchange', applyHash)
-  }, [])
+    setActive(id)
+    setFolded(false)
+    setPickSeq(n => n + 1)
+    // The address names the open tool (a reload or a copied link opens it); replaced, so Back still leaves the page.
+    window.history.replaceState(window.history.state, '', `#${id}`)
+  }
 
   useDocumentMeta(ROUTE_META_BY_PATH['/tools'].title, ROUTE_META_BY_PATH['/tools'].description)
 
@@ -1184,23 +1238,28 @@ export default function Tools() {
         title="Tools"
         description="Check a token before you redeem it, find out what happened to a payment, or find the mint that fits what you need."
       />
-      {/* Owner 2026-12-19: "Find a mint for me" first at every width (left column on desktop, top on phones). */}
+      {/* Owner 2026-12-26: the list of tools on the left and the open one on the right; on phones and tablets each tool
+          opens under its own row. */}
       <div className="tools-grid">
-        <div id="pick" tabIndex={-1} className="tool-anchor">
-          <BestMintWizard knownMints={mints} list={listState} onRetry={() => { void refetchMints() }} />
-        </div>
-        <div className="tools-col">
-          <div id="token" tabIndex={-1} className="tool-anchor">
-            <TokenInspector knownMints={mints} list={listState} />
-          </div>
-          {/* Owner 2026-12-26: under the Token inspector. */}
-          <div id="stuck-payment" tabIndex={-1} className="tool-anchor">
-            <StuckPaymentCheck knownMints={mints} list={listState} />
-          </div>
-          <div id="payment-request" tabIndex={-1} className="tool-anchor">
-            <PaymentRequestInspector knownMints={mints} list={listState} />
-          </div>
-        </div>
+        {TOOLS.map(({ id, name, note, icon: Icon }) => (
+          <Fragment key={id}>
+            <button type="button" className={`tool-pick${id === shown ? ' active' : ''}`} data-testid={`tool-pick-${id}`}
+              aria-expanded={id === shown} aria-controls={id} onClick={() => choose(id)}>
+              <Icon size={20} aria-hidden="true" className="tool-pick-icon" />
+              <span className="tool-pick-text">
+                <span className="tool-pick-name">{name}</span>
+                <span className="tool-pick-note">{note}</span>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" className="tool-pick-chevron" />
+            </button>
+            <div id={id} tabIndex={-1} className="tool-anchor" hidden={id !== shown}>
+              {id === 'pick' && <BestMintWizard knownMints={mints} list={listState} onRetry={() => { void refetchMints() }} />}
+              {id === 'token' && <TokenInspector knownMints={mints} list={listState} />}
+              {id === 'stuck-payment' && <StuckPaymentCheck knownMints={mints} list={listState} />}
+              {id === 'payment-request' && <PaymentRequestInspector knownMints={mints} list={listState} />}
+            </div>
+          </Fragment>
+        ))}
       </div>
     </div>
   )

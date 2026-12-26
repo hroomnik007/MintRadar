@@ -37,10 +37,12 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   stats: same([10, 8]),
   // 0 opened: a modal covers the page, its own content (software list) has no ⓘ, the page's triggers are behind the overlay.
   'stats-software-modal': same([10, 0]),
-  // 2 since 2026-11-28: the ⓘ next to each inspector's title (where a pasted token or request goes).
-  tools: same([3, 3]),
-  // 6: the two title ⓘ, the test-mint chip, the ⓘ after the action buttons (2026-11-28), Signatures and Mint fee.
-  'tools-token-test-mint': same([7, 7]),
+  // One tool is open at a time (2026-12-26): only the ⓘ next to its title (where a pasted token, quote ID or request goes).
+  'tools-token': same([1, 1]),
+  'tools-stuck-payment': same([1, 1]),
+  'tools-payment-request': same([1, 1]),
+  // 5: the title ⓘ, the test-mint chip, the ⓘ after the action buttons (2026-11-28), Signatures and Mint fee.
+  'tools-token-test-mint': same([5, 5]),
   // 0 on the content pages: their explanations are visible text (the pages hold no InfoTooltip).
   wallets: same([0, 0]),
   learn: same([0, 0]),

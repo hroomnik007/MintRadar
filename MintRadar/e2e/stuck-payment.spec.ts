@@ -25,7 +25,7 @@ async function open(page: Page, answer: { status?: number; json: unknown }): Pro
     url: MINT, online: true, latencyMs: 40, keysets: [], checkedAt: new Date().toISOString(),
     info: { name: 'Alpha Mint', nuts: {}, contact: [{ method: 'email', info: 'operator@alpha.example' }] },
   } }))
-  await page.goto('/tools')
+  await page.goto('/tools#stuck-payment')
   return sent
 }
 

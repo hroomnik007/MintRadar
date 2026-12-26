@@ -2,27 +2,61 @@
   background: transparent;
 }
 
+/* Owner 2026-12-26: the list of tools (one panel, drawn by ::before behind its rows) and the open tool beside it. The last
+   grid row takes the height the open tool has beyond the list, so the rows of the list never stretch. */
 .tools-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-rows: repeat(4, auto) 1fr;
+  column-gap: 14px;
   padding: 18px var(--page-pad);
   max-width: var(--dash-chrome-max);
   margin-inline: auto;
   width: 100%;
   align-items: start;
 }
-
-/* Desktop: the wizard is the left column (owner 2026-12-19: "Find a mint for me" first), this right column holds the Token
-   inspector, then the Payment request inspector; cards keep their natural height (the grid aligns to start). One column
-   <=900px, in DOM order. */
-.tools-col {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
+.tools-grid::before {
+  content: '';
+  grid-column: 1;
+  grid-row: 1 / 5;
+  align-self: stretch;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
+.tools-grid > .tool-anchor { grid-column: 2; grid-row: 1 / 6; }
 
+.tool-pick {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 10px 4px;
+  padding: 14px;
+  min-width: 0;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+.tool-pick:nth-of-type(1) { grid-row: 1; margin-top: 10px; }
+.tool-pick:nth-of-type(2) { grid-row: 2; }
+.tool-pick:nth-of-type(3) { grid-row: 3; }
+.tool-pick:nth-of-type(4) { grid-row: 4; margin-bottom: 10px; }
+.tool-pick-icon, .tool-pick-chevron { flex: none; color: var(--text3); }
+.tool-pick-chevron { display: none; margin-left: auto; }
+.tool-pick-text { display: grid; gap: 2px; min-width: 0; }
+.tool-pick-name { font-size: var(--fs-md); font-weight: 600; }
+.tool-pick-note { font-size: var(--fs-label); line-height: 1.4; color: var(--text2); }
+.tool-pick:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.tool-pick.active { background: var(--action-soft); border-color: var(--action); }
+.tool-pick.active .tool-pick-icon { color: var(--action); }
+@media (hover: hover) { .tool-pick:not(.active):hover { border-color: var(--border-strong); } }
+
+.tool-anchor[hidden] { display: none; }
 .tool-anchor {
   scroll-margin-top: 72px;
   border-radius: 12px;
@@ -401,13 +435,25 @@ a.token-action-btn:focus {
 }
 
 @media (min-width: 901px) {
+  .tools-grid .tool-card { padding: 24px; }
   .find-my-mint-btn { max-width: 280px; margin: 0; }
 }
 @media (max-width: 900px) {
-  .tools-grid { grid-template-columns: 1fr; }
-  /* M10 (UI/UX report 2026-11-22): in one column "Find a mint for me" comes first (the homepage links to #pick; DOM order
-     since 2026-12-19), then the Token and the Payment request inspectors. */
-  .tools-col { display: contents; }
+  /* One column: every tool is a row, the open one shows its card in place of the row. */
+  .tools-grid { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .tools-grid::before { content: none; }
+  .tool-pick, .tool-pick:nth-of-type(n) { margin: 0; }
+  .tool-pick { background: var(--bg2); border-color: var(--border); border-radius: 12px; }
+  .tool-pick-chevron { display: block; }
+  /* The open tool: only the chevron stays, over the top right corner of the card, whose title names the tool. */
+  .tool-pick.active {
+    align-self: flex-end; justify-content: center; width: 44px; height: 44px; padding: 0;
+    margin: 8px 8px -62px 0; position: relative; z-index: 1; background: none; border-color: transparent;
+  }
+  .tool-pick.active .tool-pick-icon { display: none; }
+  .tool-pick.active .tool-pick-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tool-pick.active .tool-pick-chevron { margin: 0; transform: rotate(180deg); }
+  .tools-grid .tool-header { padding-right: 36px; }
 }
 /* Token Inspector, above the 700px mobile breakpoint: the primary button is centered like
    the wizard's "Find my mint", "Check if spent" is content-sized and left-aligned, and the
@@ -428,8 +474,7 @@ a.token-action-btn:focus {
   .token-actions > .token-action-btn { flex-basis: calc(100% - 44px); }
   .token-action-btn { min-height: 44px; }
   .token-spent .token-action-btn { width: 100%; }
-  .tools-grid { padding: 12px var(--page-pad); gap: 12px; }
-  .tools-col { gap: 12px; }
+  .tools-grid { padding: 12px var(--page-pad); }
   .tool-card { padding: 16px; }
   .wizard-options-row { flex-direction: column; }
   .wizard-options-row .wizard-opt { min-width: 0; width: 100%; }
@@ -627,6 +672,13 @@ a.token-action-btn:focus {
 }
 .wizard-opt.wizard-opt-radio .wizard-opt-label { font-size: var(--fs-md); color: var(--text); }
 .wizard-opt.wizard-opt-radio .wizard-opt-sub { text-align: right; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
+/* Beside the list of tools there is room for the three amounts in one row, the amount in sat under the word (the height is
+   kept free for it, so choosing a currency moves nothing). */
+@media (min-width: 1100px) {
+  .wizard-options[aria-label="Amount"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wizard-opt.wizard-opt-radio { grid-template-columns: 16px minmax(0, 1fr); row-gap: 2px; align-content: center; min-height: 68px; }
+  .wizard-opt.wizard-opt-radio .wizard-opt-sub { grid-column: 2; text-align: left; }
+}
 .wizard-opt-dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text3); box-sizing: border-box; }
 .wizard-opt.wizard-opt-radio:hover { border-color: var(--text3); }
 .wizard-opt.wizard-opt-radio.active { border-color: var(--action); background: var(--action-soft); }
