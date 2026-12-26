@@ -75,6 +75,14 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
   const resultRef = useRef<HTMLElement | null>(null)
   const run = useRef<TokenRun | null>(null)
   useEffect(() => () => run.current?.cancel(), [])
+  // After "Check payment" the page moves to the answer; once per check, not when the contacts arrive. In an effect: right
+  // after setOutcome() the answer is not in the page yet, so a frame requested there could find nothing to move to.
+  const revealPending = useRef(false)
+  useEffect(() => {
+    if (!outcome || !revealPending.current) return
+    revealPending.current = false
+    requestAnimationFrame(() => revealResult(resultRef.current))
+  }, [outcome])
 
   const known = useMemo(() => new Map(knownMints.map(m => [m.url, m] as const)), [knownMints])
   const missing = mint.trim() === '' ? 'Enter the mint first.' : quoteId.trim() === '' ? 'Paste the quote ID first.' : null
@@ -125,8 +133,8 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
     if (run.current !== r) return
     const askContacts = tracked && needsOperator(result)
     setBusy(false)
+    revealPending.current = true
     setOutcome({ check: result, mintUrl: url, quoteId, at: Date.now(), contacts: askContacts ? null : [] })
-    requestAnimationFrame(() => revealResult(resultRef.current))
     if (!askContacts) return
     const c = startTokenRun()
     run.current = c

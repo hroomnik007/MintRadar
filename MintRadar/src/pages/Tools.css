@@ -639,6 +639,8 @@ a.token-action-btn:focus {
    its own row with a lock, "Step N of 2" with a copper bar, the amounts in words. */
 .tool-act { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tool-act .tool-btn-primary { width: auto; padding: 9px 18px; font-size: var(--fs-sm); font-weight: 600; min-height: 38px; }
+/* Phones: "Verifying with mint…" pushed the pill to a second row, which then went away and slid the result under the navbar. */
+@media (max-width: 700px) { .inspect-token-btn:disabled + .in-pill { display: none; } }
 .tool-act .token-hint, .tool-act .pr-act-hint { text-align: left; font-size: var(--fs-sm); color: var(--text2); }
 .pr-hint { text-align: left !important; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
 .wizard-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 6px; }
