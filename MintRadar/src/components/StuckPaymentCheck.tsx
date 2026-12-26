@@ -13,7 +13,7 @@ import { askIsTrackedMint } from '@/utils/mintRequest'
 import { startTokenRun, type TokenRun } from '@/utils/tokenRun'
 import { revealResult } from '@/utils/revealResult'
 import {
-  checkMeltQuote, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, quoteAmountText, quoteIdProblem,
+  checkMeltQuote, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, paymentFromWalletRecord, quoteAmountText, quoteIdProblem,
   QUOTE_ID_PROBLEM_TEXT, type PaymentCheck,
 } from '@/utils/meltQuoteCheck'
 
@@ -63,6 +63,8 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
   const id = useId()
   const [mint, setMint] = useState('')
   const [quoteId, setQuoteId] = useState('')
+  /** What was read from a pasted wallet record; the field then holds only the id. */
+  const [fromRecord, setFromRecord] = useState<'id' | 'id-and-mint' | null>(null)
   const [error, setError] = useState<{ field: 'mint' | 'quote'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
@@ -82,6 +84,15 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
     setBusy(false)
     setError(null)
     setOutcome(null)
+    setFromRecord(null)
+  }
+
+  const quoteEdited = (value: string) => {
+    edited()
+    const record = paymentFromWalletRecord(value)
+    setQuoteId(record ? record.quoteId : value)
+    setFromRecord(record ? (record.mintUrl ? 'id-and-mint' : 'id') : null)
+    if (record?.mintUrl) setMint(record.mintUrl)
   }
 
   async function check(): Promise<void> {
@@ -154,9 +165,12 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
           <input
             id={`${id}-quote`} ref={quoteRef} className="sp-input" type="text" value={quoteId} autoComplete="off" autoCapitalize="none" spellCheck={false}
             aria-invalid={error?.field === 'quote'} aria-describedby={`${id}-hint${error?.field === 'quote' ? ` ${id}-error` : ''}`}
-            onChange={e => { edited(); setQuoteId(e.target.value) }}
+            onChange={e => { quoteEdited(e.target.value) }}
           />
-          <span className="sp-hint" id={`${id}-hint`}>In your wallet, open the payment and look for its details. Not every wallet shows it. Never paste a token or your seed phrase here.</span>
+          <span className="sp-hint" id={`${id}-hint`}>In your wallet, open the payment and look for its details. In Minibits: Audit trail, Show, Copy, then paste it all here. Never paste a token or your seed phrase.</span>
+          <span className="sp-found" role="status" data-testid="sp-found">
+            {fromRecord === 'id-and-mint' ? 'Found the quote ID and the mint in your record.' : fromRecord === 'id' ? 'Found the quote ID in your record.' : ''}
+          </span>
         </div>
         {error && <div className="token-error" id={`${id}-error`} role="alert" data-testid="sp-error">{error.text}</div>}
         <div className="tool-act">
