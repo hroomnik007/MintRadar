@@ -159,11 +159,10 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
           <label htmlFor={`${id}-quote`}>Payment details or quote ID</label>
           <textarea
             id={`${id}-quote`} ref={quoteRef} className="sp-input sp-paste" rows={1} value={quoteId} autoComplete="off" autoCapitalize="none" spellCheck={false}
-            aria-invalid={error?.field === 'quote'} aria-describedby={`${id}-hint${error?.field === 'quote' ? ` ${id}-error` : ''}`}
+            aria-invalid={error?.field === 'quote'} aria-describedby={error?.field === 'quote' ? `${id}-error` : undefined}
             onChange={e => { quoteEdited(e.target.value) }}
             onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }}
           />
-          <span className="sp-hint" id={`${id}-hint`}>In your wallet, open the payment, copy its details and paste them here. Never paste a token or your seed phrase.</span>
           <span className="sr-only" role="status" data-testid="sp-found">
             {mintFound ? 'Found the quote ID and the mint in what you pasted.' : fromRecord === 'id' ? 'Found the quote ID in what you pasted.' : ''}
           </span>
@@ -173,13 +172,6 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
               <button type="button" className="sp-change" onClick={() => { clearAnswer(); setFromRecord('id'); requestAnimationFrame(() => mintRef.current?.focus()) }}>Change</button>
             </div>
           )}
-          <details className="sp-where" data-testid="sp-where">
-            <summary className="disclosure-row"><span>Where to find it in your wallet</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
-            <dl>
-              {QUOTE_ID_STEPS.map(w => <div key={w.wallet}><dt>{w.wallet}</dt><dd>{w.steps}</dd></div>)}
-            </dl>
-            <p>{WALLETS_WITHOUT_QUOTE_ID}</p>
-          </details>
         </div>
         {askMint && (
           <div className="sp-field">
@@ -195,6 +187,13 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
             </datalist>
           </div>
         )}
+        <details className="sp-where" data-testid="sp-where">
+          <summary className="disclosure-row"><span>Where to find it in your wallet</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
+          <dl>
+            {QUOTE_ID_STEPS.map(w => <div key={w.wallet}><dt>{w.wallet}</dt><dd>{w.steps}</dd></div>)}
+          </dl>
+          <p>{WALLETS_WITHOUT_QUOTE_ID}</p>
+        </details>
         {error && <div className="token-error" id={`${id}-error`} role="alert" data-testid="sp-error">{error.text}</div>}
         <div className="tool-act">
           <button type="submit" className="tool-btn-primary" disabled={busy}>{busy ? 'Asking the mint…' : 'Check payment'}</button>
