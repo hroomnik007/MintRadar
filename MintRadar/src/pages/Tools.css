@@ -639,6 +639,8 @@ a.token-action-btn:focus {
    its own row with a lock, "Step N of 2" with a copper bar, the amounts in words. */
 .tool-act { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tool-act .tool-btn-primary { width: auto; padding: 9px 18px; font-size: var(--fs-sm); font-weight: 600; min-height: 38px; }
+/* Phones: "Verifying with mint…" pushed the pill to a second row, which then went away and slid the result under the navbar. */
+@media (max-width: 700px) { .inspect-token-btn:disabled + .in-pill { display: none; } }
 .tool-act .token-hint, .tool-act .pr-act-hint { text-align: left; font-size: var(--fs-sm); color: var(--text2); }
 .pr-hint { text-align: left !important; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
 .wizard-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 6px; }
@@ -910,6 +912,24 @@ a.token-action-btn:focus {
 .sp-input::placeholder { color: var(--text3); }
 .sp-input:focus { border-color: var(--action); }
 .sp-input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+/* The mint field's own list of suggestions (MintCombobox.tsx), under the field and never see-through. */
+.mint-combo { position: relative; min-width: 0; }
+.mint-combo .sp-input { padding-right: 38px; text-overflow: ellipsis; }
+.mint-combo-chevron { position: absolute; top: 14px; right: 12px; color: var(--text2); pointer-events: none; }
+.mint-combo-list {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40; max-height: 244px; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .5);
+}
+.mint-combo-option { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 6px 10px 6px 12px; border-radius: 6px; cursor: pointer; }
+.mint-combo-option:hover, .mint-combo-option.is-active { background: var(--elevated); }
+.mint-combo-option.is-active { outline: 2px solid var(--action); outline-offset: -2px; }
+.mint-combo-option.is-selected { box-shadow: inset 2px 0 0 var(--action); }
+.mint-combo-icon { display: flex; flex: none; }
+.mint-combo-text { display: grid; gap: 1px; min-width: 0; }
+.mint-combo-name, .mint-combo-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mint-combo-name { font: 500 var(--fs-sm)/1.4 var(--font-body); color: var(--text); }
+.mint-combo-url { font: 400 var(--fs-label)/1.4 var(--font-body); color: var(--text2); }
 .sp-missing { font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
 .sp-paste { resize: none; overflow: hidden; }
 .sp-mintline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text); overflow-wrap: anywhere; }

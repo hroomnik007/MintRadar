@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { InfoTooltip } from '@/components/InfoTooltip'
+import { MintCombobox } from '@/components/MintCombobox'
 import { CopyTextButton } from '@/components/mint/CopyTextButton'
 import type { KnownMint } from '@/hooks/useKnownMints'
 import { probeMint } from '@/core/mint/api'
@@ -75,6 +76,14 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
   const resultRef = useRef<HTMLElement | null>(null)
   const run = useRef<TokenRun | null>(null)
   useEffect(() => () => run.current?.cancel(), [])
+  // After "Check payment" the page moves to the answer; once per check, not when the contacts arrive. In an effect: right
+  // after setOutcome() the answer is not in the page yet, so a frame requested there could find nothing to move to.
+  const revealPending = useRef(false)
+  useEffect(() => {
+    if (!outcome || !revealPending.current) return
+    revealPending.current = false
+    requestAnimationFrame(() => revealResult(resultRef.current))
+  }, [outcome])
 
   const known = useMemo(() => new Map(knownMints.map(m => [m.url, m] as const)), [knownMints])
   const missing = quoteId.trim() === '' ? 'Paste the payment first.' : mint.trim() === '' ? 'Choose the mint first.' : null
@@ -130,8 +139,8 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
     if (run.current !== r) return
     const askContacts = tracked && needsOperator(result)
     setBusy(false)
+    revealPending.current = true
     setOutcome({ check: result, mintUrl: url, quoteId, at: Date.now(), contacts: askContacts ? null : [] })
-    requestAnimationFrame(() => revealResult(resultRef.current))
     if (!askContacts) return
     const c = startTokenRun()
     run.current = c
@@ -176,15 +185,11 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
         {askMint && (
           <div className="sp-field">
             <label htmlFor={`${id}-mint`}>Mint you paid from</label>
-            <input
-              id={`${id}-mint`} ref={mintRef} className="sp-input" type="text" inputMode="url" list={`${id}-mints`}
-              placeholder="Choose a mint or enter its address" value={mint} autoComplete="off" autoCapitalize="none" spellCheck={false}
-              aria-invalid={error?.field === 'mint'} aria-describedby={error?.field === 'mint' ? `${id}-error` : undefined}
-              onChange={e => { clearAnswer(); setMint(e.target.value) }}
+            <MintCombobox
+              id={`${id}-mint`} inputRef={mintRef} mints={knownMints} value={mint} placeholder="Choose a mint or enter its address"
+              invalid={error?.field === 'mint'} describedBy={error?.field === 'mint' ? `${id}-error` : undefined}
+              onChange={value => { clearAnswer(); setMint(value) }}
             />
-            <datalist id={`${id}-mints`}>
-              {knownMints.filter(m => m.archived !== true).map(m => <option key={m.url} value={m.url}>{displayName(m)}</option>)}
-            </datalist>
           </div>
         )}
         <details className="sp-where" data-testid="sp-where">
