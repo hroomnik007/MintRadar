@@ -9,13 +9,15 @@ import { isNutOffered } from './shared/nutSupport.js'
 import { listsNut10Leaves, v3LeafNutKeys } from './shared/nutV3Leaves.js'
 import { notifySubscribers, notifyAlert, recordAlertClear, isNotificationServiceEnabled, type AlertKind, type DmFacts } from './nostrService.js'
 import { mintMeltCondition, versionCondition, nutLossTransition, lostWatchedNuts, type Condition } from './alertTriggers.js'
-import { canonicalSoftwareName, splitVersionString, parseVersion } from './shared/versionRule.js'
+import { canonicalSoftwareName, splitVersionString, parseVersion, MAX_VERSION_LENGTH } from './shared/versionRule.js'
 import { getLatestVersionsMap } from './versionCatalog.js'
 import { normalizeMintPubkey } from './mintPubkey.js'
+import { stripNul } from './sanitizeMintInfo.js'
 import { recordInfoObservation } from './mintChanges.js'
 import { queueContactChecks, scoreContactCount } from './contactChecks.js'
 import { extractLastContacts } from './lastContacts.js'
 import { computeScoreBreakdown } from './scoreBreakdown.js'
+import { combineAudits, readImfSums } from './auditBoth.js'
 import { summarizeOutages, type OutageRow } from './outages.js'
 import { isAllowlistMode } from './allowlist.js'
 import { classifyProbeFailure, failureFromResponse, isAbortLike, type ProbeErrorKind, type SafeFetchRejection } from './probeErrorKind.js'
@@ -532,7 +534,8 @@ export async function probeMintToDb(
 
     if (res && res.ok) {
       try {
-        const raw = await readJsonLimited(res, RESPONSE_CAPS.mintInfo) as Record<string, unknown>
+        // stripNul: Postgres refuses U+0000, and one refused write froze every stored fact of the mint (audit run-6).
+        const raw = stripNul(await readJsonLimited(res, RESPONSE_CAPS.mintInfo) as Record<string, unknown>)
         const nuts = raw['nuts'] !== null && typeof raw['nuts'] === 'object' ? raw['nuts'] as Record<string, unknown> : null
         if (nuts === null) {
           lastError = 'Invalid Cashu response'
@@ -542,7 +545,7 @@ export async function probeMintToDb(
           const iconUrl = typeof raw['icon_url'] === 'string' && raw['icon_url'].startsWith('https://')
             ? raw['icon_url']
             : null
-          const version = typeof raw['version'] === 'string' ? raw['version'] : null
+          const version = typeof raw['version'] === 'string' ? raw['version'].slice(0, MAX_VERSION_LENGTH) : null
           const tosUrl = typeof raw['tos_url'] === 'string' ? raw['tos_url'] : null
           const descriptionLong = typeof raw['description_long'] === 'string' ? raw['description_long'] : null
           // Reliability Score denominator — only mint-side NUTs in TRACKED_NUT_KEYS
@@ -568,7 +571,8 @@ export async function probeMintToDb(
           const nameRaw = typeof raw['name'] === 'string' ? raw['name'].trim().slice(0, 100) : null
           const name = nameRaw && nameRaw.length > 0 ? nameRaw : null
 
-          const contactArr = Array.isArray(raw['contact']) ? raw['contact'] as Array<{ method: string; info?: unknown }> : []
+          const contactArr = (Array.isArray(raw['contact']) ? raw['contact'] : [])
+            .filter((c): c is { method: string; info?: unknown } => typeof c === 'object' && c !== null)
           // Methodology 9: only entries whose value is recognised count (contactChecks.ts scoreContactCount, format rules only).
           contactCount = scoreContactCount(contactArr)
           // Raw "nostr" contact strings (bounded) — read back only to tell the operator's reviews apart.
@@ -855,7 +859,8 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
       `SELECT
         m.nut_count, m.version, m.contact_count,
         m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
-        m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days,
+        m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days, m.audit_cz_long_wd_total, m.audit_cz_long_wd_ok,
+        m.audit_imf, m.audit_imf_fetched_at,
         m.discovered_at,
         -- Methodology 13: our own quote checks of the last 7 days (quoteCheck.ts), the audit fallback.
         (SELECT COUNT(*)::int FROM mint_quote_checks q WHERE q.url = $1 AND q.checked_at > NOW() - INTERVAL '7 days') AS quote_total,
@@ -867,7 +872,7 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
          ON h.url = m.url AND h.checked_at > NOW() - INTERVAL '24 hours'
        WHERE m.url = $1
        GROUP BY m.nut_count, m.version, m.contact_count, m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
-                m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days, m.discovered_at`,
+                m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days, m.audit_cz_long_wd_total, m.audit_cz_long_wd_ok, m.audit_imf, m.audit_imf_fetched_at, m.discovered_at`,
       [url]
     )
     const row = statsRes.rows[0]
@@ -884,7 +889,12 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
       // only our ability to read it did.
       const effectiveContactCount = contactCount ?? Number(row.contact_count ?? 0)
       const latestVersions = await getLatestVersionsMap()
-      const auditInput = {
+      // One `now` for the score and its breakdown, written in the same UPDATE (scoreBreakdown.ts).
+      const scoreNow = Date.now()
+      const uptimeInput = await uptimeInputFor(url, uptimePct, online, scoreNow)
+      const quotes = { ok: row.quote_ok as number | null, total: row.quote_total as number | null }
+      // Methodology 17: cashu.info and IMF added up (auditBoth.ts).
+      const auditInput = { quotes, ...combineAudits({
         blamed: row.audit_cz_blamed as number | null,
         total: row.audit_cz_total as number | null,
         fetchedAt: row.audit_cz_fetched_at as Date | string | null,
@@ -892,12 +902,10 @@ async function recordProbeResult(url: string, result: ProbeResult): Promise<void
           blamed: row.audit_cz_long_blamed as number | null,
           total: row.audit_cz_long_total as number | null,
           days: row.audit_cz_long_days as number | null,
+          withdrawals: row.audit_cz_long_wd_total as number | null,
+          withdrawalsOk: row.audit_cz_long_wd_ok as number | null,
         },
-        quotes: { ok: row.quote_ok as number | null, total: row.quote_total as number | null },
-      }
-      // One `now` for the score and its breakdown, written in the same UPDATE (scoreBreakdown.ts).
-      const scoreNow = Date.now()
-      const uptimeInput = await uptimeInputFor(url, uptimePct, online, scoreNow)
+      }, readImfSums(row.audit_imf), row.audit_imf_fetched_at as Date | string | null, quotes, uptimeInput.ongoingOutage, scoreNow) }
       const reliabilityScore = computeServerReliabilityScore(
         uptimeInput,
         row.nut_count as number | null,

@@ -36,6 +36,10 @@ export function compareMintsForSort(a: KnownMint, b: KnownMint, sortBy: MintSort
     const result = sortBy === 'latency' ? ka - kb : kb - ka
     return flip * result
   }
-  if (sortBy === 'reliability') return flip * compareReliabilityThenRating(a, b)
+  if (sortBy === 'reliability') {
+    // Offline mints stay after every online one in both directions: their score is the last measured, not a current one.
+    const online = Number(b.online === true) - Number(a.online === true)
+    return online !== 0 ? online : flip * compareReliabilityThenRating(a, b)
+  }
   return flip * nameOf(a).localeCompare(nameOf(b))
 }

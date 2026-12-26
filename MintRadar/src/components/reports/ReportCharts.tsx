@@ -36,7 +36,7 @@ export function NetworkDailyChart({ daily, label, average = null, events = [] }:
   }, [])
   const narrow = W > 0 && W < 520
   const evs = [...events].sort((a, b) => a.day - b.day)
-  const L = 38, R = 2, T = 22
+  const L = 42, R = 2, T = 22
   const n = daily.length || 1
   const gap = narrow ? 2 : 4
   const bw = Math.max(1, (W - L - R - gap * (n - 1)) / n)
@@ -116,7 +116,7 @@ export function NetworkDailyChart({ daily, label, average = null, events = [] }:
               <rect x={x} y={y(d.uptimePct)} width={bw} height={Math.max(1, base - y(d.uptimePct))} rx={1.5}
                 className={i === worst && min < 99 ? 'rp-bar is-worst' : 'rp-bar'} />
             )}
-            {label && <text x={x + bw / 2} y={base + 16} textAnchor="middle" className="rp-axis">{i === 0 ? dayMonth(d.day + 'T00:00:00Z') : String(i + 1)}</text>}
+            {label && <text x={i === n - 1 && x + bw / 2 + 9 > W ? W : x + bw / 2} y={base + 16} textAnchor={i === n - 1 && x + bw / 2 + 9 > W ? 'end' : 'middle'} className="rp-axis">{i === 0 ? dayMonth(d.day + 'T00:00:00Z') : String(i + 1)}</text>}
           </g>
         )
       })}

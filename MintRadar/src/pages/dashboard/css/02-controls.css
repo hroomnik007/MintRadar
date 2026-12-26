@@ -44,7 +44,7 @@
      the .filter-btn / .sort-segment in the same row. (--surface, tried here in
      944f346 to echo .stat-card, is byte-equal to --bg2 → no contrast.) */
   background: var(--bg3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   padding: 8.5px 12px 8.5px 32px;
   color: var(--text);

@@ -251,7 +251,7 @@ export function computeReliabilityScore(
   return applyNewMintCap(applyAuditFailingCap(total, audit, now), discoveredAt, now)
 }
 
-/** Methodology 12: the score capped at AUDIT_FAILING_CAP when most 7-day swaps failed on the mint's side (auditScore.ts). */
+/** Methodology 12: the score capped at AUDIT_FAILING_CAP when most swaps of the 7-day or the long window failed on the mint's side (auditScore.ts). */
 export function applyAuditFailingCap(score: number, audit: AuditInput, now: number = Date.now()): number {
-  return auditFailingCapApplies(audit.blamed, audit.total, audit.fetchedAt, now) ? Math.min(score, AUDIT_FAILING_CAP) : score
+  return auditFailingCapApplies(audit.blamed, audit.total, audit.fetchedAt, now, audit.long) ? Math.min(score, AUDIT_FAILING_CAP) : score
 }

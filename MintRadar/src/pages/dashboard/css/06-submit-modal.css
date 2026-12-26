@@ -4,7 +4,7 @@
   --submit-error-text: color-mix(in srgb, var(--red) 55%, var(--text));
   --submit-field-border: color-mix(in srgb, var(--text3) 62%, var(--bg2));
   position: fixed; inset: 0; z-index: 100;
-  background: rgba(0,0,0,0.78); backdrop-filter: blur(10px);
+  background: rgba(0,0,0,0.78);
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
   overflow-y: auto;
@@ -51,14 +51,14 @@
 }
 .submit-modal-desc code { font-family: var(--font-mono); }
 .submit-modal-input {
-  width: 100%; background: var(--bg3); border: 1px solid var(--submit-field-border);
+  width: 100%; background: var(--bg3); border: 1px solid var(--field-border);
   border-radius: 8px; padding: 10px 14px; color: var(--text);
-  font-size: 15px; outline: none; font-family: var(--font-body);
+  font-size: var(--fs-md); outline: none; font-family: var(--font-body);
   margin-bottom: 6px; box-sizing: border-box;
   transition: border-color var(--transition);
 }
 .submit-modal-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
-.submit-modal-input::placeholder, .bulk-textarea::placeholder { color: var(--text3); opacity: 1; }
+.submit-modal-input::placeholder { color: var(--text3); opacity: 1; }
 
 .submit-input-hint {
   font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-body);
@@ -68,18 +68,10 @@
 /* Buttons side by side at their natural width, right-aligned: quiet Cancel, then the primary action. */
 .submit-modal-actions { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; }
 
-.submit-cancel-btn {
-  background: transparent; border: 1px solid var(--submit-field-border);
-  border-radius: 12px; padding: 6px 16px; color: var(--text2);
-  font-size: var(--fs-label); cursor: pointer; font-family: var(--font-body);
-  transition: var(--tr-ui); border-color: transparent;
-}
-.submit-cancel-btn:hover { border-color: var(--text3); color: var(--text); }
-
 .submit-ok-btn {
   background: var(--action); color: var(--bg); border: 1px solid var(--action);
   border-radius: 12px; padding: 9px 20px; font-size: var(--fs-sm);
-  font-weight: 700; cursor: pointer; font-family: var(--font-body);
+  font-weight: 680; cursor: pointer; font-family: var(--font-body);
   transition: var(--tr-ui);
   letter-spacing: 0.03em;
 }

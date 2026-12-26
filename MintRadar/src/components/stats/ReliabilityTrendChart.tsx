@@ -37,7 +37,7 @@ export function ReliabilityTrendView({ data, isPending, isError, isPlaceholderDa
   let body
   if (isError) body = <LoadError message={TREND_ERROR} onRetry={onRetry} />
   else if (isPending || !data) body = <LoadingNote />
-  else if (data.length === 0) body = <div style={{color:'var(--text3)',fontSize:12,fontFamily:'var(--font-mono)',paddingTop:30,textAlign:'center'}}>No data yet</div>
+  else if (data.length === 0) body = <div style={{color:'var(--text3)',fontSize:13,fontFamily:'var(--font-body)',paddingTop:30,textAlign:'center'}}>No data yet</div>
   else body = <Suspense fallback={<LoadingNote />}><ReliabilityTrendPlot data={data} metric={metric} reportMonths={reportMonths} onOpenReport={onOpenReport} onOpenMethodology={onOpenMethodology} /></Suspense>
   const markerSummary = metric === 'score' && !isError && !isPending && data ? trendMarkersSummary(trendMarkers(data.map(d => d.date))) : ''
   return (

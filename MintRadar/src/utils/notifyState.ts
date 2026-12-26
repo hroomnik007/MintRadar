@@ -23,6 +23,13 @@ export function confirmedMoreNotify(entry: Pick<WatchlistEntry, 'notifyConfirmed
   }
 }
 
+/** Any alert of this mint is on (and confirmed). */
+export function hasConfirmedAlert(entry: Parameters<typeof confirmedNotify>[0] & Parameters<typeof confirmedMoreNotify>[0]): boolean {
+  const base = confirmedNotify(entry)
+  const more = confirmedMoreNotify(entry)
+  return base.down || base.up || more.mintMelt || more.versionOutdated || more.nutLoss
+}
+
 // Rows from before notifications were confirmed by the server: a flag is on locally but the server never
 // confirmed it. Nothing creates such a row any more (addMint / sync default to off, setNotifyFlag writes the
 // flags and notifyConfirmedAt together), so this is only the legacy population — and it empties as the user

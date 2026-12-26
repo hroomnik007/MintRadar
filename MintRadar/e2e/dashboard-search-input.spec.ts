@@ -38,12 +38,12 @@ test('search input is a visibly-bounded rounded control', async ({ page }) => {
     }
   })
 
-  // Since the 2026-11-19 mockup alignment the controls are outlined, not filled: the shape is drawn by a 1px frame in
-  // the same colour as the Filters button beside it.
+  // Since the 2026-11-19 mockup alignment the controls are outlined, not filled: the shape is drawn by a 1px frame;
+  // since 2026-12-22 (F3) a field's frame is stronger than that of the Filters button beside it (3.3:1).
   expect(r.inputBg).toBe(r.filterBtnBg)         // same (transparent) fill as its row neighbours
   expect(r.inputBorderW).toBe('1px')
   expect(r.inputBorder).not.toBe('rgba(0,0,0,0)')
-  expect(r.inputBorder).toBe(r.filterBtnBorder)
+  expect(r.inputBorder).toBe('rgba(255,255,255,0.36)')
   expect(r.inputRadius).toBe(r.filterBtnRadius) // one control radius (8px) for the whole row
   expect(r.tokenRadius).not.toBe('')
 })

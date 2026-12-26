@@ -61,10 +61,10 @@ test.describe('avatar initials contrast', () => {
     expect((await measureEffective(chip)).ratio).toBeGreaterThanOrEqual(4.5)
   })
 
-  test('review avatar fallbacks reach 4.5:1 for every palette colour', async ({ page }) => {
+  test('review avatar fallbacks reach 4.5:1 on one quiet tile', async ({ page }) => {
     await mockRelays(page)
     await installApiMocks(page)
-    // 12 pubkeys whose first 8 hex digits are 0..11 → every palette index (parseInt(…, 16) % 6) twice
+    // 12 different keys: the tile no longer depends on the key (X4, 2026-12-22; it was a palette of six colours).
     const reviews = Array.from({ length: 12 }, (_, i) => ({
       id: i.toString(16).padStart(2, '0').repeat(32), pubkey: i.toString(16).padStart(8, '0').repeat(8),
       content: `review ${i}`, rating: 4, createdAt: 1_700_000_000 + i, source: 'nostr',
@@ -86,7 +86,7 @@ test.describe('avatar initials contrast', () => {
       expect(m.ratio, `review avatar ${i} (bg ${m.bg.map(Math.round)})`).toBeGreaterThanOrEqual(4.5)
     }
     expect(measured).toBe(12)
-    expect(bgs.size).toBe(6) // the whole palette was actually rendered
+    expect(bgs.size).toBe(1)
   })
 
   test('dimmed offline avatar: effective contrast (documented exception, must not regress)', async ({ page }) => {

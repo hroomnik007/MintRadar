@@ -166,12 +166,17 @@ describe('contract', () => {
       [
         "archived",
         "auditAvgTimeMs",
+        "auditBoth",
         "auditCheckedAt",
         "auditCzBlamed",
+        "auditCzFailedDeposits",
+        "auditCzFailedWithdrawals",
         "auditCzFetchedAt",
         "auditCzLongBlamed",
         "auditCzLongDays",
         "auditCzLongTotal",
+        "auditCzLongWithdrawals",
+        "auditCzLongWithdrawalsOk",
         "auditCzTotal",
         "auditNErrors",
         "auditNMelts",
@@ -311,6 +316,19 @@ describe('status, flags and fields', () => {
     const by = Object.fromEntries(res.body.mints.map((m: { url: string; outdated: boolean | null }) => [m.url, m.outdated]))
     expect(by).toEqual({
       'https://a.example.com': true, 'https://b.example.com': false, 'https://c.example.com': null, 'https://d.example.com': null,
+    })
+  })
+
+  it('eligibleForRecommendation is false while deposits or withdrawals are switched off (methodology 19)', async () => {
+    query.mockResolvedValue({ rows: [
+      row('https://a.example.com', { nuts_limits: { '4': { disabled: true }, '5': { disabled: true } } }),
+      row('https://b.example.com', { nuts_limits: { '4': {}, '5': { disabled: true } } }),
+      row('https://c.example.com', { nuts_limits: { '4': { disabled: true }, '5': {} } }),
+      row('https://d.example.com', { nuts_limits: { '4': { disabled: false }, '5': {} } }),
+    ] })
+    const mints = (await list()).body.mints as Array<{ url: string; eligibleForRecommendation: boolean }>
+    expect(Object.fromEntries(mints.map(m => [m.url, m.eligibleForRecommendation]))).toEqual({
+      'https://a.example.com': false, 'https://b.example.com': false, 'https://c.example.com': false, 'https://d.example.com': true,
     })
   })
 

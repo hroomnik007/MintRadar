@@ -43,9 +43,9 @@ describe('watchlistSummary', () => {
 })
 
 describe('watchlistSummaryText', () => {
-  it('lists only the statuses that have a mint, in the order online, degraded, offline, archived', () => {
+  it('lists only the statuses that have a mint, in the order online, offline (degraded included), archived', () => {
     expect(watchlistSummaryText({ total: 5, online: 4, degraded: 0, offline: 1, archived: 0, untracked: 0 })).toBe('5 mints watched · 4 online · 1 offline')
-    expect(watchlistSummaryText({ total: 10, online: 1, degraded: 2, offline: 3, archived: 4, untracked: 0 })).toBe('10 mints watched · 1 online · 2 degraded · 3 offline · 4 archived')
+    expect(watchlistSummaryText({ total: 10, online: 1, degraded: 2, offline: 3, archived: 4, untracked: 0 })).toBe('10 mints watched · 1 online · 5 offline · 4 archived')
   })
 
   it('singular for one mint', () => {
@@ -59,6 +59,6 @@ describe('watchlistSummaryText', () => {
 
   it('from a real list: the words come from the status rule', () => {
     const s = watchlistSummary(['a', 'b', 'c', 'd', 'x'], [on('a'), off('b'), deg('c'), arch('d')])
-    expect(watchlistSummaryText(s)).toBe('5 mints watched · 1 online · 1 degraded · 1 offline · 1 archived · 1 not tracked')
+    expect(watchlistSummaryText(s)).toBe('5 mints watched · 1 online · 2 offline · 1 archived · 1 not tracked')
   })
 })

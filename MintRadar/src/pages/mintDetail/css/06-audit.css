@@ -27,7 +27,7 @@
 }
 
 .audit-summary-value {
-  font-size: 19px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-family: var(--font-mono);
   line-height: 1.1;

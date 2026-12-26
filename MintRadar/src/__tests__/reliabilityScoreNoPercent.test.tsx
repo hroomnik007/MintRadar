@@ -104,14 +104,14 @@ describe('no rendered Reliability Score contains a percent sign', () => {
     expect(description).not.toMatch(/92\s*%/)
   })
 
-  it('Stats: the trend summary (Current / High / Low) shows the average score as a plain number', async () => {
+  it('Stats: the Score tile of the trend card shows the average score as a plain number', async () => {
     const { container } = render(wrap(<Stats />, '/stats', '/stats'))
     const row = await waitFor(() => {
-      const el = container.querySelector('.trend-summary-row')
-      expect(el).not.toBeNull()
+      const el = container.querySelector('.stats-tt-tile')
+      expect(el?.textContent).toContain('86')
       return el as HTMLElement
     })
-    expect(row.textContent).toMatch(/Current\s*86/)
+    expect(row.textContent).toMatch(/^Score86/)
     expect(row.textContent).not.toContain('%')
     // the Reliability Score movers column is a change in points
     await waitFor(() => expect(container.querySelector('.stats-movers-delta')).not.toBeNull())

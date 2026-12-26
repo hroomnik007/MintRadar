@@ -4,8 +4,6 @@
   inset: 0;
   z-index: 200;
   background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -37,8 +35,8 @@
   text-align: center;
 }
 .md-not-tracked-title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--fs-lg);
+  font-weight: 680;
   color: var(--text);
   margin-bottom: 8px;
 }
@@ -100,15 +98,12 @@ a.review-action-btn { color: var(--text3); }
 .rb-row-detail { font-size: var(--fs-xs); line-height: 1.4; color: var(--text3); margin: -2px 0 6px; }
 
 /* A very long lastError (offline mint) used to run ~2000px past the header: the badge is nowrap and its
-   flex parents could not shrink. Cap it at the row and ellipsize; short errors are unchanged. */
-.md-hdr-error { min-width: 0; max-width: 100%; }
-/* From 641px the badge shares the action row with the buttons. A 60vw cap pushed the row past the viewport (641-768px: Compare
-   ended up off screen) and, from 769px, where the group sits absolutely at the bottom-right corner of the header, made it grow
-   leftwards over the avatar and the name. The group may now shrink: the badge is the one thing that gives way (single-line ellipsis,
-   as before), the buttons keep their size, and from 769px the group never takes more than 56% of the header. The full text stays
-   where it is shown in full (the unavailable block, capped at 120 characters). */
+   flex parents could not shrink. Cap it and ellipsize; short errors are unchanged. Since 2026-12-22 (U2) it stands right after the state word
+   (name row, on phones the URL row), not among the buttons. */
+.md-hdr-error { flex: 0 1 auto; min-width: 0; max-width: min(100%, 320px); }
+/* The action group never takes more than 56% of the header from 769px, and its buttons keep their size. The full error text stays
+   in the unavailable block (capped at 120 characters). */
 @media (min-width: 641px) {
-  .md-hdr-error { flex: 0 1 auto; max-width: none; }
   .md-hdr-actions { min-width: 0; max-width: 100%; }
   .md-hdr-center { flex-shrink: 1; min-width: 0; }
   .md-hdr-center .md-quick-btn { flex-shrink: 0; }
@@ -136,7 +131,7 @@ a.review-action-btn { color: var(--text3); }
 }
 .audit-cz-card-title {
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 680;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-dim);
@@ -161,7 +156,7 @@ a.review-action-btn { color: var(--text3); }
 .audit-cz-tile-tail { white-space: nowrap; }
 .audit-cz-tile-tail .info-tooltip { vertical-align: middle; --tt-ml: 3px; }
 .audit-cz-tiles .audit-summary-cell { justify-content: flex-start; }
-.audit-cz-tiles .audit-summary-value { font-size: 19px; }
+.audit-cz-tiles .audit-summary-value { font-size: var(--fs-lg); }
 .audit-cz-tiles { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 
 /* ── Overview info cards: one column of label-left / value-right rows (Mint info + Network) ── */
@@ -189,7 +184,6 @@ button[aria-label^="Copy"] { min-width: 24px; min-height: 24px; display: inline-
   .md-tabs { padding: 0 12px; gap: 0; }
   .md-tab { padding: 10px 7px; font-size: var(--fs-label); }
 }
-
 
 /* Over Tor row (2026-12-14): the newest Tor check with a status dot, the 7-day count under it. */
 .md-network-card .md-tor-row { align-items: flex-start; }

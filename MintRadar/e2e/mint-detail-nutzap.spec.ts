@@ -44,7 +44,7 @@ test('the NUTs tab has no nutzap sentence and no NUT-09 hint (owner, 2026-11-28)
   await expect(note(page)).toHaveCount(0)
   await expect(page.getByText(SENTENCE)).toHaveCount(0)
   await expect(page.getByText('NUT-09 lets a wallet restore')).toHaveCount(0)
-  await expect(page.locator('.md-nuts-works')).toContainText('Yes, NUT-07, 10, 11 and 12 are supported')
+  await expect(page.locator('.md-nuts-works')).toContainText('Yes, NUT-07, 10, 11, 12')
   await expect(page.locator('.md-nuts-works')).toContainText('Yes, NUT-09')
 })
 
@@ -102,9 +102,9 @@ const row = (page: Page, label: string) => works(page).locator('.md-info-row', {
 
 test('"What works" adds login, safe retry, batch minting and coins per request, as one list in the same form', async ({ page }) => {
   await open(page, { '4': {}, '5': {}, '19': { ttl: 60, cached_endpoints: [] }, '29': { max_batch_size: 100, methods: ['bolt11'] } }, [1440, 900], 'nuts', { maxArrayLength: 1000 })
-  await expect(row(page, 'Use without an account').locator('dd')).toHaveText('Yes, no login required')
+  await expect(row(page, 'Use without an account').locator('dd')).toHaveText('Yes, no login')
   await expect(row(page, 'Safe retry after a dropped connection').locator('dd')).toHaveText('Yes, NUT-19')
-  await expect(row(page, 'Mint several payments at once').locator('dd')).toHaveText('Yes, up to 100, NUT-29')
+  await expect(row(page, 'Mint several payments at once').locator('dd')).toHaveText(/^Yes, up to 100 . NUT-29$/)
   // The live /v1/info of the mock has no max_array_length: the live answer wins over the stored 1000.
   await expect(row(page, 'Coins per request').locator('dd')).toHaveText('not declared')
   await expect(works(page).locator('dt')).toHaveCount(8)
@@ -123,7 +123,7 @@ test('"What works": a mint that needs a login says so in amber; undeclared featu
 
 test('"What works": coins per request from the live /v1/info max_array_length; an unusable value is never shown', async ({ page }) => {
   await open(page, { '4': {}, '5': {} }, [1440, 900], 'nuts', {}, { max_array_length: 1000 })
-  await expect(row(page, 'Coins per request').locator('dd')).toHaveText('Up to 1,000')
+  await expect(row(page, 'Coins per request').locator('dd')).toHaveText('up to 1,000')
   await page.unrouteAll({ behavior: 'ignoreErrors' })
   await open(page, { '4': {}, '5': {} }, [1440, 900], 'nuts', {}, { max_array_length: '1000<b>' })
   await expect(row(page, 'Coins per request').locator('dd')).toHaveText('not declared')

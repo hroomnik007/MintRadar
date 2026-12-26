@@ -76,8 +76,8 @@ for (const width of [1440, 768, 390, 320]) {
   })
 }
 
-for (const width of [1440, 768]) {
-  // Since the 2026-11-19 redesign the side card is "How the <score> is made" and the not-solvency line is in the strip's
+for (const width of [1440, 1024]) {
+  // (Up to 768 px the panel is not shown since D1, 2026-12-22.) Since the 2026-11-19 redesign the side card is "How the <score> is made" and the not-solvency line is in the strip's
   // score tile (until 2026-12-11; since then only the footer says it); the card header has no tooltip and the five
   // weights stay visible as row labels.
   test(`Mint Detail at ${width}px: the score card header has no tooltip, the footer says it is not solvency`, async ({ page }) => {

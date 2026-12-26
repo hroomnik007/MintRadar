@@ -58,7 +58,7 @@ for (const width of [1440, 768, 390, 320]) {
       if (days === 90) {
         await panel.getByRole('button', { name: '90d', exact: true }).click()
         // The summary line names the period of the data on screen: 90d is rendered (it may come from the prefetch).
-        await expect(panel.locator('.trend-summary-label').filter({ hasText: '90d High' })).toHaveCount(1)
+        await expect(panel.locator('.stats-tt-tile').first()).toHaveAccessibleName(/in 90 days$/) // S1: the tiles carry the range
       }
       await expect(panel.getByRole('button', { name: `${days}d`, exact: true })).toHaveClass(/active/)
 
@@ -217,7 +217,7 @@ for (const width of [1440, 768, 390, 320]) {
     const ticks = await stableTicks(page)
     expect(ticks.at(-1)!.text).toBe(NEWEST_LABEL)
     expect(ticks.map(t => t.text)).not.toEqual(before30.map(t => t.text))
-    await expect(panel.locator('.trend-summary-label').filter({ hasText: '90d High' })).toHaveCount(1)
+    await expect(panel.locator('.stats-tt-tile').first()).toHaveAccessibleName(/in 90 days$/)
   })
 }
 

@@ -8,6 +8,7 @@ import { isWellFormedMintUrl } from '../ssrf.js'
 import { getLatestVersionsMap } from '../versionCatalog.js'
 import { splitVersionString, canonicalSoftwareName } from '../shared/reliabilityScore.js'
 import { listMintChanges, ROUTE_CHANGES_MAX } from '../mintChanges.js'
+import { getImfForMint } from '../auditImf.js'
 import { getAuditCzForMint, clampAuditCzLimit, parseAuditCzDays } from '../auditCz.js'
 import { normalizeUrl } from '../discovery.js'
 import { fetchBadgeState, renderBadgeSvg } from '../badge.js'
@@ -737,7 +738,7 @@ router.get('/api/og/page', (req: Request, res: Response): void => {
   res.send(html)
 })
 
-// GET /api/mints/swaps?url= — the audit.8333.space rolling-window swap detail
+// GET /api/mints/swaps?url= — ARCHIVE since 2026-12-25 (nothing writes the table any more): the audit.8333.space swap detail
 // (mint_audit_swaps) for one mint, kept OUT of /api/mints/known: that endpoint
 // is fetched on every Dashboard load for every mint, and embedding up to 100
 // swap rows per mint there would multiply its payload size ~65x for a feature
@@ -845,6 +846,22 @@ router.get('/api/mints/audit-cz', (req: Request, res: Response): void => {
     })
     .catch((err: unknown) => {
       if (IS_DEV) console.error('[/api/mints/audit-cz]', err)
+      res.status(500).json({ error: 'Internal server error' })
+    })
+})
+
+// GET /api/mints/audit-imf?url= — the swaps of audit.imf.gg with this mint, last 30 days (auditImf.ts), for the Audit tab.
+// Website only. Always 200 for a valid url; `swaps` is empty when they tested no payment with it.
+router.get('/api/mints/audit-imf', (req: Request, res: Response): void => {
+  const url = req.query['url']
+  if (typeof url !== 'string' || url.length > MAX_URL_LENGTH || !isWellFormedMintUrl(url)) {
+    res.status(400).json({ error: 'Invalid url' })
+    return
+  }
+  getImfForMint(url)
+    .then(body => sendCachedBody(res, buildCachedBody(body), 60))
+    .catch((err: unknown) => {
+      if (IS_DEV) console.error('[/api/mints/audit-imf]', err)
       res.status(500).json({ error: 'Internal server error' })
     })
 })

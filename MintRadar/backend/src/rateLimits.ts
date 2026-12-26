@@ -54,7 +54,7 @@ export const READ_RATE_LIMIT_MAX = 150
 export const readRateLimitStore = new Map<string, RateLimitEntry>()
 export const READ_RATE_LIMIT_PATHS = new Set([
   '/api/mints/known', '/api/mints/history', '/api/mints/version-history', '/api/mints/outages', '/api/mints/changes',
-  '/api/mints/nostr-reviews', '/api/mints/swaps', '/api/mints/audit-cz', '/api/mints/lightning',
+  '/api/mints/nostr-reviews', '/api/mints/swaps', '/api/mints/audit-cz', '/api/mints/audit-imf', '/api/mints/lightning',
   '/api/stats/reliability-trend', '/api/stats/reliability-movers', '/api/stats/yesterday', '/api/reports', '/api/probe-gaps', '/api/mints/maintenance',
 ])
 // Mint icons (/api/mint/icon, 2026-12-10 hardening, audit run-5; exempt before): their own large budget. A cold
@@ -78,7 +78,8 @@ export function checkNip05VerifyRateLimit(ip: string): RateLimitResult {
 }
 
 // Token Inspector relay checkstate (POST /api/mint/relay, mintRelay.ts; 2026-12-13 review, U5): at most 10 a minute per
-// address, so one visitor cannot make our address hammer a mint. One "Check if spent" is one request for a usual token.
+// address, so one visitor cannot make our address hammer a mint. One "Check if spent" is one request for a usual token;
+// the Stuck payment check (POST with a quote id) counts here too.
 export const RELAY_CHECKSTATE_RATE_LIMIT_MAX = 10
 export const relayCheckstateRateLimitStore = new Map<string, RateLimitEntry>()
 export function checkRelayCheckstateRateLimit(ip: string): RateLimitResult {
@@ -239,6 +240,17 @@ export function checkDiscoverRateLimit(ip: string, source: DiscoverSource): bool
   return checkWindowedLimit(discoverRateLimitStoreFor(source), max, ip)
 }
 
+// NEW subscriptions to one mint from one address per hour. Keys are free, and every fake subscriber costs seconds of the
+// DM run of that mint (audit run-6, finding 6). Per address AND mint: a cap per mint alone would lock out real people.
+export const NEW_SUBSCRIPTIONS_PER_ADDRESS_AND_MINT = 10
+export const newSubscriptionRateLimitStore = new Map<string, RateLimitEntry>()
+export function newSubscriptionKey(address: string, mintUrl: string): string {
+  return `${address} ${mintUrl}`
+}
+export function checkNewSubscriptionRateLimit(address: string, mintUrl: string): boolean {
+  return checkWindowedLimit(newSubscriptionRateLimitStore, NEW_SUBSCRIPTIONS_PER_ADDRESS_AND_MINT, newSubscriptionKey(address, mintUrl))
+}
+
 export function checkNotifySubscribeRateLimit(pubkey: string): boolean {
   return checkWindowedLimit(notifySubscribeRateLimitStore, NOTIFY_RATE_LIMIT_MAX, pubkey)
 }
@@ -257,7 +269,7 @@ export function checkNotifyTestRateLimit(pubkey: string): boolean {
 
 setInterval(() => {
   const now = Date.now()
-  for (const store of [submitRateLimitStore, discoverAutoRateLimitStore, discoverBulkRateLimitStore, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore]) {
+  for (const store of [submitRateLimitStore, discoverAutoRateLimitStore, discoverBulkRateLimitStore, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore, newSubscriptionRateLimitStore]) {
     for (const [key, entry] of store) {
       if (now >= entry.resetAt) store.delete(key)
     }

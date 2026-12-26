@@ -47,15 +47,15 @@ interface ModalSpec {
 const MODALS: ModalSpec[] = [
   {
     id: 'Watch this mint',
-    dialog: '.rv-modal', close: '.rv-modal-close', title: '.rv-modal-title', primary: '.rv-btn-login',
+    // Since G2 (2026-12-22) the star opens the login dialog itself, titled with the mint.
+    dialog: '.nostr-modal', close: '.nostr-modal-close', title: '.nostr-modal-title', primary: '.nostr-way-btn',
     open: async (page, o) => { await o.watchTrigger!(page).click() },
     origins: o => !!o.watchTrigger,
   },
   {
     id: 'Login',
     dialog: '.nostr-modal', close: '.nostr-modal-close', title: '.nostr-modal-title',
-    // The method picker has no button; its first method card is the primary action.
-    primary: '.nostr-method-card',
+    primary: '.nostr-way-btn',
     open: async page => { await page.locator('.navbar-login-btn').click() },
     origins: () => true,
   },

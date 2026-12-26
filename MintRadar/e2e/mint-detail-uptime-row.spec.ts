@@ -117,9 +117,8 @@ test.describe('Uptime row of the Reliability Score breakdown: desktop panel', ()
   })
 })
 
-// Up to 640 px the panel is replaced by the compact tile, which opens the same rows in a dialog; at 768 px the panel
-// itself is shown.
-const DIALOG_MAX_WIDTH = 640
+// Up to 768 px the panel is not shown (D1, 2026-12-22); the strip's score tile opens the same rows in a dialog.
+const DIALOG_MAX_WIDTH = 768
 async function openRows(browser: Browser, width: number) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' })
   const page = await ctx.newPage()

@@ -6,9 +6,12 @@ import { useMonthlyReport, ReportNotFoundError, type MonthlyReport as Report, ty
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { monthlyReportMeta, MONTHLY_REPORT_NOT_FOUND_TITLE } from '@/utils/pageMeta'
 import { computeDuplicateMintNames, displayName } from '@/utils/mintFormatting'
-import { isReportMonth, monthLabel, monthName, monthShort, dayMonth, frozenStamp, formatOutage, signed, softwareLineDelta, reportLede, mergeUpgrades } from '@/utils/monthlyReport'
+import { isReportMonth, monthLabel, monthName, monthShort, dayMonth, frozenDate, formatOutage, signed, softwareLineDelta, reportLede, mergeUpgrades } from '@/utils/monthlyReport'
 import { njumpNaddrUrl } from '@/utils/nostrLinks'
 import { MintFavicon } from '@/components/mint/MintFavicon'
+import { InfoTooltip } from '@/components/InfoTooltip'
+import { SectionTabs } from '@/components/layout/SectionTabs'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { UptimeBars } from '@/components/mint/UptimeBars'
 import { LoadError, LoadingNote } from '@/components/LoadError'
 import { NetworkDailyChart, ScoreSpark, dailyAxisFloor, type ChartEvent } from '@/components/reports/ReportCharts'
@@ -17,10 +20,13 @@ import './Reports.css'
 
 // One frozen monthly report, /reports/YYYY-MM (owner-approved mockups ~/Claude/refs/mintradar-reports-mockup-1129 and,
 // for the layout of 2026-12-01, ~/Claude/refs/mintradar-report-polish-1201; docs/claude/monthly-reports.md). Order: the
-// month, its three opening sentences and the month in short (jump links), the month against the previous one; the
+// month, one opening sentence, the month in four figures against the previous one and the month in short (jump links); the
 // network's days; who came and went beside the score movers; longest outages; failed payments; software; NUTs beside
 // reviews; the mints silent all month; the pager. Nothing here is live: the page shows the stored document. Stats is the
 // live page.
+
+/** Upgrades shown on a phone before "Show all" (R3). */
+const UPGRADES_ON_PHONE = 5
 
 const REPORT_ERROR = 'Could not load the report. Please try again.'
 
@@ -131,6 +137,8 @@ function headlines(r: Report, nameOf: (m: ReportMintRef) => string, prevLabel: s
 function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: string | null; newer: string | null; older: string | null; namer: Namer }) {
   const [showSilent, setShowSilent] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [allUpgrades, setAllUpgrades] = useState(false)
+  const isMobile = useIsMobile()
   const name = monthName(r.month)
   const prevLabel = r.prevMonth ? monthName(r.prevMonth) : ''
   const nostrUrl = njumpNaddrUrl(naddr)
@@ -154,24 +162,37 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
     date: dayMonth(`${r.month}-${String(i + 1).padStart(2, '0')}T00:00:00Z`),
     text: v === null ? 'no checks' : `${v}% uptime`,
   }))
-  const lede = reportLede(r, nameOf)
+  const lede = reportLede(r)
   const heads = headlines(r, nameOf, prevLabel)
   // Point 4: the starts of the three longest outages that began inside the month, under the day axis.
   const events: ChartEvent[] = r.outages.slice(0, 3)
     .filter(o => o.startedAt >= r.start && o.startedAt < r.end)
     .map(o => ({ day: new Date(o.startedAt).getUTCDate(), date: dayMonth(o.startedAt), text: `${nameOf(o)}, down ${formatOutage(o.longestMs)}` }))
   const days = r.network.daily.length
-  const cmpRow = (label: string, cur: number | null, prev: number | null | undefined, unit = '', digits = 0) => {
+  // R2: the month in four figures, each with its change against the month before.
+  const figure = (label: ReactNode, cur: number | null, prev: number | null | undefined, unit = '', digits = 0) => {
     const d = cur !== null && prev !== null && prev !== undefined ? Math.round((cur - prev) * 10 ** digits) / 10 ** digits : null
     return (
-      <tr>
-        <th scope="row">{label}</th>
-        <td className="rp-cmp-cur">{cur === null ? '—' : `${cur}${unit === '%' ? '%' : ''}`}</td>
-        {p && <td className="rp-cmp-prev">{prev === null || prev === undefined ? '—' : `${prev}${unit === '%' ? '%' : ''}`}</td>}
-        {p && <td className={`rp-cmp-chg${d === null || d === 0 ? '' : d > 0 ? ' is-up' : ' is-warn'}`}>{d === null ? '—' : d === 0 ? 'Same' : `${signed(d, digits)}${unit === '%' ? ' pt' : ''}`}</td>}
-      </tr>
+      <div className="rp-kpi">
+        <dt>{label}</dt>
+        <dd>
+          <span className="rp-kpi-v">{cur === null ? '—' : cur}{cur !== null && unit && <small>{unit}</small>}</span>
+          {p && d !== null && (
+            <span className="rp-kpi-d">{d === 0
+              ? `same as in ${prevLabel}`
+              : <><b className={d > 0 ? 'is-up' : 'is-warn'}>{signed(d, digits)}{unit === '%' ? ' pt' : ''}</b> from {prev}{unit}</>}</span>
+          )}
+        </dd>
+      </div>
     )
   }
+  const averagesNote = 'Averages count only the mints that answered at least once in the month: a mint that stops answering still pulls down the month it stopped in, and is left out of the months after.'
+    + (!r.baseline && p?.baseline && p.rebuilt ? ` ${prevLabel} is the archive’s first month, built later from stored history.` : '')
+  const upgradesShown = isMobile && !allUpgrades ? upgrades.slice(0, UPGRADES_ON_PHONE) : upgrades
+  const sections = [
+    { id: 'rp-sum', label: 'Summary' }, { id: 'rp-days', label: 'Uptime' }, { id: r.movers ? 'rp-movers' : 'rp-cw', label: r.movers ? 'Scores' : 'Mints' },
+    { id: 'rp-pay', label: 'Payments' }, { id: 'rp-sw', label: 'Software' },
+  ]
   const quiet = [...r.wentQuiet].sort((a, b) => b.offlineSince.localeCompare(a.offlineSince))
   const zero: string[] = []
   if (r.joined.length === 0) zero.push(`No new mint answered in ${name}.`)
@@ -190,46 +211,31 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
             {nostrUrl && <a className="rp-btn" href={nostrUrl} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={16} aria-hidden="true" />Read on Nostr</a>}
           </div>
         </div>
-        <p className="rp-frozen"><i aria-hidden="true" />{r.rebuilt
-          ? `Final. Built from stored history on ${frozenStamp(r.frozenAt)}`
-          : `Final. Frozen on ${frozenStamp(r.frozenAt)}`}</p>
-        <h1 className="rp-month">{monthLabel(r.month)}<span className="sr-only">: monthly report on Cashu mints</span></h1>
-        <div className="rp-hero">
-          <div className="rp-hero-text">
-            <p className="rp-summary">{lede.map((part, i) => typeof part === 'string' ? <span key={i}>{part}</span> : <b key={i}>{part.strong}</b>)}</p>
-            {heads.length > 0 && (
-              <ul className="rp-heads" aria-label={`${name} in short`}>
-                {heads.map(h => (
-                  <li key={h.id}>
-                    <a href={`#${h.id}`} onClick={e => jumpTo(e, h.id)}>
-                      <span className="rp-hk"><i className={`rp-dot${h.tone ? ` is-${h.tone}` : ''}`} aria-hidden="true" />{h.label}</span>
-                      <span className="rp-ht">{h.text}</span>
-                      <span className="rp-hv">{h.value}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <aside className="rp-cmp" aria-labelledby="rp-cmp-h">
-            <h2 id="rp-cmp-h" className="rp-pt">{p ? `${name} against ${prevLabel}` : `${name} in four figures`}</h2>
-            <table>
-              <thead><tr><td /><th scope="col">{monthShort(r.month)}</th>{p && r.prevMonth && <th scope="col">{monthShort(r.prevMonth)}</th>}{p && <th scope="col">Change</th>}</tr></thead>
-              <tbody>
-                {cmpRow('Live mints', r.network.liveCount, p?.liveCount)}
-                {cmpRow('Average uptime', r.network.avgUptimePct, p?.avgUptimePct, '%', 1)}
-                {cmpRow('Mints at 99.9% or better', r.network.mintsAt999, p?.mintsAt999)}
-                {cmpRow('Average Reliability Score', r.network.avgScore, p?.avgScore)}
-              </tbody>
-            </table>
-            <p className="rp-note">
-              {r.baseline
-                ? 'This is the first month of the archive, so there is no earlier month to compare with.'
-                : 'Averages count only the mints that answered at least once in the month: a mint that stops answering still pulls down the month it stopped in, and is left out of the months after.'}
-              {!r.baseline && p?.baseline && p.rebuilt && ` ${prevLabel} is the archive’s first month, built later from stored history.`}
-            </p>
-          </aside>
-        </div>
+        <h1 className="rp-month" id="rp-sum">{monthLabel(r.month)}<span className="sr-only">: monthly report on Cashu mints</span></h1>
+        <p className="rp-frozen">{r.rebuilt ? 'Built from stored history' : 'Frozen'} on {frozenDate(r.frozenAt)}, so these numbers do not change.</p>
+        {/* R3: on phones the page is over 6,000 px long. */}
+        <SectionTabs sections={sections} label="Sections of this report" />
+        <p className="rp-summary">{lede.map((part, i) => typeof part === 'string' ? <span key={i}>{part}</span> : <b key={i}>{part.strong}</b>)}</p>
+        <dl className="rp-kpis" aria-label={p ? `${name} against ${prevLabel}` : `${name} in four figures`}>
+          {figure('Live mints', r.network.liveCount, p?.liveCount)}
+          {figure(<>Average uptime<InfoTooltip text={averagesNote} about="the averages" iconSize={12} width={280} /></>, r.network.avgUptimePct, p?.avgUptimePct, '%', 1)}
+          {figure('At 99.9% or better', r.network.mintsAt999, p?.mintsAt999)}
+          {figure('Average score', r.network.avgScore, p?.avgScore)}
+        </dl>
+        {r.baseline && <p className="rp-note">This is the first month of the archive, so there is no earlier month to compare with.</p>}
+        {heads.length > 0 && (
+          <ul className="rp-heads" aria-label={`${name} in short`}>
+            {heads.map(h => (
+              <li key={h.id}>
+                <a href={`#${h.id}`} onClick={e => jumpTo(e, h.id)}>
+                  <span className="rp-hk"><i className={`rp-dot${h.tone ? ` is-${h.tone}` : ''}`} aria-hidden="true" />{h.label}</span>
+                  <span className="rp-ht">{h.text}</span>
+                  <span className="rp-hv">{h.value}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <section className="rp-panel" aria-labelledby="rp-days">
           <h2 id="rp-days" className="rp-pt" tabIndex={-1}>Uptime of live mints, day by day</h2>
@@ -380,9 +386,9 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
 
         <section className="rp-panel" aria-labelledby="rp-sw">
           <h2 id="rp-sw" className="rp-pt" tabIndex={-1}>Software</h2>
-          <div className="rp-sw">
-            <div>
+          {/* R4 (owner-approved 2026-12-22): the release lines side by side, the upgrades under them in two columns. */}
               <p className="rp-pd">How many live mints of each software ran its newest release line at the end of {name}, out of those whose version is known{swPrevTick ? `; the tick marks ${prevLabel}` : ''}.</p>
+              <div className="rp-swlines">
               {r.software.lines.map(l => {
                 const dl = softwareLineDelta(l)
                 return (
@@ -397,8 +403,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                   </div>
                 )
               })}
-            </div>
-            <div>
+              </div>
               <h3 className="rp-ph">Upgrades in {name}</h3>
               {upgrades.length === 0
                 ? <p className="rp-empty">No upgrade seen in {name}.</p>
@@ -407,7 +412,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                     <table className="rp-table rp-upgt">
                       <thead><tr><th scope="col">Mint</th><th scope="col">Software</th><th scope="col">Version</th><th scope="col">Date</th></tr></thead>
                       <tbody>
-                        {upgrades.map(u => (
+                        {upgradesShown.map(u => (
                           <tr key={u.url}>
                             <td className="rp-c-name"><Link to={`/mint/${encodeURIComponent(u.url)}`}>{namer(u).name}</Link></td>
                             <td className="rp-c-soft">{u.software || 'Other'}</td>
@@ -417,11 +422,12 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                         ))}
                       </tbody>
                     </table>
+                    {upgradesShown.length < upgrades.length && (
+                      <button type="button" className="rp-allbtn" onClick={() => setAllUpgrades(true)}>Show all {upgrades.length} upgrades</button>
+                    )}
                   </div>
                 )}
               {r.software.upgradesTotal > r.software.upgrades.length && <p className="rp-sub2">{r.software.upgradesTotal - r.software.upgrades.length} more upgrades in {name} are counted but not listed.</p>}
-            </div>
-          </div>
         </section>
 
         <div className="rp-grid2">

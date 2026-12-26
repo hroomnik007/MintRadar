@@ -35,7 +35,7 @@ test('Nutshell lives in a "Run your own mint" subsection, not the main wallet gr
   await expect(selfHost.locator('.wallets-selfhost-row', { hasText: 'Nutshell' }).getByRole('link')).toHaveAttribute('href', 'https://github.com/cashubtc/nutshell')
 })
 
-test('platform label is not duplicated (icon on the left, chips on the right only)', async ({ page }) => {
+test('platforms are one line of text, each named once', async ({ page }) => {
   await mockRelays(page)
   await installApiMocks(page)
   await page.goto('/wallets')
@@ -46,9 +46,7 @@ test('platform label is not duplicated (icon on the left, chips on the right onl
 
   // Minibits (Android + iOS) shows "Android" exactly once on its card.
   const card = page.locator('.wallet-card', { hasText: 'Minibits' })
-  const androidCount = await card.getByText('Android', { exact: true }).count()
-  expect(androidCount).toBe(1)
-  await expect(card.locator('.wallet-platform-tag', { hasText: 'Android' })).toHaveCount(1)
+  await expect(card.locator('.wallet-platforms')).toHaveText('Android, iOS')
 })
 
 // Since 2026-12-16 Cashu.me is web + Android + iOS, so the card links cashu.me (it offers all three); Learn Module 4
@@ -61,8 +59,8 @@ test('the Cashu.me card links cashu.me with three platforms; Learn Module 4 link
 
   const card = page.locator('.wallet-card', { hasText: 'Cashu.me' })
   await expect(card).toHaveCount(1)
-  await expect(card).toHaveAttribute('href', 'https://cashu.me')
-  await expect(card.locator('.wallet-platform-tag')).toHaveText(['Web', 'Android', 'iOS'])
+  await expect(card.locator('.wallet-link')).toHaveAttribute('href', 'https://cashu.me')
+  await expect(card.locator('.wallet-platforms')).toHaveText('Web, Android, iOS')
 
   await page.goto('/learn/getting-started-with-a-wallet')
   const link = page.locator('.learn-content a[href*="cashu.me"]')
@@ -82,7 +80,7 @@ test('wallets are in alphabetical order and the platform filter keeps only that 
   await expect(page.getByRole('button', { name: 'iOS', exact: true })).toHaveAttribute('aria-pressed', 'true')
   const cards = page.locator('.wallets-grid .wallet-card')
   expect(await cards.count()).toBeGreaterThan(0)
-  for (const tags of await cards.evaluateAll(els => els.map(e => [...e.querySelectorAll('.wallet-platform-tag')].map(t => t.textContent)))) {
+  for (const tags of await cards.evaluateAll(els => els.map(e => e.querySelector('.wallet-platforms')!.textContent!.split(', ')))) {
     expect(tags).toContain('iOS')
   }
   await page.getByRole('button', { name: 'All', exact: true }).click()

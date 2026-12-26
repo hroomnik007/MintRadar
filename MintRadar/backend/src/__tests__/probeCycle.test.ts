@@ -17,7 +17,7 @@ vi.mock('../nostrService.js', () => ({
 }))
 
 const MIN = 60_000
-const urlOf = (i: number) => `https://mint${i}.example.com`
+const urlOf = (i: number) => `https://mint.example${i}.com`
 
 let query: ReturnType<typeof vi.fn>
 let safeFetch: ReturnType<typeof vi.fn>
@@ -87,7 +87,7 @@ const dnsError = () => Object.assign(new Error('getaddrinfo ENOTFOUND'), { code:
 /** Mints 0..failing-1 fail with `failure`, the rest answer as a Cashu mint. */
 function stubFetches(failing: number, failure: 'dns' | 'http500' = 'dns'): void {
   safeFetch.mockImplementation(async (url: string, opts?: { onError?: (e: unknown) => void }) => {
-    const i = Number(/mint(\d+)\./.exec(url)?.[1])
+    const i = Number(/example(\d+)\./.exec(url)?.[1])
     if (i >= failing) return { ok: true, status: 200, json: async () => ({ name: `Mint ${i}`, version: '1.0.0', nuts: { '4': {} } }) }
     if (failure === 'http500') return { ok: false, status: 500 }
     opts?.onError?.(dnsError())
@@ -137,10 +137,10 @@ describe('runProbeCycle — suspected vantage outage', () => {
     await runCycle()
 
     expect(vantageLines()[0]).toEqual([
-      "[probe] suspected vantage outage: 50 of 50 previously online mints failed (network errors), 50 of 50 covered failures seen up by cashu.info: this cycle's failures are not recorded",
+      "[probe] suspected vantage outage: 50 of 50 previously online base domains failed (network errors), 50 of 50 covered failures seen up by cashu.info: this cycle's failures are not recorded",
     ])
     const all = JSON.stringify(log.mock.calls)
-    expect(all).not.toMatch(/example\.com|mint\d|https?:/)
+    expect(all).not.toMatch(/example\d|https?:/)
   })
 
   it('cashu.info says "error" for the mints: normal writes and normal notifications', async () => {

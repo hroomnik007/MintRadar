@@ -45,6 +45,7 @@ test('the wallets grid is one column on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.goto('/wallets')
   await page.waitForSelector('.wallet-card')
-  const walletCols = await css(page, '.wallets-grid', 'grid-template-columns')
-  expect(walletCols!.split(' ').length).toBe(1)
+  // Rows of one panel since L1 (2026-12-22): every wallet starts at the same left edge.
+  const lefts = await page.locator('.wallets-grid .wallet-card').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().x)))
+  expect(new Set(lefts).size).toBe(1)
 })

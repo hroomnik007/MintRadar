@@ -4,6 +4,10 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
+    # Memory limit (2026-12-25): a runaway process is restarted alone instead of taking the server down with every other
+    # app on it. Measured: about 70 MB in use, peak 140 MB. Equal memswap_limit = no swap. Node sizes its heap from it.
+    mem_limit: 1g
+    memswap_limit: 1g
     env_file:
       - ./backend/.env
     environment:
@@ -44,6 +48,9 @@ services:
     # directory must be dumped and restored (docs/claude/deploy-and-infra.md, "Postgres major upgrade").
     image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     restart: unless-stopped
+    # Measured: 13 MB of its own plus shared_buffers 128 MB; the rest of the 840 MB peak is file cache the kernel takes
+    # back at the limit. Swap stays allowed (default: as much again), slower is better than a killed database.
+    mem_limit: 1g
     environment:
       POSTGRES_DB: mintradar
       # Bootstrap SUPERUSER: backups (scripts/backup-db.sh) and administration only. The backend connects as the
@@ -75,6 +82,9 @@ services:
       context: ./deploy/tor
       dockerfile: Dockerfile
     restart: unless-stopped
+    # Measured peak 78 MB.
+    mem_limit: 256m
+    memswap_limit: 256m
     networks:
       - mintradar_net
     security_opt:

@@ -3,7 +3,11 @@ import { sharedPool } from '@/core/nostr/pool'
 import { REVIEW_PUBLISH_RELAYS } from '@/core/nostr/relays'
 import { formatReviewContent } from '@/utils/reviewUtils'
 
+export const WRONG_SIGNER_ACCOUNT = 'Your signer uses a different account than the one you are logged in with. Switch it back or log in again.'
+
+/** `pubkey`: the logged-in account. A review signed by any other key is not published. */
 export async function submitMintReview(
+  pubkey: string,
   mintUrl: string,
   rating: number,
   comment: string
@@ -31,6 +35,8 @@ export async function submitMintReview(
   }
 
   const signed = await window.nostr.signEvent(event) as NostrEvent
+  // An extension can be switched to another account after login; the dialog names the logged-in one as the author.
+  if (signed.pubkey !== pubkey) throw new Error(WRONG_SIGNER_ACCOUNT)
   const publishPromises = sharedPool.publish(REVIEW_PUBLISH_RELAYS, signed)
   publishPromises.forEach(p => p.catch(() => {}))
   await Promise.any(publishPromises)

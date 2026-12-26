@@ -67,12 +67,12 @@ describe('verdict, directions and average from the stored detail (LNpay values)'
     expect(auditSuccessRateText(verdict({ total: 50, success: 46, failed: 4 }, 1)!)).toBe('92%')
     expect(auditSuccessRateText(verdict({ total: 0, success: 0, failed: 0 }, 0)!)).toBe('—')
     expect(auditSuccessRateCaption()).toBe('Success, this mint · 7 days')
-    // AU1 (2026-12-16): the tile counts only the failures put on the mint; the raw rate goes under it when it differs.
+    // AU1 (2026-12-16): the tile counts only the failures put on the mint (since 2026-12-25 worked / (worked + failed because of the mint)); the raw rate goes under it when it differs.
     expect(auditSuccessTile(verdict({ total: 126, success: 107, failed: 19 }, 0)!)).toEqual({ value: '100%', sub: '84.9% counting failures elsewhere' })
-    expect(auditSuccessTile(verdict({ total: 50, success: 46, failed: 4 }, 1)!)).toEqual({ value: '98%', sub: '92% counting failures elsewhere' })
+    expect(auditSuccessTile(verdict({ total: 50, success: 46, failed: 4 }, 1)!)).toEqual({ value: '97.9%', sub: '92% counting failures elsewhere' })
     expect(auditSuccessTile(verdict({ total: 50, success: 50, failed: 0 }, 0)!)).toEqual({ value: '100%', sub: null })
     expect(auditSuccessTile(verdict({ total: 0, success: 0, failed: 0 }, 0)!)).toEqual({ value: '—', sub: null })
-    expect(AUDIT_SCORE_HINT).toBe('The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.')
+    expect(AUDIT_SCORE_HINT).toBe('The Reliability Score counts only the failures caused by this mint. A payment that fails somewhere else on Lightning is not held against it.')
   })
   it('verdict: fewer than 10 swaps still shows the numbers', () => {
     expect(verdict({ total: 4, success: 4, failed: 0 }, 0)).toEqual({ total: 4, blamed: 0, failedElsewhere: 0, ok: 4 })
@@ -157,8 +157,8 @@ describe('verdict, directions and average from the stored detail (LNpay values)'
   })
   it('tooltips are the honest wording', () => {
     const t = dirs(LNPAY)
-    expect(t['mints']?.tooltip).toBe('Deposits into this mint (mint operations) in the last 7 days, counted by cashu.info: successful of all.')
-    expect(t['melts']?.tooltip).toBe('Withdrawals from this mint (melt operations) in the last 7 days, counted by cashu.info: successful of all.')
+    expect(t['mints']?.tooltip).toBe('Deposits into this mint (mint operations) in the last 7 days: successful of all.')
+    expect(t['melts']?.tooltip).toBe('Withdrawals from this mint (melt operations) in the last 7 days: successful of all.')
   })
   it('not covered or no detail stored: no view (the 8333 panel or the empty panel stays)', () => {
     expect(adaptAuditCz(data([], null), Date.now())).toBeNull()
@@ -321,7 +321,7 @@ describe('7-day and 30-day period views', () => {
     expect(auditVerdictSentence(v, 30)).toEqual({ number: '3', words: 'failures caused by this mint in 46 swaps over 30 days' })
     expect(auditAvgFromPeriod(d30)).toBe('300 ms')
     const dirs = Object.fromEntries(auditDirectionsFromPeriod(d30).map(t => [t.key, t]))
-    expect(dirs['mints']).toMatchObject({ ok: 18, total: 20, failed: 2, tooltip: 'Deposits into this mint (mint operations) in the last 30 days, counted by cashu.info: successful of all.' })
+    expect(dirs['mints']).toMatchObject({ ok: 18, total: 20, failed: 2, tooltip: 'Deposits into this mint (mint operations) in the last 30 days: successful of all.' })
     expect(dirs['melts']).toMatchObject({ ok: 22, total: 26, failed: 4 })
   })
   it('adaptAuditCz passes periods through and leaves d30 null when missing', () => {

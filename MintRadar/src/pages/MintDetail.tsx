@@ -13,7 +13,7 @@ import { infoDates, infoTitle } from '@/utils/changeDates'
 import { useMintProbe } from '@/hooks/useMintProbe'
 import {
   uptimeRowText, uptimeRowTooltip, auditRowText, NUT_ROW_TEXT, versionRowText, contactRowText, operatorExcludedText,
-  auditFailingCapText, auditQuoteFallbackText,
+  auditFailingCapText, noWithdrawalText, auditQuoteFallbackText,
   UPTIME_ROW_LABEL, AUDIT_ROW_LABEL, NUT_ROW_LABEL, VERSION_ROW_LABEL, CONTACT_ROW_LABEL,
   UPTIME_POINTS, AUDIT_POINTS, NUT_POINTS, VERSION_POINTS, CONTACT_POINTS,
   auditTooFewDetail, auditTooOldDetail, AUDIT_WINDOW_DAYS,
@@ -21,7 +21,6 @@ import {
 import { useKnownMints } from '@/hooks/useKnownMints'
 import { relatedMints, relatedMintPrefix } from '@/utils/relatedMints'
 import { LoadError, LoadingNote, MINT_LIST_ERROR } from '@/components/LoadError'
-import { usePendingAutoWatch } from '@/hooks/usePendingAutoWatch'
 import { useWatchlistStore } from '@/stores/watchlist.store'
 import { removeWatchedMint } from '@/core/nostr/removeWatchedMint'
 import { useAuthStore } from '@/stores/auth.store'
@@ -35,10 +34,12 @@ import { TRACKED_NUTS } from '@/constants/nuts'
 import { operatorPubkeys } from '@/utils/operatorPubkeys'
 import { cleanMintNameDetailed } from '@/utils/cleanMintName'
 import { urlIsOnion, listHasOnion } from '@/utils/mintProbeDisplay'
-import { auditComponent, auditDataState, auditAgeHours, auditFailingCapApplies, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
-import { auditLongOf, decidingAuditWindow } from '@/utils/auditWindows'
+import { auditComponent, auditDataState, auditAgeHours, auditFailingWindow, AUDIT_MIN_SAMPLES } from '@/utils/auditScore'
+import { auditOf, decidingAuditWindow, workedSwaps } from '@/utils/auditWindows'
 import { useAuditCz } from '@/hooks/useAuditCz'
-import { adaptAuditCz, auditCzSyncNote } from '@/utils/auditCz'
+import { useAuditImf } from '@/hooks/useAuditImf'
+import { buildAuditTabView } from '@/utils/auditBoth'
+import { adaptAuditCz } from '@/utils/auditCz'
 import { uptimeComponent, nutComponent, versionComponent, contactComponent } from '@/utils/reliabilityScore'
 import { classifyMintVersion, latestMapFor } from '@/utils/versionRule'
 import { useNow } from '@/hooks/useNow'
@@ -48,11 +49,13 @@ import { BackLink } from '@/components/BackLink'
 import { auditSuccessText, uptime30dOutageNote, breakdownRowScore, breakdownPointsColor, contactKindsText, infoTextFor, averageReliability, latencyPercentilesText, showTorFor, formatDuration, uptimeTileText } from '@/utils/mintDetailFacts'
 import { readContactChecks, scoreContactKindCounts, contactChecksLine, contactChecksText } from '@/utils/contactChecks'
 import { limitedDataReasons, limitedDataText } from '@/utils/limitedData'
-import { sanitizeLastError, unavailableHeadline } from '@/utils/unavailableMint'
+import { sanitizeLastError, unavailableHeadline, offlineForText } from '@/utils/unavailableMint'
 import { healthRecordFor } from '@/utils/healthRecord'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { NutsTab } from './mintDetail/NutsTab'
-import { MINT_TABS, MINT_TAB_LABELS, type MintTab } from './mintDetail/mintTabs'
+import { MINT_TABS, MINT_TAB_LABELS, scrollTabsToTop, type MintTab } from './mintDetail/mintTabs'
+import { loadHistoryChart } from './mintDetail/loadHistoryChart'
+import { savesData } from '@/core/mint/prefetch'
 import { useTabDeepLink } from './mintDetail/useTabDeepLink'
 import { useReviewsState } from './mintDetail/useReviewsState'
 import { useMintDetailQueries } from './mintDetail/useMintDetailQueries'
@@ -64,7 +67,6 @@ import { ScoreBreakdownPanel } from './mintDetail/ScoreBreakdownPanel'
 import { UnitsMethodsPanel } from './mintDetail/UnitsMethodsPanel'
 import { LightningPanel } from './mintDetail/LightningPanel'
 import { networkNutMedian } from '@/utils/networkNutMedian'
-import { WatchLoginModal } from './mintDetail/WatchLoginModal'
 import { ReliabilityBreakdownModal } from './mintDetail/ReliabilityBreakdownModal'
 import { MintNotTracked, MintInvalidUrl } from './mintDetail/MintNotTracked'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
@@ -129,26 +131,6 @@ function MintDetailContent({ url }: { url: string }) {
   const authMethod = useAuthStore(state => state.method)
   const isLoggedIn = profile !== null
 
-  // "+ Watch" while logged out opens a modal instead of a silent no-op/redirect.
-  // The pending "auto-add after login" intent lives in usePendingAutoWatch, which
-  // pins it to this mint URL + time so a route-param change, an unmount, or a
-  // much-later unrelated login can't make it add the wrong mint (2026-09-07 audit, L7).
-  const [showWatchLoginModal, setShowWatchLoginModal] = useState(false)
-  const autoWatch = useCallback((u: string) => {
-    if (!useWatchlistStore.getState().mints.includes(u)) void addMint(u)
-  }, [addMint])
-  const { arm: armAutoWatch, disarm: disarmAutoWatch } = usePendingAutoWatch(url, isLoggedIn, autoWatch)
-  const closeWatchLoginModal = useCallback(() => {
-    setShowWatchLoginModal(false)
-    disarmAutoWatch() // (c) explicit Cancel / Escape / overlay / × — the user backed out.
-  }, [setShowWatchLoginModal, disarmAutoWatch])
-  const confirmWatchLogin = useCallback(() => {
-    armAutoWatch()
-    setShowWatchLoginModal(false)
-    window.dispatchEvent(new CustomEvent('mintradar:open-login'))
-  }, [armAutoWatch])
-  useEscapeKey(showWatchLoginModal, closeWatchLoginModal)
-
   const [activeTab, setActiveTab] = useState<MintTab>('overview')
   // Announced maintenance windows (methodology 11) for the History tab and, since 2026-12-13 (review U6), the excused
   // line under Uptime in "How the N is made" on the Overview. A failure hides both.
@@ -169,7 +151,7 @@ function MintDetailContent({ url }: { url: string }) {
     activeReviewFilter, hideAnonActive, filteredReviews, reviewsPage, reviewsTotalPages, pagedReviews, verifiedNip05ByPubkey,
     highlightedReview, copiedReviewAction, setCopiedReviewAction,
     reviewCountBase, reviewFilterFiveStarCount, reviewFilterCriticalCount, reviewFilterAnonCount,
-    setReviewFilter, toggleReviewHideAnon, goToReviewsPage,
+    setReviewFilter, toggleReviewHideAnon, textReviewCount, ratingsOnly, ratingsOpen, toggleRatings, goToReviewsPage,
   } = useReviewsState({ url, activeTab, setActiveTab, showReviewModal, viewerPubkey: profile?.pubkey ?? null })
   const [selectedNut, setSelectedNut] = useState<string | null>(null)
   const [copiedContact, setCopiedContact] = useState<string | null>(null)
@@ -200,20 +182,26 @@ function MintDetailContent({ url }: { url: string }) {
     const t = window.setTimeout(() => setHistoryFocus(null), HISTORY_FOCUS_MS)
     return () => window.clearTimeout(t)
   }, [historyFocusSeq])
-  const selectTab = (tab: MintTab) => {
+  // M4: the panel fades in on a switch (120 ms, CSS), not when the page opens.
+  const [tabSwitched, setTabSwitched] = useState(false)
+  // `reveal`: a tap on a tab or on a link to a tab brings the tabs under the navbar on phones (P1). A pick on the uptime bars
+  // does not: History scrolls to that day's outage itself.
+  const selectTab = (tab: MintTab, reveal = true) => {
+    if (tab !== activeTab) setTabSwitched(true)
+    if (reveal) scrollTabsToTop()
     if (tab !== 'history') setHistoryFocus(null)
     setActiveTab(tab)
     const newHash = `#${tab}`
     // Keeps the router's state (D1: a mint opened from Stats keeps its "Stats" back link after a reload).
     if (window.location.hash !== newHash) window.history.replaceState(window.history.state, '', newHash)
   }
-  // cashu.info view: each of the two swap tables expands on its own.
   // Keysets card: inactive keysets are folded by default. Keyed by mint like reviewsPageState, so switching mints folds them again without a reset effect.
   const [keysetsExpandedFor, setKeysetsExpandedFor] = useState<string | null>(null)
-  // cashu.info data: fetched (from our own /api/mints/audit-cz, never from them) only while
+  // The two audits: fetched (from our own /api/mints/audit-cz and /api/mints/audit-imf, never from them) only while
   // the Audit tab is open and the known-mints list has loaded. The breakdown's Audit row does not use it.
   const { data: auditCzData, loading: auditCzLoading } = useAuditCz(url, activeTab === 'audit')
-  const czData = adaptAuditCz(auditCzData, now)
+  const { data: auditImfData, loading: auditImfLoading } = useAuditImf(url, activeTab === 'audit')
+  const auditView = buildAuditTabView(adaptAuditCz(auditCzData, now), auditImfData, now)
   const [showComparePicker, setShowComparePicker] = useState(false)
   const [compareSelectedUrls, setCompareSelectedUrls] = useState<Set<string>>(new Set())
   const [showComparisonModal, setShowComparisonModal] = useState(false)
@@ -225,6 +213,17 @@ function MintDetailContent({ url }: { url: string }) {
   const closeNut = useCallback(() => setSelectedNut(null), [])
 
   useEffect(() => { void loadFromDb() }, [loadFromDb])
+  // M5: the History chart's chunk once the page is idle, so the first tap on History has it.
+  useEffect(() => {
+    if (savesData()) return
+    const load = () => { void loadHistoryChart().catch(() => { /* offline: the tab tries again */ }) }
+    if (typeof window.requestIdleCallback !== 'function') {
+      const t = window.setTimeout(load, 2000)
+      return () => window.clearTimeout(t)
+    }
+    const id = window.requestIdleCallback(load)
+    return () => window.cancelIdleCallback(id)
+  }, [])
 
   useEscapeKey(selectedNut !== null, closeNut)
 
@@ -381,7 +380,8 @@ function MintDetailContent({ url }: { url: string }) {
   // The stored (server-side) score wins. Without one, the score is computed here from the 24 h uptime: until that history
   // has arrived (or when its request failed) there is no score to show, and computing it with uptime 0 showed a wrong
   // number for a moment (Task F3). Every place below shows SCORE_PENDING_* while `reliabilityScore` is null.
-  const fallbackScore = () => computeReliabilityScore(uptimePct, offeredNuts.length, version, scoreEmail, scoreTwitter, scoreNostr, { blamed: knownMint?.auditCzBlamed ?? null, total: knownMint?.auditCzTotal ?? null, fetchedAt: knownMint?.auditCzFetchedAt ?? null, long: auditLongOf(knownMint) }, versionLatestMap)
+  const audit = auditOf(knownMint)
+  const fallbackScore = () => computeReliabilityScore(uptimePct, offeredNuts.length, version, scoreEmail, scoreTwitter, scoreNostr, audit, versionLatestMap)
   const reliabilityScore: number | null = knownMint?.reliabilityScore ?? (uptime24hData ? fallbackScore() : null)
   const scorePending = reliabilityScore === null
   const scoreText = scorePending ? SCORE_PENDING_TEXT : String(reliabilityScore)
@@ -407,17 +407,14 @@ function MintDetailContent({ url }: { url: string }) {
   const breakdownContactDisplay = breakdownContactFields.length === 0
     ? (storedBreakdown && storedBreakdown.contact.points > 0 ? (contactKindsText(data?.contactChecks) ?? 'Listed at last check') : 'None')
     : (scoreEmail ? 'Email' : '') + (scoreTwitter ? (scoreEmail ? ' + Twitter' : 'Twitter') : '') + (scoreNostr ? ((scoreEmail || scoreTwitter) ? ' + Nostr' : 'Nostr') : '')
-  // Audit part of the score: cashu.info's 7-day attributed failures (mints.audit_cz_*), the same
-  // functions the server scores with (shared/auditScore.ts).
-  const auditCzBlamed = knownMint?.auditCzBlamed ?? null
-  const auditCzTotal = knownMint?.auditCzTotal ?? null
-  const auditCzFetchedAt = knownMint?.auditCzFetchedAt ?? null
-  const auditLong = auditLongOf(knownMint)
-  const breakdownAScore = auditComponent(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now, auditLong)
-  const auditState = auditDataState(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now, auditLong)
+  // Audit part of the score: the failures of both audits blamed on this mint (auditOf), the same functions the server
+  // scores with (shared/auditScore.ts).
+  const { blamed: auditBlamed, total: auditTotal, fetchedAt: auditFetchedAt, long: auditLong } = audit
+  const breakdownAScore = auditComponent(auditBlamed, auditTotal, auditFetchedAt, now, auditLong)
+  const auditState = auditDataState(auditBlamed, auditTotal, auditFetchedAt, now, auditLong)
   // The window the part takes its points from (the worse one); its numbers are the ones the row shows.
-  const auditWindow = decidingAuditWindow(auditCzBlamed, auditCzTotal, auditLong)
-  const auditAgeH = auditAgeHours(auditCzFetchedAt, now)
+  const auditWindow = decidingAuditWindow(auditBlamed, auditTotal, auditLong)
+  const auditAgeH = auditAgeHours(auditFetchedAt, now)
   // A scored row has no line under it; only the neutral states explain themselves.
   // Methodology 13: the stored score took the audit part from our own quote check (cashu.info had nothing usable).
   const auditQuotes = storedBreakdown?.auditQuotes ?? null
@@ -427,7 +424,7 @@ function MintDetailContent({ url }: { url: string }) {
       ? auditTooFewDetail()
       : auditState === 'too-old'
         ? auditTooOldDetail()
-        : 'No cashu.info audit data: neutral'
+        : 'No audit data: neutral'
   // Swaps without an attributed failure / all swaps, the same figure as Compare's "No mint fault (7d)" row (it used to show the
   // attributed failures, "0 / 13", next to 25/25, which read as 0 successes).
   const breakdownAuditDisplay = auditQuotes
@@ -438,11 +435,8 @@ function MintDetailContent({ url }: { url: string }) {
     : 'neutral'
   const auditAgeDays = !auditQuotes && auditAgeH !== null && auditAgeH > 24 && (auditState === 'scored' || auditState === 'too-few') ? Math.floor(auditAgeH / 24) : null
   const auditStaleNote = auditAgeDays !== null ? `data ${auditAgeDays} ${auditAgeDays === 1 ? 'day' : 'days'} old` : undefined
-  // Breakdown row colour: same error-rate colouring over the cashu.info window, muted while neutral.
+  // Breakdown row colour: same error-rate colouring over the audit window, muted while neutral.
   const auditRowColor = auditQuotes ? breakdownPointsColor(storedBreakdown!.audit.points, AUDIT_POINTS) : auditReliabilityColor(auditState === 'scored' && auditWindow ? auditWindow.total : null, auditWindow?.blamed ?? null, AUDIT_MIN_SAMPLES)
-  // Audit tab: the cashu.info view (the audit source of the score); null while the mint has no stored detail.
-  const czView = czData
-  const czSyncNote = czView ? auditCzSyncNote(czView, now) : null
 
   // Latest successful /v1/info fetch: the latest probe while the mint is online, else the last time it was seen online.
   const rowUScore = breakdownRowScore(storedBreakdown, 'uptime', uptimeRowPending ? null : breakdownUScore)
@@ -479,20 +473,21 @@ function MintDetailContent({ url }: { url: string }) {
   const storedCapLine = storedBreakdown && storedBreakdown.newMintCap.points < 0
     ? <div className="rb-cap-line" data-testid="rb-cap-line">New-mint cap: {storedBreakdown.newMintCap.points} (score capped at {storedBreakdown.newMintCap.cap})</div>
     : null
-  // Methodology 12: the stored correction of the payout-failure cap, the same kind of line as the new-mint cap.
+  // Methodology 12: the stored correction of the failed-swaps cap, the same kind of line as the new-mint cap.
   const storedAuditCapLine = storedBreakdown?.auditCap && storedBreakdown.auditCap.points < 0
-    ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Payout-failure cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
+    ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Failed-swaps cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
     : null
-  // Methodology 12: the red line under the Audit row while most of the 7-day swaps failed on the mint's side.
-  const auditCapNote = auditFailingCapApplies(auditCzBlamed, auditCzTotal, auditCzFetchedAt, now)
-    ? auditFailingCapText(Math.min(auditCzBlamed as number, auditCzTotal as number), auditCzTotal as number)
-    : null
+  // Methodology 12: the red line under the Audit row while most swaps of the 7-day or the long window failed on the mint's side.
+  const failingWindow = auditFailingWindow(auditBlamed, auditTotal, auditFetchedAt, now, auditLong)
+  const auditCapNote = failingWindow?.withdrawals ? noWithdrawalText(failingWindow.total, failingWindow.days)
+    : failingWindow ? auditFailingCapText(failingWindow.blamed, failingWindow.total, failingWindow.days) : null
   // Methodology 13: the amber line under the Audit row while the part comes from the quote check.
   const auditQuoteNote = auditQuotes
     ? auditQuoteFallbackText(auditQuotes.ok, auditQuotes.total, auditState === 'too-old' && auditAgeH !== null ? Math.floor(auditAgeH / 24) : null)
     : null
+  const scoreRows = { reliabilityBreakdownRows, auditCapNote, auditQuoteNote, excused: excused || null, storedAuditCapLine, storedCapLine, onSelectTab: selectTab }
   // "Limited data": the audit part is neutral, or the new-mint cap applies (the score's own constants).
-  const limitedReasons = limitedDataReasons({ auditBlamed: auditCzBlamed, auditTotal: auditCzTotal, auditFetchedAt: auditCzFetchedAt, auditLong, auditFromQuotes: auditQuotes !== null, discoveredAt, now })
+  const limitedReasons = limitedDataReasons({ auditBlamed: auditBlamed, auditTotal: auditTotal, auditFetchedAt: auditFetchedAt, auditLong, auditFromQuotes: auditQuotes !== null, discoveredAt, now })
   const limitedDataLabel = limitedReasons.length > 0 ? (
     <InfoTooltip className="md-limited-data" width={240} text={limitedDataText(limitedReasons)}>
       <span className="md-limited-data-chip">Limited data</span>
@@ -508,11 +503,13 @@ function MintDetailContent({ url }: { url: string }) {
   const badgeLastNote = unavailable && !scorePending ? <span className="sr-only"> (last measured score)</span> : null
   const scoreTone = (c: string) => (unavailable ? 'var(--text3)' : c)
   // Status word: the shared rule of the wallet API `status` (utils/mintStatus.ts), so a mint the API calls
-  // `degraded` reads "Degraded" here as on its card (lnpay was degraded in the API but "Offline" here). The one
+  // `degraded` reads "Offline" here as on its card; here with for how long (U2, 2026-12-22). The one
   // input that can differ from the API is `online`: a live probe from this page is newer than the snapshot, and when
   // it succeeds the mint is Online even if the snapshot still says degraded.
   const status = mintStatus({ online: isOnline, degraded: !isOnline && knownMint?.degraded === true, archived: isArchived })
-  const statusLabel = mintStatusLabel(status)
+  const statusLabel = status === 'offline' || status === 'degraded'
+    ? offlineForText(knownMint?.offlineSince ?? knownMint?.lastOnlineAt, now)
+    : mintStatusLabel(status)
   const maintenanceLine = maintenanceNotice(knownMint?.maintenance, now)
   const unavailableInfo = unavailable ? unavailableHeadline({ since: knownMint?.offlineSince ?? knownMint?.lastOnlineAt, archived: knownMint?.archived === true, now }) : null
   const lastErrorText = sanitizeLastError(knownMint?.lastError)
@@ -642,7 +639,6 @@ function MintDetailContent({ url }: { url: string }) {
         isLoggedIn={isLoggedIn}
         isWatching={isWatching}
         toggleWatch={toggleWatch}
-        setShowWatchLoginModal={setShowWatchLoginModal}
         isNew={isNew}
         copiedLink={copiedLink}
         setCopiedLink={setCopiedLink}
@@ -682,7 +678,7 @@ function MintDetailContent({ url }: { url: string }) {
         version={version}
         isOutdated={isOutdated}
         disabledNuts={disabledNuts}
-        swaps={auditState === 'scored' && auditWindow ? { ok: auditWindow.total - Math.min(auditWindow.blamed ?? 0, auditWindow.total), total: auditWindow.total, days: auditWindow.days } : null}
+        swaps={auditState === 'scored' ? workedSwaps(audit, auditWindow) : null}
       />
 
       {/* The 30 daily bars, wide (2026-11-19 redesign, phase 4): the same data as the mint cards (/api/mints/known
@@ -709,7 +705,7 @@ function MintDetailContent({ url }: { url: string }) {
             onSelect={i => {
               const day = utcDayOfBar(i, knownMint.uptimeDaily30!.length, now)
               setHistoryFocus(f => ({ ...day, seq: (f?.seq ?? 0) + 1 }))
-              selectTab('history')
+              selectTab('history', false)
             }}
           />
           <div className="uptime-scale" aria-hidden="true">
@@ -750,7 +746,7 @@ function MintDetailContent({ url }: { url: string }) {
       </div>
 
       <div className={`md-body md-body-${activeTab}`}>
-        <div className="md-left" role="tabpanel" id="md-tabpanel" aria-labelledby={`md-tab-${activeTab}`}>
+        <div key={activeTab} className={`md-left${tabSwitched ? ' md-tab-in' : ''}`} role="tabpanel" id="md-tabpanel" aria-labelledby={`md-tab-${activeTab}`}>
 
           {activeTab === 'overview' && (
             <OverviewTab
@@ -845,9 +841,9 @@ function MintDetailContent({ url }: { url: string }) {
 
           {activeTab === 'audit' && (
             <AuditTab
-              auditCzLoading={auditCzLoading}
-              czView={czView}
-              czSyncNote={czSyncNote}
+              key={url}
+              loading={auditCzLoading || auditImfLoading}
+              view={auditView}
               now={now}
             />
           )}
@@ -880,6 +876,10 @@ function MintDetailContent({ url }: { url: string }) {
               reviewsPage={reviewsPage}
               reviewsTotalPages={reviewsTotalPages}
               goToReviewsPage={goToReviewsPage}
+              textReviewCount={textReviewCount}
+              ratingsOnly={ratingsOnly}
+              ratingsOpen={ratingsOpen}
+              toggleRatings={toggleRatings}
               summary={{
                 avg: tileAvgRating,
                 count: tileReviewCount,
@@ -897,9 +897,9 @@ function MintDetailContent({ url }: { url: string }) {
         <div className="md-right">
 
           {/* "How the 92 is made" (phase 4b): the score is in the strip, so no gauge here; the five parts, each with its source. */}
-          <ScoreBreakdownPanel scorePending={scorePending} scoreText={scoreText} limitedDataLabel={limitedDataLabel} unavailable={unavailable}
-            isNew={isNew} reliabilityBreakdownRows={reliabilityBreakdownRows} auditCapNote={auditCapNote} auditQuoteNote={auditQuoteNote}
-            excused={excused || null} storedAuditCapLine={storedAuditCapLine} storedCapLine={storedCapLine} onSelectTab={selectTab} />
+          {/* Not on phones (D1, owner 2026-12-22): "How it is made" in the strip opens the same content there. */}
+          {!isMobile && <ScoreBreakdownPanel scorePending={scorePending} scoreText={scoreText} limitedDataLabel={limitedDataLabel} unavailable={unavailable}
+            isNew={isNew} rows={scoreRows} />}
 
           {/* Lightning (report 2026-12-20, D4): the public node this mint is reached through. */}
           <LightningPanel url={url} now={now} />
@@ -925,14 +925,11 @@ function MintDetailContent({ url }: { url: string }) {
           isOnline={isOnline} copiedUrl={copiedUrl} setCopiedUrl={setCopiedUrl} dialogRef={dialogRef} onClose={closeQr} />
       )}
 
-      {showWatchLoginModal && (
-        <WatchLoginModal dialogRef={dialogRef} closeWatchLoginModal={closeWatchLoginModal} confirmWatchLogin={confirmWatchLogin} />
-      )}
-
       {showReliabilityBreakdown && (
         <ReliabilityBreakdownModal dialogRef={dialogRef} onClose={closeReliabilityBreakdown} reliabilityScore={reliabilityScore}
           scoreTone={scoreTone} scoreA11y={scoreA11y} scoreText={scoreText} badgeInfo={badgeInfo} tsInfo={tsInfo} badgeLastNote={badgeLastNote}
-          limitedDataLabel={limitedDataLabel} unavailable={unavailable} reliabilityBreakdownRows={reliabilityBreakdownRows} storedCapLine={storedCapLine} />
+          limitedDataLabel={limitedDataLabel} unavailable={unavailable} isNew={isNew}
+          rows={{ ...scoreRows, onSelectTab: tab => { closeReliabilityBreakdown(); selectTab(tab) } }} />
       )}
 
       {showReviewModal && (

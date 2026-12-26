@@ -92,6 +92,20 @@ describe('buildMonthlyReport', () => {
     expect(r.facts.joined).toBe(1)
   })
 
+  it('a mint cannot write free text into the upgrades, nor fill the list alone (audit run-6)', () => {
+    const v = (version: string, day: string) => ({ url: A, version, firstSeenAt: d(`2026-11-${day}T00:00:00Z`) })
+    const nov = buildMonthlyReport(base('2026-11', {
+      prev: october(),
+      mints: [mint(A, 'Alpha')],
+      days: [...days(A, '2026-11', () => ({ up: 288, score: 95 }))],
+      versions: [
+        { url: A, version: 'Nutshell/0.21.0-rc.1', firstSeenAt: d('2026-07-01T00:00:00Z') },
+        v('Nutshell/0.21.1 WARNING: withdraw your sats', '02'), v('Nutshell/0.21.2-Withdraw-your-sats', '03'), v('Nutshell/0.21.3-rcwithdraw', '04'),
+      ],
+    }))
+    expect(nov.software.upgrades.map(u => [u.from, u.to])).toEqual([['0.21.0-rc.1', '0.21.3']])
+  })
+
   it('the next month: movers by month mean, upgrades, NUT changes, came back, went quiet after 7 days', () => {
     const oct = october()
     const nov = buildMonthlyReport(base('2026-11', {

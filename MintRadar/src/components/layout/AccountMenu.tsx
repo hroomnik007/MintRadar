@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import { ChevronDown, ChevronUp, User } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Bell, ChevronDown, ChevronUp, Copy, Star, User } from 'lucide-react'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import type { NostrProfile } from '@/core/nostr/client'
 import { shortNpub, avatarInitial } from '@/utils/npub'
+import { useWatchlistStore } from '@/stores/watchlist.store'
+import { loadDb } from '@/core/nostr/lazy'
+import { hasConfirmedAlert } from '@/utils/notifyState'
+import { pluralize } from '@/utils/plural'
 
 type LoginMethod = 'nip07' | 'nsec' | 'remote-signer'
 
@@ -11,7 +15,7 @@ type LoginMethod = 'nip07' | 'nsec' | 'remote-signer'
 const METHOD_BADGE: Record<LoginMethod, string> = {
   nip07: 'Extension',
   nsec: 'nsec',
-  'remote-signer': 'Remote signer',
+  'remote-signer': 'Signer app',
 }
 
 // Logout glyph (same one the old Disconnect button used).
@@ -31,7 +35,7 @@ interface Props {
 }
 
 // Navbar account chip (avatar + name + chevron) that discloses a small panel:
-// name + login-method badge, copy-npub row, Log out. Disclosure pattern (button with
+// name + login-method badge, Watchlist, Alerts, copy-npub row (G4, 2026-12-22), Log out. Disclosure pattern (button with
 // aria-expanded / aria-controls) — deliberately not role="menu".
 export function AccountMenu({ profile, method, onLogout }: Props) {
   const { pathname } = useLocation()
@@ -42,6 +46,16 @@ export function AccountMenu({ profile, method, onLogout }: Props) {
   // URL that failed to load; a different URL (derived comparison) shows the image again.
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const watched = useWatchlistStore(s => s.mints.length)
+  // How many watched mints have an alert the server confirmed. Read when the menu opens (IndexedDB is not in the initial
+  // bundle, lazy.ts); null until then, and nothing is shown for it.
+  const [alertsOn, setAlertsOn] = useState<number | null>(null)
+  useEffect(() => {
+    if (!open) return
+    let stale = false
+    void loadDb().then(db => db.watchlist.toArray()).then(rows => { if (!stale) setAlertsOn(rows.filter(hasConfirmedAlert).length) }).catch(() => {})
+    return () => { stale = true }
+  }, [open, watched])
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) { clearTimeout(timerRef.current); timerRef.current = null }
@@ -145,8 +159,17 @@ export function AccountMenu({ profile, method, onLogout }: Props) {
             return method === 'nsec' ? <InfoTooltip text="Your key is held in this browser for this session" width={200}>{badge}</InfoTooltip> : badge
           })()}
         </div>
-        <button type="button" className="navbar-npub" title="Copy full npub" onClick={() => { void copyNpub() }}>
-          {copyLabel}
+        <Link to="/watchlist" className="navbar-account-row" onClick={() => close()}>
+          <Star size={16} aria-hidden="true" /><span>Watchlist</span>
+          <span className="navbar-account-val">{watched === 0 ? 'no mints yet' : pluralize(watched, 'mint')}</span>
+        </Link>
+        <Link to="/watchlist" className="navbar-account-row" onClick={() => close()}>
+          <Bell size={16} aria-hidden="true" /><span>Alerts</span>
+          <span className="navbar-account-val">{alertsOn === null ? '' : alertsOn === 0 ? 'off' : `on for ${alertsOn}`}</span>
+        </Link>
+        <button type="button" className="navbar-account-row" onClick={() => { void copyNpub() }}>
+          <Copy size={16} aria-hidden="true" /><span>Copy npub</span>
+          <span className="navbar-npub">{copyLabel}</span>
         </button>
         <span className="navbar-account-sr" aria-live="polite">
           {copyState === 'copied' ? 'npub copied' : copyState === 'failed' ? 'Copy failed' : ''}

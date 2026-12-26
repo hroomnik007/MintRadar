@@ -30,7 +30,7 @@
   font-size: inherit; line-height: 1.15; margin: 0;
 }
 .mint-detail .md-dh .md-name-h1 {
-  font-size: var(--fs-xl); font-weight: 650; line-height: 1.15; letter-spacing: -0.01em;
+  font-size: var(--fs-xl); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em;
   margin: 0; overflow-wrap: anywhere; min-width: 0;
 }
 .mint-detail .md-dh .md-status-inline { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; padding: 0; background: none; border: 0; }
@@ -50,7 +50,7 @@
 /* Five figures in one frame, thin rules between them. */
 .mint-detail .md-summary.md-strip {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr)); /* equal: "Latency From Nuremberg" keeps one line at 1440px */
   gap: 0;
   margin: 22px var(--page-pad) 0;
   padding: 0;
@@ -65,10 +65,10 @@
 }
 .mint-detail .md-strip .md-sc:first-child { border-left: 0; }
 .mint-detail .md-strip .md-sc-value {
-  font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 640; line-height: 1.1;
-  letter-spacing: -0.01em; color: var(--text); white-space: nowrap; padding: 0;
+  font-family: var(--font-display); font-size: var(--fs-num); font-weight: 680; font-stretch: 75%; line-height: 1.1;
+  letter-spacing: -0.02em; color: var(--text); white-space: nowrap; padding: 0;
 }
-.mint-detail .md-strip .md-sc-value.sm { font-size: var(--fs-md); font-weight: 600; white-space: normal; padding-top: 6px; }
+.mint-detail .md-strip .md-sc-value.sm { font-size: var(--fs-md); font-weight: 600; font-stretch: 100%; letter-spacing: 0; white-space: normal; padding-top: 6px; }
 .mint-detail .md-strip .md-strip-readout { font-size: var(--fs-readout); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; }
 .md-strip-unit { font-size: var(--fs-md); font-weight: 500; font-stretch: 100%; color: var(--text2); letter-spacing: 0; }
 .mint-detail .md-strip .md-sc-label {
@@ -107,6 +107,9 @@
 .md-trace .uptime-scale { margin-top: 6px; }
 
 .mint-detail .md-tabs { margin: 22px var(--page-pad) 0; padding: 0; }
+/* M4 (2026-12-22): the content of a newly picked tab fades in (0 under reduced motion, --d1). */
+.mint-detail .md-tab-in { animation: md-tab-in var(--d1) var(--eo); }
+@keyframes md-tab-in { from { opacity: 0; } }
 
 @media (max-width: 1100px) {
   .mint-detail .md-summary.md-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -115,27 +118,33 @@
 }
 @media (max-width: 768px) {
   .md-dh-main { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 14px; }
-  .mint-detail .md-dh .md-name-h1 { font-size: 24px; }
+  .mint-detail .md-dh .md-name-h1 { font-size: var(--fs-lg); }
   .mint-detail .md-dh .md-hdr-actions { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; margin-top: 12px; }
   .mint-detail .md-summary.md-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 18px; }
-  .mint-detail .md-strip .md-sc { padding: 14px 16px; border-left: 0; border-top: 1px solid var(--border); }
-  .mint-detail .md-strip .md-sc:nth-child(2n+1) { border-left: 1px solid var(--border); }
-  /* The score spans the first row: number, then its words beside it. */
-  .mint-detail .md-strip .md-sc-score {
-    grid-column: 1 / -1; border-top: 0; border-left: 0;
-    grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center;
-  }
-  .mint-detail .md-strip .md-sc-score .md-strip-readout { grid-row: 1 / span 2; }
-  .mint-detail .md-strip .md-sc-score .md-sc-label, .mint-detail .md-strip .md-sc-score .md-sc-sub { grid-column: 2; }
-  /* Five tiles after the score: the last one takes the full row. */
-  .mint-detail .md-strip .md-sc-swaps { grid-column: 1 / -1; border-left: 0; }
+  /* T1 (owner-approved 2026-12-22): three rows of two, in the order of the desktop strip (it was four, the score and the
+     swaps alone in a row). The numbers do not grow: the score 36px, the others 28px in the narrow face. */
+  .mint-detail .md-strip .md-sc { padding: 12px 14px; border-left: 0; border-top: 1px solid var(--border); }
+  .mint-detail .md-strip .md-sc:nth-child(2n) { border-left: 1px solid var(--border); }
+  .mint-detail .md-strip .md-sc:nth-child(-n+2) { border-top: 0; }
+  .mint-detail .md-strip .md-sc-value { font-size: var(--fs-xl); }
+  .mint-detail .md-strip .md-strip-readout { font-size: var(--fs-num); line-height: 30.8px; } /* the line of a 28px figure beside it */
+  .mint-detail .md-strip .md-sc-stars { font-size: var(--fs-label); }
   .md-trace { padding: 14px 16px 12px; }
   /* Five tabs side by side, no sideways scroll (owner, 2026-11-18). */
   .mint-detail .md-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; overflow: visible; }
+  /* P2 (owner-approved 2026-12-22): the tabs stay under the navbar while the page scrolls. The panel is at least the rest
+     of one screen tall, so a short tab can be scrolled up to them too (mintTabs.ts scrollTabsToTop). */
+  .mint-detail .md-tabs { position: sticky; top: var(--navbar-h); z-index: 20; background: var(--bg); }
+  .mint-detail .md-body { min-height: calc(100vh - var(--navbar-h) - 45px); min-height: calc(100svh - var(--navbar-h) - 45px); }
   .mint-detail .md-tabs .md-tab { padding: 12px 2px; text-align: center; font-size: var(--fs-sm); white-space: nowrap; min-width: 0; }
 }
 @media (max-width: 374px) {
   .mint-detail .md-tabs .md-tab { font-size: var(--fs-label); letter-spacing: -0.01em; }
+}
+/* 320px: "Nutshell 0.16.0" stays on one line. */
+@media (max-width: 359px) {
+  .mint-detail .md-strip .md-sc { padding-inline: 10px; }
+  .mint-detail .md-strip .md-strip-code { letter-spacing: -0.04em; }
 }
 /* "Open in Cashu.me" reads "Cashu.me" on phones, so the three actions fit one row. */
 .md-qb-short { display: none; }
@@ -199,7 +208,7 @@
   background: color-mix(in srgb, var(--red) 8%, transparent);
   border-color: color-mix(in srgb, var(--red) 30%, transparent);
 }
-.md-rb-capnote .md-rb-excused-ic { color: var(--red); font-weight: 700; }
+.md-rb-capnote .md-rb-excused-ic { color: var(--red); font-weight: 680; }
 /* Methodology 13: the audit part comes from our own quote check (amber, the colour of a part held back). */
 .md-rb-quotenote {
   background: color-mix(in srgb, var(--amber) 8%, transparent);
@@ -230,7 +239,7 @@
 }
 .mint-detail .md-hist-figs .md-hist-fig:first-child { border-left: 0; }
 .mint-detail .md-hist-figs .md-hist-fig-value {
-  font-family: var(--font-display); font-size: 36px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em;
+  font-family: var(--font-display); font-size: var(--fs-num); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em;
   line-height: 1.05; color: var(--text); display: flex; align-items: baseline; gap: 0; white-space: nowrap;
 }
 .mint-detail .md-hist-figs .md-hist-fig-tip { margin-left: 8px; align-self: center; }
@@ -258,7 +267,7 @@
 
 .md-events { list-style: none; margin: 0; padding: 0; }
 .md-ev {
-  display: grid; grid-template-columns: 76px 16px minmax(0, 1fr) auto; gap: 12px; align-items: start;
+  display: grid; grid-template-columns: 76px 16px minmax(0, 1fr); gap: 12px; align-items: start;
   padding: 11px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm);
 }
 .md-ev:first-child { border-top: 0; }
@@ -268,7 +277,6 @@
 .md-ev-text b { font-weight: 600; }
 .md-ev-code { font-family: var(--font-mono); font-size: var(--fs-label); }
 .md-ev-why { display: block; color: var(--text2); font-size: var(--fs-xs); margin-top: 2px; }
-.md-ev-kind { color: var(--text2); font-size: var(--fs-xs); white-space: nowrap; }
 /* The outage of the day picked on the "Last 30 days" bars (owner, 2026-11-26): a red wash and a red rule on the left,
    the row widened into the panel padding so the text does not move. */
 .md-ev.md-ev-focus {
@@ -289,9 +297,8 @@
 }
 @media (max-width: 640px) {
   .mint-detail .md-hist-figs .md-hist-fig { padding: 14px 16px; }
-  .mint-detail .md-hist-figs .md-hist-fig-value { font-size: 30px; }
+  .mint-detail .md-hist-figs .md-hist-fig-value { font-size: var(--fs-xl); }
   .md-ev { grid-template-columns: 60px 12px minmax(0, 1fr); }
-  .md-ev-kind { grid-column: 3; }
 }
 
 /* ── 2026-11-19 redesign, phase 4d: NUTs ───────────────────────────────────────────────────────────────────────────
@@ -360,12 +367,11 @@
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; align-items: center; margin: 14px 0 6px;
 }
 .au-headline-n {
-  font-family: var(--font-display); font-size: 56px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em;
+  font-family: var(--font-display); font-size: var(--fs-readout); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em;
   line-height: 1; color: var(--accent);
 }
 .au-headline-n.au-verdict-bad { color: var(--red); }
-.mint-detail .au-headline .au-verdict-text strong { font-size: var(--fs-lg); font-weight: 620; }
-.mint-detail .au-headline .au-verdict-hint { font-size: var(--fs-sm); color: var(--text2); }
+.mint-detail .au-headline .au-verdict-text strong { font-size: var(--fs-lg); font-weight: 600; }
 
 .mint-detail .md-audit .au-figures {
   margin: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r);
@@ -376,7 +382,7 @@
 .mint-detail .md-audit .au-dir { padding: 16px 20px; border-left: 1px solid var(--border); gap: 4px; }
 .mint-detail .md-audit .au-figures > .au-dirs:first-child > .au-dir:first-child { border-left: 0; }
 .mint-detail .md-audit .au-dir-value {
-  font-family: var(--font-display); font-size: 36px; font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1.05;
+  font-family: var(--font-display); font-size: var(--fs-num); font-weight: 680; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1.05;
 }
 .mint-detail .md-audit .au-dir-value small { font-family: var(--font-body); font-stretch: 100%; font-size: var(--fs-md); font-weight: 500; color: var(--text2); letter-spacing: 0; }
 .mint-detail .md-audit .au-dir-label { order: 2; font-size: var(--fs-sm); font-weight: 500; color: var(--text); }
@@ -401,10 +407,10 @@
 }
 @media (max-width: 640px) {
   .mint-detail .au-verdict.au-headline { gap: 6px 14px; align-items: start; }
-  .au-headline-n { font-size: 48px; }
-  .mint-detail .au-headline .au-verdict-text strong { font-size: 18px; }
+  .au-headline-n { font-size: var(--fs-num); }
+  .mint-detail .au-headline .au-verdict-text strong { font-size: var(--fs-md); }
   .mint-detail .md-audit .au-dir { padding: 14px 16px; }
-  .mint-detail .md-audit .au-dir-value { font-size: 30px; }
+  .mint-detail .md-audit .au-dir-value { font-size: var(--fs-xl); }
 }
 .md-audit-two.md-audit-one { grid-template-columns: minmax(0, 1fr); }
 /* The narrowest phones: two figures per row leave ~110px of text, so the tiles pad less and the labels may wrap. */
@@ -438,17 +444,22 @@
 .md-rv-toggle { display: inline-flex; gap: 8px; align-items: center; color: var(--text2); font-size: var(--fs-sm); cursor: pointer; min-height: 32px; }
 .md-rv-toggle input { accent-color: var(--action); width: 16px; height: 16px; margin: 0; }
 .mint-detail .md-rv-list .review-comment { font-size: var(--fs-md); max-width: 70ch; }
-.mint-detail .md-rv-list .review-no-comment { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--text3); }
 .mint-detail .md-rv-list .reviews-pagination { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 16px; }
 .reviews-page-of { font-size: var(--fs-sm); color: var(--text2); }
 @media (max-width: 1100px) { .md-rv { grid-template-columns: minmax(0, 1fr); } }
 /* Stars and date on one line, the date in the text face (it was mono under the stars). */
 .mint-detail .md-rv-list .review-meta { flex-direction: row; align-items: baseline; gap: 10px; }
+/* Phones: the stars and the date on their own line under the name (at 13px the npub ran under the stars). */
+@media (max-width: 480px) {
+  .mint-detail .md-rv-list .review-card-header { flex-wrap: wrap; row-gap: 4px; }
+  .mint-detail .md-rv-list .review-author { flex: 1 1 calc(100% - 60px); }
+  .mint-detail .md-rv-list .review-meta { flex: 1 1 100%; margin-left: 46px; }
+}
 .mint-detail .md-rv-list .review-date { font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text2); }
 
 
 /* 2026-12-16: at 360 px and less the 2 x 2 figures get a smaller number so "386 ms" and its ⓘ fit a 140 px cell. */
 @media (max-width: 360px) {
   .mint-detail .md-hist-figs .md-hist-fig { padding: 12px 12px; }
-  .mint-detail .md-hist-figs .md-hist-fig-value { font-size: 26px; }
+  .mint-detail .md-hist-figs .md-hist-fig-value { font-size: var(--fs-xl); }
 }

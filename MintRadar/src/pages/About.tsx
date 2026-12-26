@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import { CopyTextButton } from '@/components/mint/CopyTextButton'
+import { hashTargetId } from '@/hooks/useDocPageScroll'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
@@ -14,7 +15,7 @@ import './About.css'
 const REPO_URL = 'https://github.com/hroomnik007/MintRadar'
 const NPUB = 'npub1zatej55x47xzhnw06yarqr5ugz7y5el8vygcckek24e5qmrtx77qnmd6rg'
 const NIP05 = 'wildcitizen7@mintradar.org'
-const PRIVACY_UPDATED = '13 December 2026'
+const PRIVACY_UPDATED = '25 December 2026'
 const RULES_UPDATED = '17 October 2026'
 
 // Scrolls the element named by the URL hash into view and moves keyboard focus to it. The
@@ -23,7 +24,7 @@ const RULES_UPDATED = '17 October 2026'
 // repeated once the web fonts are in because they re-wrap the text above the target.
 function useHashScroll(hash: string): void {
   useEffect(() => {
-    const id = decodeURIComponent(hash.replace(/^#/, ''))
+    const id = hashTargetId(hash)
     if (!id) return
     let cancelled = false
     const go = (focus: boolean): void => {
@@ -76,7 +77,8 @@ export default function About() {
             signals: how a mint is running (Reliability Score, from uptime, audit results, supported NUTs, software
             version and published contact), and what other people say about it (Community Rating, from NIP-87 reviews
             posted on Nostr). We do not verify reviewers or what they claim; how reviews from a mint&apos;s own operator are
-            handled is on the <Link to="/methodology#reviews">Methodology</Link> page.
+            handled is on the <Link to="/methodology#reviews">Methodology</Link> page. MintRadar is built on Cashu and on
+            NIP-87, the Nostr standard for announcing and reviewing mints.
           </p>
           <p>
             A mint can run perfectly and still lose your funds; the <Link to="/learn">Learn section</Link> explains
@@ -91,7 +93,7 @@ export default function About() {
             <strong>How we check.</strong> Every 5 minutes our server in {PROBE_LOCATION}, Germany asks each tracked
             mint for its <code>/v1/info</code>. Latency is measured from that server and can differ from what you see.
             Audit data comes from third-party services and can be out of date; when it is, we say so. cashu.info
-            feeds the audit part of the Reliability Score and is the audit data shown on a mint&apos;s Audit tab. Some mints sit behind firewalls that challenge automated requests; such a mint may work in your wallet
+            and IMF (audit.imf.gg) feed the audit part of the Reliability Score and are the audit data shown on a mint&apos;s Audit tab. Some mints sit behind firewalls that challenge automated requests; such a mint may work in your wallet
             and still show up here as offline, or fail to be listed.
           </p>
           <p>
@@ -131,7 +133,7 @@ export default function About() {
             <li>
               <strong>Server logs:</strong> the web server keeps ordinary access logs. A line records your IP
               address, the time, the page you asked for, the response status, and the user agent and referrer your
-              browser sent. We keep them to debug errors and spot abuse. They are not combined with anything else,
+              browser sent, and whether another website started the request. We keep them to debug errors and spot abuse. They are not combined with anything else,
               and they are not sold or shared. The IP address is not anonymised. Logs are kept about 14 days.
             </li>
             <li>
@@ -162,7 +164,8 @@ export default function About() {
               <strong>Your browser contacts some services directly,</strong> and they see your IP address: Nostr
               relays, a mint when you test latency or inspect a token from a mint we do not track, the online mints you compare (Compare measures
               their latency from your browser when it opens), the host of your own profile picture, cashu.me
-              when you click &ldquo;Open in cashu.me&rdquo;, and a remote signer&rsquo;s pairing relays. Mint icons,
+              when you click &ldquo;Open in cashu.me&rdquo;, a remote signer&rsquo;s pairing relays, and,
+              when you log in to a remote signer with a NIP-05 address (name@domain), that domain. Mint icons,
               NIP-05 checks and Token Inspector checks of mints we track go through our server (it relays the mint&rsquo;s
               public info and keys and the spent-check values, never the token itself). A review loads the author&rsquo;s https profile picture from their Nostr profile; if it fails, the initial stays. That host sees your IP address.
             </li>

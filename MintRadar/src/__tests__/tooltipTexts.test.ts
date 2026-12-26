@@ -96,10 +96,15 @@ describe('numbers in the built texts equal their sources', () => {
     expect(numbers(T.newMintBadgeText())).toEqual([NEW_MINT_RELIABILITY_CAP, NEW_MINT_MAX_DAYS])
     expect(numbers(T.newMintCapNote())).toEqual([NEW_MINT_RELIABILITY_CAP, NEW_MINT_MAX_DAYS])
   })
-  it('payout-failure cap line (methodology 12): the counts, the window and the cap', () => {
+  it('failed-swaps cap line (methodology 12, 15): the counts, the window and the cap', () => {
     const t = T.auditFailingCapText(7, 12)
     expect(t.strong).toBe("7 of 12 test swaps failed on the mint's side")
     expect(numbers(t.rest)).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_FAILING_CAP])
+    expect(T.noWithdrawalText(24, 28).strong).toBe('0 of 24 test withdrawals succeeded')
+    expect(numbers(T.noWithdrawalText(24, 28).rest)).toEqual([28, AUDIT_FAILING_CAP])
+    expect(numbers(T.auditFailingCapText(30, 40, 28).rest)).toEqual([28, AUDIT_FAILING_CAP])
+    expect(T.failedPayoutsPillText(6, 'deposit')).toEqual({ lead: '6 failed', tail: 'deposits' })
+    expect(T.failedPayoutsPillText(1, 'payout')).toEqual({ lead: '1 failed', tail: 'payout' })
     expect(t.link).toBe('See them on Audit')
   })
   it('outdated-software text', () => expect(T.outdatedSoftwareText()).toContain('two or more minor versions'))
@@ -110,12 +115,12 @@ describe('numbers in the built texts equal their sources', () => {
     expect(numbers(T.depositsTileText())).toEqual([T.AUDIT_WINDOW_DAYS])
     expect(numbers(T.withdrawalsTileText())).toEqual([T.AUDIT_WINDOW_DAYS])
   })
-  it('cashu.info view text: the score takes the worse of two windows; the 30-day tab view is not a score input', () => {
-    expect(T.cashuInfoViewText()).toBe('The Reliability Score takes the worse result of two cashu.info windows: the last 7 days and up to 28 days. The Audit tab can also show the last 30 days of swaps; that view is not an input to the score.')
-    expect(numbers(T.cashuInfoViewText())).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_LONG_WINDOW_DAYS, 30])
+  it('Audit tab text: the score takes the worse of two windows; the 30-day tab view is not a score input', () => {
+    expect(T.auditViewText()).toBe('Real test swaps by two auditors, cashu.info and IMF (audit.imf.gg), added up. The Reliability Score counts both: the worse of the last 7 days and up to 28 days. The 30-day view is not part of it.')
+    expect(numbers(T.auditViewText())).toEqual([T.AUDIT_WINDOW_DAYS, AUDIT_LONG_WINDOW_DAYS, 30])
   })
   it('Audit tab texts do not name audit.8333.space (no longer shown)', () => {
-    expect(T.cashuInfoViewText()).not.toMatch(/8333/)
+    expect(T.auditViewText()).not.toMatch(/8333/)
     expect(T.auditNoDataText()).not.toMatch(/8333/)
   })
   it('More alerts note: ratio, window, minors, cooldowns', () => {
@@ -148,10 +153,10 @@ const BUILT: Record<string, string> = {
   versionRowText: T.versionRowText(), contactRowText: T.contactRowText(), reviewSurgeText: T.reviewSurgeText(),
   HIDE_TEST_MINTS_TEXT: T.HIDE_TEST_MINTS_TEXT, outdatedSoftwareText: T.outdatedSoftwareText(),
   TRACKING_HISTORY_TEXT: T.TRACKING_HISTORY_TEXT,
-  REVIEWS_NIP87_TEXT: T.REVIEWS_NIP87_TEXT, SIGNATURE_CHECK_TEXT: T.SIGNATURE_CHECK_TEXT, INPUT_FEE_TEXT: T.INPUT_FEE_TEXT, FEE_PER_COIN_TEXT: T.FEE_PER_COIN_TEXT, KEYSET_FEE_TEXT: T.KEYSET_FEE_TEXT,
+  REVIEWS_HINT_TEXT: T.REVIEWS_HINT_TEXT, REVIEWS_NIP87_TEXT: T.REVIEWS_NIP87_TEXT, SIGNATURE_CHECK_TEXT: T.SIGNATURE_CHECK_TEXT, INPUT_FEE_TEXT: T.INPUT_FEE_TEXT, FEE_PER_COIN_TEXT: T.FEE_PER_COIN_TEXT, KEYSET_FEE_TEXT: T.KEYSET_FEE_TEXT,
   compareAuditSuccessText: T.compareAuditSuccessText(), sameOperatorText: T.sameOperatorText(['alpha.mint.example', 'twin.mint.example']),
   depositsTileText: T.depositsTileText(), withdrawalsTileText: T.withdrawalsTileText(),
-  cashuInfoViewText: T.cashuInfoViewText(), auditNoDataText: T.auditNoDataText(),
+  auditViewText: T.auditViewText(), auditNoDataText: T.auditNoDataText(),
   moreAlertsNote: T.moreAlertsNote(), KEYSETS_HINT: T.KEYSETS_HINT, newMintBadgeText: T.newMintBadgeText(), newMintCapNote: T.newMintCapNote(), OPERATOR_REVIEW_NOTE: T.OPERATOR_REVIEW_NOTE, operatorExcludedText: T.operatorExcludedText(2),
   nhiOnlineSetText: nhiOnlineSetText(), nhiOnlineRowText: nhiOnlineRowText(26), nhiReliabilityRowText: nhiReliabilityRowText(),
   nhiAdvancedRowText: nhiAdvancedRowText(),

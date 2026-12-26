@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLearnProgress } from '@/hooks/useLearnProgress'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import { useParams, useNavigate, Link, Navigate } from 'react-router-dom'
@@ -6,6 +6,7 @@ import { LEARN_MODULES } from '@/constants/learnModules'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { BackLink } from '@/components/BackLink'
 import { LEARN_MODULE_NOT_FOUND_TITLE, learnModuleTitle } from '@/utils/pageMeta'
+import { LearnRail, SectionsReader, type LearnSection } from '@/pages/learn/LearnRail'
 import './LearnModule.css'
 
 const MODULE_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
@@ -25,7 +26,9 @@ const lazyFallback = (
 export default function LearnModule() {
   const { moduleId } = useParams<{ moduleId: string }>()
   const navigate = useNavigate()
-  const { markRead } = useLearnProgress()
+  const { read, markRead } = useLearnProgress()
+  // The headings of the open module, read when its text is there (LearnRail).
+  const [sections, setSections] = useState<LearnSection[]>([])
   const endRef = useRef<HTMLDivElement | null>(null)
 
   const sorted = [...LEARN_MODULES].sort((a, b) => a.order - b.order)
@@ -72,14 +75,19 @@ export default function LearnModule() {
   const next = index < sorted.length - 1 ? sorted[index + 1] : null
 
   return (
-    <div className="learn-module-page">
+    <div className="learn-module-page has-rail">
+      <LearnRail modules={sorted} current={mod.id} sections={sections} read={read} />
       <article className="learn-module">
       {/* 2026-11-19 redesign (phase 6b): "All modules", where the reader is in the course, and "Next, module N". */}
       <BackLink to="/learn" className="learn-back-link" label="All modules" />
       <p className="learn-kicker">Module {mod.order} of {sorted.length}, {mod.readingMinutes} {mod.readingMinutes === 1 ? 'minute' : 'minutes'}</p>
 
+      {/* E2: on phones five parts show where the reader is (the line above says it in words). */}
+      <div className="learn-parts" aria-hidden="true">{sorted.map(m => <i key={m.id} className={m.order <= mod.order ? 'on' : ''} />)}</div>
+
       <Suspense fallback={lazyFallback}>
         <ModuleComponent />
+        <SectionsReader key={mod.id} onSections={setSections} />
       </Suspense>
 
       <div className="learn-module-nav" ref={endRef}>

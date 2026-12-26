@@ -62,16 +62,16 @@ for (const width of [1440, 390]) {
   })
 }
 
-test('1440px: two columns; Status, Method, Reliability left and Unit, Software, Hide right, in reading order', async ({ page }) => {
+test('1440px: two rows; Status, Method, Reliability on top and Unit, Software, Hide below, in reading order', async ({ page }) => {
   await open(page, 1440)
-  const [status, method, rel, unit, sw, hide] = await tops(page, ['.fp-col:nth-child(1) .fp-group:nth-child(1)', '.fp-col:nth-child(1) .fp-group:nth-child(2)', '.fp-col:nth-child(1) .fp-group:nth-child(3)', '.filter-unit-chip', '.filter-software-chip', '.filter-outdated-check'])
-  expect(status!.y).toBeLessThan(method!.y)
-  expect(method!.y).toBeLessThan(rel!.y)
-  expect(unit!.y).toBeLessThan(sw!.y)
-  expect(sw!.y).toBeLessThan(hide!.y)
-  expect(unit!.x).toBeGreaterThan(status!.x + status!.width / 2)
-  await expect(page.locator('.fp-col:nth-child(1) .fp-label')).toHaveText(['Status', 'Method', 'Reliability'])
-  await expect(page.locator('.fp-col:nth-child(2) .fp-label')).toHaveText(['Unit', 'Software', 'Hide'])
+  const [status, method, rel, unit, sw, hide] = await tops(page, ['.fp-row:nth-child(1) .fp-group:nth-child(1)', '.fp-row:nth-child(1) .fp-group:nth-child(2)', '.fp-row:nth-child(1) .fp-group:nth-child(3)', '.filter-unit-chip', '.filter-software-chip', '.filter-outdated-check'])
+  expect(status!.x).toBeLessThan(method!.x)
+  expect(method!.x).toBeLessThan(rel!.x)
+  expect(unit!.x).toBeLessThan(sw!.x)
+  expect(sw!.x).toBeLessThan(hide!.x)
+  expect(unit!.y).toBeGreaterThan(status!.y + status!.height - 1)
+  await expect(page.locator('.fp-row:nth-child(1) .fp-label')).toHaveText(['Status', 'Method', 'Reliability'])
+  await expect(page.locator('.fp-row:nth-child(2) .fp-label')).toHaveText(['Unit', 'Software', 'Hide'])
 })
 
 test('390px: one column in the order Status, Unit, Method, Software, Reliability, Hide; the foot is Reset + Show', async ({ page }) => {

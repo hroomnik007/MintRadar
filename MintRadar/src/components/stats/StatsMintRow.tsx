@@ -35,7 +35,7 @@ export function StatsMintRow({ mint, name, value, valueColor, sub, chip, bars = 
       to={`/mint/${encodeURIComponent(mint.url)}`}
       state={FROM_STATS}
       onClick={rememberStatsScroll}
-      className="nut-modal-row stats-mrow"
+      className={`nut-modal-row stats-mrow${bars ? '' : ' stats-mrow--plain'}`}
     >
       <MintFavicon url={mint.url} name={name} iconUrl={mint.iconUrl ?? null} size={22} />
       <span className="stats-mrow-name"><MintNameWithDot name={name} online={mint.online ?? null} />{sub && <span className="stats-mrow-sub">{sub}</span>}</span>

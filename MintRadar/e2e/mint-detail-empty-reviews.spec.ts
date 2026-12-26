@@ -35,6 +35,11 @@ test.describe('Empty reviews (no rating and no comment) are omitted', () => {
   test('cards and chips exclude empty events; no Show/Hide line', async ({ page }) => {
     await open(page, MIXED)
     await expect(line(page)).toHaveCount(0)
+    // D4 (2026-12-22): the ratings without words are one row under the written reviews.
+    await expect(cards(page)).toHaveCount(2)
+    const row = page.locator('.md-rv-ratings-btn')
+    await expect(row).toHaveAttribute('aria-expanded', 'false')
+    await row.click()
     await expect(cards(page)).toHaveCount(3)
     await expect(page.locator('.reviews-filter-chip', { hasText: 'All' })).toHaveText('All 3')
   })
@@ -55,13 +60,13 @@ test.describe('Empty reviews (no rating and no comment) are omitted', () => {
 })
 
 test.describe('Audit row without audit data', () => {
-  test('breakdown row says "No cashu.info audit data: neutral"; Audit tab text unchanged', async ({ page }) => {
+  test('breakdown row says "No audit data: neutral"; Audit tab text unchanged', async ({ page }) => {
     await open(page, ['rated'], { auditNMints: null, auditNMelts: null, auditRecentTotal: null, auditRecentErrors: null, auditCheckedAt: null, auditSyncedAt: null, auditCzTotal: null, auditCzBlamed: null, auditCzFetchedAt: null })
     const mobile = page.viewportSize()!.width <= 768
     // The breakdown is in the Overview side column (Overview only since the 2026-11-19 redesign), or the dialog on phones.
     if (!mobile) await page.locator('.md-tab', { hasText: /^Overview/ }).click()
     if (mobile) await page.locator('.md-sc-score-link').click()
-    const row = page.getByText('No cashu.info audit data: neutral', { exact: true }).locator('visible=true')
+    const row = page.getByText('No audit data: neutral', { exact: true }).locator('visible=true')
     await expect(row.first()).toBeVisible()
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/audit-row-${page.viewportSize()!.width}.png` })
     if (mobile) await page.keyboard.press('Escape')

@@ -89,7 +89,7 @@ test.describe('Audit data freshness', () => {
     await expect(page.getByText('No audit data available for this mint.')).toBeVisible()
     await expect(page.locator('.audit-stale-notice')).toHaveCount(0)
     await expect((await onOverview(page)).locator('.rb-row-note')).toHaveCount(0)
-    await expect((await onOverview(page)).locator('.rb-row-detail').first()).toHaveText('No cashu.info audit data: neutral')
+    await expect((await onOverview(page)).locator('.rb-row-detail').first()).toHaveText('No audit data: neutral')
     await shot(page, 'no-data')
   })
 })

@@ -138,7 +138,7 @@ export function uptimeRowTooltip(stored: StoredScoreBreakdown | null | undefined
   ].join(' ')
 }
 export function auditRowText(): string {
-  return `Swaps without a failure cashu.info blames on this mint, out of all its swaps; the worse of the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days counts. Under ${AUDIT_MIN_SAMPLES} swaps: neutral ${AUDIT_NEUTRAL} of ${AUDIT_POINTS}. No recent data: our quote check, at most ${QUOTE_FALLBACK_MAX}.`
+  return `Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days counts. Under ${AUDIT_MIN_SAMPLES} swaps: neutral ${AUDIT_NEUTRAL} of ${AUDIT_POINTS}. No recent data: our quote check, at most ${QUOTE_FALLBACK_MAX}.`
 }
 export const NUT_ROW_TEXT = 'Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.'
 export function versionRowText(): string {
@@ -158,11 +158,15 @@ export const CHECK_SPENT_NOTE = '“Check if spent” asks the mint whether thes
 export const OPEN_IN_WALLET_NOTE = 'Open in cashu.me puts the token in the link; the wallet may keep it in its history.'
 export const PAYMENT_REQUEST_PRIVACY_TEXT = 'Decoded in your browser. Nothing you paste here is sent anywhere.'
 
+/** Tools, Stuck payment check: the ⓘ after the title (meltQuoteCheck.ts; relay rules in backend/src/mintRelay.ts). */
+export const STUCK_PAYMENT_PRIVACY_TEXT = 'Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer.'
+
 /** Compare modal, Backup row. */
 export const COMPARE_BACKUP_TEXT = 'Whether this mint supports NUT-09, letting wallets restore coins after data loss.'
 
-/** Reviews tab: Reviews · NIP-87. */
-export const REVIEWS_NIP87_TEXT = 'Anyone can create a key, so ratings can be inflated. Treat them as a hint, not proof.'
+/** Reviews tab: the visible sentence of the summary (X1, 2026-12-22) and the ⓘ beside it. */
+export const REVIEWS_HINT_TEXT = 'Anyone can post a review. Treat ratings as a hint, not proof.'
+export const REVIEWS_NIP87_TEXT = 'Reviews are signed Nostr events (NIP-87): you can check who wrote one and that nobody changed it, not that it is true. Anyone can create a key, so ratings can be inflated.'
 
 /** Tools: the signature check of the Token Inspector. */
 export const SIGNATURE_CHECK_TEXT = "Checks each proof's signature proof (NUT-12 DLEQ), when it has one. A pass means this mint signed it. It does not show the token is unspent or the mint is reliable."
@@ -193,7 +197,7 @@ export const KEYSET_LEGACY_TEXT = 'An older id format the mint still lists.'
 /** Compare modal. */
 export const INPUT_FEE_TEXT = "Fee per 1000 coins spent, from the active keyset of the mint's main unit (NUT-02 input_fee_ppk). \"free\" = none, n/a = not reported."
 export function compareAuditSuccessText(): string {
-  return `Last ${AUDIT_WINDOW_DAYS} days from cashu.info; only failures attributed to the mint count. n/a below ${AUDIT_MIN_SAMPLES} swaps. Not a solvency or reserves signal.`
+  return `Last ${AUDIT_WINDOW_DAYS} days from cashu.info and IMF; only failures attributed to the mint count. n/a below ${AUDIT_MIN_SAMPLES} swaps. Not a solvency or reserves signal.`
 }
 
 /** Compare modal, NUT Support row: what a green and a grey chip mean. A chip is green when the NUT's key is present in the
@@ -210,22 +214,22 @@ export function sameOperatorText(hosts: readonly string[]): string {
   return `Same public key as ${hosts.join(', ')}. Kept as separate mints.`
 }
 
-/** cashu.info tiles (Mint Detail > Audit). */
+/** Swap tiles (Mint Detail > Audit); both audits. */
 export function depositsTileText(days: number = AUDIT_WINDOW_DAYS): string {
-  return `Deposits into this mint (mint operations) in the last ${days} days, counted by cashu.info: successful of all.`
+  return `Deposits into this mint (mint operations) in the last ${days} days: successful of all.`
 }
 export function withdrawalsTileText(days: number = AUDIT_WINDOW_DAYS): string {
-  return `Withdrawals from this mint (melt operations) in the last ${days} days, counted by cashu.info: successful of all.`
+  return `Withdrawals from this mint (melt operations) in the last ${days} days: successful of all.`
 }
 
-/** Audit tab: the ⓘ of the cashu.info view. */
-export function cashuInfoViewText(): string {
-  return `The Reliability Score takes the worse result of two cashu.info windows: the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days. The Audit tab can also show the last 30 days of swaps; that view is not an input to the score.`
+/** Audit tab: the ⓘ of the panel. */
+export function auditViewText(): string {
+  return `Real test swaps by two auditors, cashu.info and IMF (audit.imf.gg), added up. The Reliability Score counts both: the worse of the last ${AUDIT_WINDOW_DAYS} days and up to ${AUDIT_LONG_WINDOW_DAYS} days. The 30-day view is not part of it.`
 }
 
 /** Audit tab: the ⓘ of the "No audit data" panel. */
 export function auditNoDataText(): string {
-  return `Audit stats come from cashu.info, which runs test swaps through mints. It has no data for this mint; the Reliability Score then counts the audit part as neutral.`
+  return `Audit stats come from cashu.info and IMF, which run test swaps between mints. Neither has data for this mint; the Reliability Score then counts the audit part as neutral.`
 }
 
 /** Mint Detail > Keysets: the visible line under the title (it replaced the tooltip). */
@@ -240,13 +244,22 @@ export function newMintCapNote(): string {
 }
 
 /**
- * Mint Detail "How the N is made": the red line under the Audit row when most of the 7-day swaps failed on the mint's
+ * Mint Detail "How the N is made": the red line under the Audit row when most swaps of a window (`days`) failed on the mint's
  * side (methodology 12, owner-approved mockup 2026-12-14). `blamed` is already clamped to `total`.
  */
-export function auditFailingCapText(blamed: number, total: number): { strong: string; rest: string; link: string } {
+export function auditFailingCapText(blamed: number, total: number, days: number = AUDIT_WINDOW_DAYS): { strong: string; rest: string; link: string } {
   return {
     strong: `${blamed} of ${total} test swaps failed on the mint's side`,
-    rest: ` in the last ${AUDIT_WINDOW_DAYS} days. When most payouts fail, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
+    rest: ` in the last ${days} days. When most swaps fail, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
+    link: 'See them on Audit',
+  }
+}
+
+/** The same red line when no withdrawal of the long window went through (methodology 16). */
+export function noWithdrawalText(tried: number, days: number): { strong: string; rest: string; link: string } {
+  return {
+    strong: `0 of ${tried} test withdrawals succeeded`,
+    rest: ` in the last ${days} days. When no withdrawal goes through, the score is capped at ${AUDIT_FAILING_CAP}, whatever the other parts give.`,
     link: 'See them on Audit',
   }
 }
@@ -263,15 +276,19 @@ export function auditQuoteFallbackText(ok: number, total: number, ageDays: numbe
 }
 
 /**
- * Mints card: the red pill after the units when cashu.info blamed swaps on the mint in the last 7 days (2026-12-14).
+ * Mints card: the red pill after the units when swaps were blamed on the mint in the last 7 days (2026-12-14).
  * Two parts: the card drops `tail` from view when the foot has no room for it (the tooltip says it in full).
  */
-export function failedPayoutsPillText(blamed: number): { lead: string; tail: string } {
-  return { lead: `${blamed} failed`, tail: blamed === 1 ? 'payout' : 'payouts' }
+export function failedPayoutsPillText(blamed: number, kind: 'deposit' | 'payout' | 'swap' = 'swap'): { lead: string; tail: string } {
+  return { lead: `${blamed} failed`, tail: blamed === 1 ? kind : `${kind}s` }
 }
 export function failedPayoutsTooltip(blamed: number, total: number): string {
-  return `${blamed} of ${total} cashu.info test swaps in the last ${AUDIT_WINDOW_DAYS} days failed on the mint's side. Details on the mint's Audit tab.`
+  return `${blamed} of ${total} test swaps in the last ${AUDIT_WINDOW_DAYS} days failed on the mint's side. Details on the mint's Audit tab.`
 }
+
+/** Mint card and list: the operator switched withdrawals (NUT-05) off. */
+export const WITHDRAWALS_OFF_LABEL = 'Withdrawals off'
+export const WITHDRAWALS_OFF_TEXT = 'The operator has switched off withdrawals, so ecash held here cannot be paid out over Lightning. Open the mint to see if the operator left a message.'
 
 /** Mint Detail > Reviews: the visible line that explains the "Operator" badge (it replaced the badge's tooltip). */
 export const OPERATOR_REVIEW_NOTE = "Operator: a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. Reviews from such a key are not counted."
@@ -328,8 +345,6 @@ export function auditTooOldDetail(days: number = AUDIT_WINDOW_DAYS): string {
 export function outagesCountLabel(count: number | null, days: number = OUTAGES_WINDOW_DAYS): string {
   return `${count === 1 ? 'Outage' : 'Outages'} in ${days} days`
 }
-/** H1 (report 1216c, 2026-12-16): the second line of the "No outages" row in History > What happened. */
-export const NO_OUTAGES_ROW_TEXT = 'The mint answered every 5-minute check that counts as an outage.'
 
 export function noOutagesText(days: number = OUTAGES_WINDOW_DAYS): string {
   return `No outages in the last ${days} days.`
@@ -340,15 +355,15 @@ export function cooldownUnit(minutes: number): string {
   if (minutes === 60) return 'hour'
   return minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} minutes`
 }
-/** The visible line above the Watchlist cards; the explainer below is its ⓘ (owner, 2026-12-17). */
-export const WATCHLIST_NOTIFY_LABEL = 'Alerts come as Nostr private messages'
-/** Explainer above the Watchlist cards, behind the ⓘ of WATCHLIST_NOTIFY_LABEL. */
+/** Explainer above the Watchlist cards, behind the ⓘ of the alerts line (AlertsSummary). */
 export function watchlistNotifyExplainer(dailyCap: number = DM_DAILY_CAP): string {
   // Short (owner, 2026-11-20: the three-sentence version was too long). Matches the server (backend
   // notificationLimits.ts): DM_DAILY_CAP per 24-hour window; key and fee change DMs go to anyone with an alert on. The
   // once-an-hour limit per direction is an anti-spam rule of the server, not something to read before turning one on.
   return `Optional alerts come as Nostr private messages, at most ${dailyCap} a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.`
 }
+/** Notice when a star changed but the list on the relays exists and could not be read, so nothing was published. */
+export const WATCHLIST_UNREADABLE_NOTICE = 'Your saved watchlist could not be read, so this change is only on this device.'
 /** Notice after a failed unsubscribe on removing a watched mint. */
 export function notifyStopNotice(name: string, days: number = NOTIFICATION_RETENTION_DAYS): string {
   return `Couldn't turn off notifications for ${name}. They stop within ${days} days.`

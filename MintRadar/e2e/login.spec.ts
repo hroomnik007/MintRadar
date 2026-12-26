@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { installApiMocks } from './fixtures/mocks'
+import { nsecWay, signerWay, wayNames } from './fixtures/loginDialog'
 
 // Like fixtures/mockRelays but counts websocket opens/closes so we can assert
 // that aborting a pairing actually tears the sockets down.
@@ -26,21 +27,16 @@ async function setup(page: Page) {
   return ws
 }
 
-const remoteCard = (page: Page) => page.locator('.nostr-method-card', { hasText: 'Remote signer' })
+const remoteCard = signerWay
 
-test('method cards carry icon badges, nsec reachable in one click, its warning shown once selected', async ({ page }) => {
+test('one way first with a button, the others as rows; nsec reachable in one click, its warning shown once selected', async ({ page }) => {
   await setup(page)
-  // Extension, Remote signer, then nsec — all three are top-level cards, no
-  // disclosure toggle. nsec is visually de-emphasized (muted icon badge) but
-  // reachable in one click.
-  expect(await page.locator('.nostr-method-title').allTextContents())
-    .toEqual(['Nostr extension', 'Remote signer', 'Nostr key (nsec)'])
-  await expect(page.locator('.nostr-method-icon svg')).toHaveCount(3)
-  await expect(page.locator('.nostr-method-card', { hasText: 'Nostr key (nsec)' }).locator('.nostr-method-desc'))
-    .toHaveText('Paste a private key — held in memory for this session only')
+  await expect(wayNames(page)).toHaveText(['Signer app', 'Browser extension', 'Paste a Nostr (nsec) key'])
+  await expect(page.locator('.nostr-way-btn')).toHaveCount(1)
+  await expect(nsecWay(page)).toContainText('Least safe. Kept in memory until you log out.')
   // The single nsec security warning appears only once the nsec card is picked.
   await expect(page.locator('.nostr-advanced-warn')).toHaveCount(0)
-  await page.locator('.nostr-method-card', { hasText: 'Nostr key (nsec)' }).click()
+  await nsecWay(page).click()
   await expect(page.locator('.nostr-advanced-warn')).toBeVisible()
   await expect(page.locator('.nostr-nsec-input')).toBeVisible()
 })
@@ -77,22 +73,20 @@ test('remote-signer: bunker:// paste stays available alongside the QR', async ({
   await page.waitForSelector('.nostr-qr-wrap svg')
   const connect = page.getByRole('button', { name: 'Connect', exact: true })
   await expect(connect).toBeDisabled()
-  await expect(connect.locator('svg')).toHaveCount(1)
   expect(await connect.textContent()).not.toContain('⚡')
   await page.locator('.nostr-nsec-input').fill('bunker://abc?relay=wss://x')
   await expect(connect).toBeEnabled() // QR present AND paste usable
 })
 
-test('switching away from Remote signer closes every pairing socket', async ({ page }) => {
+test('switching away from the signer app closes every pairing socket', async ({ page }) => {
   const ws = await setup(page)
   await remoteCard(page).click()
   await page.waitForSelector('.nostr-qr-wrap svg')
   await expect.poll(() => ws.opened).toBeGreaterThan(0)
   const openedWhilePairing = ws.opened
 
-  // Collapse-to-selected: return to the picker before choosing another method.
   await page.getByRole('button', { name: /Back/i }).click()
-  await page.locator('.nostr-method-card', { hasText: 'Nostr extension' }).click()
+  await nsecWay(page).click()
   await expect(page.locator('.nostr-qr-wrap')).toHaveCount(0)
   await expect.poll(() => ws.closed, { timeout: 5000 }).toBe(openedWhilePairing)
 })
@@ -141,7 +135,7 @@ test.describe('on a phone', () => {
 
   test('remote-signer: "Open in signer app" is a plain link to the same pairing URI as the copy button', async ({ page }) => {
     await setup(page)
-    await page.locator('.nostr-method-card', { hasText: 'Remote signer' }).click()
+    await remoteCard(page).click()
     await page.waitForSelector('a.nostr-open-signer')
     const link = page.locator('a.nostr-open-signer')
     await expect(link).toHaveCount(1)
@@ -159,7 +153,7 @@ test.describe('on a phone', () => {
 
   test('a fresh pairing replaces the link (New QR changes the href)', async ({ page }) => {
     await setup(page)
-    await page.locator('.nostr-method-card', { hasText: 'Remote signer' }).click()
+    await remoteCard(page).click()
     await page.waitForSelector('a.nostr-open-signer')
     const first = await page.locator('a.nostr-open-signer').getAttribute('href')
     await page.locator('.nostr-qr-refresh').click()
@@ -168,7 +162,7 @@ test.describe('on a phone', () => {
   // M7 (2026-11-22): a phone cannot scan its own screen, so "Open in signer app" leads and the QR is folded.
   test('remote-signer on a phone: "Open in signer app" first, QR folded under "Show QR for another device"', async ({ page }) => {
     await setup(page)
-    await page.locator('.nostr-method-card', { hasText: 'Remote signer' }).click()
+    await remoteCard(page).click()
     const link = page.locator('a.nostr-open-signer')
     await expect(link).toBeVisible()
     await expect(page.locator('.nostr-qr-wrap')).toHaveCount(0)
@@ -183,13 +177,13 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('button', { name: 'Hide QR' })).toHaveAttribute('aria-expanded', 'true')
   })
 
-  // F1 (2026-11-22): without an extension a phone gets the signer app path, not an install link.
-  test('Nostr extension on a phone without one: offers the signer app and switches to Remote signer', async ({ page }) => {
+  // F1 (2026-11-22, G1 2026-12-22): without an extension a phone leads with the signer app; the extension row says why.
+  test('no extension on a phone: the row says so and offers no install link', async ({ page }) => {
     await setup(page)
-    await page.locator('.nostr-method-card', { hasText: 'Nostr extension' }).click()
-    await expect(page.locator('.nostr-warn')).toContainText('No Nostr extension detected')
-    await expect(page.locator('.nostr-warn a', { hasText: 'Install Alby' })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Use Amber instead' }).click()
+    const row = page.locator('.nostr-way-row', { hasText: 'Browser extension' })
+    await expect(row).toContainText('Does not run in most phone browsers')
+    await expect(row.locator('a, button')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Open my signer app' }).click()
     await expect(page.locator('a.nostr-open-signer')).toBeVisible()
   })
 })

@@ -118,8 +118,8 @@
 .donut-center-num {
   fill: var(--text);
   font-family: var(--font-mono-data);
-  font-size: 23px;
-  font-weight: 700;
+  font-size: var(--fs-lg);
+  font-weight: 680;
 }
 
 .donut-center-lbl {

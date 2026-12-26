@@ -140,6 +140,26 @@ describe('evaluateVantageOutage', () => {
     expect(evaluateVantageOutage(results, new Map()).previousOnline).toBe(0)
   })
 
+  it('one vote per base domain: many mints of one operator cannot fake an outage (audit run-6)', () => {
+    const results = new Map<string, VantageMintResult>()
+    const info = new Map<string, VantageCashuInfo>()
+    for (let i = 0; i < 22; i++) results.set(`https://mint.honest${i}.com`, { previousOnline: true, failureKind: null })
+    for (let i = 0; i < 50; i++) {
+      const url = `https://m${i}.evil${i % 10}.com`
+      results.set(url, { previousOnline: true, failureKind: 'timeout' })
+      info.set(url, { state: 'ok', checkAgeMs: MIN })
+    }
+    expect(evaluateVantageOutage(results, info)).toEqual({ classified: false, previousOnline: 32, failed: 10, covered: 10, seenUp: 10 })
+  })
+
+  it('a base domain with one mint that answered did not fail', () => {
+    const results = new Map<string, VantageMintResult>([
+      ['https://a.example.com', { previousOnline: true, failureKind: 'dns' }],
+      ['https://b.example.com', { previousOnline: true, failureKind: null }],
+    ])
+    expect(evaluateVantageOutage(results, new Map())).toMatchObject({ previousOnline: 1, failed: 0 })
+  })
+
   it('empty input is not classified', () => {
     expect(evaluateVantageOutage(new Map(), new Map()).classified).toBe(false)
   })

@@ -106,21 +106,27 @@ const STATES: State[] = [
   { name: 'Stats', containers: [A('.page-head'), A('.stats-board-grid')],
     setup: async p => { await boot(p); await p.goto('/stats'); await expect(p.locator('.stats-now-panel')).toBeVisible() } },
   { name: 'Tools', containers: [A('.page-head'), A('.tools-grid')],
-    setup: async p => { await boot(p); await p.goto('/tools'); await expect(p.locator('.tool-title', { hasText: 'Token Inspector' })).toBeVisible() } },
+    setup: async p => { await boot(p); await p.goto('/tools'); await expect(p.locator('.tool-title', { hasText: 'Find a mint for me' })).toBeVisible() } },
   { name: 'Tools with Best Mint results', containers: [A('.tools-grid'), WITHIN('.wizard-rec-row')],
     setup: async p => {
       await boot(p); await p.goto('/tools')
       await p.getByRole('radio', { name: 'SAT', exact: true }).click()
       await p.locator('.wizard-opt', { hasText: 'Small' }).click()
+      await p.locator('.wizard-opt', { hasText: 'Reliable' }).click()
       await p.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
       await p.getByRole('button', { name: /Find my mint/ }).click()
       await expect(p.locator('.wizard-rec-row').first()).toBeVisible({ timeout: 15_000 })
     } },
   // The self-host grid is one panel of rows since the 2026-11-19 redesign; the platform filter row has the edges too.
-  { name: 'Wallets', containers: [A('.wallets-header'), A('.wallets-filter'), A('.wallets-grid'), A('.wallets-selfhost', 'border')],
+  { name: 'Wallets', containers: [A('.wallets-header'), A('.wallets-filter'), A('.wallets-grid'), A('.wallets-more')],
     setup: async p => { await boot(p); await p.goto('/wallets'); await expect(p.locator('.wallets-grid').first()).toBeVisible() } },
   { name: 'Learn', containers: [A('.learn-page-header'), A('.learn-course')],
     setup: async p => { await boot(p); await p.goto('/learn'); await expect(p.locator('.learn-mod').first()).toBeVisible() } },
+  { name: 'Learn with reading progress', containers: [A('.learn-page-header'), A('.learn-progress'), A('.learn-course')],
+    setup: async p => {
+      await boot(p); await p.goto('/learn'); await p.locator('.learn-mod-link').first().click(); await expect(p.locator('.learn-module')).toBeVisible()
+      await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.goto('/learn'); await expect(p.locator('.learn-progress')).toBeVisible()
+    } },
   { name: 'Learn module', containers: [A('.learn-module-page')],
     setup: async p => { await boot(p); await p.goto('/learn'); await p.locator('.learn-mod-link').first().click(); await expect(p.locator('.learn-module')).toBeVisible() } },
   ...(['overview', 'history', 'nuts', 'audit', 'reviews'] as const).map((tab): State => ({

@@ -16,7 +16,7 @@ export interface ModalCase {
   name: RegExp
   /** Session the page needs before it loads. */
   login?: boolean
-  /** Stats pages: many mints with distinct locations, so the geo / "other locations" modals exist. */
+  /** Stats pages: many mints with distinct locations, so the location modals exist. */
   statsMints?: boolean
   viewport?: { width: number; height: number }
   /** Loads the page. */
@@ -55,16 +55,16 @@ export const CASES: ModalCase[] = [
     dialog: css('.nostr-modal'), close: '.nostr-modal-close',
   },
   {
-    id: 'Watch-login modal (card)', name: /watch this mint/i,
+    id: 'Watch-login modal (card)', name: /^log in to watch alpha mint$/i,
     prepare: p => goto(p, '/?status=all', '.mint-card'),
     trigger: p => p.locator('.mint-card', { hasText: 'Alpha Mint' }).locator('.card-star'), open: clickTrigger,
-    dialog: css('.rv-modal'), close: '.rv-modal-close',
+    dialog: css('.nostr-modal'), close: '.nostr-modal-close',
   },
   {
-    id: 'Watch-login modal (Mint Detail)', name: /watch this mint/i,
+    id: 'Watch-login modal (Mint Detail)', name: /^log in to watch alpha mint$/i,
     prepare: p => goto(p, DETAIL, '.md-tabs'),
     trigger: p => p.locator('.md-dh-star').first(), open: clickTrigger,
-    dialog: css('.rv-modal'), close: '.rv-modal-close',
+    dialog: css('.nostr-modal'), close: '.nostr-modal-close',
   },
   {
     id: 'Review modal (Mint Detail)', name: /^review alpha mint$/i, login: true,
@@ -82,13 +82,13 @@ export const CASES: ModalCase[] = [
     dialog: css('.submit-modal'), close: '.submit-modal-close',
   },
   {
-    id: 'Add a mint modal (Bulk tab)', name: /add a mint/i,
+    id: 'Add a mint modal (a list)', name: /add a mint/i,
     prepare: p => goto(p, '/', '.mint-card'),
     trigger: p => p.locator('.submit-btn'),
     open: async (p, t) => {
       await t!.click()
-      await p.locator('.submit-tab-btn', { hasText: 'Bulk' }).click()
-      await expect(p.locator('.bulk-textarea')).toBeVisible()
+      await p.locator('#submit-input').fill('https://one.mint.example\nhttps://two.mint.example')
+      await expect(p.locator('.submit-ok-btn')).toHaveText('Add 2 mints')
     },
     dialog: css('.submit-modal'), close: '.submit-modal-close',
   },
@@ -107,7 +107,7 @@ export const CASES: ModalCase[] = [
       await p.locator('.md-picker-item', { hasText: 'Delta Mint' }).click()
       await p.locator('.md-picker-confirm').click()
     },
-    dialog: css('.cmp-modal'), close: '.cmp-modal-header button',
+    dialog: css('.cmp-modal'), close: '.cmp-modal-header button[aria-label="Close"]',
     tooltip: {
       target: p => p.locator('.cmp-modal .cx-lbl', { hasText: 'Input fee' }).locator('svg').first(),
       popup: p => p.getByText(/Fee per 1000 coins spent/),
@@ -150,16 +150,12 @@ export const CASES: ModalCase[] = [
   },
   {
     id: 'Stats: location mints', name: /city00/i, statsMints: true,
-    prepare: p => goto(p, '/stats', '[data-testid="stats-run-cities"] .stats-run-row'),
+    // Stats C (2026-12-20): the city rows sit behind the Cities tab of Where the mints run.
+    prepare: async p => { await goto(p, '/stats', '#stats-run-tab-cities'); await p.locator('#stats-run-tab-cities').click(); await expect(p.locator('[data-testid="stats-run-cities"] .stats-run-row').first()).toBeVisible() },
     trigger: p => p.locator('[data-testid="stats-run-cities"] .stats-run-row', { hasText: 'City00' }), open: clickTrigger,
     dialog: css('.nut-modal'), close: '.nut-modal-close',
   },
-  {
-    id: 'Stats: other locations', name: /other locations/i, statsMints: true,
-    prepare: p => goto(p, '/stats', '.stats-run-link'),
-    trigger: p => p.locator('.stats-run-link', { hasText: /more place/ }), open: clickTrigger,
-    dialog: css('.nut-modal'), close: '.nut-modal-close',
-  },
+  // (Stats "other locations" went with Stats C, 2026-12-20: Where the mints run lists every place.)
   // (The Stats Network Health breakdown dialog went with the 2026-11-19 redesign: the factors are on the page at every width.)
 ]
 

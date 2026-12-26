@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hostLabel, lnProgressText, mempoolNodeUrl, nodeSizeText, shortNodeKey } from '@/utils/concentration'
+import { hostLabel, lnProgressText, mempoolNodeUrl, nodeSizeText, readableAlias, runDescText, shortNodeKey } from '@/utils/concentration'
 
 describe('hostLabel', () => {
   it('drops company suffixes', () => {
@@ -44,5 +44,25 @@ describe('lnProgressText', () => {
     expect(lnProgressText(46, 46)).toBeNull()
     expect(lnProgressText(2, undefined)).toBeNull()
     expect(lnProgressText(0, 0)).toBeNull()
+  })
+})
+
+describe('readableAlias (D7, 2026-12-22)', () => {
+  it('drops an alias that is only the start of a key, keeps real names', () => {
+    expect(readableAlias('ed528ad49bedd1f7a638a')).toBeNull()
+    expect(readableAlias('024A762EF0B1C2D3E4F5')).toBeNull()
+    expect(readableAlias('ACINQ')).toBe('ACINQ')
+    expect(readableAlias('deadbeef')).toBe('deadbeef')
+    expect(readableAlias('  ')).toBeNull()
+    expect(readableAlias(null)).toBeNull()
+  })
+})
+
+describe('runDescText (D6, 2026-12-22)', () => {
+  it('says how many mints the panel covers and how many test mints it leaves out', () => {
+    expect(runDescText(42, 46)).toBe('42 online mints, test mints left out.')
+    expect(runDescText(42, 43)).toBe('42 online mints, test mints left out.')
+    expect(runDescText(42, 42)).toBe('42 online mints.')
+    expect(runDescText(undefined, 46)).toBe('Online mints, test mints left out.')
   })
 })

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { installApiMocks, mockRelays, makeCashuToken, makeCashuTokenV4, makeDleqMint, serveMintInPage, MOCK_MINTS, MOCK_KNOWN_MINTS, type DleqKind } from './fixtures/mocks'
 import { flush } from './fixtures/settle'
 
@@ -7,9 +7,15 @@ test.beforeEach(async ({ page }) => {
   await installApiMocks(page)
   // Inspect moves the page to the result (2026-11-28); without motion that move is instant, so boxes measured after it are stable.
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/tools')
+  await page.goto('/tools#token')
   await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
 })
+
+/** One tool is open at a time (2026-12-26); the address follows it, so a reload keeps the wizard. */
+const openWizard = async (page: Page) => {
+  await page.getByTestId('tool-pick-pick').click()
+  await expect(page.locator('.tool-title', { hasText: 'Find a mint for me' })).toBeVisible()
+}
 
 test.describe('Tools', () => {
   test('Token Inspector decodes a valid cashu token', async ({ page }) => {
@@ -617,17 +623,44 @@ test.describe('Tools', () => {
     })
   })
 
-  test('Best Mint Wizard is "Find a mint for me" with its step beside the title, no endorsement disclaimer', async ({ page }) => {
+  test('Best Mint Wizard is "Find a mint for me" on one screen with nothing preselected, no endorsement disclaimer', async ({ page }) => {
+    await openWizard(page)
     await expect(page.locator('.wizard-disclaimer')).toHaveCount(0)
-    // 2026-11-19 mockup alignment: the title and "Step 1 of 2" share a line; the helper line under the title is gone.
     const head = page.locator('.tool-card', { hasText: 'Find a mint for me' }).locator('.wizard-head')
     await expect(head.locator('.tool-title')).toHaveText('Find a mint for me')
-    await expect(head.locator('.wizard-step-text')).toHaveText('Step 1 of 2')
+    // T1 (2026-12-22): no steps. Nothing is chosen in advance (owner 2026-12-23); the hint names what is missing.
+    await expect(page.locator('.wizard-step-text, .wizard-step-bar')).toHaveCount(0)
+    await expect(page.locator('.wizard-q')).toHaveText(['Which currency do you want to hold?', 'How much do you plan to keep there?'])
+    const answers = page.locator('.wizard-opt.active, .wizard-unit-opt.active')
+    const findBtn = page.getByRole('button', { name: 'Find my mint' })
+    await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
+    await expect(answers).toHaveCount(0)
+    // Always the full copper and clickable (owner 2026-12-23): a click with an answer missing goes to that question.
+    await expect(findBtn).toBeEnabled()
+    await expect(findBtn).toHaveCSS('opacity', '1')
+    await findBtn.click()
+    await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeFocused()
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick a currency and an amount')
+    await expect(page.locator('.wizard-adv-toggle')).toHaveCount(0)
+    await page.getByRole('radio', { name: 'SAT', exact: true }).click()
+    await page.getByRole('radio', { name: /^Small/ }).click()
+    // The third question appears with the amount (owner 2026-12-23).
+    await expect(page.locator('.wizard-q').nth(2)).toHaveText('What matters to you?')
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
+    await findBtn.click()
+    await expect(page.locator('.wizard-opt', { hasText: 'Reliable' })).toBeFocused()
+    await expect(page.locator('.wizard-rec-row')).toHaveCount(0)
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
+    await expect(page.locator('.wizard-hint')).toHaveCount(0)
+    await findBtn.click()
+    await expect(page.locator('.wizard-rec-row').first()).toBeVisible({ timeout: 15_000 })
   })
 
   test('Best Mint Wizard result rows use the card Reliability formatting (shield + "Reliability N")', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -640,6 +673,7 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard result rows show the community rating and say it counts only slightly', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
     await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
@@ -654,6 +688,7 @@ test.describe('Tools', () => {
 
   // U5 (2026-11-22): the line under #1 names up to two concrete reasons it is ahead of #2 (whyBestReasons).
   test('Best Mint Wizard shows why #1 is the best match, on the #1 result only', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
     await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
@@ -667,6 +702,7 @@ test.describe('Tools', () => {
 
   // With no runner-up there is nothing to compare: the general sentence.
   test('Best Mint Wizard still shows the reason when only one mint is returned', async ({ page }) => {
+    await openWizard(page)
     await page.route('**/api/mints/known', route => {
       const mints = MOCK_KNOWN_MINTS.map(m =>
         m.name === 'Bravo Mint' ? { ...m, discoveredAt: new Date(Date.now() - 30 * 86_400_000).toISOString() } : m
@@ -674,9 +710,10 @@ test.describe('Tools', () => {
       route.fulfill({ json: mints })
     })
     await page.reload()
-    await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
+    await expect(page.locator('.tool-title', { hasText: 'Find a mint for me' })).toBeVisible()
     await page.getByRole('radio', { name: 'USD', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -685,12 +722,13 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard never recommends an "online" mint whose newest probe is older than 3 hours', async ({ page }) => {
+    await openWizard(page)
     await page.route('**/api/mints/known', route => {
       const stale = new Date(Date.now() - 5 * 3_600_000).toISOString()
       route.fulfill({ json: MOCK_KNOWN_MINTS.map(m => (m.name === 'Alpha Mint' ? { ...m, lastCheckedAt: stale } : m)) })
     })
     await page.reload()
-    await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
+    await expect(page.locator('.tool-title', { hasText: 'Find a mint for me' })).toBeVisible()
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
     await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
@@ -701,11 +739,11 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard walks through its questions and recommends mints', async ({ page }) => {
-    // Step 1 — currency, then how much to store (the latter auto-advances to step 2).
+    await openWizard(page)
     await expect(page.getByRole('radiogroup', { name: 'Currency unit' })).toBeVisible()
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
-    // Step 2 — what matters (multi-select, does not auto-advance).
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
 
     await page.getByRole('button', { name: /Find my mint/ }).click()
@@ -723,12 +761,14 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard offers only the units online mints actually advertise', async ({ page }) => {
+    await openWizard(page)
     // Alpha/Bravo/Delta are online and advertise sat + usd; offline Charlie has none.
     const options = page.getByRole('radiogroup', { name: 'Currency unit' }).getByRole('radio')
     await expect(options).toHaveText(['SAT', 'USD'])
   })
 
   test('Best Mint Wizard excludes mints that do not issue the chosen unit', async ({ page }) => {
+    await openWizard(page)
     // Only Bravo advertises usd. The shared fixture keeps Bravo's discoveredAt at
     // 10 days ago (needed elsewhere for the "New" badge test), which would now trip
     // the wizard's 14-day recommendation age gate — override it here so this test
@@ -740,10 +780,11 @@ test.describe('Tools', () => {
       route.fulfill({ json: mints })
     })
     await page.reload()
-    await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
+    await expect(page.locator('.tool-title', { hasText: 'Find a mint for me' })).toBeVisible()
 
     await page.getByRole('radio', { name: 'USD', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -752,11 +793,13 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard excludes mints younger than 14 days (recommendation age gate)', async ({ page }) => {
+    await openWizard(page)
     // Bravo is 10 days old in the shared fixture — below MIN_RECOMMENDATION_AGE_DAYS — so
     // for sat (Alpha/Bravo/Delta all advertise it) it must never appear as a recommendation,
     // and since only 2 of the 3 sat mints are old enough, a "fewer than 3" note shows.
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -767,9 +810,11 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard shows a clear empty state when zero candidates match', async ({ page }) => {
+    await openWizard(page)
     // usd is only advertised by Bravo, which is too young (10d) for the age gate.
     await page.getByRole('radio', { name: 'USD', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
 
@@ -777,17 +822,17 @@ test.describe('Tools', () => {
     await expect(page.locator('.wizard-rec-row')).toHaveCount(0)
   })
 
-  test('Best Mint Wizard "What matters" step is multi-select and disables Find until something is checked', async ({ page }) => {
+  test('Best Mint Wizard "What matters" step is multi-select and Find asks for a priority until something is checked', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
 
-    const findBtn = page.getByRole('button', { name: /Find my mint/ })
-    await expect(findBtn).toBeDisabled()
-
     const fastOpt = page.locator('.wizard-opt', { hasText: 'Fast from here' })
     const reliableOpt = page.locator('.wizard-opt', { hasText: 'Reliable' })
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
+
     await fastOpt.click()
-    await expect(findBtn).toBeEnabled()
+    await expect(page.locator('.wizard-hint')).toHaveCount(0)
     await expect(fastOpt).toHaveClass(/active/)
 
     // Both stay checked at once — this is a multi-select, not the old single-select preference.
@@ -795,15 +840,17 @@ test.describe('Tools', () => {
     await expect(fastOpt).toHaveClass(/active/)
     await expect(reliableOpt).toHaveClass(/active/)
 
-    // Unchecking everything disables Find again.
+    // Unchecking everything brings the hint back.
     await fastOpt.click()
     await reliableOpt.click()
-    await expect(findBtn).toBeDisabled()
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
   })
 
   test('Best Mint Wizard "What matters" step hides advanced options behind a disclosure', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
 
     for (const name of ['Fast from here', 'Reliable', 'Lightning in and out'])
       await expect(page.locator('.wizard-opt', { hasText: name })).toBeVisible()
@@ -818,7 +865,9 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard shows the count of active choices as a badge on the Advanced toggle and a "Pick at least one priority" hint', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
+    await expect(page.locator('.wizard-hint')).toHaveText('Pick an amount')
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
     await expect(page.locator('.wizard-hint')).toHaveText('Pick at least one priority')
     const badge = page.getByTestId('wizard-adv-badge')
@@ -842,8 +891,10 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard: "Preferred software" and "Max latency" live inside Advanced options, as option cards, after Live updates', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     const soft = page.getByRole('radiogroup', { name: 'Preferred software' })
     const lat = page.getByRole('radiogroup', { name: 'Max latency (measured from your browser)' })
     // collapsed: not in the page at all
@@ -863,7 +914,7 @@ test.describe('Tools', () => {
     expect(await style(page.locator('#wizard-advanced .wizard-opt-label', { hasText: 'Max latency' }))).toBe(card)
     await expect(page.locator('#wizard-advanced .wizard-opt-group')).toHaveCount(2)
     // no leftovers outside the panel
-    await expect(page.locator('.wizard-step-body > .wizard-q')).toHaveText(['What matters to you? (pick any)'])
+    await expect(page.locator('.wizard-q')).toHaveCount(3)
 
     // the choices keep working and count on the badge ("Any" does not)
     const badge = page.getByTestId('wizard-adv-badge')
@@ -879,9 +930,11 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard "Live updates" (WebSocket) filter excludes mints without NUT-17', async ({ page }) => {
+    await openWizard(page)
     // Fixture: Alpha (nutCount 12) and Delta (14) advertise NUT-17; Bravo (8) does not.
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.getByRole('button', { name: /Advanced options/ }).click()
     await page.locator('.wizard-opt', { hasText: 'Live updates' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
@@ -891,6 +944,7 @@ test.describe('Tools', () => {
   })
 
   test('Best Mint Wizard "Reliable" checkbox weights results toward Reliability Score', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).click()
     await page.locator('.wizard-opt', { hasText: 'Small' }).click()
     await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
@@ -907,11 +961,12 @@ test.describe('Tools wizard on touch', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
 
   test('Best Mint Wizard: a tapped-then-deselected card does not keep a sticky hover border', async ({ page }) => {
+    await openWizard(page)
     await page.getByRole('radio', { name: 'SAT', exact: true }).tap()
     await page.locator('.wizard-opt', { hasText: 'Small' }).tap()
 
     const card = page.locator('.wizard-opt', { hasText: 'Lightning in and out' })
-    const untouched = page.locator('.wizard-opt', { hasText: 'Reliable' })
+    const untouched = page.locator('.wizard-opt', { hasText: 'Fast from here' })
     const border = (l: typeof card) => l.evaluate(el => getComputedStyle(el).borderTopColor)
     const unselected = await border(untouched)
 
@@ -925,8 +980,11 @@ test.describe('Tools wizard on touch', () => {
   })
 
   test('Best Mint Wizard: size labels follow the selected currency', async ({ page }) => {
+    await openWizard(page)
     const small = page.locator('.wizard-opt', { hasText: 'Small' })
     // In words since the 2026-11-19 redesign.
+    await expect(small.locator('.wizard-opt-sub')).toHaveCount(0) // no currency yet, no amounts
+    await page.getByRole('radio', { name: 'SAT', exact: true }).tap()
     await expect(small).toContainText('under 10,000 sat')
     await page.getByRole('radio', { name: 'USD', exact: true }).tap()
     await expect(small).toContainText('under about $10')
@@ -967,7 +1025,7 @@ test.describe('Token Inspector result grid, labels and mobile actions', () => {
     await expect(page.getByRole('button', { name: 'Check if spent' })).toBeVisible()
   })
 
-  test('amount uses the normal text colour, not the accent; the mint name is the UI font at weight 560 (a link to its page)', async ({ page }) => {
+  test('amount uses the normal text colour, not the accent; the mint name is the UI font at weight 600 (a link to its page)', async ({ page }) => {
     await run(page)
     const colours = await page.evaluate(() => {
       const probe = (v: string) => {
@@ -987,8 +1045,8 @@ test.describe('Token Inspector result grid, labels and mobile actions', () => {
     })
     expect(colours.amount).not.toBe(colours.accent)
     expect(colours.amount).toBe(colours.text)
-    expect(colours.nameWeight).toBe('560')
-    expect(colours.nameSize).toBe('15px')
+    expect(colours.nameWeight).toBe('600')
+    expect(colours.nameSize).toBe('16px')
     expect(colours.nameFont).toBe(colours.bodyFont)
     expect(colours.subFont).toMatch(/MintRadar Sans Mono/)
     // 2026-11-18 type change: numbers are set in the body face with tabular figures, no longer in a monospace face.
@@ -1001,7 +1059,7 @@ test.describe('Token Inspector result grid, labels and mobile actions', () => {
       els.map(e => Number(getComputedStyle(e).fontWeight)))
     expect(weights.length).toBeGreaterThanOrEqual(4)
     for (const w of weights) expect(w).toBeLessThan(600)
-    expect(Number(await page.getByTestId('token-amount').evaluate(e => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(700)
+    expect(Number(await page.getByTestId('token-amount').evaluate(e => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(680)
   })
 
   test('390px: Check if spent and Redeem take their own rows; Open in cashu.me shares the last row with the ⓘ, 44px tall', async ({ page }) => {
@@ -1074,16 +1132,18 @@ test.describe('Token Inspector mint icon (proxied for tracked mints, initials ot
 
 test.describe('Best Mint wizard currency control', () => {
   test('lists units as SAT, MSAT, USD, EUR (owner 2026-12-15, review U3; the cards keep SAT, USD, EUR, then MSAT)', async ({ page }) => {
+    await openWizard(page)
     // API order is deliberately scrambled; the wizard must not echo it.
     const mints = MOCK_KNOWN_MINTS.map((m, i) => ({ ...m, online: true, units: i === 0 ? ['msat', 'eur', 'usd', 'sat'] : ['eur', 'sat'] }))
     await page.route('**/api/mints/known', r => r.fulfill({ json: mints }))
     await page.reload()
     const opts = page.getByRole('radiogroup', { name: 'Currency unit' }).getByRole('radio')
     await expect(opts).toHaveText(['SAT', 'MSAT', 'USD', 'EUR'])
-    await expect(opts.first()).toHaveAttribute('aria-checked', 'true') // default selection stays SAT
+    await expect(page.getByRole('radiogroup', { name: 'Currency unit' }).getByRole('radio', { checked: true })).toHaveCount(0) // nothing preselected (owner 2026-12-23)
   })
 
   test('is one joined control: segments touch, share an outer border, selection still works', async ({ page }) => {
+    await openWizard(page)
     await page.setViewportSize({ width: 390, height: 844 })
     const group = page.getByRole('radiogroup', { name: 'Currency unit' })
     const opts = group.getByRole('radio')
@@ -1105,6 +1165,7 @@ test.describe('Best Mint wizard currency control', () => {
     expect(styles.first).toBe('0px')
     expect(styles.second).toBe('1px') // the 1px divider
 
+    await opts.nth(0).click()
     await expect(opts.nth(0)).toHaveAttribute('aria-checked', 'true')
     await opts.nth(1).click()
     await expect(opts.nth(1)).toHaveAttribute('aria-checked', 'true')
@@ -1114,6 +1175,7 @@ test.describe('Best Mint wizard currency control', () => {
   })
 
   test('390px: a click 3px above / below the visible segment still selects it, and the extension overlaps nothing interactive', async ({ page }) => {
+    await openWizard(page)
     await page.setViewportSize({ width: 390, height: 844 })
     const group = page.getByRole('radiogroup', { name: 'Currency unit' })
     const opts = group.getByRole('radio')
@@ -1143,6 +1205,7 @@ test.describe('Best Mint wizard currency control', () => {
   })
 
   test('desktop control is compact (about 36px tall)', async ({ page }) => {
+    await openWizard(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     const h = (await page.getByRole('radiogroup', { name: 'Currency unit' }).getByRole('radio').first().boundingBox())!.height
     expect(h).toBeLessThan(44)

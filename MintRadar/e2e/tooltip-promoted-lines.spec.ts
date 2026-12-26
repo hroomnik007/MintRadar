@@ -6,7 +6,7 @@ import { mockRelays, installApiMocks } from './fixtures/mocks'
 // Explanations that used to live only in a tooltip (or nowhere) are visible text now: "Capped
 // at 75" under a new mint's score and the Operator note above the reviews. Each one shows where it belongs, only when it
 // applies, and fits at 320 / 390 / 1440 px without widening the page or being cut. The More alerts note was a visible
-// line from 2026-10-14 and is behind an ⓘ after the pills since 2026-12-11 (owner: the open card grew too tall). The
+// line from 2026-10-14 and is behind an ⓘ after the switches since 2026-12-11 (owner: the open card grew too tall). The
 // Keysets hint was a visible line too and is an ⓘ after the title again since review 2026-12-19 (X5, owner).
 
 const VIEWPORTS = [{ width: 320, height: 640 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]
@@ -37,10 +37,14 @@ for (const vp of VIEWPORTS) {
       await installTooltipMocks(page)
       await page.goto(mintPath(NEW_MINT, '#overview'))
       await expect(page.locator('.md-tabs')).toBeVisible()
-      const note = page.locator('.rb-new-note')
-      // The score panel shows at every width since the 2026-11-19 redesign (phones: under the main panel).
+      // Phones: the same rows are in the "How it is made" dialog (D1, 2026-12-22).
+      const phone = vp.width <= 768
+      const scope = phone ? '[role="dialog"]' : '.md-reliability-panel'
+      if (phone) await page.locator('.md-sc-score-link').click()
+      const note = page.locator(`${scope} .rb-new-note`)
       await expect(note).toHaveText('Capped at 75 for the first 30 days (new mint).')
-      await expectInside(page, '.rb-new-note', '.md-reliability-panel')
+      await expectInside(page, `${scope} .rb-new-note`, scope)
+      if (phone) await page.keyboard.press('Escape')
       const badge = page.locator('.md-name [data-tooltip-trigger]', { hasText: 'New' })
       await badge.hover()
       await expect(page.getByRole('tooltip')).toHaveText('Reliability Score capped at 75 for the first 30 days.')
@@ -75,13 +79,13 @@ for (const vp of VIEWPORTS) {
       await expect(page.getByText('Operator:')).toHaveCount(0)
     })
 
-    test('Watchlist: the More alerts note is an ⓘ after the pills, only while the row is open', async ({ page }) => {
+    test('Watchlist: the note on the alerts is an ⓘ after the switches, only while the card is open', async ({ page }) => {
       await mockRelays(page); await installApiMocks(page); await mockNotifyApi(page)
-      await openWatchlist(page, { size: vp })
+      await openWatchlist(page, { size: vp, open: false })
       const card = page.locator('.wl-grid .mint-card').first()
       const info = card.getByRole('button', { name: 'When these alerts are sent' })
       await expect(info).toHaveCount(0)
-      await card.getByRole('button', { name: /More alerts/ }).click()
+      await card.locator('.card-bell').click()
       await expect(info).toBeVisible()
       await expect(card.locator('.notify-more-note')).toHaveCount(0)
       const [i, c] = await Promise.all([info.boundingBox(), card.boundingBox()])
@@ -90,7 +94,7 @@ for (const vp of VIEWPORTS) {
       await info.click()
       await expect(page.getByRole('tooltip')).toHaveText("Failed: half or more of the last 7 days' swaps failed because of the mint. Outdated: 2+ minor versions behind. Stop: NUT-04 or NUT-05 turned off. At most one message per 12 h (failed swaps) or 24 h (others).")
       expect(await noSideScroll(page)).toBe(true)
-      await card.getByRole('button', { name: /More alerts/ }).click()
+      await card.locator('.card-bell').click()
       await expect(info).toHaveCount(0)
     })
   })

@@ -34,7 +34,7 @@ test.describe('phone: first 10 mints + "Show all N"', () => {
     await expect(page.locator('.grid-showing-note')).toHaveText('Showing 10 of 15')
     await expect(page.locator('.degraded-note')).toHaveCount(0)
     // The line above the grid counts what the grid holds before the cut.
-    await expect(page.getByTestId('dash-showing')).toContainText('Showing 15 mints (14 online, 1 offline)')
+    await expect(page.getByTestId('dash-showing')).toContainText('15 mints · 14 online · 1 offline')
 
     await showAll.click()
     await expect(page.locator('.mint-grid .card-name', { hasText: /^Mint / })).toHaveCount(14)
@@ -185,7 +185,8 @@ test.describe('archived mints', () => {
   test('card and detail say "Archived"; no "Open in Cashu.me"', async ({ page }) => {
     await page.goto('/?status=all')
     const card = page.locator('.mint-card', { hasText: 'Charlie Mint' })
-    await expect(card.locator('.card-hdr-archived')).toHaveText('Archived')
+    await expect(card.locator('.card-state-word')).toHaveText('Archived')
+    await expect(card.getByText('Archived', { exact: true })).toHaveCount(1) // said once (U1, 2026-12-22)
     await page.goto('/mint/charlie.mint.example')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Charlie Mint')
     await expect(page.locator('.md-status-inline.archived')).toHaveText(/Archived/)

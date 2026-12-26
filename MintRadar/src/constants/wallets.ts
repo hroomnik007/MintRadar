@@ -18,6 +18,8 @@ export interface WalletInfo {
   blurb: string
   /** Absolute https:// link to the wallet's homepage or repo. */
   url: string
+  /** The public source repository, checked 2026-12-22; left out when we found none. */
+  source?: string
   /** Shown in the "Run your own mint" section below the wallet grid, not in it. */
   selfHost?: boolean
   /** Shown in the "For merchants" section below the wallet grid (a point-of-sale app, not a personal wallet). */
@@ -30,6 +32,7 @@ export const WALLETS: WalletInfo[] = [
     platforms: ['Android', 'iOS'],
     blurb: 'Mobile ecash wallet with a Lightning address and named contacts.',
     url: 'https://minibits.cash',
+    source: 'https://github.com/minibits-cash/minibits_wallet',
   },
   {
     name: 'Nutstash',
@@ -42,12 +45,14 @@ export const WALLETS: WalletInfo[] = [
     platforms: ['iOS'],
     blurb: 'Native iOS wallet for Cashu, built in Swift, with a cash-like payment flow.',
     url: 'https://macadamia.cash',
+    source: 'https://github.com/zeugmaster/macadamia',
   },
   {
     name: 'Sovran',
     platforms: ['iOS'],
     blurb: 'Open-source iOS wallet for Cashu and Lightning: many mints, NFC payments, Nostr.',
     url: 'https://sovran.money',
+    source: 'https://github.com/SovranBitcoin/Sovran',
   },
   {
     name: 'Cashu.me',
@@ -56,12 +61,14 @@ export const WALLETS: WalletInfo[] = [
     platforms: ['Web', 'Android', 'iOS'],
     blurb: 'The reference Cashu wallet, in the browser or as an app.',
     url: 'https://cashu.me',
+    source: 'https://github.com/cashubtc/cashu.me',
   },
   {
     name: 'Agicash',
     platforms: ['Web'],
     blurb: 'Self-custodial web wallet for dollar ecash on Open Secret. Formerly Boardwalk Cash.',
     url: 'https://agi.cash',
+    source: 'https://github.com/MakePrisms/agicash',
   },
   {
     name: 'Coinos',
@@ -74,6 +81,7 @@ export const WALLETS: WalletInfo[] = [
     platforms: ['Android', 'iOS'],
     blurb: 'Self-custodial Lightning wallet that also holds Cashu through the Cashu Development Kit.',
     url: 'https://zeusln.com',
+    source: 'https://github.com/ZeusLN/zeus',
   },
   {
     name: 'Linky',
@@ -87,6 +95,7 @@ export const WALLETS: WalletInfo[] = [
     platforms: ['Android', 'iOS'],
     blurb: 'Nostr messenger with a Cashu wallet: send and receive ecash in a chat.',
     url: 'https://0xchat.com',
+    source: 'https://github.com/0xchat-app/0xchat-app-main',
   },
   {
     // Added 2026-12-16 (owner-approved review): a point-of-sale app, listed by cashu.space and the Cashu Q1 2026 report.

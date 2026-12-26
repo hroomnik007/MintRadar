@@ -7,7 +7,7 @@
 .rb-hero { flex-wrap: wrap; }
 
 .md-unavailable { display: flex; flex-direction: column; gap: 6px; }
-.md-ua-headline { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.md-ua-headline { font-size: var(--fs-md); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .md-ua-line { font-size: var(--fs-label); line-height: 1.45; color: var(--text2); overflow-wrap: anywhere; word-break: break-word; }
 .md-ua-line span[title] { text-decoration: underline dotted; text-underline-offset: 2px; }
 .md-ua-score { color: var(--text3); }
@@ -95,11 +95,11 @@
 .md-fees-limits .md-fee-examples { margin-top: 2px; font-size: var(--fs-xs); line-height: 1.4; color: var(--text3); font-family: var(--font-body); } /* a sentence, not code */
 /* Below 360px the examples line took three lines with the wider MintRadar Sans (2026-11-18) and the reserved row height
    could no longer fit both row kinds; the face's width axis keeps it at two lines. */
-@media (max-width: 359px) { .md-fees-limits .md-fee-examples { font-stretch: 90%; } }
+@media (max-width: 359px) { .md-fees-limits .md-fee-examples { font-stretch: 75%; } }
 /* Keysets panel "150 ppk" chip: 11px text made the trigger 23.5px high at desktop size; 4px above and below makes it 24.5px (the layout does not move). */
 .info-tooltip.md-keyset-fee-tip { --tt-hit-t: 4px; --tt-hit-b: 4px; }
 @media (max-width: 480px) {
-  .md-fees-limits { --md-fl-row-h: 78px; } /* the value sits under the label: "No input fee" row ~60px, fee row ~96px */
+  .md-fees-limits { --md-fl-row-h: 83px; } /* the value sits under the label, midway between a "No input fee" row and a fee row (13px texts, 2026-12-22) */
   .md-fees-limits .md-info-value { text-align: left; flex-basis: 100%; }
 }
 

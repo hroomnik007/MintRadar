@@ -89,13 +89,18 @@ for (const width of [1440, 900]) {
   })
 }
 
-test('phones show the cards even with the list view stored, and no view toggle', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('mintRadar_viewMode', 'list'))
-  await mockRelays(page)
-  await installApiMocks(page)
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
-  await expect(page.locator('.mint-card').first()).toBeVisible()
-  await expect(page.locator('.mint-list-row')).toHaveCount(0)
-  await expect(page.locator('.view-toggle')).toBeHidden()
-})
+for (const width of [390, 768]) {
+  test(`${width}px: always the cards, no view switch, also with the list stored; a wider window shows the list again`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mintRadar_viewMode', 'list'))
+    await mockRelays(page)
+    await installApiMocks(page)
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    await expect(page.locator('.mint-card').first()).toBeVisible()
+    await expect(page.locator('.mint-list-row')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^(Card|List) view$/ })).toHaveCount(0)
+    await page.setViewportSize({ width: 1280, height: 844 })
+    await expect(page.locator('.mint-list-row').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
+  })
+}

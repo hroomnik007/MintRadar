@@ -83,16 +83,17 @@ const walletMintsOf = (snap: Snapshot): Array<{ row: KnownMintLike; mint: Wallet
     mint: toWalletMint(row, snap.computedAt, snap.reviewFallback?.get(row.url), snap.walletExtra?.get(row.url)),
   }))
 
-// ── recommend_mints: the four checks of the Stats Top five plus no blamed test swap, on the server's data ─────────
+// ── recommend_mints: the five checks of the Stats Top five plus no blamed test swap, on the server's data ─────────
 // (The /reliable page that first used these checks was removed on 2026-12-14; this tool keeps them.)
 
-export type ReliableCheck = 'fresh' | 'age' | 'uptime' | 'notTest' | 'noBlamed'
+export type ReliableCheck = 'fresh' | 'age' | 'uptime' | 'notTest' | 'noBlamed' | 'switchedOn'
 
-/** cashu.info swaps blamed on the mint in its fresh (≤ 7 days) 7-day window; null when none or no fresh data. */
+/** Test swaps blamed on the mint in its fresh (≤ 7 days) 7-day window, both audits (auditBoth.ts); null when none or no fresh data. */
 function blamedSwaps(row: KnownMintLike, now: number): { blamed: number; total: number } | null {
-  const b = row.auditCzBlamed, t = row.auditCzTotal
+  const a = row.auditBoth ?? { blamed: row.auditCzBlamed, total: row.auditCzTotal, fetchedAt: row.auditCzFetchedAt }
+  const b = a.blamed, t = a.total
   if (typeof b !== 'number' || typeof t !== 'number' || t <= 0 || b <= 0) return null
-  const at = row.auditCzFetchedAt ? Date.parse(row.auditCzFetchedAt) : Number.NaN
+  const at = a.fetchedAt ? Date.parse(a.fetchedAt) : Number.NaN
   if (!Number.isFinite(at) || now - at > AUDIT_MAX_AGE_HOURS * 3_600_000) return null
   return { blamed: Math.min(b, t), total: t }
 }
@@ -106,6 +107,7 @@ export function failedChecks(row: KnownMintLike, mint: WalletMint, exactUptime30
   if (!hasSteadyUptime(exactUptime30d)) out.push('uptime')
   if (mint.isTest) out.push('notTest')
   if (blamedSwaps(row, now) !== null) out.push('noBlamed')
+  if (mint.mintDisabled === true || mint.meltDisabled === true) out.push('switchedOn')
   return out
 }
 
@@ -121,9 +123,11 @@ export function checkText(check: ReliableCheck, row: KnownMintLike, mint: Wallet
       ? `No 30-day uptime yet, needs ${MIN_RECOMMENDATION_UPTIME_30D_PCT} %`
       : `Uptime ${mint.uptime30dPct} % over 30 days, needs ${MIN_RECOMMENDATION_UPTIME_30D_PCT} %`
     case 'notTest': return 'A test mint'
+    case 'switchedOn': return mint.mintDisabled === true && mint.meltDisabled === true ? 'Deposits and withdrawals are switched off'
+      : mint.meltDisabled === true ? 'Withdrawals are switched off' : 'Deposits are switched off'
     case 'noBlamed': {
       const f = blamedSwaps(row, now)
-      return f ? `${f.blamed} of ${f.total} test swaps failed on the mint's side in 7 days (cashu.info)` : ''
+      return f ? `${f.blamed} of ${f.total} test swaps failed on the mint's side in 7 days (cashu.info and IMF)` : ''
     }
   }
 }
@@ -152,7 +156,8 @@ export function recommendMints(snap: Snapshot, args: { unit?: string; limit: num
       `Tracked for ${MIN_RECOMMENDATION_AGE_DAYS} days or more`,
       `Uptime ${MIN_RECOMMENDATION_UPTIME_30D_PCT} % or more over 30 days`,
       'Not a test mint',
-      `No test swap failed on the mint's side in ${AUDIT_MAX_AGE_HOURS / 24} days (cashu.info data)`,
+      'Deposits and withdrawals not switched off by the operator',
+      `No test swap failed on the mint's side in ${AUDIT_MAX_AGE_HOURS / 24} days (cashu.info and IMF data)`,
     ],
     recommended: pass.slice(0, args.limit).map(mintSummary),
     recommendedTotal: pass.length,
@@ -225,14 +230,14 @@ export function explainScore(mint: WalletMint | null): object {
     page: `${SITE}/methodology`,
     components: [
       { part: 'uptime', max: 40, detail: `last 24 h ${UPTIME_24H_MAX}, last 30 days ${UPTIME_30D_MAX}, longest outage in 30 days ${LONGEST_OUTAGE_MAX}, number of outages in 30 days ${OUTAGE_COUNT_MAX}` },
-      { part: 'audit', max: 25, detail: `test swaps failing on the mint's side (cashu.info); without usable cashu.info data MintRadar's own daily quote check, at most ${QUOTE_FALLBACK_MAX}` },
+      { part: 'audit', max: 25, detail: `test swaps failing on the mint's side (cashu.info and IMF added up); without usable audit data MintRadar's own daily quote check, at most ${QUOTE_FALLBACK_MAX}` },
       { part: 'nuts', max: 15, detail: 'share of the tracked NUTs the mint offers' },
       { part: 'version', max: 15, detail: 'how many minor versions the software is behind its latest stable release' },
       { part: 'contact', max: 5, detail: 'contact entries in a recognised format, up to 3' },
     ],
     caps: [
       `New mints are capped at ${NEW_MINT_RELIABILITY_CAP} for their first ${NEW_MINT_MAX_DAYS} days`,
-      `Capped at ${AUDIT_FAILING_CAP} when more than half of at least 10 test swaps in 7 days failed on the mint's side`,
+      `Capped at ${AUDIT_FAILING_CAP} when more than half of at least 10 test swaps in 7 days (or in up to 28 days) failed on the mint's side, or when none of at least 10 withdrawals in up to 28 days went through`,
     ],
     recommendationGate: [
       `Tracked for ${MIN_RECOMMENDATION_AGE_DAYS} days or more`,
@@ -463,6 +468,13 @@ export async function handleRpc(msg: unknown, deps: McpDeps = defaultDeps): Prom
 
 // ── HTTP ───────────────────────────────────────────────────────────────────────
 
+/** All /64 networks of one IPv6 /48 together, per minute. */
+export const MCP_RATE_LIMIT_PER_IPV6_48 = 300
+/** The /48 of a rateLimitKey() /64, or null for IPv4. */
+function ipv6Wide(key: string): string | null {
+  return key.endsWith('::/64') ? `${key.slice(0, -5).split(':').slice(0, 3).join(':')}::/48` : null
+}
+
 const ipStore = new Map<string, RateLimitEntry>()
 const globalStore = new Map<string, RateLimitEntry>()
 setInterval(() => {
@@ -501,13 +513,18 @@ router.all(MCP_PATH, (req: Request, res: Response): void => {
     return
   }
   const ip = rateLimitKey(req.ip ?? req.socket.remoteAddress)
-  const g = checkFixedWindow(globalStore, MCP_RATE_LIMIT_GLOBAL, 'all')
-  const r = g.allowed ? checkFixedWindow(ipStore, MCP_RATE_LIMIT_PER_IP, ip) : g
+  // The client's own limits first: a refused request must not use up the budget all clients share (audit run-6, finding 10).
+  // An IPv6 /48 (65,536 of the /64 keys) also has a limit of its own.
+  let r = checkFixedWindow(ipStore, MCP_RATE_LIMIT_PER_IP, ip)
+  const wide = ipv6Wide(ip)
+  if (r.allowed && wide !== null) r = checkFixedWindow(ipStore, MCP_RATE_LIMIT_PER_IPV6_48, wide)
+  const ownLimit = !r.allowed
+  if (r.allowed) r = checkFixedWindow(globalStore, MCP_RATE_LIMIT_GLOBAL, 'all')
   callsThisHour++
   if (!r.allowed) {
     limitedThisHour++
     res.setHeader('Retry-After', String(Math.max(1, Math.ceil((r.resetAt - Date.now()) / 1000))))
-    res.status(g.allowed ? 429 : 503).json(rpcError(null, -32000, 'Too many requests. See Retry-After.'))
+    res.status(ownLimit ? 429 : 503).json(rpcError(null, -32000, 'Too many requests. See Retry-After.'))
     return
   }
   const len = Number(req.headers['content-length'] ?? 0)

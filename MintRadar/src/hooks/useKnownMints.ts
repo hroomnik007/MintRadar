@@ -1,5 +1,6 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import type { StoredScoreBreakdown } from '@/utils/mintDetailFacts'
+import type { AuditBothFields } from '@/utils/auditWindows'
 
 export interface KnownMint {
   url: string
@@ -43,10 +44,18 @@ export interface KnownMint {
   auditCzBlamed?: number | null
   auditCzTotal?: number | null
   auditCzFetchedAt?: string | null
+  // Failed swaps of the same window per direction; null / absent = not known (cardFailedPayouts, mintFormatting.ts).
+  auditCzFailedDeposits?: number | null
+  auditCzFailedWithdrawals?: number | null
   // The long audit window (methodology 8): sums of 7-day totals that do not overlap and the days they cover.
   auditCzLongBlamed?: number | null
   auditCzLongTotal?: number | null
   auditCzLongDays?: number | null
+  // Withdrawals tried / through in the long window (methodology 16).
+  auditCzLongWithdrawals?: number | null
+  auditCzLongWithdrawalsOk?: number | null
+  /** Both audits added up (methodology 17): what the score and every page use, read through auditOf (utils/auditWindows.ts). The auditCz* fields are cashu.info alone. */
+  auditBoth?: AuditBothFields | null
   discoveredAt?: string | null
   nostrAnnouncedAt?: string | null
   nostrAnnounceId?: string | null

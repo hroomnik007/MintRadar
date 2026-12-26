@@ -55,7 +55,7 @@ export interface StoredScoreBreakdown {
   nuts: StoredPart
   version: StoredPart
   contact: StoredPart
-  /** Methodology 12: the correction (0 or negative) of the 49-point cap for a mint failing most payouts; absent before. */
+  /** Methodology 12: the correction (0 or negative) of the cap for a mint where most swaps fail; absent before. */
   auditCap?: { points: number; cap: number }
   /** Methodology 13: present when the audit points came from our own quote check (cashu.info had nothing usable). */
   auditQuotes?: { ok: number; total: number }

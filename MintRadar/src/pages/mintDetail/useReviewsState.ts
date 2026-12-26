@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMintReviews } from '@/hooks/useMintReviews'
 import { useVerifiedNip05 } from '@/hooks/useVerifiedNip05'
 import { mergeStoredAndLiveReviews, visibleReviews, withServerProfileFallback, contactListedKeys, type ServerAuthorProfile } from '@/utils/reviewUtils'
-import { type MergedReviewCandidate } from './reviewFormat'
+import { splitByText, type MergedReviewCandidate } from './reviewFormat'
 import { type MintTab } from './mintTabs'
 
 // Must match backend/src/index.ts's NOSTR_REVIEWS_CACHE_TTL — that endpoint's
@@ -101,20 +101,24 @@ export function useReviewsState({ url, activeTab, setActiveTab, showReviewModal,
   const [highlightedReview, setHighlightedReview] = useState<string | null>(null)
   const [reviewsPageState, setReviewsPageState] = useState<{ key: string; page: number }>({ key: '', page: 1 })
   const [reviewFilterState, setReviewFilterState] = useState<{ key: string; type: 'all' | '5star' | 'critical' }>({ key: '', type: 'all' })
+  const [ratingsOpenState, setRatingsOpenState] = useState<{ key: string; on: boolean }>({ key: '', on: false })
   const [reviewHideAnonState, setReviewHideAnonState] = useState<{ key: string; on: boolean }>({ key: '', on: false })
 
   // Review deep-link (#review-<id>). MintDetail calls this hook above its loading early-return (Rules of Hooks).
   const activeReviewFilter = reviewFilterState.key === url ? reviewFilterState.type : 'all'
   const hideAnonActive = reviewHideAnonState.key === url && reviewHideAnonState.on
-  let filteredReviews = mergedReviews
-  if (activeReviewFilter === '5star') filteredReviews = filteredReviews.filter(r => r.rating === 5)
-  else if (activeReviewFilter === 'critical') filteredReviews = filteredReviews.filter(r => r.rating !== null && r.rating <= 2)
-  if (hideAnonActive) filteredReviews = filteredReviews.filter(r => !!r.profile?.name)
-  // Reviews with neither rating nor text collapse into one line above the list.
-  // k counts them inside the currently filtered set (so it follows Hide anon;
-  // the 5★/Critical chips never match them, so k is 0 there and no line shows).
-  // The chip counts are untouched — they still include these reviews.
-  const listReviews = filteredReviews
+  const filteredReviews = useMemo(() => {
+    let list = mergedReviews
+    if (activeReviewFilter === '5star') list = list.filter(r => r.rating === 5)
+    else if (activeReviewFilter === 'critical') list = list.filter(r => r.rating !== null && r.rating <= 2)
+    return hideAnonActive ? list.filter(r => !!r.profile?.name) : list
+  }, [mergedReviews, activeReviewFilter, hideAnonActive])
+  // D4 (owner-approved 2026-12-22): the reviews with a text are the list; the ones without a text (only stars, or nothing)
+  // are one row under it that opens. It is open from the start when a rating filter is on (Critical must show a bare one-star
+  // rating too) or when there is nothing else to show. The chip counts still include every review.
+  const [listReviews, ratingsOnly] = useMemo(() => splitByText(filteredReviews), [filteredReviews])
+  const ratingsOpen = ratingsOpenState.key === url ? ratingsOpenState.on : activeReviewFilter !== 'all' || listReviews.length === 0
+  const toggleRatings = () => setRatingsOpenState({ key: url, on: !ratingsOpen })
 
   useEffect(() => {
     const raw = window.location.hash
@@ -130,7 +134,8 @@ export function useReviewsState({ url, activeTab, setActiveTab, showReviewModal,
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReviewFilterState({ key: url, type: 'all' })
     setReviewHideAnonState({ key: url, on: false })
-    const idx = filteredReviews.findIndex(r => r.id.toLowerCase() === id)
+    const idx = listReviews.findIndex(r => r.id.toLowerCase() === id)
+    if (ratingsOnly.some(r => r.id.toLowerCase() === id)) setRatingsOpenState({ key: url, on: true })
     if (idx >= 0) {
       setReviewsPageState({ key: url, page: Math.floor(idx / REVIEWS_PER_PAGE) + 1 })
     }
@@ -140,7 +145,7 @@ export function useReviewsState({ url, activeTab, setActiveTab, showReviewModal,
     }, 250)
     const t2 = window.setTimeout(() => setHighlightedReview(null), 2800)
     return () => { window.clearTimeout(t); window.clearTimeout(t2) }
-  }, [url, filteredReviews, setActiveTab])
+  }, [url, listReviews, ratingsOnly, setActiveTab])
 
   // Numbered pagination for the Reviews tab, applied to the filtered list. Page is
   // keyed by mint URL so it resets to 1 when navigating to a different mint (no
@@ -176,6 +181,7 @@ export function useReviewsState({ url, activeTab, setActiveTab, showReviewModal,
   const reviewFilterAnonCount = mergedReviews.filter(r => !r.profile?.name).length
   const setReviewFilter = (type: 'all' | '5star' | 'critical') => {
     setReviewFilterState({ key: url, type })
+    setRatingsOpenState({ key: '', on: false })
     setReviewsPageState({ key: url, page: 1 })
   }
   const toggleReviewHideAnon = () => {
@@ -191,5 +197,6 @@ export function useReviewsState({ url, activeTab, setActiveTab, showReviewModal,
     highlightedReview, copiedReviewAction, setCopiedReviewAction,
     reviewCountBase, reviewFilterFiveStarCount, reviewFilterCriticalCount, reviewFilterAnonCount,
     setReviewFilter, toggleReviewHideAnon, goToReviewsPage,
+    textReviewCount: listReviews.length, ratingsOnly, ratingsOpen, toggleRatings,
   }
 }

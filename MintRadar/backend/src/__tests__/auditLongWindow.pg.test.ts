@@ -71,6 +71,13 @@ describe.skipIf(!url)('long audit window against a real Postgres', () => {
       const w = (await request(app).get('/api/wallets/mints/' + encodeURIComponent(m))).body.mint
       expect(w.auditLong).toEqual({ swaps: 120, attributedFailures: 4, windowDays: 21 })
       expect(w.audit).toMatchObject({ swaps7d: 60, attributedFailures: 1 })
+
+      // Methodology 16: withdrawals of the long window, unknown until every summed row has them, then summed onto the mint.
+      const wd = async () => (await pool.query('SELECT audit_cz_long_wd_total AS n, audit_cz_long_wd_ok AS ok FROM mints WHERE url = $1', [m])).rows[0]
+      expect(await wd()).toEqual({ n: null, ok: null })
+      await pool.query('UPDATE audit_cz_daily SET source_total = 6, source_success = 0 WHERE url = $1', [m])
+      await syncAuditCzDetails(only)
+      expect(await wd()).toEqual({ n: 18, ok: 0 })
     } finally {
       await pool.end()
     }

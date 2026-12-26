@@ -11,7 +11,7 @@ import { monthStartOf, monthShort } from '@/utils/monthlyReport'
 // it the Stats route chunk) does not import recharts statically: this file is loaded with React.lazy when a chart is drawn.
 
 // Axis labels are dates and numbers, not code: the body face (2026-11-18 type change; they were 9px mono).
-const AXIS_TICK = { fontSize: 12, fill: 'var(--text3)', fontFamily: 'var(--font-body)' } as const
+const AXIS_TICK = { fontSize: 13, fill: 'var(--text3)', fontFamily: 'var(--font-body)' } as const
 // One marker label row: the text box of a 12px label is 17px tall, so rows are 18px apart (9px labels had 12px).
 const MARKER_ROW_PX = 18
 // Width of a "v<N>" label at 12px (the helper's default of 16 was for the 9px label); a grouped label ("v7–9", N2) is
@@ -96,7 +96,7 @@ function ReliabilityTrendPlot({ data: rawData, metric = 'score', reportMonths, o
         <XAxis dataKey="date" ticks={ticks} interval={0} tick={renderTick} axisLine={false} tickLine={false} />
         <YAxis domain={[yAxis.lo, yAxis.hi]} ticks={yAxis.ticks} allowDataOverflow tick={AXIS_TICK} axisLine={false} tickLine={false} />
         <Tooltip
-          contentStyle={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:6,fontSize:12,fontFamily:'var(--font-body)'}}
+          contentStyle={{background:'var(--bg2)',border:'1px solid var(--border)',borderRadius:6,fontSize:13,fontFamily:'var(--font-body)'}}
           labelStyle={{color:'var(--text3)'}}
           labelFormatter={d => formatDate(String(d)) || String(d)}
           formatter={(v) => [v === undefined || v === null ? '—' : metric === 'uptime' ? `${v} %` : metric === 'latency' ? `${v} ms` : v, METRIC_LABEL[metric]]}

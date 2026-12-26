@@ -2,27 +2,61 @@
   background: transparent;
 }
 
+/* Owner 2026-12-26: the list of tools (one panel, drawn by ::before behind its rows) and the open tool beside it. The last
+   grid row takes the height the open tool has beyond the list, so the rows of the list never stretch. */
 .tools-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-rows: repeat(4, auto) 1fr;
+  column-gap: 14px;
   padding: 18px var(--page-pad);
   max-width: var(--dash-chrome-max);
   margin-inline: auto;
   width: 100%;
   align-items: start;
 }
-
-/* Desktop: the wizard is the left column (owner 2026-12-19: "Find a mint for me" first), this right column holds the Token
-   inspector, then the Payment request inspector; cards keep their natural height (the grid aligns to start). One column
-   <=900px, in DOM order. */
-.tools-col {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
+.tools-grid::before {
+  content: '';
+  grid-column: 1;
+  grid-row: 1 / 5;
+  align-self: stretch;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
+.tools-grid > .tool-anchor { grid-column: 2; grid-row: 1 / 6; }
 
+.tool-pick {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 10px 4px;
+  padding: 14px;
+  min-width: 0;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+.tool-pick:nth-of-type(1) { grid-row: 1; margin-top: 10px; }
+.tool-pick:nth-of-type(2) { grid-row: 2; }
+.tool-pick:nth-of-type(3) { grid-row: 3; }
+.tool-pick:nth-of-type(4) { grid-row: 4; margin-bottom: 10px; }
+.tool-pick-icon, .tool-pick-chevron { flex: none; color: var(--text3); }
+.tool-pick-chevron { display: none; margin-left: auto; }
+.tool-pick-text { display: grid; gap: 2px; min-width: 0; }
+.tool-pick-name { font-size: var(--fs-md); font-weight: 600; }
+.tool-pick-note { font-size: var(--fs-label); line-height: 1.4; color: var(--text2); }
+.tool-pick:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.tool-pick.active { background: var(--action-soft); border-color: var(--action); }
+.tool-pick.active .tool-pick-icon { color: var(--action); }
+@media (hover: hover) { .tool-pick:not(.active):hover { border-color: var(--border-strong); } }
+
+.tool-anchor[hidden] { display: none; }
 .tool-anchor {
   scroll-margin-top: 72px;
   border-radius: 12px;
@@ -33,7 +67,7 @@
   outline: 2px solid var(--action);
   outline-offset: 3px;
 }
-/* The tool a link opened (#pick, #token, #payment-request) lights up for 2.8 s: copper like every other action and the
+/* The tool a link opened (#pick, #token, #stuck-payment, #payment-request) lights up for 2.8 s: copper like every other action and the
    site's focus ring (owner, 2026-11-27; it was green, the colour of a mint's health). */
 .tool-anchor-hl .tool-card {
   border-color: var(--action);
@@ -91,7 +125,7 @@
   width: 100%;
   box-sizing: border-box;
   background: var(--bg3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: 8px;
   padding: 10px 12px;
   font-size: var(--fs-sm);
@@ -266,6 +300,9 @@ a.token-action-btn:focus {
 }
 
 .wizard-step-body { display: flex; flex-direction: column; gap: 10px; }
+/* "What matters to you?" fades in when an amount is chosen (owner 2026-12-23); 0 under reduced motion, --d2. */
+.wizard-reveal { display: flex; flex-direction: column; gap: 10px; animation: wizard-reveal var(--d2) var(--eo); }
+@keyframes wizard-reveal { from { opacity: 0; transform: translateY(-6px); } }
 .wizard-q {
   font-size: var(--fs-md); font-weight: 400; color: var(--text);
   letter-spacing: -0.01em; overflow-wrap: break-word;
@@ -282,11 +319,6 @@ a.token-action-btn:focus {
 .wizard-opt-label { font-size: var(--fs-label); color: var(--text); }
 .wizard-opt-sub { font-size: var(--fs-xs); color: var(--text3); font-family: var(--font-mono); }
 
-.wizard-back-btn {
-  background: none; border: none; font-size: var(--fs-xs); color: var(--text3);
-  font-family: var(--font-mono); cursor: pointer; padding: 0; text-align: left;
-}
-.wizard-back-btn:hover { color: var(--text2); }
 
 .wizard-start-over-btn {
   display: inline-flex;
@@ -309,8 +341,14 @@ a.token-action-btn:focus {
 .wizard-results { display: flex; flex-direction: column; gap: 6px; }
 .wizard-no-results {
   text-align: center; padding: 24px; color: var(--text3);
-  font-family: var(--font-mono); font-size: var(--fs-xs);
+  font-size: var(--fs-label);
 }
+/* While the list loads the note is as tall as the unit switch that replaces it. */
+.wizard-no-results[role='status'] { padding: 0; line-height: 38px; }
+/* C1 (2026-12-22): the mints did not load: the sentence and a quiet outlined button inside the step, no box of its own. */
+.wizard-step-body .load-error { margin: 0; padding: 16px 0; max-width: none; background: none; border: 0; border-radius: 0; }
+.wizard-step-body .load-error-btn { height: 40px; padding: 0 16px; background: transparent; border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); font-size: var(--fs-sm); font-weight: 500; }
+.wizard-step-body .load-error-btn:hover { border-color: var(--text3); }
 
 .wizard-rec-row {
   /* Two lines at every width: rank, icon, text and "View" on the first, the chips under them from the card's left
@@ -352,7 +390,7 @@ a.token-action-btn:focus {
 .wizard-rec-meta {
   font-size: var(--fs-label); color: var(--text2); font-family: var(--font-body); line-height: 1.45;
 }
-.wizard-rec-score { font-size: var(--fs-sm); font-weight: 700; font-family: var(--font-mono); flex-shrink: 0; }
+.wizard-rec-score { font-size: var(--fs-sm); font-weight: 680; font-family: var(--font-mono); flex-shrink: 0; }
 .wizard-rec-badge-col { grid-area: badges; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .wizard-rec-reason { font-size: var(--fs-label); font-weight: 500; line-height: 1.3; color: var(--green-bright); font-family: var(--font-body); }
 .wizard-rec-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -397,13 +435,25 @@ a.token-action-btn:focus {
 }
 
 @media (min-width: 901px) {
+  .tools-grid .tool-card { padding: 24px; }
   .find-my-mint-btn { max-width: 280px; margin: 0; }
 }
 @media (max-width: 900px) {
-  .tools-grid { grid-template-columns: 1fr; }
-  /* M10 (UI/UX report 2026-11-22): in one column "Find a mint for me" comes first (the homepage links to #pick; DOM order
-     since 2026-12-19), then the Token and the Payment request inspectors. */
-  .tools-col { display: contents; }
+  /* One column: every tool is a row, the open one shows its card in place of the row. */
+  .tools-grid { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .tools-grid::before { content: none; }
+  .tool-pick, .tool-pick:nth-of-type(n) { margin: 0; }
+  .tool-pick { background: var(--bg2); border-color: var(--border); border-radius: 12px; }
+  .tool-pick-chevron { display: block; }
+  /* The open tool: only the chevron stays, over the top right corner of the card, whose title names the tool. */
+  .tool-pick.active {
+    align-self: flex-end; justify-content: center; width: 44px; height: 44px; padding: 0;
+    margin: 8px 8px -62px 0; position: relative; z-index: 1; background: none; border-color: transparent;
+  }
+  .tool-pick.active .tool-pick-icon { display: none; }
+  .tool-pick.active .tool-pick-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tool-pick.active .tool-pick-chevron { margin: 0; transform: rotate(180deg); }
+  .tools-grid .tool-header { padding-right: 36px; }
 }
 /* Token Inspector, above the 700px mobile breakpoint: the primary button is centered like
    the wizard's "Find my mint", "Check if spent" is content-sized and left-aligned, and the
@@ -424,8 +474,7 @@ a.token-action-btn:focus {
   .token-actions > .token-action-btn { flex-basis: calc(100% - 44px); }
   .token-action-btn { min-height: 44px; }
   .token-spent .token-action-btn { width: 100%; }
-  .tools-grid { padding: 12px var(--page-pad); gap: 12px; }
-  .tools-col { gap: 12px; }
+  .tools-grid { padding: 12px var(--page-pad); }
   .tool-card { padding: 16px; }
   .wizard-options-row { flex-direction: column; }
   .wizard-options-row .wizard-opt { min-width: 0; width: 100%; }
@@ -553,7 +602,7 @@ a.token-action-btn:focus {
 .pr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .pr-mint, .pr-transport { background: var(--bg3); border-radius: 8px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
 .pr-mint-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; max-width: 100%; }
-.pr-mint-name { font-size: 15px; font-weight: 500; color: var(--text); font-family: var(--font-body); overflow-wrap: anywhere; }
+.pr-mint-name { font-size: var(--fs-md); font-weight: 500; color: var(--text); font-family: var(--font-body); overflow-wrap: anywhere; }
 .pr-mint-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-label); color: var(--text2); font-family: var(--font-body); }
 /* Same 9px dot as the Dashboard card (.status-dot in Dashboard.css, a lazy chunk, so not reusable here); colour from statusDotColor(). */
 .pr-mint-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
@@ -593,10 +642,7 @@ a.token-action-btn:focus {
 .tool-act .token-hint, .tool-act .pr-act-hint { text-align: left; font-size: var(--fs-sm); color: var(--text2); }
 .pr-hint { text-align: left !important; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
 .wizard-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 6px; }
-.wizard-step-text { font-size: var(--fs-sm); color: var(--text2); }
-.wizard-step-bar { height: 4px; border-radius: 2px; background: var(--bg4); overflow: hidden; }
-.wizard-step-bar > i { display: block; height: 100%; background: var(--action); border-radius: 2px; transition: width var(--d2) var(--eo); }
-@media (prefers-reduced-motion: reduce) { .wizard-step-bar > i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { }
 .wizard-opt-sub { font-family: var(--font-body) !important; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
 /* A chosen answer is an interactive selection: copper, not the green of a mint's state. */
 .wizard-opt.active { border-color: var(--action); background: var(--action-soft); }
@@ -610,8 +656,6 @@ a.token-action-btn:focus {
 .tool-btn-primary:disabled,
 .tool-act .tool-btn-primary:disabled { background: var(--action); color: #1a1006; box-shadow: none; opacity: .45; }
 .wizard-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.wizard-head .wizard-step-text { font-size: var(--fs-xs); color: var(--text2); white-space: nowrap; }
-.wizard-steps { margin-top: 0; }
 .wizard-unit-seg { width: 100%; border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; }
 .wizard-unit-opt { min-height: 36px; color: var(--text2); font: 500 var(--fs-sm) var(--font-body); background: transparent; border-radius: 0; }
 .wizard-unit-opt:first-child { border-radius: 7px 0 0 7px; }
@@ -624,10 +668,17 @@ a.token-action-btn:focus {
 }
 .wizard-opt.wizard-opt-radio {
   display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  padding: 14px 16px; background: transparent; border: 1px solid var(--border-strong); border-radius: 8px;
+  padding: 14px 16px; background: transparent; border: 1px solid var(--field-border); border-radius: 8px;
 }
 .wizard-opt.wizard-opt-radio .wizard-opt-label { font-size: var(--fs-md); color: var(--text); }
 .wizard-opt.wizard-opt-radio .wizard-opt-sub { text-align: right; font-size: var(--fs-sm) !important; color: var(--text2) !important; }
+/* Beside the list of tools there is room for the three amounts in one row, the amount in sat under the word (the height is
+   kept free for it, so choosing a currency moves nothing). */
+@media (min-width: 1100px) {
+  .wizard-options[aria-label="Amount"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wizard-opt.wizard-opt-radio { grid-template-columns: 16px minmax(0, 1fr); row-gap: 2px; align-content: center; min-height: 68px; }
+  .wizard-opt.wizard-opt-radio .wizard-opt-sub { grid-column: 2; text-align: left; }
+}
 .wizard-opt-dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text3); box-sizing: border-box; }
 .wizard-opt.wizard-opt-radio:hover { border-color: var(--text3); }
 .wizard-opt.wizard-opt-radio.active { border-color: var(--action); background: var(--action-soft); }
@@ -640,7 +691,7 @@ a.token-action-btn:focus {
 }
 .wizard-rec-row:first-of-type { border-top: 0 !important; }
 .wizard-rec-readout {
-  display: block; font-family: var(--font-display); font-size: 32px; font-weight: 680; font-stretch: 75%;
+  display: block; font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 680; font-stretch: 75%;
   letter-spacing: -0.02em; line-height: 1; padding: 0; background: none; border: 0;
 }
 .wizard-rec-info { display: grid; gap: 3px; min-width: 0; }
@@ -681,9 +732,9 @@ a.token-action-btn:focus {
 }
 .tvd-icon { margin-top: 2px; color: var(--text2); }
 .tvd-text { display: grid; gap: 3px; min-width: 0; }
-.tvd-title { font: 600 17px/1.3 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
-.tvd-title b { font-weight: 700; }
-.tvd-sub { font: 400 13px/1.45 var(--font-body); color: var(--text2); }
+.tvd-title { font: 600 var(--fs-md)/1.3 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.tvd-title b { font-weight: 680; }
+.tvd-sub { font: 400 var(--fs-label)/1.45 var(--font-body); color: var(--text2); }
 .tvd-ok { border-color: var(--green-soft-strong); background: var(--green-soft); }
 .tvd-ok .tvd-icon, .tvd-ok .tvd-title { color: var(--green-bright); }
 .tvd-bad { border-color: var(--red-soft-strong); background: var(--red-soft); }
@@ -692,13 +743,13 @@ a.token-action-btn:focus {
 .tvd-warn .tvd-icon, .tvd-warn .tvd-title { color: var(--amber); }
 .token-test-chip {
   display: inline-block; margin-left: 8px; vertical-align: 2px; padding: 0 6px; border-radius: 4px;
-  font: 550 12px/1.6 var(--font-body); color: var(--amber); background: var(--amber-soft); border: 1px solid var(--amber-soft-strong);
+  font: 600 var(--fs-label)/1.6 var(--font-body); color: var(--amber); background: var(--amber-soft); border: 1px solid var(--amber-soft-strong);
 }
 .trc-name + .token-test-chip, .trc-mint-text .token-test-chip { margin-left: 0; }
-.trc-label { font: 400 13px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--text3); }
-.trc-value { font: 560 17px/1.2 var(--font-body); letter-spacing: 0; display: flex; align-items: center; gap: 7px; }
+.trc-label { font: 400 var(--fs-label) var(--font-body); text-transform: none; letter-spacing: 0; color: var(--text3); }
+.trc-value { font: 600 var(--fs-md)/1.2 var(--font-body); letter-spacing: 0; display: flex; align-items: center; gap: 7px; }
 .trc-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.trc-sub { font: 400 13px var(--font-body); }
+.trc-sub { font: 400 var(--fs-label) var(--font-body); }
 .trc-sub.trc-host { font-family: var(--font-mono); font-size: var(--fs-xs); }
 .token-details-row, .token-memo-row { font-family: var(--font-body); font-size: var(--fs-label); }
 .token-section-label { font-size: var(--fs-label); font-weight: 400; text-transform: none; letter-spacing: 0; }
@@ -718,33 +769,33 @@ a.token-action-btn:focus {
 .token-verdict { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; background: var(--bg3); }
 .token-verdict.tvd-ok, .token-verdict.tvd-bad, .token-verdict.tvd-warn { background: var(--bg3); border-color: var(--border-strong); }
 .tvd-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 10px; }
-.tvd-amount { font: 700 30px/1 var(--font-body); letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; }
-.tvd-amount small { font-size: 17px; font-weight: 600; color: var(--text2); }
+.tvd-amount { font: 680 var(--fs-xl)/1 var(--font-body); letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; }
+.tvd-amount small { font-size: var(--fs-md); font-weight: 600; color: var(--text2); }
 .tvd-top .token-test-chip { margin-left: 0; vertical-align: 0; }
 .tvd-states { display: flex; flex-wrap: wrap; gap: 8px; }
-.tvd-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 11px; border-radius: 999px; font: 560 14px/1.3 var(--font-body); color: var(--text); border: 1px solid var(--border-strong); background: transparent; }
+.tvd-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 11px; border-radius: 999px; font: 600 var(--fs-sm)/1.3 var(--font-body); color: var(--text); border: 1px solid var(--border-strong); background: transparent; }
 .tvd-chip-ok { color: var(--green-bright); background: var(--green-soft); border-color: var(--green-soft-strong); }
 .tvd-chip-bad { color: color-mix(in srgb, var(--red) 70%, var(--text)); background: var(--red-soft); border-color: var(--red-soft-strong); }
 .tvd-chip-warn { color: var(--amber); background: var(--amber-soft); border-color: var(--amber-soft-strong); }
 .tvd-chip-loading { color: var(--text2); }
-.tvd-test { font: 400 14px/1.45 var(--font-body); color: color-mix(in srgb, var(--amber) 70%, var(--text)); }
+.tvd-test { font: 400 var(--fs-sm)/1.45 var(--font-body); color: color-mix(in srgb, var(--amber) 70%, var(--text)); }
 .token-verdict .token-actions { align-items: center; margin-top: 2px; }
 .token-details { display: grid; gap: 8px; min-width: 0; }
-.token-details-title { margin: 4px 0 0; font: 600 15px var(--font-body); color: var(--text); }
+.token-details-title { margin: 4px 0 0; font: 600 var(--fs-md) var(--font-body); color: var(--text); }
 .tdt { margin: 0; padding: 2px 14px; border: 1px solid var(--border); border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
 .tdt-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
 .tdt-row:first-child { border-top: 0; }
-.tdt-label { display: flex; align-items: center; gap: 2px; font: 400 14px/1.4 var(--font-body); color: var(--text3); }
-.tdt-value { margin: 0; display: grid; gap: 3px; min-width: 0; font: 400 14px/1.45 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
-.tdt-sub { display: block; font: 400 13px/1.45 var(--font-body); color: var(--text3); }
+.tdt-label { display: flex; align-items: center; gap: 2px; font: 400 var(--fs-sm)/1.4 var(--font-body); color: var(--text3); }
+.tdt-value { margin: 0; display: grid; gap: 3px; min-width: 0; font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.tdt-sub { display: block; font: 400 var(--fs-label)/1.45 var(--font-body); color: var(--text3); }
 .tdt-sub.trc-host { font-family: var(--font-mono); font-size: var(--fs-label); }
 .tdt .trc-mint { display: flex; align-items: center; gap: 10px; }
-.tdt .trc-name { font: 560 15px/1.3 var(--font-body); color: var(--text); }
+.tdt .trc-name { font: 600 var(--fs-md)/1.3 var(--font-body); color: var(--text); }
 .tdt .trc-name-link { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
 .tdt .trc-name-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
 .tdt .trc-dot { display: inline-block; margin-right: 7px; vertical-align: 1px; }
 /* The sentences of the checks are plain text in the table (no boxes, T7); only their colour says how it went. */
-.tdt .token-verify-result, .tdt .token-fee-result { display: inline-flex; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; font: 400 14px/1.45 var(--font-body); }
+.tdt .token-verify-result, .tdt .token-fee-result { display: inline-flex; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; font: 400 var(--fs-sm)/1.45 var(--font-body); }
 .tdt .token-verify-result svg { flex: none; align-self: center; }
 .tdt .tv-ok { color: var(--green-bright); }
 .tdt .tv-neutral, .tdt .tv-loading { color: var(--text); }
@@ -758,14 +809,14 @@ a.token-action-btn:focus {
 .token-details .token-source { margin: 0; }
 @media (max-width: 520px) {
   .tdt-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .tvd-amount { font-size: 26px; }
+  .tvd-amount { font-size: var(--fs-xl); }
 }
 /* R1: a gap between a tool's title and its ⓘ. */
 .tool-title { display: flex; align-items: center; gap: 6px; }
 /* R2: the summary card of a payment request, the same parts as the token's result card. */
 .pr-summary { display: grid; gap: 8px; padding: 16px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg3); }
-.pr-summary-what { font: 400 16px/1.3 var(--font-body); color: var(--text2); overflow-wrap: anywhere; }
-.pr-summary-line { margin: 0; font: 400 14px/1.45 var(--font-body); color: var(--text2); }
+.pr-summary-what { font: 400 var(--fs-md)/1.3 var(--font-body); color: var(--text2); overflow-wrap: anywhere; }
+.pr-summary-line { margin: 0; font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
 .pr-section-note { font-weight: 400; color: var(--text3); }
 /* R5: every accepted mint with its picture; the host instead of the full URL for a tracked mint. */
 .pr-mint.pr-mint-pic { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; }
@@ -773,12 +824,12 @@ a.token-action-btn:focus {
 .pr-mint-body { display: grid; gap: 4px; min-width: 0; flex: 1 1 auto; }
 .pr-mint-body .pr-mint-head { flex-wrap: wrap; }
 .pr-test-chip { margin-left: 0; }
-.pr-host { font: 400 13px var(--font-body); color: var(--text3); overflow-wrap: anywhere; }
+.pr-host { font: 400 var(--fs-label) var(--font-body); color: var(--text3); overflow-wrap: anywhere; }
 .pr-mint-line { flex-wrap: wrap; }
 /* R5: the payment request's rows look like the token's details table. */
 .pr-dl { padding: 2px 14px; border: 1px solid var(--border); border-radius: 12px; background: rgba(0, 0, 0, 0.18); }
-.pr-dl .pr-label { font: 400 14px/1.4 var(--font-body); color: var(--text3); }
-.pr-dl .pr-value { font: 400 14px/1.45 var(--font-body); color: var(--text); }
+.pr-dl .pr-label { font: 400 var(--fs-sm)/1.4 var(--font-body); color: var(--text3); }
+.pr-dl .pr-value { font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text); }
 .pr-dl .pr-label { flex-basis: 150px; }
 
 /* ── UI/UX review 2026-12-16 (approved report): S1 primary, S2 secondary, P8 wizard actions ─────────────────────────────
@@ -790,18 +841,12 @@ a.token-action-btn:focus {
 }
 .tool-btn-primary:not(:disabled):hover { opacity: 1; background: color-mix(in srgb, var(--action) 88%, #fff); }
 .tool-btn-primary:disabled, .tool-act .tool-btn-primary:disabled { background: var(--action); color: var(--btn-primary-ink); border-color: var(--action); box-shadow: none; opacity: .45; }
+/* "Find my mint" is always the full copper, also while it measures (owner 2026-12-23). */
+.tool-btn-primary.find-my-mint-btn:disabled { opacity: 1; }
 .wizard-start-over-btn { height: var(--btn-h); }
-/* P8: Back (secondary, 40px) to the left of "Find my mint", one row. */
 .wizard-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.wizard-actions .wizard-back-btn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: var(--btn-h); padding: 0 14px 0 10px;
-  background: transparent; border: 1px solid var(--border-strong); border-radius: var(--btn-r);
-  color: var(--text); font: 500 var(--fs-sm) var(--font-body); letter-spacing: 0;
-}
-.wizard-actions .wizard-back-btn:hover { border-color: var(--text3); color: var(--text); }
-.wizard-actions .wizard-back-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .wizard-actions .find-my-mint-btn { align-self: auto; }
-@media (max-width: 640px) { .wizard-actions .wizard-back-btn { min-height: var(--btn-h-primary); } }
+@media (max-width: 640px) { }
 /* P8: keyboard focus on an option card is the copper ring, like every other control. */
 .wizard-opt:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 /* P8: the green frame on the first option ("Reliable") was its hover colour; hover is grey, chosen is copper. Focused
@@ -835,9 +880,46 @@ a.token-action-btn:focus {
 .wizard-match-line a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Best Mint (report 2026-12-20, approved mockup 10): the best match is a card of its own, the others are smaller cards under "Also good". */
-.wizard-rec-row { border: 1px solid var(--border) !important; border-radius: 12px !important; padding: 12px 14px !important; background: var(--surface) !important; margin-top: 8px; }
+.wizard-rec-row { border: 1px solid var(--border) !important; border-radius: 12px !important; padding: 12px 14px !important; background: var(--elevated) !important; margin-top: 8px; }
 .wizard-rec-row.wizard-rec-row--best { margin-top: 0; padding: 14px 14px !important; }
-.wizard-rec-row--best .wizard-rec-readout { font-size: 40px; }
-.wizard-rec-row:not(.wizard-rec-row--best) .wizard-rec-readout { font-size: 26px; color: var(--text2) !important; }
+.wizard-rec-row--best .wizard-rec-readout { font-size: var(--fs-num); }
+.wizard-rec-row:not(.wizard-rec-row--best) .wizard-rec-readout { font-size: var(--fs-xl); color: var(--text2) !important; }
 .wizard-rec-row--best .wizard-rec-name { font-size: var(--fs-lg); }
 .wizard-rec-also { margin: 16px 0 0; font-size: var(--fs-label); color: var(--text3); }
+
+/* Round 3, 2026-12-22. T1: the wizard is one screen; the "what matters" rows are one line each, "Find my mint" and
+   "Advanced options" share a row. B4: icons in the result buttons keep their size on phones. */
+.wizard-opt.wizard-opt-line { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; border-color: var(--field-border); background: transparent; }
+.wizard-opt.wizard-opt-line .wizard-opt-mark { width: 18px; height: 18px; border: 1px solid var(--field-border); border-radius: 4px; }
+.wizard-opt.wizard-opt-line .wizard-opt-label { font-size: var(--fs-md); white-space: nowrap; }
+.wizard-opt.wizard-opt-line .wizard-opt-sub { margin-left: auto; text-align: right; }
+.wizard-opt.wizard-opt-line.active { border-color: var(--action); background: transparent; }
+.wizard-opt.wizard-opt-line.active .wizard-opt-mark { background: var(--action); border-color: var(--action); color: #1a1006; }
+.wizard-actions { justify-content: space-between; margin-top: 6px; }
+.wizard-actions .wizard-adv-toggle { width: auto; min-height: 40px; }
+.wizard-rec-wallet svg { flex: none; }
+
+/* ── Stuck payment check (2026-12-26, owner-approved mockup) ── the result card and the table are the Token inspector's. */
+.sp-form { display: grid; gap: 14px; min-width: 0; }
+.sp-field { display: grid; gap: 6px; min-width: 0; }
+.sp-field label { font: 500 var(--fs-sm)/1.4 var(--font-body); color: var(--text); }
+.sp-input {
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid var(--field-border); border-radius: 8px;
+  background: var(--bg3); color: var(--text); font: 400 var(--fs-sm)/1.5 var(--font-body);
+}
+.sp-input::placeholder { color: var(--text3); }
+.sp-input:focus { border-color: var(--action); }
+.sp-input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.sp-hint { font: 400 var(--fs-label)/1.45 var(--font-body); color: var(--text3); }
+.sp-missing { font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
+.sp-found { font: 400 var(--fs-label)/1.45 var(--font-body); color: var(--green-bright); }
+.sp-found:empty { display: none; }
+.sp-where { min-width: 0; font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
+.sp-where dl { display: grid; gap: 10px; margin: 6px 0 0; }
+.sp-where dt { font-weight: 500; color: var(--text); }
+.sp-where dd { margin: 0; overflow-wrap: anywhere; }
+.sp-where p { margin: 12px 0 0; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-actions:empty { display: none; }
+.sp-copyline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.sp-mono { font-family: var(--font-mono); font-size: var(--fs-label); overflow-wrap: anywhere; }

@@ -433,8 +433,7 @@ export const RESPONSE_CAPS = {
   mintInfo: 256 * 1024,       // /v1/info — observed 1-2 KB
   mintKeysets: 256 * 1024,    // /v1/keysets — observed < 1 KB
   mintKeys: 2 * 1024 * 1024,  // /v1/keys — ~6 KB per 64-key keyset
-  auditList: 2 * 1024 * 1024, // audit.8333.space page of 100 records
-  auditSwaps: 1024 * 1024,    // audit.8333.space last 100 swaps
+  auditImfSwaps: 512 * 1024,  // audit.imf.gg page of 100 swaps — observed ~28 KB
   auditCzMints: 1024 * 1024,  // cashu.info /api/v1/mints (~62 mints)
   auditCzSwaps: 1024 * 1024,  // cashu.info /api/v1/swaps?limit=500
   auditCzMintDetail: 64 * 1024, // cashu.info /api/v1/mints/{id} — observed ~7 KB (with the 90-day daily array)

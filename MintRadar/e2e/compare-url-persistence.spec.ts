@@ -41,7 +41,7 @@ test.describe('Compare — URL persistence (?compare=)', () => {
     await page.goto('/?status=all&compare=https%3A%2F%2Falpha.mint.example%2Chttps%3A%2F%2Fdelta.mint.example')
     await expect(page.getByText(/^Compare [2-4] mints$/)).toBeVisible()
 
-    await page.locator('.cmp-modal-header button').click()
+    await page.locator('.cmp-modal-header').getByRole('button', { name: 'Close' }).click()
     await expect(page.getByText(/^Compare [2-4] mints$/)).not.toBeVisible()
     await expect(page).not.toHaveURL(/compare=/)
   })
@@ -94,7 +94,7 @@ test.describe('Compare — URL persistence (?compare=)', () => {
     await expect(page.getByText(/^Compare [2-4] mints$/)).toBeVisible()
     await expect(page).toHaveURL(/compare=https%3A%2F%2Falpha\.mint\.example%2Chttps%3A%2F%2Fdelta\.mint\.example/)
 
-    await page.locator('.cmp-modal-header button').click()
+    await page.locator('.cmp-modal-header').getByRole('button', { name: 'Close' }).click()
     await expect(page).not.toHaveURL(/compare=/)
   })
 })

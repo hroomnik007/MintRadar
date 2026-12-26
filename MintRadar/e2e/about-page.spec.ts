@@ -17,3 +17,11 @@ test('the Rules link to /for-wallets#stability opens the Stability section', asy
   await expect(heading).toBeVisible()
   await expect(heading).toBeInViewport()
 })
+
+for (const path of ['/about', '/methodology', '/for-wallets']) {
+  test(`${path} opens with a broken percent-encoded hash`, async ({ page }) => {
+    await installApiMocks(page)
+    await page.goto(`${path}#%E0%A4%A`)
+    await expect(page.locator('.about-page h1').first()).toBeVisible()
+  })
+}

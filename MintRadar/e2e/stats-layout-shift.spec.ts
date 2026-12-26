@@ -13,16 +13,16 @@ const TOLERANCE = 12 // a reservation may differ from the loaded height by at mo
 
 // Loaded heights of the fixture (px), measured with the scratch script described in the docs. `stack` = Most reliable.
 const LOADED: Record<number, { head: number; board: number; nhi: number; stack: number }> = {
-  // Re-measured 2026-12-20 after review 1219 (Stats explanations into ⓘ, 13 px small text, the fifth figure on its own
-  // row up to 1023 px): 1 px sweep. From 1280 the movers card is as tall as Most reliable beside it.
-  1440: { head: 93.6, board: 2106.9, nhi: 328.7, stack: 420 },
-  // 768-1279: Most reliable shares its row with the (taller) movers card, so it is that card's height.
-  1024: { head: 93.6, board: 2910.6, nhi: 428.1, stack: 847.9 },
-  768: { head: 93.6, board: 2503.0, nhi: 487.3, stack: 775.9 },
-  // Board heights re-measured 2026-12-20 (Stats redesign: Where the mints run in 8 columns beside the Concentration panel).
+  // Re-measured 2026-12-22 (13-44px type scale, shorter texts). Layout since 2026-12-20 (Stats C + D1: Where the mints run lists every row under four figure tabs; Most reliable 4 |
+  // Score movers 8 from 1280, each on its own row at 768-1279, so Most reliable is its own height there).
+  // S1-S4 (2026-12-22): Most reliable as tall as Score movers from 1280; phones lost the empty bands and list five rows.
+  // 2026-12-24: no names under the bars of the Where the mints run tabs, board lower from 768 up.
+  1440: { head: 93.6, board: 2041.9, nhi: 330.2, stack: 361.9 },
+  1024: { head: 93.6, board: 2648.2, nhi: 432.8, stack: 420 },
+  768: { head: 93.6, board: 2632.8, nhi: 491.3, stack: 372 },
   // Phones since 2026-12-20: the band legend is back under the factors (two lines up to 400 px).
-  390: { head: 104.8, board: 3799.7, nhi: 402, stack: 372 },
-  320: { head: 104.8, board: 3896.3, nhi: 402, stack: 382 },
+  390: { head: 100, board: 3934, nhi: 381.5, stack: 372 },
+  320: { head: 100, board: 4042.9, nhi: 381.5, stack: 382 },
 }
 const WIDTHS = Object.keys(LOADED).map(Number)
 

@@ -61,7 +61,7 @@ the measured difference (none open at the moment). The ≤640px footer rule uses
 
 **2d) Learn article column (L1, 2026-10-29)**
 
-The Learn index (`/learn`) is, since the 2026-11-19 redesign, a numbered list of the modules beside "The short version" (`card-and-mint-detail-ui.md`, "Learn index and article"); the article is 17px / 1.62 in a column of at most 68 characters (the 780px below is history). The five module pages (`LearnModule.css`, `KeyTakeaway.css`, `LearnDiagrams.css`) keep the chrome-width page shell (`.learn-module-page`), with the article `.learn-module` centred at `max-width: 780px` (was 720px; the same column as `.about-text` on /about, /methodology, /for-wallets, which have their own `.about-*` rules and were not touched). Body text (`.learn-content p`, `li`, the Key takeaway quote) is 16px / line-height 1.7 (was 14px); h1 28px (22px ≤700px), h2 18px, inline code 14px, CTA 15px, module footer title 15px, diagram labels 13–14px. 16px in 780px gives about 100 characters per line at 1440px (14px in 720px gave about 108); a 70–80 character line would need a column of roughly 560px, which was not chosen. Phones keep full width minus `--page-pad`; the small mono labels (`.learn-nav-dir`, `.key-takeaway-label`, `.risk-link-label`) are 12px at ≤767px / ≤620px. Tests: `Learn article column` in `e2e/learn-module.spec.ts`.
+The Learn index (`/learn`) is, since the 2026-11-19 redesign, a numbered list of the modules beside "The short version" (`card-and-mint-detail-ui.md`, "Learn index and article"); the article is 16px / 1.62 (17px on desktop until the type scale of 2026-12-22) in a column of at most 68 characters (the 780px below is history). The five module pages (`LearnModule.css`, `KeyTakeaway.css`, `LearnDiagrams.css`) keep the chrome-width page shell (`.learn-module-page`), with the article `.learn-module` centred at `max-width: 780px` (was 720px; the same column as `.about-text` on /about, /methodology, /for-wallets, which have their own `.about-*` rules and were not touched). Body text (`.learn-content p`, `li`, the Key takeaway quote) is 16px / line-height 1.7 (was 14px); h1 28px (22px ≤700px), h2 18px, inline code 14px, CTA 15px, module footer title 15px, diagram labels 13–14px. 16px in 780px gives about 100 characters per line at 1440px (14px in 720px gave about 108); a 70–80 character line would need a column of roughly 560px, which was not chosen. Phones keep full width minus `--page-pad`; the small mono labels (`.learn-nav-dir`, `.key-takeaway-label`, `.risk-link-label`) are 12px at ≤767px / ≤620px. Tests: `Learn article column` in `e2e/learn-module.spec.ts`.
 
 **3) State before this wave**
 
@@ -387,13 +387,13 @@ are derived from tokens with `color-mix(in srgb, …)` so they follow any palett
 decorative parts (avatar `opacity .55` + `grayscale(.6)`, chip fill/border).
 
 `.mint-card.offline` (class set when `mint.degraded === true`, i.e. offline 24h+; shared by Dashboard grid and Watchlist cards via
-`MintCard`): card fill `color-mix(--surface-card 72%, --bg)`, border `color-mix(--text 10%, transparent)`, name `--text2`, chips
+`MintCard`): card fill `color-mix(--bg2 45%, --bg)` (darker than a live card, U1 2026-12-22), border `color-mix(--text 14%, transparent)`, name `--text2`, chips
 `color-mix(--elevated 70%, --bg)` fill / `--text 7%` border / `--text3` text, avatar `.card-avatar-offline`. Status colours that are
 inline in `MintCard.tsx` (score, uptime chip) go through `offlineTone(color, base)` = `color-mix(color 50%, base)`; the
-"Degraded" badge text is `color-mix(--red 65%, --text)`. The status dot stays full `--red`.
+"Offline" state word is `color-mix(--red 65%, --text)`. The status dot stays full `--red`.
 
 Thresholds (checked as *effective* colours by `e2e/offline-card-contrast.spec.ts` via `e2e/fixtures/contrast.ts`): text 4.5:1,
-large text (score) 3:1, icons/dot/controls 3:1, card vs page >= 1.31:1.
+large text (score) 3:1, icons/dot/controls 3:1; the card is darker than a live one and has a border.
 
 **Gotcha:** `.mint-card` runs `animation: fadein … both`, whose `to { opacity: 1 }` fill *overrides* a static `opacity` on the same
 element, so the previous `.mint-card.offline { opacity: .7 }` never rendered in browsers (offline cards looked like online ones).
@@ -424,8 +424,8 @@ purpose: MintFavicon initials tiles (avatar placeholders, not badges — copper 
 
 ## Avatar initials contrast (2026-10-02)
 
-Every initial on a coloured tile must reach 4.5:1 (measured as effective colour). Inventory: **MintFavicon monogram** (used by cards, Watchlist, Compare, Stats, Tools, Mint Detail) — text is `color-mix(in srgb, var(--copper) 60%, var(--text))` on the 15% copper tile (plain `--copper` was 3.6–4.3:1 on raised/card surfaces; now ≥ 5.3:1 on every surface token). **Review avatars** (`.review-avatar-fallback`, `.rv-signer-avatar-fallback` in Mint Detail) — palette + `avatarTextColor(tileHex)` live in `src/utils/avatarColors.ts`: dark (`--bg` halfway to black; plain `--bg` is only 4.39:1 on the violet tile) or light (`--text`) text chosen by tile luminance; was 1.5–3.9:1 with the inherited colour. **Account chip placeholder** already 5.8:1+ (unchanged). Watchlist recommender avatars 7.4:1 (unchanged). A new palette entry needs no CSS, but `src/__tests__/avatarColors.test.ts` must stay green (it reads real token values from `index.css`).
-**Documented exception — dimmed offline avatar** (`.card-avatar-offline`: opacity .55 + grayscale .6): effective letter contrast was 2.19:1 (copper); the shared mix lifts it to ~2.96:1. Reachable at most: `--text` 4.46:1, pure white 4.74:1 — i.e. 4.5 is only possible by making the letter near-white on the faded tile, which changes the offline look, so it was left. E2E pins it at ≥ 2.9. Tests: `e2e/avatar-initials-contrast.spec.ts` (grid 1440/390, Watchlist, account chip, all 6 review colours, offline), `src/__tests__/avatarColors.test.ts`. e2e measurements must disable the 0.22s card fade-in (`animation: none`) or they composite partial opacity.
+Every initial on a coloured tile must reach 4.5:1 (measured as effective colour). Inventory: **MintFavicon monogram** (used by cards, Watchlist, Compare, Stats, Tools, Mint Detail) — text is `color-mix(in srgb, var(--copper) 60%, var(--text))` on the 15% copper tile (plain `--copper` was 3.6–4.3:1 on raised/card surfaces; now ≥ 5.3:1 on every surface token). **Review avatars** (`.review-avatar-fallback`, `.rv-signer-avatar-fallback` in Mint Detail) — one quiet neutral tile with the initial, or a person icon when there is no name (X4, 2026-12-22; the six-colour palette `avatarColors.ts` was deleted). `src/__tests__/avatarColors.test.ts` keeps it that way.
+**Documented exception — dimmed offline avatar** (`.card-avatar-offline`: opacity .55 + grayscale .6): effective letter contrast was 2.19:1 (copper); the shared mix lifts it to ~2.96:1. Reachable at most: `--text` 4.46:1, pure white 4.74:1 — i.e. 4.5 is only possible by making the letter near-white on the faded tile, which changes the offline look, so it was left. E2E pins it at ≥ 2.9. Tests: `e2e/avatar-initials-contrast.spec.ts` (grid 1440/390, Watchlist, account chip, review avatars, offline), `src/__tests__/avatarColors.test.ts`. e2e measurements must disable the 0.22s card fade-in (`animation: none`) or they composite partial opacity.
 - **One date format (2026-10-09):** every calendar date shown to a person goes through `formatDate(date, { year?, local? })` in `src/utils/formatDate.ts`: "29 Sep 2026" (no leading zero, FIXED English three-letter months from `DATE_MONTHS`, no Intl/locale — en-GB writes "Sept"), "29 Sep" with `year: false`. UTC by default; `local: true` only where the old code used the viewer's zone (history chart buckets, Compare "since"). Invalid input gives `''` (callers keep their own fallback). Relative times and technical timestamps are not formatted with it; month+year-only labels ("First seen by MintRadar Sep 2026", review dates) are unchanged.
 
 ## Accessibility rules found by the 2026-10 verification run (2026-10-14)
@@ -598,7 +598,7 @@ Report with before/after mockups: `~/Claude/refs/mintradar-uiux-1219/index.html`
 
 - **Type (T1-T4):** readable data is at least `--fs-label` (13px); `--fs-xs` (12px) only for chart axis ends, timestamps and
   chips; links inside data `--fs-sm`. CSS uses the tokens, not literal pixel values (12/13/14/16/20/28/44 were replaced
-  one to one). New `--fs-display` (64px) for the one hero number of a page (Network health, report month, review
+  one to one). New `--fs-display` (64px then, 44px since 2026-12-22) for the one hero number of a page (Network health, report month, review
   average). Prose stops at 68ch (`.doc-page`, Mint Detail About); headings, mint names and panel titles
   `text-wrap: balance`; the page intro 64ch with `text-wrap: pretty` (U2).
 - **Motion (M1-M5):** `--d1` 120ms (hover/focus colours), `--d2` 200ms (dialog, menu, reveal), `--d3` 280ms (bottom
@@ -620,3 +620,30 @@ Report with before/after mockups: `~/Claude/refs/mintradar-uiux-1219/index.html`
   Stats ≤1023px: the fifth figure takes a whole row; phones: Network health number beside its band word. Tools token
   fields grow with the content (`field-sizing`, 84-240px).
 - Kept on purpose (owner): Mints search field and Filters button sizes unchanged; card hover lift.
+
+## UI/UX round 2 (2026-12-22, owner approved)
+
+Report with before/after mockups: `~/Claude/refs/mintradar-report-1222b/`. F4: the page background stays.
+
+- **Type scale (T2), replaces the sizes of 2026-12-19:** 13, 14, 16, 20, 28, 36, 44 px and nothing else: `--fs-xs` and
+  `--fs-label` (13), `--fs-sm`, `--fs-md`, `--fs-lg`, `--fs-xl`, `--fs-num` (36, the figures of a desktop strip),
+  `--fs-readout` and `--fs-display` (44). Exceptions: dialog titles 17px, the wordmark, glyphs. Weights 400, 500, 600 and
+  680 (figures); widths 100% and 75%. No text is smaller than 13px, chart axes and chips included. CSS uses the tokens.
+- **Mint Detail strip (T1):** up to 768px three rows of two in the desktop order (Score | Latency, Uptime | Rating,
+  NUTs | Swaps), score 36px, the others 28px in the narrow face, units 14px: 315px tall at 390px (it was 412), so the
+  tabs are on the first screen of a 390 x 844 phone. Wider: six equal columns, 36px narrow, the score 44px.
+
+- **Mono only for code (T3):** URLs, hosts, keys, versions, tokens and NUT tags. Sentences ("No data yet", "Loading…"),
+  amounts (BTC capacity), counts and ranks use the text face.
+- **Fields (F3):** `--field-border` (3.3:1) outlines every field you type in, the operator picker and the radio rows of the
+  wizard; buttons and panels keep `--border` / `--border-strong`.
+- **Audit colours (F1, F2):** a failure whose cause is not known has the same grey hatch as "failed elsewhere" (it was
+  amber), legend "failed, any cause"; in Recent swaps "Succeeded" is plain text and only failures are coloured. What the
+  score counts is in the ⓘ after the headline.
+- **Text (X1, X4):** Reviews "Anyone can post a review. Treat ratings as a hint, not proof." + ⓘ, no "Rated without a
+  comment."; Stats NUT coverage has no description, Where the mints run "42 online mints, test mints left out." with the
+  notes in the ⓘ of each list's lead sentence.
+- **States (C1, C2):** the wizard tells loading, failed (with Try again) and empty apart; on phones the outdated-software
+  figure has its label under the number and "See which mints" at the right.
+- **Motion (M1-M5):** see "Phones, a tap on a tab" in `card-and-mint-detail-ui.md` and the dialog and menu rules in
+  `mobile-and-tooltips.md`.

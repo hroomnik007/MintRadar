@@ -37,18 +37,19 @@ export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disa
   const nutzapMissing = NUTZAP_NUTS.filter(n => !has(n))
   // Login (NUT-21 clear auth, NUT-22 blind auth): what is declared, named in the "No" text.
   const authNuts = [extras.auth.clear && 'NUT-21', extras.auth.blind && 'NUT-22'].filter(Boolean) as string[]
-  // tone: 'yes' (accent), 'no' (muted), 'warn' (amber: login required). One list, every row in the same form: what a user
-  // can do, and the NUT behind it (owner, 2026-12-13: no "Wallet features" sub-heading).
-  const works: Array<{ label: string; tone: 'yes' | 'no' | 'warn'; text: string }> = [
-    { label: 'Nutzaps (NIP-61)', tone: nutzapMissing.length === 0 ? 'yes' : 'no', text: nutzapMissing.length === 0 ? 'Yes, NUT-07, 10, 11 and 12 are supported' : `No, ${nutzapMissing.join(', ')} ${nutzapMissing.length === 1 ? 'is' : 'are'} missing` },
-    { label: 'Restore from seed', tone: supportsBackupRestore ? 'yes' : 'no', text: supportsBackupRestore ? 'Yes, NUT-09' : 'No, keep your own token backups' },
-    { label: 'Live updates', tone: has('NUT-17') ? 'yes' : 'no', text: has('NUT-17') ? 'Yes, WebSocket (NUT-17)' : 'No, wallets ask the mint again' },
-    { label: 'Pay one invoice from several mints', tone: has('NUT-15') ? 'yes' : 'no', text: has('NUT-15') ? 'Yes, NUT-15' : 'No' },
-    { label: 'Use without an account', tone: authNuts.length === 0 ? 'yes' : 'warn', text: authNuts.length === 0 ? 'Yes, no login required' : `No, login required (${authNuts.join(', ')})` },
-    { label: 'Safe retry after a dropped connection', tone: has('NUT-19') ? 'yes' : 'no', text: has('NUT-19') ? 'Yes, NUT-19' : 'No' },
-    { label: 'Mint several payments at once', tone: has('NUT-29') ? 'yes' : 'no', text: has('NUT-29') ? (extras.batchMax !== null ? `Yes, up to ${extras.batchMax.toLocaleString('en-US')}, NUT-29` : 'Yes, NUT-29') : 'No' },
-    // Not a NUT: the /v1/info max_array_length, so a plain number and no "Yes".
-    { label: 'Coins per request', tone: 'no', text: extras.maxArrayLength !== null ? `Up to ${extras.maxArrayLength.toLocaleString('en-US')}` : 'not declared' },
+  // tone: 'yes' (a check), 'no' (muted), 'warn' (amber: login required), 'fact' (a plain number). One list, every row in the
+  // same form (D3, owner-approved 2026-12-22): what a user can do on the left, on the right only the NUT behind it and a
+  // check; the green sentences repeated the label. "No" keeps its reason.
+  const works: Array<{ label: string; tone: 'yes' | 'no' | 'warn' | 'fact'; text: string }> = [
+    { label: 'Nutzaps (NIP-61)', tone: nutzapMissing.length === 0 ? 'yes' : 'no', text: nutzapMissing.length === 0 ? 'NUT-07, 10, 11, 12' : `No, ${nutzapMissing.join(', ')} missing` },
+    { label: 'Restore from seed', tone: supportsBackupRestore ? 'yes' : 'no', text: supportsBackupRestore ? 'NUT-09' : 'No, keep your own token backups' },
+    { label: 'Live updates', tone: has('NUT-17') ? 'yes' : 'no', text: has('NUT-17') ? 'NUT-17' : 'No, wallets ask the mint again' },
+    { label: 'Pay one invoice from several mints', tone: has('NUT-15') ? 'yes' : 'no', text: has('NUT-15') ? 'NUT-15' : 'No' },
+    { label: 'Use without an account', tone: authNuts.length === 0 ? 'yes' : 'warn', text: authNuts.length === 0 ? 'no login' : `No, login required (${authNuts.join(', ')})` },
+    { label: 'Safe retry after a dropped connection', tone: has('NUT-19') ? 'yes' : 'no', text: has('NUT-19') ? 'NUT-19' : 'No' },
+    { label: 'Mint several payments at once', tone: has('NUT-29') ? 'yes' : 'no', text: has('NUT-29') ? (extras.batchMax !== null ? `up to ${extras.batchMax.toLocaleString('en-US')} · NUT-29` : 'NUT-29') : 'No' },
+    // Not a NUT: the /v1/info max_array_length, so a plain number and no check.
+    { label: 'Coins per request', tone: 'fact', text: extras.maxArrayLength !== null ? `up to ${extras.maxArrayLength.toLocaleString('en-US')}` : 'not declared' },
   ]
   // NU1 (owner-approved review 2026-12-16): the answer for a user first ("What works with this mint"), then the tracked NUTs
   // as one line of chips (a NUT that is missing or switched off stands out in its own colour), the one-sentence description
@@ -63,7 +64,10 @@ export function NutsTab({ feesLimits, supportsBackupRestore, supportedNuts, disa
             {works.map(w => (
               <div key={w.label} className="md-info-row">
                 <dt className="md-info-label">{w.label}</dt>
-                <dd className={`md-info-value md-works-${w.tone}`}>{w.text}</dd>
+                <dd className={`md-info-value md-works-${w.tone}`}>
+                  {w.tone === 'yes' && <span className="sr-only">Yes, </span>}{w.text}
+                  {w.tone === 'yes' && <Check size={16} aria-hidden="true" />}
+                </dd>
               </div>
             ))}
           </dl>

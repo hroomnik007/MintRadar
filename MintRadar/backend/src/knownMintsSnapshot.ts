@@ -16,6 +16,7 @@ import { getHourlyUptime } from './hourlyUptime.js'
 import { keysetsOf, changesOf, type Snapshot, type WalletExtra, type AuditDirectionsRow, latency24hOf } from './walletApi.js'
 import { torCheckOf, TOR_WINDOW_DAYS } from './torCheck.js'
 import { readStoredBreakdown } from './scoreBreakdown.js'
+import { auditBothOf, imfDirectionsOf } from './auditBoth.js'
 import { readStoredContactChecks } from './contactChecks.js'
 import { createSwrCache, makeRefreshErrorLogger } from './knownMintsCache.js'
 import { timedSnapshot } from './snapshotTiming.js'
@@ -54,6 +55,11 @@ export function loadKnownMints(): Promise<Snapshot> {
   return knownMints.get()
 }
 
+function failedCountOf(d: { failed?: unknown } | null | undefined): number | null {
+  const n = d?.failed
+  return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : null
+}
+
 export function computeKnownMints(): Promise<Snapshot> {
   return Promise.all([
     pool
@@ -64,7 +70,8 @@ export function computeKnownMints(): Promise<Snapshot> {
         m.audit_n_mints, m.audit_n_melts, m.audit_n_errors, m.audit_checked_at,
         m.audit_synced_at, m.audit_recent_total, m.audit_recent_errors, m.audit_avg_time_ms,
         m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
-        m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days,
+        m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days, m.audit_cz_long_wd_total, m.audit_cz_long_wd_ok, m.audit_cz_long_ok,
+        m.audit_imf, m.audit_imf_fetched_at,
         m.discovered_at, m.nostr_announced_at, m.nostr_announce_id, m.nostr_announce_pubkey, m.nostr_announce_d, (SELECT a.value FROM app_state a WHERE a.key = 'discovery_last_success_at') AS nostr_checked_at, (SELECT s.last_created_at FROM attestation_state s WHERE s.mint_url = m.url) AS health_published_at, m.last_reliability_score, m.last_error, m.server_location, m.ip_address, m.net_asn, m.net_org, m.net_country, m.has_onion, m.max_array_length,
         m.review_count, m.review_avg_rating, m.review_operator_count, m.review_rated_count, m.review_count_7d_ago, m.review_count_7d_ago_at,
         m.contact_nostr, m.contact_checks,
@@ -156,7 +163,7 @@ export function computeKnownMints(): Promise<Snapshot> {
         m.audit_n_mints, m.audit_n_melts, m.audit_n_errors, m.audit_checked_at,
         m.audit_synced_at, m.audit_recent_total, m.audit_recent_errors, m.audit_avg_time_ms,
         m.audit_cz_total, m.audit_cz_blamed, m.audit_cz_fetched_at,
-        m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days,
+        m.audit_cz_long_total, m.audit_cz_long_blamed, m.audit_cz_long_days, m.audit_cz_long_wd_total, m.audit_cz_long_wd_ok,
         m.discovered_at, m.last_reliability_score, m.last_error, m.server_location, m.ip_address, m.net_asn, m.net_org, m.net_country, m.has_onion, m.max_array_length,
         m.review_count, m.review_avg_rating, m.review_count_7d_ago, m.review_count_7d_ago_at,
         h7.total_7d, h7.online_count_7d, h7.total_30d, h7.online_count_30d,
@@ -240,6 +247,15 @@ export function computeKnownMints(): Promise<Snapshot> {
           auditCzLongBlamed: (r.audit_cz_long_blamed as number | null) ?? null,
           auditCzLongTotal: (r.audit_cz_long_total as number | null) ?? null,
           auditCzLongDays: (r.audit_cz_long_days as number | null) ?? null,
+          auditCzLongWithdrawals: (r.audit_cz_long_wd_total as number | null) ?? null,
+          auditCzLongWithdrawalsOk: (r.audit_cz_long_wd_ok as number | null) ?? null,
+          // Failed swaps of the same 7 days per direction (D4, 2026-12-22): the card's pill says "failed deposits" or "failed
+          // payouts" only when every failure was on one side. asDest = deposits, asSource = withdrawals; null = not known.
+          auditCzFailedDeposits: failedCountOf((r.audit_directions_json as AuditDirectionsRow | null)?.asDest),
+          auditCzFailedWithdrawals: failedCountOf((r.audit_directions_json as AuditDirectionsRow | null)?.asSource),
+          // The figures behind the audit part of the stored score since methodology 17: cashu.info and IMF added up
+          // (auditBoth.ts). The website and the wallet API show these; the auditCz* fields above are cashu.info alone.
+          auditBoth: auditBothOf(r),
           // Mean time_taken (ms) over the OK swaps in the same rolling window
           // as auditRecentTotal/Errors — see mint_audit_swaps / computeSwapStats()
           // in discovery.ts. Null when the window has no OK swap with a known time.
@@ -357,6 +373,7 @@ export function computeKnownMints(): Promise<Snapshot> {
           changesPending: pendingOf(r.pending_state_json as PendingSource | null) ?? null,
           contactChecks: readStoredContactChecks(r.contact_checks) ?? [],
           auditDirections: (r.audit_directions_json as AuditDirectionsRow | null) ?? null,
+          imfDirections: imfDirectionsOf(r),
         })
       }
       const now = Date.now()

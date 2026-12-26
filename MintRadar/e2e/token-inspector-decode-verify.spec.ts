@@ -17,7 +17,7 @@ async function open(page: Page, size: [number, number] = [1440, 900]) {
   await mockRelays(page)
   await installApiMocks(page)
   await resize(page, size[0], size[1])
-  await page.goto('/tools')
+  await page.goto('/tools#token')
   await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
 }
 
@@ -205,7 +205,7 @@ test.describe('"Not in database" only when the known-mints list really lacks the
     const gate = new Promise<void>(r => { release = r })
     let reached = false
     await page.route('**/api/mints/known', async route => { reached = true; await gate; await route.fulfill({ json: MOCK_KNOWN_MINTS }) })
-    await page.goto('/tools')
+    await page.goto('/tools#token')
     await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
     await expect.poll(() => reached).toBe(true)
     await inspect(page, makeCashuToken(MINT, [21]))
@@ -221,12 +221,19 @@ test.describe('"Not in database" only when the known-mints list really lacks the
     await mockRelays(page)
     await installApiMocks(page)
     await page.route('**/api/mints/known', route => route.fulfill({ status: 500, json: { error: 'boom' } }))
-    await page.goto('/tools')
+    // Without the list our server is asked whether it tracks the mint; the mint itself is never contacted (audit run-6).
+    const relayed: string[] = []
+    const direct: string[] = []
+    page.on('request', r => { if (new URL(r.url()).hostname === new URL(MINT).hostname) direct.push(r.url()) })
+    await page.route('**/api/mint/relay?**', route => { relayed.push(route.request().url()); return route.fulfill({ status: 502, json: { error: 'unreachable' } }) })
+    await page.goto('/tools#token')
     await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
     await inspect(page, makeCashuToken(MINT, [21]))
     await expect(page.getByTestId('token-list-state')).toHaveText("MintRadar's list is not available right now.", { timeout: 20_000 })
     await expect(statusCell(page)).not.toContainText('Not in database')
     await expect(details(page)).toContainText('alpha.mint.example')
+    await expect.poll(() => relayed.length).toBeGreaterThan(0)
+    expect(direct).toEqual([])
   })
 
   test('a loaded list that lacks the mint: "Not in database"', async ({ page }) => {

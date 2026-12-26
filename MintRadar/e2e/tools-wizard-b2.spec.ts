@@ -39,9 +39,10 @@ async function open(page: Page, size: [number, number], delays: Record<string, n
   await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
   return () => page.evaluate(() => (window as unknown as { __mintHits: string[] }).__mintHits.slice())
 }
-const toStep2 = async (page: Page) => {
+const basics = async (page: Page) => {
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
   await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+  await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
 }
 const check = (page: Page, label: string) => page.locator('.wizard-opt', { hasText: label }).click()
 // "Preferred software" and "Max latency" sit inside the collapsed "Advanced options": open it first when it is closed.
@@ -58,9 +59,8 @@ const LAT = 'Max latency (measured from your browser)'
 for (const size of [[1440, 900], [390, 844]] as [number, number][]) {
   test(`${size[0]}px: reason lines hold only the facts of what was selected, in the fixed order`, async ({ page }) => {
     await open(page, size)
-    await toStep2(page)
+    await basics(page)
     await check(page, 'Fast from here')
-    await check(page, 'Reliable')
     await check(page, 'Lightning in and out')
     await page.locator('.wizard-adv-toggle').click()
     await check(page, 'Restore from seed')
@@ -79,8 +79,7 @@ for (const size of [[1440, 900], [390, 844]] as [number, number][]) {
 
   test(`${size[0]}px: only the selected priorities appear in the line`, async ({ page }) => {
     await open(page, size)
-    await toStep2(page)
-    await check(page, 'Reliable')
+    await basics(page)
     await find(page)
     await expect(rows(page).first()).toBeVisible({ timeout: 15_000 })
     // "Reliable" adds no text to the line: the score is shown once per card, in the badge (2026-11-14).
@@ -95,14 +94,12 @@ for (const size of [[1440, 900], [390, 844]] as [number, number][]) {
   test(`${size[0]}px: a preferred software is a small credit: it moves a mint 2 points behind up, and not one 10 points behind`, async ({ page }) => {
     // Equal latency everywhere, so only the Reliability Scores differ: alpha 92 Nutshell, delta 90 CDK, echo 80 Nutshell, foxtrot 70 CDK.
     await open(page, size, { alpha: 100, delta: 100, echo: 100, foxtrot: 100 })
-    await toStep2(page)
-    await check(page, 'Reliable')
+    await basics(page)
     await find(page)
     await expect(rows(page)).toHaveCount(3, { timeout: 15_000 })
     expect(await names(page)).toEqual(['Alpha Mint', 'Delta Mint', 'Echo Mint'])
     await page.getByRole('button', { name: /Start over/ }).click()
-    await toStep2(page)
-    await check(page, 'Reliable')
+    await basics(page)
     await pick(page, 'Preferred software', 'cdk-mintd')
     await find(page)
     await expect(rows(page)).toHaveCount(3, { timeout: 15_000 })
@@ -112,8 +109,7 @@ for (const size of [[1440, 900], [390, 844]] as [number, number][]) {
 
   test(`${size[0]}px: a latency limit keeps only measured mints under it and says how many were measured`, async ({ page }) => {
     await open(page, size)
-    await toStep2(page)
-    await check(page, 'Reliable')
+    await basics(page)
     await pick(page, LAT, 'Under 600 ms')
     await find(page)
     await expect(rows(page)).toHaveCount(2, { timeout: 15_000 })
@@ -121,8 +117,7 @@ for (const size of [[1440, 900], [390, 844]] as [number, number][]) {
     await expect(page.getByTestId('wizard-latency-note')).toHaveText('The latency limit applies to the 3 of 4 mints measured from your browser.')
     await expect(rows(page).first().locator('.wizard-rec-facts')).toContainText('ms from your browser')
     await page.getByRole('button', { name: /Start over/ }).click()
-    await toStep2(page)
-    await check(page, 'Reliable')
+    await basics(page)
     await pick(page, LAT, 'Under 300 ms')
     await find(page)
     await expect(rows(page)).toHaveCount(1, { timeout: 15_000 })
@@ -132,8 +127,7 @@ for (const size of [[1440, 900], [390, 844]] as [number, number][]) {
 
 test('a limit with no measured mint under it says so; without a limit nothing about latency is added', async ({ page }) => {
   await open(page, [1440, 900], { alpha: 400, delta: 500, echo: 800, foxtrot: 900 })
-  await toStep2(page)
-  await check(page, 'Reliable')
+  await basics(page)
   await pick(page, LAT, 'Under 300 ms')
   await find(page)
   await expect(page.locator('.wizard-no-results')).toHaveText('No measured mint is under 300 ms. Try a higher limit.', { timeout: 15_000 })
@@ -143,7 +137,7 @@ test('a limit with no measured mint under it says so; without a limit nothing ab
 
 test('the options are in the order priorities, advanced options, preferred software, max latency; Any is the default', async ({ page }) => {
   await open(page, [1440, 900])
-  await toStep2(page)
+  await basics(page)
   await page.locator('.wizard-adv-toggle').click()
   const q = await page.locator('#wizard-advanced .wizard-opt-label').allInnerTexts()
   expect(q).toEqual(['Restore from seed', 'Locked payments', 'Live updates', 'Preferred software', 'Max latency'])
@@ -157,15 +151,13 @@ test('the options are in the order priorities, advanced options, preferred softw
 
 test('a latency limit causes no extra connection to any mint host', async ({ page, context }) => {
   const hitsWithout = await open(page, [1440, 900])
-  await toStep2(page)
-  await check(page, 'Reliable')
+  await basics(page)
   await find(page)
   await expect(rows(page).first()).toBeVisible({ timeout: 15_000 })
   const without = await hitsWithout()
   const page2 = await context.newPage()
   const hitsWith = await open(page2, [1440, 900])
-  await toStep2(page2)
-  await check(page2, 'Reliable')
+  await basics(page2)
   await pick(page2, LAT, 'Under 300 ms')
   await find(page2)
   await expect(page2.getByTestId('wizard-latency-note')).toBeVisible({ timeout: 15_000 })
@@ -178,8 +170,7 @@ test('a latency limit causes no extra connection to any mint host', async ({ pag
 for (const w of [390, 360, 320]) {
   test(`${w}px: the new options and the reason lines do not overflow or clip`, async ({ page }) => {
     await open(page, [w, 800])
-    await toStep2(page)
-    await check(page, 'Reliable')
+    await basics(page)
     await check(page, 'Lightning in and out')
     await pick(page, 'Preferred software', 'cdk-mintd')
     await pick(page, LAT, 'Under 600 ms')
@@ -202,3 +193,14 @@ for (const w of [390, 360, 320]) {
     expect(await f.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12)
   })
 }
+
+test('a mint with deposits or withdrawals switched off is never offered, also without "Lightning in and out" (methodology 19)', async ({ page }) => {
+  await open(page, [1440, 900])
+  const off = (m: (typeof KNOWN)[number], nut: '4' | '5') => ({ ...m, nutsLimits: { ...m.nutsLimits, [nut]: { methods: [], disabled: true } } })
+  await page.route('**/api/mints/known', r => r.fulfill({ json: [off(KNOWN[0]!, '5'), off(KNOWN[1]!, '4'), KNOWN[2], KNOWN[3]] }))
+  await page.reload()
+  await basics(page)
+  await find(page)
+  await expect(rows(page)).toHaveCount(2, { timeout: 15_000 })
+  expect(await names(page)).toEqual(['Echo Mint', 'Foxtrot Mint'])
+})

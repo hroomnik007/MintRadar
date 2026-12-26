@@ -8,14 +8,16 @@ import { InfoTooltip } from '@/components/InfoTooltip'
 import { formatDate } from '@/utils/formatDate'
 import { reliabilityScoreInfo } from '@/utils/mintFormatting'
 import type { OutagesResponse } from '@/utils/mintDetailFacts'
-import { NO_OUTAGES_ROW_TEXT, OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
+import { OUTAGES_WINDOW_DAYS } from '@/utils/tooltipTexts'
 import { buildHistoryEvents, compareSentence, outageFigureForPeriod, outageHeadline, PERIOD_WORDS, versionText } from '@/utils/historyTimeline'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
 import { MAINTENANCE_PANEL_SUB, MAINTENANCE_PANEL_TITLE, maintenanceRowText, type MaintenanceWindow } from '@/utils/maintenanceText'
 import type { HistoryChartPoint } from '../MintDetailHistoryChart'
+import { loadHistoryChart } from './loadHistoryChart'
+import { useScrollSettled } from '@/hooks/useScrollSettled'
 
 // The chart (recharts, ~350 kB) loads on demand, only when the History tab is opened.
-const MintDetailHistoryChart = lazy(() => import('../MintDetailHistoryChart'))
+const MintDetailHistoryChart = lazy(loadHistoryChart)
 // Chart height (220 since the chart has the full width, 2026-11-19 redesign); the Suspense placeholder uses the same value so the History tab does not jump when the chunk arrives.
 const HISTORY_CHART_HEIGHT = 220
 
@@ -77,9 +79,9 @@ export function HistoryTab({
   const ongoing = outagesData?.ongoing === true
   // HI1 (2026-12-16): the outage figure follows the chosen period like the other three.
   const outageFig = outageFigureForPeriod(outagesData, chartInterval, now, OUTAGES_WINDOW_DAYS)
-  // H1 (report 1216c, 2026-12-16): the filter All · Outages · Software (with counts) and the kind column are always there
-  // (they were only shown when the list held both kinds, so a mint without outages had rows over half the panel). No
-  // outage in the window is the first row, with a green check, kind "Outage"; "Outages 0" shows that row.
+  // H1 (report 1216c, 2026-12-16): the filter All · Outages · Software (with counts) is always there. No outage in the
+  // window is the first row, with a green check; "Outages 0" shows that row. X3 (2026-12-22): no kind column, the mark and
+  // the words of a row say what it is.
   const [kind, setKind] = useState<'all' | 'outage' | 'software'>('all')
   const noOutages = count === 0
   const outageN = events.filter(e => e.kind === 'outage').length
@@ -99,6 +101,7 @@ export function HistoryTab({
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
   }, [focusSeq, hasFocused])
+  const scrollDone = useScrollSettled()
   const metricLabel = chartMetric === 'latency' ? 'Latency' : chartMetric === 'uptime' ? 'Uptime' : 'Reliability Score'
   return (<>
     <div className="md-hist-bar">
@@ -113,44 +116,42 @@ export function HistoryTab({
           >{PERIOD_LABELS[iv]}</button>
         ))}
       </div>
-      {/* HI1 (owner-approved review 2026-12-16): the metric switch sits beside the period, one row of controls over the
-          figures and the chart (it was in the chart's head); the chart stays its own panel. */}
-      <div className="md-seg md-hist-metric" role="group" aria-label="Metric">
-        {([['latency', 'Latency'], ['uptime', 'Uptime'], ['reliability', 'Score']] as const).map(([m, label]) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => onChartMetric(m)}
-            className={chartMetric === m ? 'on' : ''}
-            aria-pressed={chartMetric === m}
-          >{label}</button>
-        ))}
-      </div>
     </div>
 
-    <div className="md-hist-summary md-hist-figs">
-      <div className="md-hist-fig">
-        <div className="md-hist-fig-value">
-          {chartAvgLatency !== null ? <>{chartAvgLatency}<span className="md-strip-unit"> ms</span></> : '—'}
-          {chartAvgLatency !== null && chartLatencyPercentiles && <span className="md-hist-fig-tip" data-testid="hist-latency-percentiles"><InfoTooltip iconSize={12} width={240} about="Average latency" text={chartLatencyPercentiles} /></span>}
+    {/* D2 (owner-approved 2026-12-22): the figures are the metric switch of the chart (it was a second row of buttons with
+        the same three words); Outages is a figure only. The ⓘ sits beside its button, never inside it. */}
+    <div className="md-hist-summary md-hist-figs" role="group" aria-label="Metric">
+      {([
+        {
+          m: 'latency', label: 'Average latency',
+          value: chartAvgLatency !== null ? <>{chartAvgLatency}<span className="md-strip-unit"> ms</span></> : '—',
+          color: undefined,
+          note: compareSentence('latency', chartAvgLatency, chartPrevLatency, chartInterval, chartPrevInsufficientHistory),
+        },
+        {
+          m: 'uptime', label: 'Average uptime',
+          value: chartAvgUptime !== null ? <>{chartAvgUptime}<span className="md-strip-unit">%</span></> : '—',
+          color: chartAvgUptime !== null ? 'var(--accent)' : undefined,
+          note: compareSentence('uptime', chartAvgUptime, chartPrevUptime, chartInterval, chartPrevInsufficientHistory),
+        },
+        {
+          m: 'reliability', label: 'Average score',
+          value: chartAvgReliability !== null ? String(chartAvgReliability) : '—',
+          color: chartAvgReliability !== null ? reliabilityScoreInfo(chartAvgReliability).color : 'var(--text3)',
+          note: chartAvgReliability !== null ? scoreRangeSentence(histLineData) ?? reliabilityScoreInfo(chartAvgReliability).label : null,
+        },
+      ] as const).map(f => (
+        <div key={f.m} className={`md-hist-fig md-hist-fig-pick${chartMetric === f.m ? ' on' : ''}`}>
+          <button type="button" className="md-hist-fig-btn" aria-pressed={chartMetric === f.m} onClick={() => onChartMetric(f.m)}>
+            <span className="md-hist-fig-value" style={{ color: f.color }}>{f.value}</span>
+            <span className="md-hist-fig-label">{f.label}</span>
+            {f.note && <span className="md-hist-fig-delta">{f.note}</span>}
+          </button>
+          {f.m === 'latency' && chartAvgLatency !== null && chartLatencyPercentiles && (
+            <span className="md-hist-fig-tip" data-testid="hist-latency-percentiles"><InfoTooltip iconSize={12} width={240} about="Average latency" text={chartLatencyPercentiles} /></span>
+          )}
         </div>
-        <div className="md-hist-fig-label">Average latency</div>
-        {(() => { const d = compareSentence('latency', chartAvgLatency, chartPrevLatency, chartInterval, chartPrevInsufficientHistory); return d && <div className="md-hist-fig-delta">{d}</div> })()}
-      </div>
-      <div className="md-hist-fig">
-        <div className="md-hist-fig-value" style={{ color: chartAvgUptime !== null ? 'var(--accent)' : undefined }}>
-          {chartAvgUptime !== null ? <>{chartAvgUptime}<span className="md-strip-unit">%</span></> : '—'}
-        </div>
-        <div className="md-hist-fig-label">Average uptime</div>
-        {(() => { const d = compareSentence('uptime', chartAvgUptime, chartPrevUptime, chartInterval, chartPrevInsufficientHistory); return d && <div className="md-hist-fig-delta">{d}</div> })()}
-      </div>
-      <div className="md-hist-fig">
-        <div className="md-hist-fig-value" style={{ color: chartAvgReliability !== null ? reliabilityScoreInfo(chartAvgReliability).color : 'var(--text3)' }}>
-          {chartAvgReliability !== null ? String(chartAvgReliability) : '—'}
-        </div>
-        <div className="md-hist-fig-label">Average Reliability Score</div>
-        {chartAvgReliability !== null && <div className="md-hist-fig-delta">{scoreRangeSentence(histLineData) ?? reliabilityScoreInfo(chartAvgReliability).label}</div>}
-      </div>
+      ))}
       <div className="md-hist-fig" data-testid="outage-tile-count">
         <div className="md-hist-fig-value" style={ongoing ? { color: 'var(--red)' } : undefined}>{outageFig.count !== null ? String(outageFig.count) : '—'}</div>
         <div className="md-hist-fig-label">{outageFig.label}</div>
@@ -171,6 +172,8 @@ export function HistoryTab({
         <p className="md-hist-empty">No latency samples, the mint was offline this period.</p>
       ) : histLineData.filter(d => d[chartMetric] !== null).length === 0 ? (
         <p className="md-hist-empty">Not enough data for this period.</p>
+      ) : !scrollDone ? (
+        <div style={{ height: HISTORY_CHART_HEIGHT }} />
       ) : (
         <Suspense fallback={<div style={{ height: HISTORY_CHART_HEIGHT }} />}>
           <MintDetailHistoryChart data={histLineData} metric={chartMetric} interval={chartInterval} height={HISTORY_CHART_HEIGHT} narrow={narrow} />
@@ -183,10 +186,10 @@ export function HistoryTab({
       <div className="md-panel-h">
         <div>
           <h2 id="md-hist-events-title" className="md-panel-title">What happened</h2>
-          <p className="md-panel-sub">Outages in the last {OUTAGES_WINDOW_DAYS} days and software changes, newest first.</p>
+          <p className="md-panel-sub">Outages cover the last {OUTAGES_WINDOW_DAYS} days.</p>
         </div>
         <div className="md-seg md-ev-filter" role="group" aria-label="Show">
-          {([['all', 'All', events.length + (noOutages ? 1 : 0)], ['outage', 'Outages', outageN], ['software', 'Software', softwareN]] as const).map(([k, label, n]) => (
+          {([['all', 'All', events.length], ['outage', 'Outages', outageN], ['software', 'Software', softwareN]] as const).map(([k, label, n]) => (
             <button key={k} type="button" className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
               {label} <span className="md-seg-n">{n}</span>
             </button>
@@ -203,9 +206,7 @@ export function HistoryTab({
               <span className="md-ev-mark" aria-hidden="true" />
               <span className="md-ev-text">
                 <b>No outages</b>
-                <span className="md-ev-why">{NO_OUTAGES_ROW_TEXT}</span>
               </span>
-              <span className="md-ev-kind">Outage</span>
             </li>
           )}
           {shownEvents.map((ev, i) => (
@@ -232,7 +233,6 @@ export function HistoryTab({
                   <><b>Updated</b> <span className="md-ev-code">{versionText(ev.from)}</span> to <span className="md-ev-code">{ev.to.split('/').pop()}</span></>
                 )}
               </span>
-              <span className="md-ev-kind">{ev.kind === 'outage' ? 'Outage' : 'Software'}</span>
             </li>
           ))}
         </ol>

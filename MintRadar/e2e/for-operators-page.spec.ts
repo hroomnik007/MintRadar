@@ -14,7 +14,11 @@ test.beforeEach(async ({ page }) => {
 test('choosing a mint shows the badge and the snippets, and the choice is in the address', async ({ page }) => {
   await page.goto('/for-operators')
   await expect(page.getByRole('heading', { level: 1, name: 'For mint operators' })).toBeVisible()
-  await expect(page.getByTestId('ops-badge')).toHaveCount(0)
+  // O1 (2026-12-22): the most reliable mint is the example until one is chosen; the address stays bare.
+  await expect(page.getByTestId('ops-badge')).toContainText('Example, choose your own mint above')
+  await expect(page).toHaveURL(/\/for-operators$/)
+  await page.getByLabel('Your mint', { exact: true }).selectOption('https://delta.mint.example')
+  await expect(page.getByTestId('ops-badge')).toContainText('Preview')
   await page.getByLabel('Your mint', { exact: true }).selectOption('https://alpha.mint.example')
   await expect(page).toHaveURL(/\/for-operators\?mint=https%3A%2F%2Falpha\.mint\.example$/)
   const img = page.getByRole('img', { name: /badge of the chosen mint/ })
@@ -31,8 +35,9 @@ test('a link with ?mint= opens with that mint chosen; an unknown one is ignored'
   await expect(page.getByLabel('Your mint', { exact: true })).toHaveValue('https://delta.mint.example')
   await expect(page.getByTestId('ops-badge')).toBeVisible()
   await page.goto('/for-operators?mint=' + encodeURIComponent('https://nope.example'))
-  await expect(page.getByLabel('Your mint', { exact: true })).toHaveValue('')
-  await expect(page.getByTestId('ops-badge')).toHaveCount(0)
+  await expect(page.getByLabel('Your mint', { exact: true })).not.toHaveValue('https://delta.mint.example')
+  await expect(page.getByTestId('ops-badge')).toContainText('Example, choose your own mint above')
+  await expect(page.getByTestId('ops-badge')).not.toContainText('nope.example')
 })
 
 for (const width of [1280, 390, 320]) {

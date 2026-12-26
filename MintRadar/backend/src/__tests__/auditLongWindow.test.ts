@@ -12,6 +12,11 @@ const day = (back: number) => utcDay(Date.parse(`${TODAY}T00:00:00Z`) - back * 8
 const row = (back: number, total: number, blamed = 0) => ({ day: day(back), total, blamed })
 
 describe('sumLongWindow', () => {
+  it('sums withdrawals too, only when every summed row has them (methodology 16)', () => {
+    const wd = (b: number, t: number | null, ok: number | null) => ({ ...row(b, 15, 6), source_total: t, source_success: ok })
+    expect(sumLongWindow([wd(0, 6, 0), wd(7, 6, 1)], TODAY)).toEqual({ total: 30, blamed: 12, days: 14, withdrawals: 12, withdrawalsOk: 1 })
+    expect(sumLongWindow([wd(0, 6, 0), wd(7, null, null)], TODAY)).toEqual({ total: 30, blamed: 12, days: 14 })
+  })
   it('the window is four 7-day totals: 28 days', () => {
     expect(LONG_STEP_DAYS * LONG_MAX_ROWS).toBe(AUDIT_LONG_WINDOW_DAYS)
   })

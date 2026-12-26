@@ -77,7 +77,7 @@ for (const vp of viewports) {
       // Header stays visible and functional (not covered by content below it).
       const header = page.locator('.cmp-modal-header')
       await expect(header).toBeVisible()
-      const closeBtn = header.locator('button')
+      const closeBtn = header.getByRole('button', { name: 'Close' })
       await expect(closeBtn).toBeVisible()
       const closeBox = await closeBtn.boundingBox()
       const headerBox = await header.boundingBox()

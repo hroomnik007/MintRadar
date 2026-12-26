@@ -195,27 +195,25 @@ test.describe('Add a mint dialog', () => {
   test('the hints say what the field accepts', async ({ page }) => {
     await homeAt(page, 1440, 900)
     await openDialog(page)
-    await expect(page.locator('#submit-helper')).toHaveText('https:// is added for you. Up to 20 mints an hour.')
-    await expect(page.locator('#submit-input')).toHaveAttribute('placeholder', 'mint.example.com or npub1…')
-    await expect(page.locator('#submit-desc')).toHaveText("Paste the mint's address, or the npub of its Nostr announcement. We check that it answers as a Cashu mint before adding it.")
-    await page.locator('#submit-tab-bulk').click()
-    await expect(page.locator('#bulk-limits')).toHaveText('https:// is added for you. Up to 100 mints at once, 10 times an hour.')
+    await expect(page.locator('#submit-desc')).toHaveText('Paste an address or the npub of a Nostr announcement. For more mints, one address per line.')
+    await expect(page.locator('#submit-helper')).toHaveText('We check that it answers as a Cashu mint before adding it.')
+    await expect(page.locator('#submit-input')).toHaveAttribute('placeholder', 'mint.example.com')
+    await page.locator('#submit-input').fill('one.mint.example\ntwo.mint.example')
+    await expect(page.locator('#submit-helper')).toHaveText('We check that each one answers as a Cashu mint. Up to 100 at once, 10 times an hour.')
     // and it is true: a bare address is taken, http:// is refused
-    await page.locator('#submit-tab-single').click()
     await page.locator('#submit-input').fill('http://fresh.mint.example')
     await expect(page.locator('.submit-reason')).toHaveText('The URL must start with https://.')
   })
 
-  test('the Bulk field is 16px on a phone (iOS does not zoom the page)', async ({ browser }) => {
+  test('the field is 16px on a phone (iOS does not zoom the page)', async ({ browser }) => {
     const { page, close } = await phoneHome(browser, 390, 844)
     await openDialog(page)
-    await page.locator('#submit-tab-bulk').click()
-    expect(await page.locator('#bulk-input').evaluate(e => getComputedStyle(e).fontSize)).toBe('16px')
+    expect(await page.locator('#submit-input').evaluate(e => getComputedStyle(e).fontSize)).toBe('16px')
     await close()
   })
 
   for (const width of [360, 390]) {
-    test(`${width}px, a 350px tall screen (keyboard up): Cancel and Add mint stay inside the dialog`, async ({ page }) => {
+    test(`${width}px, a 350px tall screen (keyboard up): Add mint stays inside the dialog`, async ({ page }) => {
       await homeAt(page, width, 350)
       await openDialog(page)
       await page.locator('#submit-input').fill('https://fresh.mint.example')
@@ -223,16 +221,14 @@ test.describe('Add a mint dialog', () => {
       const box = async () => page.evaluate(() => {
         const m = document.querySelector('.submit-modal')!.getBoundingClientRect()
         const a = document.querySelector('.submit-ok-btn')!.getBoundingClientRect()
-        const c = document.querySelector('.submit-cancel-btn')!.getBoundingClientRect()
-        return { vh: window.innerHeight, modalTop: m.top, modalBottom: m.bottom, okTop: a.top, okBottom: a.bottom, cancelBottom: c.bottom }
+        return { vh: window.innerHeight, modalTop: m.top, modalBottom: m.bottom, okTop: a.top, okBottom: a.bottom }
       })
       const b = await box()
       expect(b.modalTop).toBeGreaterThanOrEqual(0)
       expect(b.modalBottom).toBeLessThanOrEqual(b.vh)
       expect(b.okTop).toBeGreaterThanOrEqual(b.modalTop)
       expect(b.okBottom, 'Add mint is visible without scrolling').toBeLessThanOrEqual(b.modalBottom)
-      expect(b.cancelBottom).toBeLessThanOrEqual(b.modalBottom)
-      // scrolled to the top of the dialog the buttons are still in view (they are pinned to its bottom)
+      // scrolled to the top of the dialog the button is still in view (it is pinned to its bottom)
       await page.locator('.submit-modal').evaluate(e => { e.scrollTop = 0 })
       const top = await box()
       expect(top.okBottom).toBeLessThanOrEqual(top.modalBottom)

@@ -112,7 +112,7 @@ export default function MintNaddr() {
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       minHeight: '60vh', flexDirection: 'column', gap: 12,
     }}>
-      <h1 style={{ fontSize: 13, fontWeight: 400, color: 'var(--text3)', fontFamily: 'var(--font-mono)' }}>
+      <h1 style={{ fontSize: 13, fontWeight: 400, color: 'var(--text3)', fontFamily: 'var(--font-body)' }}>
         Resolving mint…
       </h1>
     </div>

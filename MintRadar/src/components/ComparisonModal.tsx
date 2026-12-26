@@ -14,7 +14,7 @@ import { type KnownMint } from '@/hooks/useKnownMints'
 import { classifyMintVersion, latestMapFor } from '@/utils/versionRule'
 import { TRACKED_NUT_KEYS, NUT_NAMES } from '@/constants/nuts'
 import { AUDIT_MIN_SAMPLES, auditDataState } from '@/utils/auditScore'
-import { auditLongOf } from '@/utils/auditWindows'
+import { auditOf } from '@/utils/auditWindows'
 import { auditReliabilityColor, formatTimeAgo, LOW_RELIABILITY_TEXT, mintStatusLabel, uptime30dColor, uptime30dShown, formatUptime30d, headlineLatencyMs } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { useNow } from '@/hooks/useNow'
@@ -52,14 +52,12 @@ function scoreColor(score: number): string {
   return LOW_RELIABILITY_TEXT
 }
 
-// Audit row (COMPARE_AUDIT_LABEL): the same cashu.info 7-day window, minimum-sample floor and staleness rule the
+// Audit row (COMPARE_AUDIT_LABEL): the same 7-day window of both audits (auditOf), minimum-sample floor and staleness rule the
 // Reliability Score's audit part scores on (auditDataState() from shared/auditScore.ts). "Without a mint fault" means
-// swaps not attributed to the mint (cashu.info attributes only the failures the mint caused).
+// swaps not attributed to the mint (only the failures the mint caused are).
 function auditSuccessDisplay(mint: KnownMint, now: number): { text: string; color: string } {
-  const total = mint.auditCzTotal ?? null
-  const blamed = mint.auditCzBlamed ?? null
-  const long = auditLongOf(mint)
-  if (auditDataState(blamed, total, mint.auditCzFetchedAt ?? null, now, long) !== 'scored' || total === null || total < AUDIT_MIN_SAMPLES) {
+  const { blamed, total, fetchedAt, long } = auditOf(mint)
+  if (auditDataState(blamed, total, fetchedAt, now, long) !== 'scored' || total === null || total < AUDIT_MIN_SAMPLES) {
     return { text: 'n/a', color: 'var(--text3)' }
   }
   return { text: auditSuccessText(blamed, total) ?? 'n/a', color: auditReliabilityColor(total, blamed, AUDIT_MIN_SAMPLES) }
@@ -454,7 +452,7 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
     const cards = cardsRef.current
     const root = cards?.closest<HTMLElement>('.cmp-modal') ?? null
     if (!cards || !root || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(e => setCardsGone(!e[0]!.isIntersecting), { root, rootMargin: `-${headH}px 0px 0px 0px`, threshold: 0 })
+    const io = new IntersectionObserver(e => setCardsGone(!e[e.length - 1]!.isIntersecting), { root, rootMargin: `-${headH}px 0px 0px 0px`, threshold: 0 })
     io.observe(cards)
     return () => io.disconnect()
   }, [headH])
@@ -546,24 +544,22 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
       >
         <div className="cmp-modal-header" ref={headerRef}>
           <div id="cmp-modal-title" className="cx-title">Compare {n} mints</div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={onlyDifferences}
+            className={`cmp-m-switch${onlyDifferences ? ' on' : ''}`}
+            onClick={() => setOnlyDifferences(v => !v)}
+          >
+            <span className="cmp-m-switch-track" aria-hidden="true"><span className="cmp-m-switch-thumb" /></span>
+            Only differences
+          </button>
           <button type="button" className="cmp-modal-close" onClick={onClose} aria-label="Close"><IcClose /></button>
         </div>
 
         <div className="cx-body">
           {/* No "N mints side by side" and no visible "12 of 19 rows differ" sentence (owner, 2026-11-28, C4): the switch
-              alone; the sentence stays for screen readers. */}
-          <div className="cx-toolbar">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={onlyDifferences}
-              className={`cmp-m-switch${onlyDifferences ? ' on' : ''}`}
-              onClick={() => setOnlyDifferences(v => !v)}
-            >
-              <span className="cmp-m-switch-track" aria-hidden="true"><span className="cmp-m-switch-thumb" /></span>
-              Only differences
-            </button>
-          </div>
+              alone; the sentence stays for screen readers. The switch is in the header since 2026-12-22 (X2). */}
           <p className="cmp-m-status cx-status sr-only" role="status" aria-live="polite">{onlyDiffStatusText}</p>
 
           <div className="cx-cards cx-cols" style={colsStyle} ref={cardsRef}>
@@ -658,17 +654,17 @@ export function ComparisonModal({ mints, onClose }: { mints: KnownMint[]; onClos
                     <LineChart data={chartData} margin={{ top: 6, right: 12, left: 4, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
                       <XAxis
-                        dataKey="label" tick={{ fontSize: 12, fill: 'var(--text3)' }} axisLine={false} tickLine={false}
+                        dataKey="label" tick={{ fontSize: 13, fill: 'var(--text3)' }} axisLine={false} tickLine={false}
                         padding={{ left: 0, right: 12 }}
                         interval={historyPeriod === '24h' ? (isMobile ? 7 : 3) : chartData.length <= 7 ? (isMobile ? 1 : 0) : Math.ceil(chartData.length / (isMobile ? 4 : 7)) - 1}
                       />
                       <YAxis
-                        tick={{ fontSize: 12, fill: 'var(--text3)' }} axisLine={false} tickLine={false} width={52}
+                        tick={{ fontSize: 13, fill: 'var(--text3)' }} axisLine={false} tickLine={false} width={52}
                         domain={metric === 'latency' ? [0, 'auto'] : [0, 100]}
                         tickFormatter={unitOf}
                       />
                       <Tooltip
-                        contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 12 }}
+                        contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, fontFamily: 'var(--font-body)', fontSize: 13 }}
                         formatter={(v, name) => [typeof v === 'number' ? unitOf(v) : String(v), name]}
                       />
                       {mints.map((mint, i) => (

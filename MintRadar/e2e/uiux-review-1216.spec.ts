@@ -71,7 +71,7 @@ for (const [label, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as con
     const look = await find.evaluate(e => { const c = getComputedStyle(e); return { fs: c.fontSize, fw: c.fontWeight, r: c.borderTopLeftRadius, h: e.getBoundingClientRect().height, bg: c.backgroundColor } })
     expect(look).toMatchObject({ fs: '14px', fw: '600', r: '8px' })
     expect(look.h).toBeCloseTo(label === 'phone' ? 44 : 40, 0)
-    await page.goto('/tools')
+    await page.goto('/tools#token')
     const inspect = page.getByRole('button', { name: /Inspect token/ }).first()
     const look2 = await inspect.evaluate(e => { const c = getComputedStyle(e); return { fs: c.fontSize, fw: c.fontWeight, r: c.borderTopLeftRadius, bg: c.backgroundColor } })
     expect(look2).toEqual({ fs: look.fs, fw: look.fw, r: look.r, bg: look.bg })

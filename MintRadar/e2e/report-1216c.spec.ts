@@ -18,17 +18,15 @@ test.describe('H1: What happened', () => {
   }
   const none = { sinceLastOutageMs: null, avgRecoveryMs: null, outageCount: 0, outages: [] }
 
-  test('no outage: the filter with counts is there, "No outages" is the first row with kind Outage; "Outages 0" shows it', async ({ page }) => {
+  test('no outage: the filter with counts is there, "No outages" is the first row; "Outages 0" shows it', async ({ page }) => {
     await open(page, 1440, none)
     const filter = page.locator('.md-ev-filter')
-    await expect(filter.getByRole('button')).toHaveText([/^All\s*2$/, /^Outages\s*0$/, /^Software\s*1$/])
+    await expect(filter.getByRole('button')).toHaveText([/^All\s*1$/, /^Outages\s*0$/, /^Software\s*1$/])
     const rows = page.locator('.md-events > li')
     await expect(rows.first()).toHaveAttribute('data-testid', 'md-ev-none')
     await expect(rows.first()).toContainText('30 days')
     await expect(rows.first()).toContainText('No outages')
-    await expect(rows.first()).toContainText('The mint answered every 5-minute check that counts as an outage.')
-    await expect(rows.first().locator('.md-ev-kind')).toHaveText('Outage')
-    await expect(rows.nth(1).locator('.md-ev-kind')).toHaveText('Software')
+    await expect(page.locator('.md-hist-events .md-panel-sub')).toHaveText('Outages cover the last 30 days.')
     await expect(page.locator('.md-hist-none')).toHaveCount(0)
     await filter.getByRole('button', { name: /^Outages/ }).click()
     await expect(rows).toHaveCount(1)
@@ -37,16 +35,9 @@ test.describe('H1: What happened', () => {
     await expect(page.getByTestId('md-ev-none')).toHaveCount(0)
   })
 
-  test('the rows use the whole width: the kind column ends at the panel edge', async ({ page }) => {
-    await open(page, 1440, none)
-    const panel = (await page.locator('.md-hist-events').boundingBox())!
-    const kind = (await page.locator('.md-ev-kind').first().boundingBox())!
-    expect(panel.x + panel.width - (kind.x + kind.width)).toBeLessThan(40)
-  })
-
-  test('phone: no kind column, no overflow', async ({ page }) => {
+  test('phone: no overflow', async ({ page }) => {
     await open(page, 390, none)
-    await expect(page.locator('.md-ev-kind').first()).toBeHidden()
+    await expect(page.getByTestId('md-ev-none')).toBeVisible()
     expect(await noOverflow(page)).toBeLessThanOrEqual(0)
   })
 
@@ -199,28 +190,28 @@ test.describe('ST2 + ST3: Stats', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
   })
 
-  test('Where the mints run: Lightning node hosting rows, the grey Tor row, the check sentence in the foot', async ({ page }) => {
+  test('Where the mints run: Node hosting tab rows, the grey Tor row, its lead and foot', async ({ page }) => {
     await open(page)
-    await page.getByRole('tab', { name: 'Lightning nodes' }).click()
+    // Stats C (2026-12-20): Node hosting is one of the four figure tabs.
+    await page.locator('#stats-run-tab-lnh').click()
     const sec = page.getByTestId('stats-run-ln-hosts')
-    await expect(sec.locator('.stats-run-sub')).toHaveText('Lightning node hosting')
-    // X10 (review 2026-12-19): the explanation is the ⓘ after the heading; the line keeps the fact.
-    await expect(sec.locator('.stats-run-meta')).toHaveText('5 of 8 on Hetzner Online.')
-    await sec.locator('.stats-run-sub [data-tooltip-trigger]').click()
+    await expect(page.locator('#stats-run-tab-lnh')).toContainText('63%')
+    await expect(sec.locator('.stats-run-lead')).toHaveText('5 of 8 on Hetzner Online.')
+    await expect(sec.getByTestId('stats-run-ln-host')).toHaveText([/^Hetzner OnlineAS24940\s*5$/, /^Amazon\.comAS16509\s*3$/])
+    await expect(sec.getByTestId('stats-run-ln-tor')).toHaveText(/^Tor onlyno network known\s*2$/)
+    await page.getByTestId('stats-run-ln-hosts').locator('.info-tooltip').click()
     await expect(page.getByRole('tooltip')).toHaveText('Network of the public Lightning node behind each mint.')
     await page.keyboard.press('Escape')
-    await expect(sec.getByTestId('stats-run-ln-host')).toHaveText([/^Hetzner OnlineAS24940 · DE\s*5$/, /^Amazon\.comAS16509 · US\s*3$/])
-    await expect(sec.getByTestId('stats-run-ln-tor')).toHaveText(/^Tor only, no network known\s*2$/)
-    await expect(page.getByTestId('stats-conc-ln-progress')).toHaveCount(0)
-    // X10: the "goes down too" sentence joined the sources ⓘ; the foot keeps the check.
-    await expect(page.getByTestId('stats-run-foot')).toHaveText('Lightning nodes are checked once a day: 10 of 12 online mints so far.')
+    await page.locator('#stats-run-tab-ln').click()
+    await page.getByTestId('stats-run-nodes').locator('.info-tooltip').click()
+    await expect(page.getByRole('tooltip')).toHaveText('Lightning nodes are checked once a day: 10 of 12 online mints so far. Capacity from mempool.space.')
   })
 
   // 2026-12-17 (owner): the Lightning node hosting rows open the mint list like Hosting providers; a row without its
   // mints (an older cached answer) stays static.
   test('Lightning node hosting: a network row and the Tor row open the mint list', async ({ page }) => {
     await open(page)
-    await page.getByRole('tab', { name: 'Lightning nodes' }).click()
+    await page.locator('#stats-run-tab-lnh').click()
     const rows = page.getByTestId('stats-run-ln-host')
     await expect(rows.nth(0)).toHaveAttribute('role', 'button')
     await expect(rows.nth(1)).not.toHaveAttribute('role', 'button')

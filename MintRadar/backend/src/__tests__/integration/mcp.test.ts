@@ -120,6 +120,19 @@ describe('protocol', () => {
     expect(res.body.error.code).toBe(-32000)
   })
 
+  it('one client over its limit does not use up the budget of the others (audit run-6)', async () => {
+    const ping = (ip: string) => request(app).post('/api/mcp').set('X-Forwarded-For', ip).send({ jsonrpc: '2.0', id: 1, method: 'ping' })
+    for (let i = 0; i < 1250; i++) await ping('203.0.113.7')
+    expect((await ping('203.0.113.7')).status).toBe(429)
+    expect((await ping('203.0.113.8')).status).toBe(200)
+  }, 30_000)
+
+  it('the /64 networks of one IPv6 /48 share a limit of 300', async () => {
+    const ping = (n: number) => request(app).post('/api/mcp').set('X-Forwarded-For', `2001:db8:1:${n.toString(16)}::1`).send({ jsonrpc: '2.0', id: 1, method: 'ping' })
+    for (let i = 0; i < 300; i++) expect((await ping(i)).status).toBe(200)
+    expect((await ping(301)).status).toBe(429)
+  }, 30_000)
+
   it('MCP_ENABLED=off answers 404', async () => {
     process.env['MCP_ENABLED'] = 'off'
     expect((await rpc('ping')).status).toBe(404)
@@ -134,7 +147,7 @@ describe('tools', () => {
     expect(s['recommended'].map((m: { url: string }) => m.url)).toEqual(['https://a.example.com', 'https://c.example.com'])
     const almost = s['almost'] as Array<{ url: string; missingCheck: string; why: string }>
     expect(almost.map(a => [a.url, a.missingCheck])).toEqual([['https://b.example.com', 'noBlamed'], ['https://new.example.com', 'age']])
-    expect(almost[0]!.why).toBe("3 of 104 test swaps failed on the mint's side in 7 days (cashu.info)")
+    expect(almost[0]!.why).toBe("3 of 104 test swaps failed on the mint's side in 7 days (cashu.info and IMF)")
     expect(JSON.parse(r.content[0]!.text)).toEqual(s)
     expect((await call('recommend_mints', { unit: 'usd' })).structuredContent!['recommended'].map((m: { url: string }) => m.url)).toEqual(['https://c.example.com'])
   })

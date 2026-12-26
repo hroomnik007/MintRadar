@@ -64,6 +64,7 @@ test('Software in use: the mint list of a version holds the online mints the ver
 
 test('Where the mints run: the list of a city shows the online mints the row counts', async ({ page }) => {
   const { online } = await open(page)
+  await page.locator('#stats-run-tab-cities').click() // Stats C (2026-12-20): cities are one of the four tabs
   const row = page.getByTestId('stats-run-cities').locator('.stats-run-row', { hasText: 'Germany' })
   await expect(row.locator('.stats-run-n')).toHaveText(String(online))
   await row.click()

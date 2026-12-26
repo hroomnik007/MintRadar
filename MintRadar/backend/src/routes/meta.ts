@@ -8,7 +8,8 @@ import { getLastProbeCompletedAt } from '../cron.js'
 import { getLastVantageOutageAt } from '../probeCycle.js'
 import { recentVantageGaps } from '../vantageGaps.js'
 import { isReady } from '../readiness.js'
-import { getSyncTimesFromDb, getAuditUpstreamStatus } from '../discovery.js'
+import { getSyncTimesFromDb } from '../discovery.js'
+import { getImfSyncStatus } from '../auditImf.js'
 import { isTestMint } from '../testMints.js'
 import { isArchivedMint } from '../archived.js'
 import { LEARN_MODULES } from '../shared/learnModules.js'
@@ -27,7 +28,6 @@ router.get('/health', async (_req: Request, res: Response) => {
     ? await getSyncTimesFromDb()
     : { lastAuditSyncAt: null, lastReviewsSyncAt: null }
   const lastProbeAt = getLastProbeCompletedAt()
-  const audit8333 = getAuditUpstreamStatus()
   const auditCz = getAuditCzSyncStatus()
   const cashuInfoStatus = auditCzSourceStatus(auditCz)
   res.json({
@@ -39,20 +39,20 @@ router.get('/health', async (_req: Request, res: Response) => {
     lastVantageOutageAt: getLastVantageOutageAt(),
     lastAuditSyncAt,
     lastReviewsSyncAt,
-    // auditUpstream(CheckedAt) follow cashu.info, the audit source of the score (since 2026-10-29); the legacy
-    // audit.8333.space outcome is only in sources.audit8333.
+    // auditUpstream(CheckedAt) follow cashu.info, the main audit source of the score (since 2026-10-29).
     auditUpstream: cashuInfoStatus,
     auditUpstreamCheckedAt: auditCz.lastSyncAt,
     auditCz,
     // Additive: the same facts grouped by input. usedForScore says whether the source feeds the
-    // Reliability Score (docs/API.md "GET /health"); audit.8333.space is display only since methodology 2.
+    // Reliability Score (docs/API.md "GET /health").
     sources: {
       ownProbe: { usedForScore: true, lastProbeAt },
       cashuInfo: { usedForScore: true, lastSyncAt: auditCz.lastSyncAt, status: cashuInfoStatus },
+      imf: { usedForScore: true, ...getImfSyncStatus() },
       reviews: { usedForScore: false, lastSyncAt: lastReviewsSyncAt },
-      // legacy: true (additive, 2026-12-14 audit): audit.8333.space has had no successful sync since 2026-09-27, so a "down"
-      // here is that upstream, not an outage of ours; it is no score input and still synced every 6 h.
-      audit8333: { usedForScore: false, legacy: true, lastSyncAt: lastAuditSyncAt, status: audit8333.auditUpstream },
+      // Archive: audit.8333.space stopped answering on 2026-09-27 and is not asked since 2026-12-25, so its status is always
+      // "unknown"; the stored data stays readable.
+      audit8333: { usedForScore: false, legacy: true, lastSyncAt: lastAuditSyncAt, status: 'unknown' },
     },
   })
 })

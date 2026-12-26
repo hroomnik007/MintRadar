@@ -25,7 +25,7 @@ test.describe('Notification copy matches the opt-in behaviour', () => {
     await mockNotifyApi(page)
     await openWatchlist(page)
     const text = await expectNoPromise(page, '.watchlist-page')
-    expect(text).toContain('Alerts come as Nostr private messages')
+    expect(text).toContain('They come as Nostr private messages')
     // The explainer itself is behind the ⓘ (owner, 2026-12-17).
     await page.getByRole('button', { name: 'How alerts work' }).hover()
     await expect(page.getByRole('tooltip')).toHaveText("Optional alerts come as Nostr private messages, at most 40 a day. Any alert also tells you when the mint's key or fee changes, its certificate is about to expire or it announces maintenance.")
@@ -59,12 +59,12 @@ test.describe('Notification copy matches the opt-in behaviour', () => {
     await installApiMocks(page)
     await page.goto('/?status=all')
     await page.locator('.mint-card .card-star').first().click()
-    const dialog = page.getByRole('dialog', { name: 'Watch this mint' })
+    const dialog = page.getByRole('dialog', { name: /^Log in to watch / })
     await expect(dialog).toBeVisible()
     const text = await dialog.innerText()
     expect(text).not.toMatch(PROMISE)
     expect(text).not.toMatch(GET_NOTIFIED)
-    expect(text).toMatch(OPTIONAL)
+    expect(text).toContain('It goes on your watchlist')
   })
 
   test('watch-login modal on Mint Detail', async ({ page }) => {
@@ -72,13 +72,12 @@ test.describe('Notification copy matches the opt-in behaviour', () => {
     await installApiMocks(page)
     await page.goto(`/mint/${encodeURIComponent(MOCK_MINTS[0]!.url)}`)
     await page.locator('.md-dh-star').click()
-    // (this modal has no dialog role)
-    const dialog = page.locator('.rv-modal', { hasText: 'Watch this mint' })
+    const dialog = page.getByRole('dialog', { name: /^Log in to watch / })
     await expect(dialog).toBeVisible()
     const text = await dialog.innerText()
     expect(text).not.toMatch(PROMISE)
     expect(text).not.toMatch(GET_NOTIFIED)
-    expect(text).toMatch(OPTIONAL)
+    expect(text).toContain('It goes on your watchlist')
   })
 
   test('the scanner itself catches the old wording', () => {

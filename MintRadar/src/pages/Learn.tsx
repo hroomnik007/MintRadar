@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useLearnProgress } from '@/hooks/useLearnProgress'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { LEARN_MODULES } from '@/constants/learnModules'
 import { PageHead } from '@/components/layout/PageHead'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -16,6 +17,7 @@ const countWord = (n: number): string => WORDS[n] ?? String(n)
 export default function Learn() {
   const modules = [...LEARN_MODULES].sort((a, b) => a.order - b.order)
   const { read } = useLearnProgress()
+  const isMobile = useIsMobile()
   const readCount = modules.filter(m => read.has(m.id)).length
   const totalMinutes = modules.reduce((s, m) => s + m.readingMinutes, 0)
 
@@ -46,7 +48,7 @@ export default function Learn() {
                   {/* Stretched link: .learn-mod-link::after covers the whole row (Learn.css). */}
                   <Link className="learn-mod-link" to={`/learn/${mod.id}`}>{mod.title}</Link>
                 </h2>
-                <p className="learn-mod-summary">{mod.summary}</p>
+                <p className="learn-mod-summary">{isMobile ? mod.short : mod.summary}</p>
                 <span className="learn-mod-go" aria-hidden="true">{read.has(mod.id) ? 'Read again' : `Read module ${mod.order}`}</span>
               </div>
               <span className="learn-mod-len">

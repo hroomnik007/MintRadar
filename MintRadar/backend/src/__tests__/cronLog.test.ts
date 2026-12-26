@@ -17,7 +17,7 @@ vi.mock('../prober.js', () => ({
   getKnownMints: failing, probeMintToDb: vi.fn(), pruneOldHistory: failing, pruneUnvalidatedMints: failing,
   pruneAbandonedMints: failing, revalidateMints: failing, backfillServerLocations: vi.fn(), refreshServerLocations: vi.fn(),
 }))
-vi.mock('../discovery.js', () => ({ discoverMintsFromNostr: vi.fn(), discoverMintsFromApi: vi.fn() }))
+vi.mock('../discovery.js', () => ({ discoverMintsFromNostr: vi.fn() }))
 vi.mock('../auditCz.js', () => ({ syncAuditCz: failing }))
 vi.mock('../auditCzDetail.js', () => ({ syncAuditCzDetails: failing }))
 vi.mock('../auditCzNetwork.js', () => ({ syncAuditCzNetwork: failing }))

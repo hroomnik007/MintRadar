@@ -30,7 +30,9 @@ export interface AuditSwapRow {
   neutral?: AuditCzNeutralKind
   /** Unused for cashu.info from-only rows; the To cell uses toUrl. */
   counterpart?: string
-  /** cashu.info view only: `from` = this mint paid out (the other column is the destination), `to` = this mint received. */
+  /** The audit that made this swap; absent when only cashu.info has data (no tags then). */
+  audit?: 'cashu.info' | 'IMF'
+  /** `from` = this mint paid out (the other column is the destination), `to` = this mint received. */
   direction?: 'from' | 'to'
   /** cashu.info view only, rows that are not OK: the sanitized failure text (cleanAuditError), shown as the State cell's tooltip and as visually hidden text. */
   reason?: string
@@ -73,6 +75,7 @@ export interface AuditCzView {
   directions: AuditDirectionFigure[]
   /** "8.3 s"; null when the source sent no average. */
   avgSwapTime: string | null
+  avgMs: number | null
   /** MintRadar's own count per UTC day, oldest first; empty when the server sent none. */
   daily: AuditDay[]
   /** The long window of the score; null while it holds no more than 7 days. */
@@ -285,12 +288,13 @@ export function auditSuccessRate(v: AuditVerdict): number | null {
 const pctText = (rate: number) => `${rate.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(rate) ? 0 : 1, maximumFractionDigits: 1 })}%`
 
 /**
- * AU1 (owner-approved review 2026-12-16): the success-rate tile says the same as the verdict sentence. The headline counts
- * only failures cashu.info attributes to this mint; the plain rate (every failure counted) goes under it when it differs.
+ * The success-rate tile (AU1, 2026-12-16; its base changed 2026-12-25): of the swaps that say something about this mint,
+ * those that worked or failed because of it, how many worked. A failure elsewhere counted as a success before, so a mint
+ * where nothing went through could show 20 %. The plain rate (every failure counted) goes under it when it differs.
  */
 export function auditSuccessTile(v: AuditVerdict): { value: string; sub: string | null } {
-  if (v.total <= 0) return { value: '—', sub: null }
-  const mine = Math.round(((v.total - v.blamed) / v.total) * 1000) / 10
+  if (v.ok + v.blamed <= 0) return { value: '—', sub: null }
+  const mine = Math.round((v.ok / (v.ok + v.blamed)) * 1000) / 10
   const all = auditSuccessRate(v)!
   return { value: pctText(mine), sub: all !== mine ? `${pctText(all)} counting failures elsewhere` : null }
 }
@@ -331,7 +335,7 @@ export function auditWeeksForChart(weeks: AuditCzWeek[] | undefined | null, limi
 }
 
 /** Under the success rate: the score still ignores failures the source does not attribute to this mint. */
-export const AUDIT_SCORE_HINT = 'The Reliability Score counts only the failures cashu.info puts on this mint. A payment that fails somewhere else on Lightning is not held against it.'
+export const AUDIT_SCORE_HINT = 'The Reliability Score counts only the failures caused by this mint. A payment that fails somewhere else on Lightning is not held against it.'
 
 /**
  * The one longer-window figure the Audit tab shows. Hidden while the long window is 7 days or
@@ -421,6 +425,7 @@ export function adaptAuditCz(data: AuditCzData | undefined, now: number): AuditC
     verdict: auditVerdict(data.detail),
     directions: auditDirections(data.detail),
     avgSwapTime: avg !== undefined ? formatAvgSwapTime(avg) : null,
+    avgMs: avg ?? null,
     daily: Array.isArray(data.daily7d) ? data.daily7d : [],
     long: isLongerAuditWindow(data.long) ? data.long : null,
     // Hidden while the long window is 7 days or shorter (Methodology 8 ignores it then), or when it adds nothing beyond that window.

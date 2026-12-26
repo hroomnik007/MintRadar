@@ -55,7 +55,7 @@ async function open(page: Page, size: [number, number] = [1440, 900]) {
   await mockRelays(page)
   await installApiMocks(page)
   await resize(page, size[0], size[1])
-  await page.goto('/tools')
+  await page.goto('/tools#payment-request')
   await expect(card(page)).toBeVisible()
 }
 
@@ -403,47 +403,6 @@ test.describe('bitcoin: links with a creq parameter (BIP-321)', () => {
 })
 
 test.describe('layout', () => {
-  // Task U: desktop = two columns; one column below 901 px; DOM order = visual order; natural card heights. Since review
-  // 2026-12-19 (owner) "Find a mint for me" comes first at every width: left column on desktop, the inspectors stacked right.
-  const boxes = (page: Page) => page.evaluate(() => {
-    const r = (sel: string) => { const b = document.querySelector(sel)!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom } }
-    const order = Array.from(document.querySelectorAll('.tools-grid [id]')).filter(e => ['token', 'payment-request', 'pick'].includes(e.id)).map(e => e.id)
-    return { token: r('#token'), pr: r('#payment-request'), pick: r('#pick'), order, input: r('.pr-input'), prCard: r('[data-testid="payment-request-inspector"]') }
-  })
-
-  test('1440px and 901px: Best mint on the left, Token inspector and Payment request inspector stacked on the right, natural heights', async ({ page }) => {
-    for (const w of [1440, 901] as const) {
-      await open(page, [w, 900])
-      await layoutReady(page)
-      const b = await boxes(page)
-      expect(b.order, 'DOM order').toEqual(['pick', 'token', 'payment-request'])
-      expect(Math.abs(b.pr.x - b.token.x), `${w}: same column`).toBeLessThanOrEqual(1)
-      expect(Math.abs(b.pr.w - b.token.w), `${w}: same width`).toBeLessThanOrEqual(1)
-      expect(b.pr.y, `${w}: stacked under the Token inspector`).toBeGreaterThanOrEqual(b.token.b - 1)
-      expect(b.token.x, `${w}: Best mint is the left column`).toBeGreaterThanOrEqual(b.pick.r - 1)
-      expect(Math.abs(b.pick.y - b.token.y), `${w}: columns start together`).toBeLessThanOrEqual(1)
-      expect(b.pr.w, `${w}: the card is not full width`).toBeLessThan(b.token.r - b.pick.x - 100)
-      expect(b.input.r, `${w}: the textarea fits its column`).toBeLessThanOrEqual(b.token.r + 0.5)
-      // natural height: the wizard is not stretched to the left column and the left cards are not stretched to it
-      expect(Math.abs(b.token.h - (await page.locator('#token .tool-card').first().evaluate(e => e.getBoundingClientRect().height))), `${w}: token anchor = its card`).toBeLessThanOrEqual(2)
-    }
-  })
-
-  // M10 (UI/UX report 2026-11-22, owner's choice): one column shows Best mint for me first, then the Token inspector and
-  // the Payment request inspector. Since review 2026-12-19 that is the DOM order too (no CSS `order`).
-  for (const w of [768, 390, 320] as const) {
-    test(`${w}px: one column in the order Best mint for me, Token inspector, Payment request inspector`, async ({ page }) => {
-      await open(page, [w, 900])
-      await layoutReady(page)
-      const b = await boxes(page)
-      expect(b.order, 'DOM order').toEqual(['pick', 'token', 'payment-request'])
-      expect(Math.abs(b.pr.x - b.token.x)).toBeLessThanOrEqual(1)
-      expect(Math.abs(b.pick.x - b.token.x)).toBeLessThanOrEqual(1)
-      expect(b.token.y).toBeGreaterThanOrEqual(b.pick.b - 1)
-      expect(b.pr.y).toBeGreaterThanOrEqual(b.token.b - 1)
-    })
-  }
-
   test('the #payment-request anchor still scrolls to and focuses the card', async ({ page }) => {
     await mockRelays(page)
     await installApiMocks(page)
@@ -513,7 +472,7 @@ test.describe('the known-mints list is not there (yet): nothing is claimed about
     const gate = new Promise<void>(r => { release = r })
     let reached = false
     await page.route('**/api/mints/known', async route => { reached = true; await gate; await route.fulfill({ json: MOCK_KNOWN_MINTS }) })
-    await page.goto('/tools')
+    await page.goto('/tools#payment-request')
     await expect(card(page)).toBeVisible()
     await expect.poll(() => reached).toBe(true)
     await inspect(page, encode())
@@ -531,7 +490,7 @@ test.describe('the known-mints list is not there (yet): nothing is claimed about
     await mockRelays(page)
     await installApiMocks(page)
     await page.route('**/api/mints/known', route => route.fulfill({ status: 500, json: { error: 'boom' } }))
-    await page.goto('/tools')
+    await page.goto('/tools#payment-request')
     await expect(card(page)).toBeVisible()
     await inspect(page, encode())
     await expect(result(page).getByTestId('pr-mint-list-state').first()).toHaveText("MintRadar's list could not be loaded, so this mint is not looked up.")
@@ -568,7 +527,7 @@ test('the status dot of an online mint in the inspector has the same computed co
   await expect(cardDot).toBeVisible()
   const cardColor = await cardDot.evaluate(el => getComputedStyle(el).backgroundColor)
 
-  await page.goto('/tools')
+  await page.goto('/tools#payment-request')
   await expect(card(page)).toBeVisible()
   await inspect(page, encode())
   const dot = result(page).getByTestId('pr-mint').first().getByTestId('pr-mint-dot')
@@ -605,7 +564,8 @@ test('every accepted mint has a picture: the proxied icon of a tracked mint, ini
 
 test('R1: a gap between each inspector title and its ⓘ', async ({ page }) => {
   await open(page)
-  for (const title of ['Token inspector', 'Payment request inspector']) {
+  for (const [id, title] of [['token', 'Token inspector'], ['payment-request', 'Payment request inspector']] as const) {
+    await page.getByTestId(`tool-pick-${id}`).click()
     const t = page.locator('.tool-title', { hasText: title })
     const gap = await t.evaluate(el => {
       const trig = el.querySelector('[data-tooltip-trigger] svg')!.getBoundingClientRect() // the icon, not its padded hit area

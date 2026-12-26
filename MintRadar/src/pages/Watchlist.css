@@ -27,9 +27,6 @@
 .wl-notify-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; margin: 6px 0 0; max-width: 80ch; }
 .wl-notify-line .wl-notify-explainer { margin: 0; display: inline-flex; align-items: center; gap: 4px; }
 .wl-notify-line .wl-test-dm { margin: 0; }
-.wl-notify-line .wl-test-dm::before { content: '·'; margin-right: 8px; color: var(--text3); }
-/* Narrow screens: the test message goes on its own line, so no leading separator. */
-@media (max-width: 600px) { .wl-notify-line .wl-test-dm { flex-basis: 100%; } .wl-notify-line .wl-test-dm::before { content: none; } }
 
 /* One explainer above the card grid (not on every card). */
 .wl-notify-explainer {
@@ -213,8 +210,8 @@
 }
 
 .wl-card-lat {
-  font-size: 33px;
-  font-weight: 700;
+  font-size: var(--fs-num);
+  font-weight: 680;
   font-family: var(--font-mono);
   line-height: 1;
 }
@@ -266,7 +263,7 @@
   border-radius: var(--radius-m);
   padding: 11px 22px;
   font-size: var(--fs-label);
-  font-weight: 700;
+  font-weight: 680;
   cursor: pointer;
   font-family: var(--font-body);
   white-space: nowrap;
@@ -322,10 +319,10 @@
 }
 
 .wl-login-gate h1 {
-  font-size: 18px;
+  font-size: var(--fs-lg);
   color: var(--text);
   margin-bottom: 8px;
-  font-weight: 700;
+  font-weight: 680;
 }
 
 .wl-login-gate p {
@@ -360,17 +357,17 @@
 .card-checkbox.checked { background: var(--accent); border-color: var(--accent); }
 
 /* comparison bar */
-.cmp-bar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); backdrop-filter: blur(8px); white-space: nowrap; }
+.cmp-bar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); white-space: nowrap; }
 .cmp-bar-text { font-size: var(--fs-label); font-weight: 600; color: var(--text); }
 .cmp-bar-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: 7px; padding: 5px 12px; font-size: var(--fs-xs); font-weight: 500; color: var(--text2); cursor: pointer; transition: var(--tr-ui); }
 .cmp-bar-btn:hover { border-color: var(--border2); color: var(--text); }
-.cmp-bar-btn.primary { background: var(--action); border-color: var(--action); color: var(--bg); font-weight: 700; }
+.cmp-bar-btn.primary { background: var(--action); border-color: var(--action); color: var(--bg); font-weight: 680; }
 .cmp-bar-btn.primary:hover { opacity: 0.9; }
 .cmp-bar-btn.danger { background: var(--red-soft); border-color: var(--red-soft-strong); color: var(--red); font-weight: 600; }
 .cmp-bar-btn.danger:hover { background: var(--red-soft-strong); border-color: var(--red-soft-strong); color: var(--red); }
 
 /* comparison modal */
-.cmp-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.78); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 20px; overflow: auto; }
+.cmp-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; padding: 20px; overflow: auto; }
 .cmp-modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; max-width: 900px; width: 100%; max-height: 90vh; overflow: auto; box-shadow: 0 32px 80px rgba(0,0,0,0.7); }
 .cmp-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg2); z-index: 1; }
 .cmp-table { display: flex; padding: 12px 20px 20px; gap: 0; overflow-x: auto; }
@@ -585,7 +582,7 @@
 .wl-rec-reliability {
   font-size: var(--fs-xs);
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 680;
   border: 1px solid;
   border-radius: 4px;
   padding: 1px 5px;
@@ -614,7 +611,7 @@
 /* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 600px) {
   .wl-recs-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 }
@@ -652,7 +649,7 @@
 .wl-gate-main, .watchlist-page .wl-login-points {
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px;
 }
-.watchlist-page .wl-login-gate h1 { font-size: var(--fs-xl); font-weight: 650; color: var(--text); margin: 0; }
+.watchlist-page .wl-login-gate h1 { font-size: var(--fs-xl); font-weight: 600; color: var(--text); margin: 0; }
 .wl-gate-lede { margin: 8px 0 0; font-size: var(--fs-md); color: var(--text2); max-width: 52ch; }
 .wl-gate-cta { display: flex; gap: 12px 16px; align-items: center; flex-wrap: wrap; margin-top: 22px; }
 .watchlist-page .wl-gate-login {
@@ -671,13 +668,12 @@
 }
 
 /* ── Watched mints as cards with their alerts (owner, 2026-11-19: the rows did not read as clickable) ─────────────────
-   The Mints page card; under its foot the Alerts switch, "More alerts" and the message (WatchAlerts). */
+   The Mints page card; under its foot the four alert switches and the message (WatchAlerts). */
 .watchlist-page .mint-card .notify-strip { display: block; margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--border); position: relative; z-index: 1; }
 .watchlist-page .mint-card .notify-strip-row { display: flex; align-items: center; gap: 8px; }
-.watchlist-page .mint-card .notify-more-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.watchlist-page .mint-card .notify-list { display: grid; gap: 12px; }
 .watchlist-page .mint-card .notify-strip-msg { margin-top: 6px; font-size: var(--fs-xs); color: color-mix(in srgb, var(--red) 75%, var(--text)); }
 .watchlist-page .mint-card .notify-strip-msg:empty { display: none; }
-.watchlist-page .mint-card .notify-pill.on { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }
 
 /* The switch of the mockup: copper when on; a spinner while the server has not answered. */
 .wl-switch {
@@ -697,14 +693,6 @@
 .wl-switch::before { content: ''; position: absolute; inset: -12px -6px; }
 @media (prefers-reduced-motion: reduce) { .wl-switch::after { transition: none; } }
 .wl-switch-label { font-size: var(--fs-xs); color: var(--text2); }
-.watchlist-page .mint-card .notify-more-toggle {
-  display: inline-flex; align-items: center; gap: 2px; margin: 0 0 0 6px; padding: 4px 2px; border: 0; background: none;
-  color: var(--text3); font: 400 var(--fs-xs) var(--font-body); cursor: pointer; white-space: nowrap;
-}
-.watchlist-page .mint-card .notify-more-toggle:hover { color: var(--action); }
-.watchlist-page .mint-card .notify-more-toggle[aria-expanded="true"] .notify-more-chevron { transform: rotate(180deg); }
-.watchlist-page .mint-card .notify-more-chevron { transition: transform var(--d1) var(--eo); }
-.watchlist-page .mint-card .notify-pill.on { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }
 
 
 /* "Recommended by follows" in the same language as the panel above (sentence case in the text face, the NIP tag in
@@ -742,30 +730,58 @@
 .watchlist-page .wl-login-what summary.disclosure-row { min-height: 44px; color: var(--text); font-weight: 500; }
 .watchlist-page .wl-login-what summary.disclosure-row::before { content: none; }
 
-/* Watchlist check 2026-12-16 (S4 of the UI/UX review): the "More alerts" choices are checkboxes, so they look like the
-   Filters checkboxes (copper square with a tick) on a 32 px row with the button corner, not round pills with a grey box. */
-.watchlist-page .mint-card .notify-pill { height: var(--btn-h-sm); padding: 0 10px; border-radius: var(--btn-r); gap: 8px; font-size: var(--fs-label); color: var(--text2); }
-.watchlist-page .mint-card .notify-pill-icon { width: 14px; height: 14px; padding: 0; border: 1.5px solid var(--text3); border-radius: 4px; box-sizing: border-box; color: var(--btn-primary-ink); }
-.watchlist-page .mint-card .notify-pill.on { background: transparent; border-color: var(--border-strong); color: var(--text); }
-.watchlist-page .mint-card .notify-pill.on .notify-pill-icon { background: var(--action); border-color: var(--action); }
-.watchlist-page .mint-card .notify-pill:hover { border-color: var(--action); }
-.watchlist-page .mint-card .notify-pill-icon svg { width: 10px; height: 10px; }
-.watchlist-page .mint-card .notify-pill-icon .notify-spinner { color: var(--text2); }
-
-/* Owner-approved review 2026-12-16 (WL2): the Alerts switch and its words read as the card's main control after login
-   (40 x 22 switch, 13 px text in the text colour); "More alerts" is a copper disclosure like every other one (S5). */
+/* Owner-approved review 2026-12-16 (WL2): a 40 x 22 switch with 13 px words in the text colour. All four alerts
+   since 2026-12-24. */
 .watchlist-page .wl-switch { width: 40px; height: 22px; }
 .watchlist-page .wl-switch::after { width: 16px; height: 16px; }
 .watchlist-page .wl-switch[aria-checked="true"]::after { transform: translateX(18px); }
-.watchlist-page .wl-switch-label { font-size: var(--fs-label); color: var(--text); }
-.watchlist-page .mint-card .notify-more-toggle { color: var(--action); font-size: var(--fs-label); }
-.watchlist-page .mint-card .notify-more-toggle:hover { color: var(--action-ink); }
+.watchlist-page .wl-switch-label { font-size: var(--fs-label); color: var(--text); cursor: pointer; }
+.watchlist-page .wl-switch:disabled + .wl-switch-label { cursor: progress; }
 /* WL3: the status row is the same height with or without the compare button, so every Alerts row in a grid row lines up. */
 .watchlist-page .mint-card .card-foot { height: 44px; }
-.watchlist-page .wl-switch::before { inset: -11px -6px; } /* 22 + 2 x 11 = 44 px tap band */
+/* The switches stand 34 px apart with a mouse and 44 px apart on touch; the hit bands meet but never overlap. */
+.watchlist-page .wl-switch::before { inset: -6px; }
+@media (pointer: coarse) {
+  .watchlist-page .mint-card .notify-strip { padding-top: 16px; padding-bottom: 6px; }
+  .watchlist-page .mint-card .notify-list { gap: 22px; }
+  .watchlist-page .wl-switch::before { inset: -11px -6px; } /* 22 + 2 x 11 = 44 px */
+  .watchlist-page .wl-switch-label { padding-block: 13px; margin-block: -13px; }
+}
 
 /* N3 (report 2026-12-20): which watched mints can fail together. */
-.wl-risk { margin: 0 0 14px; }
-.wl-risk-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--amber-soft-strong); border-radius: 8px; background: var(--amber-soft); color: var(--text); font-size: var(--fs-sm); }
+.wl-risk { margin: 12px 0 14px; }
+.wl-risk-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--amber-soft-strong); border-radius: 8px; background: var(--amber-soft); color: var(--text); font-size: var(--fs-sm); }
+.wl-risk-note p { margin: 0; }
+.wl-risk-note p + p { margin-top: 6px; }
 .wl-risk-note svg { flex: none; margin-top: 2px; color: var(--amber); }
 .wl-risk-none { margin: 0; color: var(--text2); font-size: var(--fs-sm); }
+
+/* ── Round 3, 2026-12-22 ─────────────────────────────────────────────────────────────────────────────────────────────
+   W1: alerts are a bell in the card's foot (copper when any is on) that opens the options; the line above the cards counts
+   them and turns them on for every mint. */
+.watchlist-page .card-bell {
+  position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: auto;
+  padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text2); cursor: pointer;
+}
+.watchlist-page .card-bell.on { color: var(--action); }
+.watchlist-page .card-bell.on svg { fill: color-mix(in srgb, var(--action) 30%, transparent); }
+.watchlist-page .card-bell:hover, .watchlist-page .card-bell[aria-expanded="true"] { background: var(--action-soft); color: var(--action); }
+.watchlist-page .card-bell:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.watchlist-page .card-bell + .card-compare-btn { margin-left: 4px; }
+@media (pointer: coarse) { .watchlist-page .card-bell::before { content: ''; position: absolute; inset: -6px -2px -6px -10px; } }
+.wl-notify-line { column-gap: 16px; font-size: var(--fs-sm); }
+.wl-notify-line .wl-notify-explainer, .wl-notify-line .wl-test-dm, .wl-notify-line .wl-all-on { font-size: var(--fs-sm); }
+.wl-notify-line .wl-notify-explainer { color: var(--text2); }
+.wl-notify-line .wl-notify-explainer b { color: var(--text); font-weight: 600; }
+.wl-notify-line .wl-test-dm::before { content: none; }
+.wl-all-msg { font-size: var(--fs-sm); color: color-mix(in srgb, var(--red) 75%, var(--text)); }
+.wl-all-msg:empty { display: none; }
+
+/* W2: mints to start with under the logged-out panel. */
+.wl-start { width: 100%; max-width: var(--dash-chrome-max); margin: 28px auto 32px; padding-inline: var(--page-pad); box-sizing: border-box; }
+.wl-start h2 { margin: 0 0 4px; font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
+.wl-start p { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--text2); }
+.wl-start-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.wl-start .card-star { color: var(--action); }
+/* On phones the first mint has to be near: the login dialog says the three points again. */
+@media (max-width: 767px) { .watchlist-page .wl-login-points { display: none; } .wl-start-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; } }

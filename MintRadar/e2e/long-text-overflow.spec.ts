@@ -247,14 +247,15 @@ for (const width of WIDTHS) {
     for (const key of ['name91', 'word60'] as const) {
       test(`Tools — Token Inspector + Best Mint results — ${key}`, async ({ page }) => {
         const { url } = await mount(page, CASES[key]!, { width })
-        await page.goto('/tools')
+        await page.goto('/tools#token')
         await page.locator('.token-input').fill(makeCashuToken(url, [21, 8]))
         await page.getByRole('button', { name: 'Inspect token' }).click()
         await expect(page.locator('.token-details')).toBeVisible()
         await expectNoOverflow(page, `tools-inspect/${key}`)
-        await page.reload()
+        await page.getByTestId('tool-pick-pick').click()
         await page.getByRole('radio', { name: 'SAT', exact: true }).click()
         await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+        await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
         await page.locator('.wizard-opt', { hasText: 'Fast from here' }).click()
         await page.getByRole('button', { name: /Find my mint/ }).click()
         await expect(page.locator('.wizard-rec-row').first()).toBeVisible({ timeout: 15_000 })
@@ -603,7 +604,7 @@ for (const [width, minHit] of [[360, 43.5], [390, 43.5], [768, 43.5], [1440, 43.
 }
 
 // ── Header: a 600-character lastError is clamped to one line and overlaps nothing ───────────────────
-// At 1440px the badge sits in the absolute action group; with `max-width: 60vw` it grew leftwards over the avatar and the name.
+// Since 2026-12-22 (U2) the badge stands right after the state word (name row; URL row on phones), capped at 320 px.
 // The clamp is visual: the whole text is still in the badge, the ellipsis hides the rest. The other elements of the header (avatar,
 // name and status, URL, first-seen line, back button, the star and the buttons) never intersect it.
 const ERR600 = `Connection failed ${'very-long-error-text '.repeat(40)}`.slice(0, 600)
@@ -622,7 +623,7 @@ for (const width of [1440, 768, 390, 320]) {
       const header = document.querySelector('.md-header')!.getBoundingClientRect()
       const hit = (r: DOMRect) => Math.min(b.right, r.right) - Math.max(b.left, r.left) > 1 && Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 1
       const others: string[] = []
-      for (const sel of ['.md-hdr-favicon', '.md-name', '.md-status-inline', '.md-url', '.md-first-seen', '.md-back', '.md-dh-star', '.md-quick-btn', '.md-compare-btn']) {
+      for (const sel of ['.md-hdr-favicon', '.md-name-h1', '.md-status-inline', '.md-url', '.md-first-seen', '.md-back', '.md-dh-star', '.md-quick-btn', '.md-compare-btn']) {
         for (const el of document.querySelectorAll(sel)) {
           const r = el.getBoundingClientRect()
           if (r.width > 0 && r.height > 0 && hit(r)) others.push(`${sel} [${Math.round(r.left)}-${Math.round(r.right)} x ${Math.round(r.top)}-${Math.round(r.bottom)}]`)

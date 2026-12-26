@@ -52,12 +52,42 @@ export function onFirstInput(cb: () => void): () => void {
   return off
 }
 
+/** Phones and small tablets: the tab row is sticky under the navbar (12-redesign-1119.css, the same breakpoint). */
+export const STICKY_TABS_QUERY = '(max-width: 768px)'
+
+/** Where the tab row sits in the page, also while it is stuck under the navbar: its panel starts right under it. */
+function tabsNaturalTop(tabs: HTMLElement): number {
+  const body = tabs.nextElementSibling
+  return body ? body.getBoundingClientRect().top - tabs.getBoundingClientRect().height : tabs.getBoundingClientRect().top
+}
+
+const navbarHeight = (): number => document.querySelector('.navbar')?.getBoundingClientRect().height ?? 57
+
+/**
+ * P1 (owner-approved 2026-12-22): on a phone a tap on a tab brings the tab row under the navbar, so the content of the tab
+ * fills the screen (the header and the figures fill the first screen, the tapped tab opened out of sight). Every tap does
+ * it, Overview included; opening a mint never does. Smooth, instant under reduced motion; no move when it is there already.
+ */
+export function scrollTabsToTop(): void {
+  if (typeof window.matchMedia !== 'function' || !window.matchMedia(STICKY_TABS_QUERY).matches) return
+  // After the render of the new tab: its panel (at least one screen tall, CSS) is what makes the page long enough.
+  requestAnimationFrame(() => {
+    const tabs = document.querySelector<HTMLElement>('.mint-detail .md-tabs')
+    if (!tabs) return
+    const by = tabsNaturalTop(tabs) - navbarHeight()
+    if (Math.abs(by) < 2) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: Math.max(0, window.scrollY + by), behavior: reduce ? 'auto' : 'smooth' })
+  })
+}
+
 function scrollTabsIntoView(tabs: HTMLElement) {
-  const navH = document.querySelector('.navbar')?.getBoundingClientRect().height ?? 57
-  const r = tabs.getBoundingClientRect()
+  const navH = navbarHeight()
+  const sticky = window.matchMedia(STICKY_TABS_QUERY).matches
+  const top = tabsNaturalTop(tabs)
   // Tabs in the upper three quarters of the screen (a desktop: header and tabs fit the first screen): the linked tab's
   // content is visible below them, nothing moves. Tabs at the bottom edge or below it (a phone, where the header and the
   // figures fill the first screen) are moved up under the navbar, so the linked tab's content shows.
-  if (r.top >= navH && r.top <= window.innerHeight * 0.75) return
-  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - navH - 8), behavior: 'auto' })
+  if (top >= navH && top <= window.innerHeight * 0.75) return
+  window.scrollTo({ top: Math.max(0, window.scrollY + top - navH - (sticky ? 0 : 8)), behavior: 'auto' })
 }

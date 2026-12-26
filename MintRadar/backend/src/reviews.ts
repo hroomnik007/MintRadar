@@ -24,7 +24,9 @@ export function parseReviewRatingAndComment(
   const ratingTag = tags.find(t => t[0] === 'rating')
   const commentTag = tags.find(t => t[0] === 'comment')
   let rating: number | null = ratingTag ? parseInt(ratingTag[1] ?? '', 10) : null
-  if (rating !== null && (rating < 1 || rating > 5)) rating = null
+  // Not a number ("abc", an empty tag) is no rating either: NaN used to reach the INTEGER column, and the refused row
+  // rolled back every review of the mint (audit run-6, finding 1).
+  if (rating !== null && !(rating >= 1 && rating <= 5)) rating = null
   // Fallback: extract rating from content "[X/5] ..." format
   const contentMatch = !rating ? /^\[(\d)\/5\]/.exec(content ?? '') : null
   if (contentMatch) {
@@ -32,6 +34,7 @@ export function parseReviewRatingAndComment(
     if (rating < 1 || rating > 5) rating = null
   }
   const rawComment = commentTag ? (commentTag[1] ?? '') : (content ?? '')
-  const comment = rawComment.replace(/^\[\d\/5\]\s*/, '').trim()
+  // U+0000 is valid in JSON but Postgres refuses it in text.
+  const comment = rawComment.replaceAll('\u0000', '').replace(/^\[\d\/5\]\s*/, '').trim()
   return { rating, comment }
 }

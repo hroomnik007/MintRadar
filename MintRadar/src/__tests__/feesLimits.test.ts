@@ -66,7 +66,7 @@ describe('formatFeeRate', () => {
 describe('feesView', () => {
   it('shows the rate per coin first and the rounded examples for spending 1 / 16 / 100 coins', () => {
     expect(feesView([{ unit: 'sat', active: true, inputFeePpk: 100 }])).toEqual({
-      rows: [{ unit: 'sat', text: '0.1 sat per coin · 100 ppk', examples: 'You pay (rounded up per payment): 1 / 2 / 10 sat for 1 / 16 / 100 coins' }], empty: null,
+      rows: [{ unit: 'sat', text: '0.1 sat per coin · 100 ppk', examples: 'You pay (rounded up per payment): 1 / 2 / 10 sat for 1 / 16 / 100 coins', parts: { rate: '0.1 sat', ppk: '100 ppk', pay: '1 / 2 / 10 sat', coins: 'for 1 / 16 / 100 coins' } }], empty: null,
     })
     const r = feesView([{ unit: 'sat', active: true, inputFeePpk: 999 }]).rows[0]
     expect(r?.text).toBe('0.999 sat per coin · 999 ppk')
@@ -90,7 +90,7 @@ describe('feesView', () => {
     expect(feesView([{ unit: 'sat', active: true, inputFeePpk: 100 }, { unit: 'sat', active: true, inputFeePpk: 250 }]).rows[0]?.text).toBe('0.25 sat per coin · 250 ppk')
   })
   it('zero fee: "No input fee" and no examples line', () => {
-    expect(feesView([{ unit: 'sat', active: true, inputFeePpk: 0 }]).rows[0]).toEqual({ unit: 'sat', text: NO_INPUT_FEE, examples: null })
+    expect(feesView([{ unit: 'sat', active: true, inputFeePpk: 0 }]).rows[0]).toEqual({ unit: 'sat', text: NO_INPUT_FEE, examples: null, parts: null })
   })
   it('several units: one row each', () => {
     const v = feesView([{ unit: 'usd', active: true, inputFeePpk: 0 }, { unit: 'sat', active: true, inputFeePpk: 1000 }])

@@ -75,7 +75,6 @@ describe('MintComparePicker', () => {
   it('review 2026-11-28: title with the base mint, chips of the picked mints removable, a sentence when full, no status dot', () => {
     const { options } = setup()
     expect(screen.getByText('Compare with Base Mint')).toBeTruthy()
-    expect(screen.getByText('Pick up to 3 mints.')).toBeTruthy()
     expect(document.querySelectorAll('.md-picker-dot')).toHaveLength(0)
     const chips = () => Array.from(document.querySelectorAll('.md-picker-chip:not(.base) .md-picker-chip-name')).map(c => c.textContent)
     expect(screen.getByRole('button', { name: 'Compare' })).toHaveProperty('disabled', true)

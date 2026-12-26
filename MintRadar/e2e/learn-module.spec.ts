@@ -49,11 +49,11 @@ test('the last module footer is "Browse mints" → Dashboard', async ({ page }) 
   await expect(page).toHaveURL(/\/$/)
 })
 
-// Learn article column: since the 2026-11-19 redesign 17px body text (16px on phones), line height 1.62, a column of at
+// Learn article column: 16px body text (17px on desktop until the type scale of 2026-12-22), line height 1.62, a column of at
 // most 68 characters, centred; phones keep full width minus padding.
 // The text pages (/about, /methodology, /for-wallets) have their own rules and must stay as they were.
 test.describe('Learn article column', () => {
-  test('1440px: paragraphs and list items are 17px (16 in the step strip), the column is at most 68 characters and centred', async ({ page }) => {
+  test('1440px: paragraphs and list items are 16px, the column is at most 68 characters and centred', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     for (const slug of SLUGS) {
       await page.goto(`/learn/${slug}`)
@@ -72,7 +72,7 @@ test.describe('Learn article column', () => {
       })
       expect(m.n, slug).toBeGreaterThan(3)
       expect(m.min, slug).toBeGreaterThanOrEqual(16)
-      expect(m.p, slug).toBe(17)
+      expect(m.p, slug).toBe(16)
       expect(m.lh, slug).toBeCloseTo(1.62, 2)
       expect(m.w, slug).toBeLessThanOrEqual(m.ch68 + 1)
       expect(m.w, slug).toBeGreaterThan(500)

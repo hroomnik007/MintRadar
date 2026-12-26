@@ -1,13 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 import { nip19 } from 'nostr-tools'
-import { installApiMocks, mockRelays, loginAs, loginAsNsecLive, TEST_PUBKEY_HEX } from './fixtures/mocks'
+import { installApiMocks, mockRelays, loginAs, loginAsNsecLive, TEST_NSEC_PUBKEY_HEX, TEST_PUBKEY_HEX } from './fixtures/mocks'
 
-const EXPECTED_NPUB = nip19.npubEncode(TEST_PUBKEY_HEX)
+const expectedNpub = (method: string) => nip19.npubEncode(method === 'nsec' ? TEST_NSEC_PUBKEY_HEX : TEST_PUBKEY_HEX)
 
 const cases = [
   { method: 'nip07', badge: 'Extension' },
   { method: 'nsec', badge: 'nsec' },
-  { method: 'remote-signer', badge: 'Remote signer' },
+  { method: 'remote-signer', badge: 'Signer app' },
 ] as const
 
 async function setup(page: Page, method: 'nip07' | 'nsec' | 'remote-signer' = 'nip07', name = 'peter.bliznak') {
@@ -48,7 +48,7 @@ for (const viewport of [
         await npub.click()
         await expect(npub).toHaveText('Copied')
         await expect(page.locator('.navbar-account-sr')).toHaveText('npub copied')
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(EXPECTED_NPUB)
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(expectedNpub(c.method))
         await expect(npub).toContainText(/^npub1.+….+$/, { timeout: 4000 }) // reverts after ~1.5s
 
         await page.getByRole('button', { name: 'Log out' }).click()

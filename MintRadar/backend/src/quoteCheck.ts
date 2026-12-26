@@ -17,7 +17,7 @@
 import { createHash } from 'node:crypto'
 import { pool } from './db.js'
 import { safeFetch, readJsonLimited } from './ssrf.js'
-import { bolt11Nodes, BOLT11_MAX_LENGTH, type Bolt11Nodes } from './bolt11.js'
+import { bolt11AmountMsat, bolt11Nodes, BOLT11_MAX_LENGTH, type Bolt11Nodes } from './bolt11.js'
 import { isNutOffered, isNutDeclaredSupported } from './shared/nutSupport.js'
 
 export const QUOTE_SLOTS_PER_DAY = 24
@@ -112,8 +112,13 @@ export async function checkMintQuotes(url: string, plan: QuotePlan, deps: QuoteD
     const req = mint.body['request']
     const quote = mint.body['quote']
     if (typeof req === 'string' && req.length > 0 && req.length <= BOLT11_MAX_LENGTH && typeof quote === 'string' && quote.length > 0) {
-      invoice = req
-      rows.push({ kind: 'mint', ok: true, reason: null })
+      // Methodology 18: a string that is no invoice, or an invoice for another amount, is not an answer to the request.
+      if (bolt11AmountMsat(req) === BigInt(plan.mintAmount) * 1000n) {
+        invoice = req
+        rows.push({ kind: 'mint', ok: true, reason: null })
+      } else {
+        rows.push({ kind: 'mint', ok: false, reason: 'bad-invoice' })
+      }
     } else {
       rows.push({ kind: 'mint', ok: false, reason: 'bad-response' })
     }

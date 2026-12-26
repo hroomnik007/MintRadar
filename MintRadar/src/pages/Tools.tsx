@@ -7,16 +7,20 @@ import { Link } from 'react-router-dom'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { InfoTooltip } from '@/components/InfoTooltip'
+import { LoadError } from '@/components/LoadError'
 import { useNow } from '@/hooks/useNow'
-import { parseCashuToken, formatTokenAmount, decodeTokenWithMint, checkTokenSpentState, classifySignatureCheck, classifySpentCheck, tokenActionState, amountCarriesCurrencySymbol, stripTokenWhitespace, InvalidMintUrlError, UnsupportedKeysetError, tokenFeeFacts, localProofKeysetIds, unspentConfidence, unknownKeysetIds, type SignatureCheck, type TokenInfo, type TokenSpentCheck, type TokenFeeFacts } from '@/utils/cashuToken'
+import { parseCashuToken, formatTokenAmount, decodeTokenWithMint, checkTokenSpentState, classifySignatureCheck, classifySpentCheck, tokenActionState, amountCarriesCurrencySymbol, stripTokenWhitespace, assertProbeableMintUrl, InvalidMintUrlError, UnsupportedKeysetError, tokenFeeFacts, localProofKeysetIds, unspentConfidence, unknownKeysetIds, type SignatureCheck, type TokenInfo, type TokenSpentCheck, type TokenFeeFacts } from '@/utils/cashuToken'
 import { feeUnitLabel, formatFeeRate } from '@/utils/feesLimits'
+import { askIsTrackedMint } from '@/utils/mintRequest'
 import { startTokenRun, classifyRunError, createRunGuard, type TokenRun } from '@/utils/tokenRun'
 import { normalizeMintUrl, reliabilityColor, reliabilityScoreInfo, displayName as mintDisplayName, cardReliabilityLabel, cardLightningLabel, computeDuplicateMintNames } from '@/utils/mintFormatting'
+import { StuckPaymentCheck } from '@/components/StuckPaymentCheck'
 import { PaymentRequestInspector } from '@/components/PaymentRequestInspector'
 import { PageHead } from '@/components/layout/PageHead'
-import { QrCode, Copy, Zap, Check, ShieldCheck, PlugZap, KeyRound, Lock, Satellite, ChevronDown, ChevronLeft, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
+import { QrCode, Copy, Check, ShieldCheck, Zap, KeyRound, Lock, Satellite, ChevronDown, Search, LoaderCircle, TriangleAlert, ExternalLink, Ticket, Hourglass, ReceiptText, type LucideIcon } from 'lucide-react'
 import { isTestMint } from '@/constants/testMints'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
+import { depositsAndWithdrawalsOn } from '@/utils/nutSupport'
 import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
 import { weightsFor, reviewsScore, latencyPart, softwarePreferenceCredit, whyBestReasons, whyBestText, type WizardCheck, type SizeOption, type WizardParts } from '@/utils/wizardScoring'
 import { softwareChoices, rankWizardRecs, matchesPreferredSoftware, wizardReasonText, reasonMentionsLatency, latencyLimitNote, latencyLimitEmptyText, LATENCY_LIMITS, type LatencyLimit } from '@/utils/wizardPick'
@@ -28,6 +32,7 @@ import { formatDateTimeUtc } from '@/utils/formatDate'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { useIsMobile, useMediaQuery } from '@/hooks/useIsMobile'
 import { useModalFocus } from '@/hooks/useModalFocus'
 import { MintQrModal } from '@/pages/mintDetail/MintQrModal'
 import './Tools.css'
@@ -203,7 +208,9 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
 
   // A tracked mint is contacted through our server (/api/mint/relay), so it does not see the visitor's address; an
   // untracked one is still contacted by the browser (owner decision 2026-12-13, review U5).
-  const isTrackedMint = (mint: string): boolean => knownMap.has(normalizeMintUrl(mint)) || knownMap.has(mint)
+  // While the list is missing our server is asked, so a tracked mint is never mistaken for an untracked one.
+  const isTrackedMint = async (mint: string, signal: AbortSignal): Promise<boolean> =>
+    knownMap.has(normalizeMintUrl(mint)) || knownMap.has(mint) || (list !== 'ready' && await askIsTrackedMint(normalizeMintUrl(mint), signal))
 
   const mintInfo = useMemo(() => {
     if (!result) return null
@@ -291,7 +298,9 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     let outcome: VerifyResult | null
     let facts: TokenFeeFacts | null = null
     try {
-      const decoded = await run.race(decodeTokenWithMint(token, { run, viaRelay: isTrackedMint(info.mint) }))
+      assertProbeableMintUrl(info.mint)
+      const viaRelay = await run.race(isTrackedMint(info.mint, run.signal))
+      const decoded = await run.race(decodeTokenWithMint(token, { run, viaRelay }))
       facts = decoded.keysets
       // Only a DLEQ that was present AND checked AND failed is "invalid"; a missing DLEQ
       // or an unresolved keyset is never evidence against the token (see classifySignatureCheck).
@@ -339,7 +348,9 @@ function TokenInspector({ knownMints, list }: { knownMints: KnownMint[]; list: L
     let outcome: SpentCheckResult | null
     try {
       const tokenMint = parseCashuToken(token).info?.mint
-      const data = await run.race(checkTokenSpentState(token, { run, viaRelay: tokenMint !== undefined && isTrackedMint(tokenMint) }))
+      if (tokenMint !== undefined) assertProbeableMintUrl(tokenMint)
+      const viaRelay = tokenMint !== undefined && await run.race(isTrackedMint(tokenMint, run.signal))
+      const data = await run.race(checkTokenSpentState(token, { run, viaRelay }))
       outcome = { status: 'ok', data }
     } catch (err) {
       if (err instanceof InvalidMintUrlError) {
@@ -682,10 +693,11 @@ const SIZE_HINTS: Record<string, [string, string, string]> = {
 
 // Basic checks are always shown; advanced ones sit behind a disclosure. Purely
 // presentational — all six are still plain WizardCheck booleans.
-const BASIC_CHECKS: { id: WizardCheck; label: string; sub: string; Icon: LucideIcon }[] = [
-  { id: 'fast', label: 'Fast from here', sub: 'Ranks mints by real latency from your browser', Icon: Zap },
-  { id: 'reliable', label: 'Reliable', sub: 'Ranks mints by track record and uptime', Icon: ShieldCheck },
-  { id: 'ln', label: 'Lightning in and out', sub: 'Only show mints that support both deposits and withdrawals', Icon: PlugZap },
+// T1 (owner-approved 2026-12-22): one line per choice, the explanation short at the right.
+const BASIC_CHECKS: { id: WizardCheck; label: string; sub: string; short: string }[] = [
+  { id: 'reliable', label: 'Reliable', sub: 'track record and uptime', short: 'track record' },
+  { id: 'fast', label: 'Fast from here', sub: 'latency from your browser', short: 'your latency' },
+  { id: 'ln', label: 'Lightning in and out', sub: 'deposits and withdrawals', short: 'both ways' },
 ]
 const ADVANCED_CHECKS: { id: WizardCheck; label: string; sub: string; Icon: LucideIcon }[] = [
   { id: 'seed', label: 'Restore from seed', sub: 'Can recover your funds from a backup phrase', Icon: KeyRound },
@@ -693,14 +705,14 @@ const ADVANCED_CHECKS: { id: WizardCheck; label: string; sub: string; Icon: Luci
   { id: 'ws', label: 'Live updates', sub: 'Balance updates instantly, no manual refresh', Icon: Satellite },
 ]
 
-function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
+function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]; list: ListState; onRetry: () => void }) {
   // Computed over the full known-mints list — see Dashboard.tsx's own
   // duplicateDisplayNames for the rationale.
   const duplicateDisplayNames = useMemo(() => computeDuplicateMintNames(knownMints), [knownMints])
-  const [step, setStep] = useState(1)
   const [unit, setUnit] = useState<string | null>(null)
+  const isMobile = useIsMobile()
   const [size, setSize] = useState<SizeOption | null>(null)
-  const [checks, setChecks] = useState<Set<WizardCheck>>(new Set())
+  const [checks, setChecks] = useState<Set<WizardCheck>>(() => new Set())
   const [finding, setFinding] = useState(false)
   const [recs, setRecs] = useState<WizardRec[] | null>(null)
   const [recsUnit, setRecsUnit] = useState<string | null>(null)
@@ -725,11 +737,12 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
   // change when an option is toggled afterwards.
   const [preferredSoftware, setPreferredSoftware] = useState<string | null>(null)
   const [latencyLimit, setLatencyLimit] = useState<LatencyLimit | null>(null)
-  const [recsCtx, setRecsCtx] = useState<{ checks: Set<WizardCheck>; preferred: string | null; limit: LatencyLimit | null; measured: number; total: number } | null>(null)
+  const [recsCtx, setRecsCtx] = useState<{ checks: Set<WizardCheck>; preferred: string | null; limit: LatencyLimit | null; measured: number; total: number; matching: number } | null>(null)
   const softwareOptions = useMemo(() => softwareChoices(knownMints), [knownMints])
   // After "Find my mint" the results start below the tall form (off screen on a phone), so each finished Find
   // scrolls them into view and moves focus to their heading for screen readers. Only a Find does this.
   const [findSeq, setFindSeq] = useState(0)
+  const cardRef = useRef<HTMLDivElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -767,7 +780,8 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
     return satAt === -1 ? [...msat, ...rest] : [...rest.slice(0, satAt + 1), ...msat, ...rest.slice(satAt + 1)]
   }, [knownMints])
 
-  const selectedUnit = unit ?? availableUnits[0] ?? null
+  // Nothing is chosen in advance (owner 2026-12-23): the currency, the amount and the priorities are the user's answers.
+  const selectedUnit = unit !== null && availableUnits.includes(unit) ? unit : null
 
   const sizeHints = selectedUnit ? SIZE_HINTS[selectedUnit] : undefined
 
@@ -779,14 +793,26 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
     return next
   })
 
-  const ready = selectedUnit !== null && size !== null && checks.size > 0
+  const missing = [
+    ...(selectedUnit === null ? ['a currency'] : []),
+    ...(size === null ? ['an amount'] : []),
+    ...(size !== null && checks.size === 0 ? ['at least one priority'] : []),
+  ]
+  const ready = missing.length === 0 && checks.size > 0
+  const missingText = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0]
 
   const handleFind = async () => {
-    if (checks.size === 0 || !size || !selectedUnit) return
+    if (checks.size === 0 || !selectedUnit || size === null) {
+      // Like "Inspect request" (owner 2026-12-23): never greyed out; a click with an answer missing goes to that question,
+      // and the hint under the button names it.
+      const group = selectedUnit === null ? 'Currency unit' : size === null ? 'Amount' : 'What matters to you?'
+      cardRef.current?.querySelector<HTMLButtonElement>(`[aria-label="${group}"] button`)?.focus()
+      return
+    }
     setFinding(true)
     setRecs(null)
 
-    const candidates = knownMints
+    const matching = knownMints
       // Online AND probed recently (hasFreshProbe, methodology 6), like the wallet API's eligibleForRecommendation.
       .filter(m => m.online === true && hasFreshProbe(m.lastCheckedAt) && m.reliabilityScore != null)
       // Dev/test-only mints (fake sats, "do not use as default", etc.) are
@@ -801,6 +827,8 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
       // the last 30 days succeeded, the same rule as the wallet API's eligibleForRecommendation. The unrounded share:
       // the whole-percent uptimePct30d would let 94.5 % pass as 95 %.
       .filter(m => hasSteadyUptime(m.uptimePct30dExact))
+      // A mint that switched deposits or withdrawals off is no place to start, whatever priorities are chosen (methodology 19).
+      .filter(m => depositsAndWithdrawalsOn(m.nutsLimits))
       // A mint that doesn't issue this unit can't serve the user at all, so it
       // is dropped before scoring rather than ranked and then explained away.
       .filter(m => (m.units ?? []).includes(selectedUnit))
@@ -812,7 +840,8 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
       .filter(m => !checks.has('ln') || cardLightningLabel(m) === 'LN')
       // Equal scores in URL order, so the same data always measures the same 20 candidates.
       .sort((a, b) => (b.reliabilityScore ?? 0) - (a.reliabilityScore ?? 0) || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))
-      .slice(0, 20)
+    // Only the best 20 are measured from the browser; the line above the results says how many match in all.
+    const candidates = matching.slice(0, 20)
 
     const w = weightsFor(checks, size)
 
@@ -864,13 +893,13 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
     const ranking = rankWizardRecs(scoredAll, { preferred: effectivePreferred, latencyLimit, bonus: softwarePreferenceCredit(w) })
 
     setRecs(ranking.top)
-    setRecsCtx({ checks: new Set(checks), preferred: effectivePreferred, limit: latencyLimit, measured: ranking.measured, total: ranking.total })
+    setRecsCtx({ checks: new Set(checks), preferred: effectivePreferred, limit: latencyLimit, measured: ranking.measured, total: ranking.total, matching: matching.length })
     setRecsUnit(selectedUnit)
     setFinding(false)
     setFindSeq(n => n + 1)
   }
 
-  const renderCheck = ({ id, label, sub, Icon }: typeof BASIC_CHECKS[number]) => {
+  const renderCheck = ({ id, label, sub, Icon }: typeof ADVANCED_CHECKS[number]) => {
     const active = checks.has(id)
     return (
       <button key={id} type="button" className={`wizard-opt wizard-opt-check${active ? ' active' : ''}`}
@@ -886,23 +915,34 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
     )
   }
 
+  // One line: the box, the word, what it means at the right (like the amount rows above it).
+  const renderBasic = ({ id, label, sub, short }: typeof BASIC_CHECKS[number]) => {
+    const active = checks.has(id)
+    return (
+      <button key={id} type="button" className={`wizard-opt wizard-opt-line${active ? ' active' : ''}`} aria-pressed={active} onClick={() => toggleCheck(id)}>
+        <span className="wizard-opt-mark" aria-hidden="true">{active && <Check size={14} strokeWidth={2.6} />}</span>
+        <span className="wizard-opt-label">{label}</span>
+        <span className="wizard-opt-sub">{isMobile ? short : sub}</span>
+      </button>
+    )
+  }
+
   return (
-    <div className="tool-card">
-      {/* "Find a mint for me" with "Step N of 2" beside it and the copper bar under both (mockup alignment 2026-11-19). */}
+    <div className="tool-card" ref={cardRef}>
+      {/* T1 (owner-approved 2026-12-22): everything on one screen, it was two steps. Nothing is preselected (owner
+          2026-12-23). */}
       <div className="tool-header wizard-head">
         <div className="tool-title">Find a mint for me</div>
-        <span className="wizard-step-text">Step {step} of 2</span>
-      </div>
-      <div className="wizard-steps">
-        <div className="wizard-step-bar" role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={2} aria-valuenow={step}>
-          <i style={{ width: `${(step / 2) * 100}%` }} />
-        </div>
       </div>
 
-      {step === 1 && (
         <div className="wizard-step-body">
           <div className="wizard-q">Which currency do you want to hold?</div>
-          {availableUnits.length === 0 ? (
+          {/* C1 (2026-12-22): a failed or running request is not "no data". */}
+          {availableUnits.length === 0 && list === 'error' ? (
+            <LoadError message="Could not load the mints. The server did not answer." onRetry={onRetry} />
+          ) : availableUnits.length === 0 && list === 'loading' ? (
+            <div className="wizard-no-results" role="status">Loading the mints…</div>
+          ) : availableUnits.length === 0 ? (
             <div className="wizard-no-results">No unit data available yet — mints report their units on the next probe cycle.</div>
           ) : (
             <div className="wizard-unit-seg" role="radiogroup" aria-label="Currency unit">
@@ -917,14 +957,14 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
           )}
 
           <div className="wizard-q">How much do you plan to keep there?</div>
-          <div className="wizard-options">
+          <div className="wizard-options" role="radiogroup" aria-label="Amount">
             {[
               { id: 'small' as SizeOption, label: 'Small', sub: sizeHints?.[0] },
               { id: 'medium' as SizeOption, label: 'Medium', sub: sizeHints?.[1] },
               { id: 'large' as SizeOption, label: 'Large', sub: sizeHints?.[2] },
             ].map(opt => (
-              <button key={opt.id} type="button" className={`wizard-opt wizard-opt-radio${size === opt.id ? ' active' : ''}`}
-                onClick={() => { setSize(opt.id); setStep(2) }}>
+              <button key={opt.id} type="button" role="radio" aria-checked={size === opt.id} className={`wizard-opt wizard-opt-radio${size === opt.id ? ' active' : ''}`}
+                onClick={() => { setSize(opt.id); setRecs(null) }}>
                 {/* A radio-like row (mockup alignment): the dot, the word, the amount at the right. */}
                 <span className="wizard-opt-dot" aria-hidden="true" />
                 <div className="wizard-opt-label">{opt.label}</div>
@@ -932,16 +972,21 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
               </button>
             ))}
           </div>
-        </div>
-      )}
 
-      {step === 2 && (
-        <div className="wizard-step-body">
-          <div className="wizard-q">What matters to you? (pick any)</div>
-          <div className="wizard-options">
-            {BASIC_CHECKS.map(renderCheck)}
-          </div>
-          <button type="button" className="wizard-adv-toggle" aria-expanded={advancedOpen}
+          {/* Owner 2026-12-23: the priorities (and Advanced options) appear once an amount is chosen. */}
+          {size !== null && (
+            <div className="wizard-reveal">
+              <div className="wizard-q">What matters to you?</div>
+              <div className="wizard-options" role="group" aria-label="What matters to you?">
+                {BASIC_CHECKS.map(renderBasic)}
+              </div>
+            </div>
+          )}
+          <div className="wizard-actions">
+          <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={finding} onClick={() => void handleFind()}>
+            {finding ? 'Measuring latency…' : 'Find my mint'}
+          </button>
+          {size !== null && <button type="button" className="wizard-adv-toggle" aria-expanded={advancedOpen}
             aria-controls={advancedOpen ? 'wizard-advanced' : undefined}
             onClick={() => setAdvancedOpen(o => !o)}>
             <span className="wizard-adv-title">
@@ -955,8 +1000,10 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
               )}
             </span>
             <ChevronDown size={16} aria-hidden="true" className="wizard-adv-chevron" />
-          </button>
-          {advancedOpen && (
+          </button>}
+          </div>
+          {!ready && availableUnits.length > 0 && <div className="wizard-hint">Pick {missingText}</div>}
+          {size !== null && advancedOpen && (
             <div id="wizard-advanced" className="wizard-options">
               {ADVANCED_CHECKS.map(renderCheck)}
               {softwareOptions.length > 0 && (
@@ -990,22 +1037,6 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
             </div>
           )}
         </div>
-      )}
-
-      {/* P8 (UI/UX review 2026-12-16): Back is a secondary button left of the filled "Find my mint", in one row. */}
-      {step === 2 && (
-        <div className="wizard-actions">
-          {!recs && (
-            <button type="button" className="wizard-back-btn" onClick={() => { setStep(s => s - 1); setRecs(null) }}>
-              <ChevronLeft size={16} aria-hidden="true" /> Back
-            </button>
-          )}
-          <button type="button" className="tool-btn-primary find-my-mint-btn" disabled={!ready || finding} onClick={() => void handleFind()}>
-            {finding ? 'Measuring latency…' : 'Find my mint'}
-          </button>
-        </div>
-      )}
-      {step === 2 && checks.size === 0 && <div className="wizard-hint">Pick at least one priority</div>}
 
       {recs !== null && (
         <div className="wizard-results" ref={resultsRef} data-testid="wizard-results">
@@ -1014,7 +1045,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
           </h3>
           {recs.length > 0 && recsCtx && recsCtx.total > 0 && (
             <p className="wizard-match-line" data-testid="wizard-match-line">
-              {recsCtx.total} online {recsCtx.total === 1 ? 'mint matches' : 'mints match'} your answers. {recs.length === 1 ? 'The best one' : `The best ${recs.length}`}, with the reasons:{' '}
+              {recsCtx.matching} online {recsCtx.matching === 1 ? 'mint matches' : 'mints match'} your answers. {recs.length === 1 ? 'The best one' : `The best ${recs.length}`}, with the reasons:{' '}
               <Link to="/methodology#components">Why these?</Link>
             </p>
           )}
@@ -1106,7 +1137,7 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
             <div className="wizard-latency-note" data-testid="wizard-latency-note">{latencyLimitNote(recsCtx.measured, recsCtx.total)}</div>
           )}
           <button type="button" className="wizard-start-over-btn"
-            onClick={() => { setStep(1); setSize(null); setChecks(new Set()); setPreferredSoftware(null); setLatencyLimit(null); setRecs(null); setRecsCtx(null); setRecsUnit(null) }}>
+            onClick={() => { setUnit(null); setSize(null); setAdvancedOpen(false); setChecks(new Set()); setPreferredSoftware(null); setLatencyLimit(null); setRecs(null); setRecsCtx(null); setRecsUnit(null) }}>
             ← Start over
           </button>
           <span className="sr-only" role="status">{copiedRow ? 'Mint URL copied' : ''}</span>
@@ -1121,29 +1152,83 @@ function BestMintWizard({ knownMints }: { knownMints: KnownMint[] }) {
   )
 }
 
+type ToolId = 'pick' | 'token' | 'stuck-payment' | 'payment-request'
+
+const TOOLS: { id: ToolId; name: string; note: string; icon: LucideIcon }[] = [
+  { id: 'pick', name: 'Find a mint for me', note: 'Answer a few questions', icon: Search },
+  { id: 'token', name: 'Token inspector', note: 'Check a token before you redeem it', icon: Ticket },
+  { id: 'stuck-payment', name: 'Stuck payment check', note: 'See what happened to a withdrawal', icon: Hourglass },
+  { id: 'payment-request', name: 'Payment request inspector', note: 'See what a request asks for', icon: ReceiptText },
+]
+
+/** The tool the address names (`/tools#token`), null for none. */
+function toolFromHash(): ToolId | null {
+  if (typeof window === 'undefined') return null
+  const id = window.location.hash.slice(1)
+  return TOOLS.find(t => t.id === id)?.id ?? null
+}
+
 export default function Tools() {
-  const { data: knownMintsData, isError: knownMintsError } = useKnownMints()
+  const { data: knownMintsData, isError: knownMintsError, refetch: refetchMints } = useKnownMints()
   const mints = knownMintsData ?? []
   const listState: ListState = knownMintsData ? 'ready' : knownMintsError ? 'error' : 'loading'
 
-  // Deep links: #pick focuses the wizard, #token the inspector.
-  // Honoured on first load and on hashchange.
+  // Owner 2026-12-26: one tool is open at a time. The others stay mounted (hidden), so what was typed or found in them is
+  // still there on the way back. On one column the open tool can be closed too (`folded`); beside the list one is always open.
+  const [active, setActive] = useState<ToolId>(() => toolFromHash() ?? 'pick')
+  const [folded, setFolded] = useState(false)
+  const oneColumn = useMediaQuery('(max-width: 900px)')
+  const shown = oneColumn && folded ? null : active
+
+  // Counts the deep links and the clicks in the list, so the effects below run once for each of them.
+  const [linkSeq, setLinkSeq] = useState(() => (toolFromHash() ? 1 : 0))
+  const [pickSeq, setPickSeq] = useState(0)
+
+  // Deep links (#pick, #token, #stuck-payment, #payment-request) open their tool, on first load and on hashchange.
   useEffect(() => {
-    const applyHash = () => {
-      const target = window.location.hash.replace('#', '')
-      if (target !== 'pick' && target !== 'token' && target !== 'payment-request') return
-      const el = document.getElementById(target)
+    const onHash = () => {
+      const target = toolFromHash()
+      if (!target) return
+      setActive(target)
+      setFolded(false)
+      setLinkSeq(n => n + 1)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  // The tool a link opened is scrolled to, takes the focus and lights up for a moment.
+  useEffect(() => {
+    if (linkSeq === 0) return
+    const id = requestAnimationFrame(() => {
+      const target = toolFromHash()
+      const el = target && document.getElementById(target)
       if (!el) return
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
       el.focus({ preventScroll: true })
       document.querySelectorAll('.tool-anchor-hl').forEach(n => n.classList.remove('tool-anchor-hl'))
       el.classList.add('tool-anchor-hl')
       window.setTimeout(() => el.classList.remove('tool-anchor-hl'), 2800)
+    })
+    return () => cancelAnimationFrame(id)
+  }, [linkSeq])
+
+  // On one column the tool that closes above moves the opened one up, possibly out of view.
+  useEffect(() => {
+    if (pickSeq > 0) revealResult(document.getElementById(active))
+  }, [pickSeq, active])
+
+  const choose = (id: ToolId) => {
+    if (id === shown) {
+      if (oneColumn) setFolded(true)
+      return
     }
-    requestAnimationFrame(applyHash)
-    window.addEventListener('hashchange', applyHash)
-    return () => window.removeEventListener('hashchange', applyHash)
-  }, [])
+    setActive(id)
+    setFolded(false)
+    setPickSeq(n => n + 1)
+    // The address names the open tool (a reload or a copied link opens it); replaced, so Back still leaves the page.
+    window.history.replaceState(window.history.state, '', `#${id}`)
+  }
 
   useDocumentMeta(ROUTE_META_BY_PATH['/tools'].title, ROUTE_META_BY_PATH['/tools'].description)
 
@@ -1151,21 +1236,30 @@ export default function Tools() {
     <div className="tools-page">
       <PageHead
         title="Tools"
-        description="Check a token before you redeem it, or find the mint that fits what you need."
+        description="Check a token before you redeem it, find out what happened to a payment, or find the mint that fits what you need."
       />
-      {/* Owner 2026-12-19: "Find a mint for me" first at every width (left column on desktop, top on phones). */}
+      {/* Owner 2026-12-26: the list of tools on the left and the open one on the right; on phones and tablets each tool
+          opens under its own row. */}
       <div className="tools-grid">
-        <div id="pick" tabIndex={-1} className="tool-anchor">
-          <BestMintWizard knownMints={mints} />
-        </div>
-        <div className="tools-col">
-          <div id="token" tabIndex={-1} className="tool-anchor">
-            <TokenInspector knownMints={mints} list={listState} />
-          </div>
-          <div id="payment-request" tabIndex={-1} className="tool-anchor">
-            <PaymentRequestInspector knownMints={mints} list={listState} />
-          </div>
-        </div>
+        {TOOLS.map(({ id, name, note, icon: Icon }) => (
+          <Fragment key={id}>
+            <button type="button" className={`tool-pick${id === shown ? ' active' : ''}`} data-testid={`tool-pick-${id}`}
+              aria-expanded={id === shown} aria-controls={id} onClick={() => choose(id)}>
+              <Icon size={20} aria-hidden="true" className="tool-pick-icon" />
+              <span className="tool-pick-text">
+                <span className="tool-pick-name">{name}</span>
+                <span className="tool-pick-note">{note}</span>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" className="tool-pick-chevron" />
+            </button>
+            <div id={id} tabIndex={-1} className="tool-anchor" hidden={id !== shown}>
+              {id === 'pick' && <BestMintWizard knownMints={mints} list={listState} onRetry={() => { void refetchMints() }} />}
+              {id === 'token' && <TokenInspector knownMints={mints} list={listState} />}
+              {id === 'stuck-payment' && <StuckPaymentCheck knownMints={mints} list={listState} />}
+              {id === 'payment-request' && <PaymentRequestInspector knownMints={mints} list={listState} />}
+            </div>
+          </Fragment>
+        ))}
       </div>
     </div>
   )

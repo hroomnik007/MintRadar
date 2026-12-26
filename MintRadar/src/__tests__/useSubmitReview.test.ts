@@ -5,22 +5,23 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const publish = vi.hoisted(() => vi.fn())
 vi.mock('@/core/nostr/pool', () => ({ sharedPool: { publish } }))
 
-import { submitMintReview } from '@/hooks/useSubmitReview'
+import { submitMintReview, WRONG_SIGNER_ACCOUNT } from '@/hooks/useSubmitReview'
 import { REVIEW_PUBLISH_RELAYS } from '@/core/nostr/relays'
 
+const PK = 'a'.repeat(64)
 const MINT = 'https://mint.example.com'
 let signEvent: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   publish.mockReset()
   publish.mockImplementation((relays: string[]) => relays.map(() => Promise.resolve('ok')))
-  signEvent = vi.fn(async (e: object) => ({ ...e, id: 'x', pubkey: 'p', sig: 's' }))
+  signEvent = vi.fn(async (e: object) => ({ ...e, id: 'x', pubkey: PK, sig: 's' }))
   ;(window as unknown as { nostr: unknown }).nostr = { signEvent }
 })
 
 describe('submitMintReview', () => {
   it('signs a kind 38000 event with the NIP-87 k tag, the cashu-marked u tag and the comment', async () => {
-    await submitMintReview(MINT, 4, '  Works well  ')
+    await submitMintReview(PK, MINT, 4, '  Works well  ')
     expect(signEvent).toHaveBeenCalledTimes(1)
     const ev = signEvent.mock.calls[0]![0] as { kind: number; tags: string[][]; content: string }
     expect(ev.kind).toBe(38000)
@@ -35,7 +36,7 @@ describe('submitMintReview', () => {
   })
 
   it('omits the comment tag when there is no comment', async () => {
-    await submitMintReview(MINT, 5, '   ')
+    await submitMintReview(PK, MINT, 5, '   ')
     const ev = signEvent.mock.calls[0]![0] as { tags: string[][]; content: string }
     expect(ev.tags).toEqual([
       ['d', MINT],
@@ -47,9 +48,15 @@ describe('submitMintReview', () => {
   })
 
   it('publishes the signed event to the review publish relays', async () => {
-    await submitMintReview(MINT, 3, '')
+    await submitMintReview(PK, MINT, 3, '')
     expect(publish).toHaveBeenCalledTimes(1)
     expect(publish.mock.calls[0]![0]).toEqual(REVIEW_PUBLISH_RELAYS)
     expect(publish.mock.calls[0]![1]).toMatchObject({ kind: 38000, id: 'x', sig: 's' })
+  })
+
+  it('a signer switched to another account: an error for the dialog, nothing published', async () => {
+    signEvent.mockImplementation(async (e: object) => ({ ...e, id: 'x', pubkey: 'b'.repeat(64), sig: 's' }))
+    await expect(submitMintReview(PK, MINT, 3, '')).rejects.toThrow(WRONG_SIGNER_ACCOUNT)
+    expect(publish).not.toHaveBeenCalled()
   })
 })

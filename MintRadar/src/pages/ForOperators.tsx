@@ -5,6 +5,7 @@ import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 import { useKnownMints } from '@/hooks/useKnownMints'
 import { displayName, computeDuplicateMintNames, mintHostname } from '@/utils/mintFormatting'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
+import { mostReliableMints } from '@/utils/mostReliable'
 import { CodeBlock } from '@/components/CodeBlock'
 import { LoadError, MINT_LIST_ERROR } from '@/components/LoadError'
 import { badgeHtml, badgeImageUrl, badgeMarkdown } from '@/constants/forOperatorsPage'
@@ -31,7 +32,9 @@ export default function ForOperators() {
       .map(m => ({ url: m.url, label: `${displayName(m, dup)} (${mintHostname(m.url)})` }))
       .sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base' }))
   }, [known])
-  const chosen = options.find(o => o.url === selected) ?? null
+  const own = options.find(o => o.url === selected) ?? null
+  // O1 (owner-approved 2026-12-22): until an operator chooses their mint, a real badge and its code show as an example.
+  const chosen = own ?? options.find(o => o.url === mostReliableMints(known ?? [], 1)[0]?.url) ?? null
 
   return (
     <div className="about-page about-page--no-toc">
@@ -72,7 +75,7 @@ export default function ForOperators() {
           {chosen && (
             <div className="ops-badge" data-testid="ops-badge">
               <div className="ops-preview">
-                <span className="ops-preview-label">Preview</span>
+                <span className="ops-preview-label">{own ? 'Preview' : 'Example, choose your own mint above'}</span>
                 <img src={badgeImageUrl(chosen.url, '')} alt="MintRadar Reliability Score badge of the chosen mint" height={20} />
               </div>
               <CodeBlock label="HTML" title="Badge HTML" code={badgeHtml(chosen.url)} />

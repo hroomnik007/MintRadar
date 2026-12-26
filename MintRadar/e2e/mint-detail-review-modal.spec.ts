@@ -101,6 +101,20 @@ test.describe('Write-a-review modal — phase 2 (form) per login method', () => 
       await expect(page.getByRole('dialog', { name: 'Review Alpha Mint' })).toHaveCount(0, { timeout: 3000 })
     })
   }
+
+  test('a signer switched to another account: an error in the dialog, nothing published', async ({ page }) => {
+    await openModal(page, 'nip07')
+    await page.evaluate(() => {
+      const w = window as unknown as { nostr: { signEvent: (e: object) => Promise<object> } }
+      w.nostr.signEvent = async e => ({ ...e, id: 'f'.repeat(64), pubkey: '2'.repeat(64), sig: '0'.repeat(128) })
+    })
+    await page.locator('.rv-star').nth(3).click()
+    await page.locator('.rv-textarea').fill('draft text')
+    await page.locator('.rv-btn-submit').click()
+    await expect(page.getByRole('dialog', { name: 'Review Alpha Mint' })).toContainText('Your signer uses a different account')
+    await expect(page.locator('.rv-msg-success')).toHaveCount(0)
+    await expect(page.locator('.rv-textarea')).toHaveValue('draft text')
+  })
 })
 
 test.describe('Write-a-review modal — rating change + close paths', () => {

@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import About from '@/pages/About'
+import { hashTargetId } from '@/hooks/useDocPageScroll'
 import { WALLET_API_FACTS } from '@/constants/forWalletsPage'
 
 function renderAbout() {
@@ -20,11 +21,11 @@ const sectionOf = (headingId: string): HTMLElement => {
 const squash = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim()
 
 describe('About: audit sources', () => {
-  it('names cashu.info as the audit source of the score and of the Audit tab', () => {
+  it('names both audits as the source of the score and of the Audit tab', () => {
     renderAbout()
     const how = squash(screen.getByText(/How we check\./).closest('p')!.textContent)
     expect(how).toContain('Audit data comes from third-party services and can be out of date; when it is, we say so.')
-    expect(how).toContain("cashu.info feeds the audit part of the Reliability Score and is the audit data shown on a mint's Audit tab.")
+    expect(how).toContain("cashu.info and IMF (audit.imf.gg) feed the audit part of the Reliability Score and are the audit data shown on a mint's Audit tab.")
     expect(how).not.toContain('audit.8333.space')
     // The old sentence put both services on the same footing.
     expect(how).not.toContain('(audit.8333.space and cashu.info)')
@@ -54,11 +55,30 @@ describe('About: Rules', () => {
   })
 })
 
+describe('About: direct contacts', () => {
+  it('names the domain of a NIP-05 remote signer address', () => {
+    renderAbout()
+    expect(squash(sectionOf('privacy').textContent)).toContain('when you log in to a remote signer with a NIP-05 address (name@domain), that domain.')
+  })
+
+  it.each(['#%', '#%E0%A4%A', '#%zz'])('opens with the broken hash %s', hash => {
+    expect(hashTargetId(hash)).toBe('')
+    render(<MemoryRouter initialEntries={[`/about${hash}`]}><About /></MemoryRouter>)
+    expect(sectionOf('privacy')).toBeTruthy()
+  })
+
+  it('a valid hash still names its section', () => {
+    expect(hashTargetId('#contact')).toBe('contact')
+    expect(hashTargetId('#caf%C3%A9')).toBe('café')
+    expect(hashTargetId('')).toBe('')
+  })
+})
+
 describe('About: dates', () => {
   it('"Your data" and "Rules" each carry their own last-updated date', () => {
     renderAbout()
     const date = (id: string) => squash(sectionOf(id).querySelector('.about-updated')?.textContent)
-    expect(date('privacy')).toBe('Last updated 13 December 2026')
+    expect(date('privacy')).toBe('Last updated 25 December 2026')
     expect(date('terms')).toBe('Last updated 17 October 2026')
   })
 })

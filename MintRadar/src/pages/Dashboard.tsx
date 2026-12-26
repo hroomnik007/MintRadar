@@ -1,9 +1,10 @@
-import { hiddenMintsText } from '@/utils/tooltipTexts'
+import { hiddenMintsText, WITHDRAWALS_OFF_LABEL } from '@/utils/tooltipTexts'
+import { isNutDisabled } from '@/utils/nutSupport'
 import { DEGRADED_AFTER_HOURS } from '@/utils/networkHealthIndex'
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHead } from '@/components/layout/PageHead'
-import { Download } from 'lucide-react'
+import { ArrowLeftRight, Download } from 'lucide-react'
 import { downloadMintsCsv } from '@/utils/mintsCsv'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNostrDiscovery } from '@/hooks/useNostrDiscovery'
@@ -17,6 +18,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ROUTE_META_BY_PATH } from '@/utils/pageMeta'
 
 import { SortMenu } from '@/components/SortMenu'
+import { WatchStar } from '@/components/mint/WatchStar'
 import { MintCard } from '@/components/mint/MintCard'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
@@ -338,8 +340,29 @@ function NoMintsMatch({
 
 // DH1 (headers report v3, owner 2026-12-16): "Showing 61 mints (● 47 online, ● 14 offline)" above the grid, counted from
 // what the grid shows (before the phone cut), and "Last check 2 min ago from Nuremberg". Height kept while loading.
-function ShowingHead({ mints, total, lastCheck }: { mints: KnownMint[] | null; total: number; lastCheck: Date | null }) {
+// Phones and small tablets (2026-12-22): "59 mints · ● 46 online · ● 13 offline", without the "Showing".
+function ShowingHead({ mints, total, lastCheck, narrow }: { mints: KnownMint[] | null; total: number; lastCheck: Date | null; narrow: boolean }) {
   const p = mints ? showingHeadParts(mints, total) : null
+  if (narrow) {
+    return (
+      <div className="dash-showing" data-testid="dash-showing" aria-live="polite">
+        <p className="dash-showing-count">
+          {p === null ? '— mints' : (
+            <>
+              <b>{p.lead.replace(/^Showing /, '')}</b>
+              {p.allOnline && ' · all online'}
+              {p.online !== null && <>{' · '}<span className="dash-showing-on">{p.online} online</span></>}
+              {p.offline !== null && <>{' · '}<span className="dash-showing-off">{p.offline} offline</span></>}
+            </>
+          )}
+        </p>
+        <p className="dash-showing-check">
+          Last check <span className="dash-status-time">{formatTimeAgo(lastCheck)}</span>{' '}
+          <span className="dash-status-note" data-testid="dash-latency-note">from {PROBE_LOCATION}</span>
+        </p>
+      </div>
+    )
+  }
   return (
     <div className="dash-showing" data-testid="dash-showing" aria-live="polite">
       <p className="dash-showing-count">
@@ -412,11 +435,13 @@ function MintListView({
   collapseOnlineTo = null,
   onShowAll,
   onShowLess,
+  onCompare,
 }: {
   mints: KnownMint[]
   search: string
   sortBy: 'name' | 'latency' | 'rating' | 'reliability' | 'reviewCount'
   sortDir: 'asc' | 'desc'
+  onCompare: (url: string) => void
   totalAll?: number
   unitExcluded?: KnownMint[]
   unitSelected?: UnitFilterValue[]
@@ -443,7 +468,7 @@ function MintListView({
 
   const { shown, total: collapseTotal, collapsed } = collapseOnline(sortedFiltered, collapseOnlineTo)
 
-  // 2026-11-19 redesign (phase 3): desktop only (phones show the cards); the same facts as a card, one row per mint.
+  // One row per mint with the facts of a card. Desktop only: phones always show the cards.
   return (
     <>
       <div className="mint-list-table-wrap">
@@ -457,6 +482,7 @@ function MintListView({
               <th className="num">Reviews</th>
               <th>Software</th>
               <th className="num">Reliability</th>
+              <th><span className="sr-only">Watch and compare</span></th>
             </tr>
           </thead>
           <tbody>
@@ -470,7 +496,7 @@ function MintListView({
               // The same facts as the card (owner 2026-11-26): the last 24 hours, one bar per hour, and Uptime 24 h.
               const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
               return (
-                <tr key={mint.url} className="mint-list-row" onClick={e => { if (!(e.target as Element).closest('a')) navigate(`/mint/${encodeURIComponent(mint.url)}`) }} onPointerEnter={() => onMintPointerEnter(mint.url)} onPointerLeave={onMintPointerLeave}>
+                <tr key={mint.url} className="mint-list-row" onClick={e => { if (!(e.target as Element).closest('a, button')) navigate(`/mint/${encodeURIComponent(mint.url)}`) }} onPointerEnter={() => onMintPointerEnter(mint.url)} onPointerLeave={onMintPointerLeave}>
                   <td className="mint-list-td-name">
                     <MintFavicon url={mint.url} name={mint.name} iconUrl={mint.iconUrl ?? null} size={28} radius={7} />
                     <div style={{ minWidth: 0 }}>
@@ -480,6 +506,7 @@ function MintListView({
                       </div>
                       <span className="sr-only mint-list-status">{statusLabel}</span>
                       {displayName !== getHostname(mint.url) && <div className="mint-list-url" title={getHostname(mint.url)}>{getHostname(mint.url)}</div>}
+                      {isOnline && isNutDisabled(mint.nutsLimits?.['5']) && <div className="mint-list-off">{WITHDRAWALS_OFF_LABEL}</div>}
                     </div>
                   </td>
                   <td className="mint-list-bars">{mint.uptimeHourly24 ? <UptimeBars days={mint.uptimeHourly24} unit="hour" toneOf={mintHourTone} readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} /> : '—'}</td>
@@ -499,6 +526,13 @@ function MintListView({
                   <td className="mint-list-software">{mint.version ? mint.version.replace('/', ' ') : '—'}</td>
                   <td className="num reliability-col">
                     <span className="mint-list-score" style={{ color: score != null ? (isOnline ? reliabilityColor(score) : 'var(--text3)') : 'var(--text3)' }}>{score != null ? score : '—'}</span>
+                  </td>
+                  {/* M3 (2026-12-22): the two actions of a card, so the list is not a dead end. */}
+                  <td className="mint-list-actions">
+                    <WatchStar url={mint.url} name={displayName} className="mint-list-act mint-list-star" />
+                    <button type="button" className="mint-list-act" disabled={!isOnline} aria-label={`Compare ${displayName}`} title={`Compare ${displayName}`} onClick={() => onCompare(mint.url)}>
+                      <ArrowLeftRight size={16} aria-hidden="true" />
+                    </button>
                   </td>
                 </tr>
               )
@@ -653,9 +687,9 @@ export default function Dashboard() {
       return 'cards'
     }
   })
-  // Phones (<=768px) always show the cards: the list view is a desktop table (2026-11-19 redesign); the stored choice stays.
+  // Phones (<=768px) always show the cards and have no view switch (owner, 2026-12-23); the stored choice stays for wider screens.
   const isNarrow = useMediaQuery('(max-width: 768px)')
-  const shownView: 'cards' | 'list' = isNarrow ? 'cards' : viewMode
+  const showList = viewMode === 'list' && !isNarrow
 
   // Filter panel draft state — only committed to the URL (activeFilters) via
   // "Apply filter". Re-synced from activeFilters whenever the panel opens
@@ -951,6 +985,17 @@ export default function Dashboard() {
 
   useDocumentMeta(ROUTE_META_BY_PATH['/'].title, ROUTE_META_BY_PATH['/'].description)
 
+  const viewToggle = (
+    <div className="view-toggle" role="group" aria-label="View">
+      <button type="button" className={`view-toggle-btn${viewMode === 'cards' ? ' active' : ''}`} onClick={() => handleViewMode('cards')} title="Card view" aria-label="Card view" aria-pressed={viewMode === 'cards'}>
+        <IcGrid />
+      </button>
+      <button type="button" className={`view-toggle-btn${viewMode === 'list' ? ' active' : ''}`} onClick={() => handleViewMode('list')} title="List view" aria-label="List view" aria-pressed={viewMode === 'list'}>
+        <IcList />
+      </button>
+    </div>
+  )
+
   return (
     <div className="dashboard">
       <PageHead
@@ -1030,14 +1075,7 @@ export default function Dashboard() {
           {/* Our own list, not the system one (owner, 2026-11-20): SortMenu. */}
           <SortMenu className="sort-select-wrap" value={sortBy} options={SORT_LABELS} onChange={v => handleSortClick(v)} />
         </div>
-        <div className="view-toggle">
-          <button type="button" className={`view-toggle-btn${viewMode === 'cards' ? ' active' : ''}`} onClick={() => handleViewMode('cards')} title="Card view" aria-label="Card view" aria-pressed={viewMode === 'cards'}>
-            <IcGrid />
-          </button>
-          <button type="button" className={`view-toggle-btn${viewMode === 'list' ? ' active' : ''}`} onClick={() => handleViewMode('list')} title="List view" aria-label="List view" aria-pressed={viewMode === 'list'}>
-            <IcList />
-          </button>
-        </div>
+        {!isNarrow && viewToggle}
         {/* Only when something differs from the default view (it was a disabled icon button all the time). */}
         {!atDefaultView && (
           <button
@@ -1093,7 +1131,7 @@ export default function Dashboard() {
       )}
 
       {!knownError && (
-        <ShowingHead mints={knownLoading ? null : filteredMints} total={knownTotal} lastCheck={lastCheckTime} />
+        <ShowingHead mints={knownLoading ? null : filteredMints} total={knownTotal} lastCheck={lastCheckTime} narrow={isNarrow} />
       )}
 
       {knownError ? (
@@ -1104,9 +1142,10 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          {shownView === 'list' ? (
+          {showList ? (
             <MintListView
               mints={filteredMints}
+              onCompare={openComparePicker}
               collapseOnlineTo={collapseOnlineTo}
               onShowAll={showAllMints}
               onShowLess={showLess ? showFewerMints : undefined}

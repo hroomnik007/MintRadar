@@ -2,7 +2,7 @@
 .ops-picker { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 16px; max-width: 520px; }
 .ops-picker label { font-size: var(--fs-label); color: var(--text2); }
 .ops-picker select {
-  min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+  min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--field-border);
   background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); max-width: 100%;
 }
 .ops-picker select:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }

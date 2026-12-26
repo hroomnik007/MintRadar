@@ -6,13 +6,13 @@ import { resize } from './fixtures/settle'
 // Tools (owner, 2026-11-28): after "Inspect token", and after a payment request is pasted, the page moves to the result
 // (on a phone it starts below the fold). Typing a request does not move the page.
 
-async function open(page: Page, w: number, h: number) {
+async function open(page: Page, w: number, h: number, tool = 'token', title = 'Token inspector') {
   await mockRelays(page)
   await installApiMocks(page)
   await resize(page, w, h)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/tools')
-  await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
+  await page.goto(`/tools#${tool}`)
+  await expect(page.locator('.tool-title', { hasText: title })).toBeVisible()
 }
 const topOf = (page: Page, sel: string) => page.locator(sel).evaluate(el => el.getBoundingClientRect().top)
 const navH = (page: Page) => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 50)
@@ -27,7 +27,7 @@ test('390px: Inspect token brings the result card to the top of the screen', asy
 })
 
 test('390px: "Inspect request" brings the payment request summary to the top; typing does not move the page', async ({ page }) => {
-  await open(page, 390, 700)
+  await open(page, 390, 700, 'payment-request', 'Payment request inspector')
   const box = page.getByRole('textbox', { name: 'Payment request' })
   const request = new PaymentRequest({ transport: [], id: 'r1', amount: 21, unit: 'sat', mints: [MOCK_MINTS[0]!.url], description: 'Coffee', singleUse: true }).toEncodedCreqA()
   // typed: nothing is read yet, no move (review 2026-12-15 F4: read on the button, as the token)

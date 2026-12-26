@@ -97,7 +97,7 @@ export default function Methodology() {
           <p>
             The score is the sum of five components. Each component is rounded to whole points on its own (the neutral
             audit value of {M.audit.neutral} is the one exception), the sum is rounded once and limited to 100, then the
-            cap for mints that fail most payouts and, last, the cap for new mints are applied.
+            cap for mints where most swaps fail and, last, the cap for new mints are applied.
           </p>
           <div className="doc-table-wrap" tabIndex={0} role="region" aria-label="Components and maximum points">
             <table className="doc-table">
@@ -106,7 +106,7 @@ export default function Methodology() {
               </thead>
               <tbody>
                 <tr><th scope="row">Uptime</th><td>{w.uptime}</td><td>MintRadar probes of the last {M.uptime.windowHours} hours and of the last {M.uptime.windowDays} days</td></tr>
-                <tr><th scope="row">Audit reliability</th><td>{w.audit}</td><td>cashu.info swaps of the last {M.audit.windowDays} and {M.audit.longWindowDays} days</td></tr>
+                <tr><th scope="row">Audit reliability</th><td>{w.audit}</td><td>cashu.info and IMF swaps of the last {M.audit.windowDays} and {M.audit.longWindowDays} days</td></tr>
                 <tr><th scope="row">NUT support</th><td>{w.nuts}</td><td>NUTs the mint says it supports in <code>/v1/info</code> (an entry with <code>&quot;supported&quot;: false</code>, or a NUT-04/05 the mint has switched off, does not count)</td></tr>
                 <tr><th scope="row">Software version</th><td>{w.version}</td><td>The version the mint reports, against the newest stable release</td></tr>
                 <tr><th scope="row">Contact</th><td>{w.contact}</td><td>Contact channels the mint publishes</td></tr>
@@ -164,14 +164,24 @@ export default function Methodology() {
 
           <h3 className="doc-h3">Audit reliability ({w.audit} points)</h3>
           <p>
-            Input: the stored cashu.info detail of the mint. The error rate is the number of swaps in the last{' '}
-            {M.audit.windowDays} days whose failure cashu.info attributes to <em>the mint itself</em> (
-            <code>errorsBlamed</code>) divided by all swaps of that window. Failures cashu.info does not blame on the
-            mint are not counted. By default that includes Lightning routing failures, which can sit anywhere on the
+            Input: the real test swaps of two independent auditors, <strong>cashu.info</strong> and{' '}
+            <strong>IMF</strong> (audit.imf.gg, the Cashu Mint Auditor; since methodology 17), added up. The error rate is the
+            number of swaps in the last {M.audit.windowDays} days that failed because of <em>the mint itself</em> divided by
+            all swaps of that window. Failures not blamed on the mint are not counted as failures. For cashu.info the blame is
+            its own (<code>errorsBlamed</code>). By default that includes Lightning routing failures, which can sit anywhere on the
             path; cashu.info blames a mint for them only when payments to or from it keep failing across several
             counterparts. Attempts the auditor stops itself before sending anything (too little balance, an amount
             outside the mint&apos;s limits) are not swaps and are not in the total. A count above the total is limited
             to the total.
+          </p>
+          <p>
+            <strong>How the IMF swaps count.</strong> IMF publishes every swap with the mint it blames. Two kinds are left
+            out, because no payment was started: attempts that did not reach a mint and attempts the auditor could not fund.
+            IMF blames every plain &quot;Payment failed&quot; on the paying mint. When the receiving mint accepted none of at
+            least 5 swaps in {M.audit.longWindowDays} days, MintRadar puts that failure on the receiver instead, so one dead
+            mint does not cost the others points. While a mint is down, its IMF swaps can only lower this part, never raise
+            it: IMF does not test a mint that is offline. If IMF data is missing or older than {M.audit.maxAgeHours} hours,
+            cashu.info counts alone.
           </p>
           <p>
             The rate is computed for <strong>two windows</strong> and the part scores the <strong>worse</strong> of the
@@ -200,9 +210,10 @@ export default function Methodology() {
           </div>
           <p>
             <strong>Own quote check (since methodology 13).</strong> When there is no cashu.info data for the mint, or the
-            stored data is older than {M.audit.maxAgeHours} hours, the part comes from MintRadar&apos;s own check instead.
+            stored data is older than {M.audit.maxAgeHours} hours, and IMF has fewer than {M.audit.minSwaps} swaps, the part comes from MintRadar&apos;s own check instead.
             Once a day the mint is asked for a Lightning deposit quote (NUT-04) for its smallest amount and, if it offers
-            withdrawals, a withdrawal quote (NUT-05) for that same invoice. Nothing is paid and no sats move. With at
+            withdrawals, a withdrawal quote (NUT-05) for that same invoice. Nothing is paid and no sats move. A deposit quote
+            counts as answered only with a valid invoice for exactly the amount asked (since version 18). With at
             least {M.audit.quoteFallback.minChecks} quotes in the last {M.audit.quoteFallback.windowDays} days, the share
             the mint did not answer gives the points below. It can earn at most {M.audit.quoteFallback.maxPoints} of{' '}
             {w.audit}: answering a quote shows the mint takes payment requests, not that payments go through.
@@ -221,12 +232,12 @@ export default function Methodology() {
           </div>
           <p>
             The score is <strong>neutral, {M.audit.neutral} of {w.audit}</strong>, instead of a penalty when the mint has
-            fewer than {M.audit.minSwaps} swaps in both windows, or when there is no usable cashu.info data and fewer
+            fewer than {M.audit.minSwaps} swaps in both windows, or when there is no usable audit data and fewer
             than {M.audit.quoteFallback.minChecks} quote checks. <strong>Exception (since version 14):</strong> a mint that is
             down right now scores 0 instead, because its audit data went missing or stale only because it stopped answering.
           </p>
           <p>
-            The Audit tab on a mint page can also show a 7-day or 30-day swap view and weekly snapshots of the same source; those figures are for reading and are not an input to this score.
+            The Audit tab on a mint page can also show a 7-day or 30-day swap view and weekly snapshots of the same two sources; those figures are for reading and are not an input to this score.
           </p>
 
           <h3 className="doc-h3">NUT support ({w.nuts} points)</h3>
@@ -303,18 +314,20 @@ export default function Methodology() {
               API marks this with <code>scoreCappedNew</code>.
             </li>
             <li>
-              <strong>Mints that fail most payouts are capped at {M.audit.failingCapPoints}.</strong> When more than{' '}
-              {M.audit.failingShare * 100} % of at least {M.audit.minSwaps} cashu.info swaps in the last{' '}
-              {M.audit.windowDays} days failed on the mint&apos;s side, the score is the lower of the computed sum and{' '}
+              <strong>Mints where most swaps fail are capped at {M.audit.failingCapPoints}.</strong> When more than{' '}
+              {M.audit.failingShare * 100} % of at least {M.audit.minSwaps} audit swaps in the last{' '}
+              {M.audit.windowDays} days, or in the long window of up to {M.audit.longWindowDays} days, failed on the mint&apos;s side, the score is the lower of the computed sum and{' '}
               {M.audit.failingCapPoints} (shown in red), whatever the other components give. Good uptime and many NUTs do not make
-              a mint that cannot pay out a moderate choice.
+              a mint that fails most swaps a moderate choice. The same cap applies when none of at least {M.audit.minSwaps} withdrawals in
+              that long window went through and at least {M.audit.minSwaps} failures there are blamed on the mint: money that goes in
+              and cannot come out is worse than a deposit that fails.
             </li>
             <li>
               <strong>Recommendations need {M.recommendation.minAgeDays} days.</strong> A mint is eligible to appear in a
               recommendation (the top lists and the wallet API&apos;s <code>eligibleForRecommendation</code>) only when it
               was first seen at least {M.recommendation.minAgeDays} days ago, is online, has a score, was probed within the last{' '}
               {M.recommendation.maxProbeAgeHours} hours and had at least {M.recommendation.minUptime30dPct} % uptime in the
-              last {M.uptime.windowDays} days. The score describes mostly how a mint runs now; a recommendation also asks
+              last {M.uptime.windowDays} days, and has not switched off deposits or withdrawals. The score describes mostly how a mint runs now; a recommendation also asks
               for a month without long downtime.
             </li>
             <li><strong>Test mints are never recommended.</strong> Mints on MintRadar&apos;s manual test-mint list are marked and excluded.</li>
@@ -352,9 +365,14 @@ export default function Methodology() {
                   <td>Fewer than {M.audit.minSwaps} swaps: neutral {M.audit.neutral}. No data or data older than {M.audit.maxAgeHours} hours: the own quote check, else neutral. A failed fetch changes nothing that is stored.</td>
                 </tr>
                 <tr>
+                  <th scope="row">audit.imf.gg swap list (IMF, swaps of the last {M.audit.longWindowDays} days)</th>
+                  <td data-label="How often">Once an hour</td>
+                  <td>Added to the cashu.info swaps. No data or data older than {M.audit.maxAgeHours} hours: cashu.info counts alone. A failed fetch changes nothing that is stored.</td>
+                </tr>
+                <tr>
                   <th scope="row">MintRadar quote check (an unpaid deposit quote and, if offered, a withdrawal quote)</th>
                   <td data-label="How often">Once a day per mint</td>
-                  <td>Used only when cashu.info has no usable data. Fewer than {M.audit.quoteFallback.minChecks} quotes in {M.audit.quoteFallback.windowDays} days: neutral {M.audit.neutral}. A mint behind NUT-21/22 authentication is not asked.</td>
+                  <td>Used only when there is no usable audit data. Fewer than {M.audit.quoteFallback.minChecks} quotes in {M.audit.quoteFallback.windowDays} days: neutral {M.audit.neutral}. A mint behind NUT-21/22 authentication is not asked.</td>
                 </tr>
                 <tr>
                   <th scope="row">GitHub releases of Nutshell and cdk</th>
@@ -369,8 +387,8 @@ export default function Methodology() {
             sources, it can lag behind what a mint is doing right now. If most mints fail from our server at the same moment and
             cashu.info sees them up, MintRadar treats that cycle as a problem on its own side and does not record the
             failures. A mint with at least 4 probes in the last 24 hours
-            and none successful, or whose last probe failed more than 24 hours ago, is shown as "Degraded" (status{' '}
-            <code>degraded</code> in the wallet API, the same rule) and hidden from the default list; its score keeps being computed by the same rules.
+            and none successful, or whose last probe failed more than 24 hours ago, is shown as offline and hidden from the default list (status{' '}
+            <code>degraded</code> in the wallet API, the same rule); its score keeps being computed by the same rules.
           </p>
         </section>
 
@@ -414,7 +432,7 @@ export default function Methodology() {
             <li>Solvency, reserves or whether the mint can pay out everything it owes.</li>
             <li>Who runs the mint, the operator's reputation, or its legal and custody practices. Published contact details are not verified.</li>
             <li>Latency from your location. Latency is measured from {PROBE_LOCATION} and is not part of the score.</li>
-            <li>Lightning liquidity and routing, and failures cashu.info does not attribute to the mint.</li>
+            <li>Lightning liquidity and routing, and failures the audits do not attribute to the mint.</li>
             <li>Software quality beyond how recent the version is.</li>
             <li>Whether a mint really supports the NUTs it advertises or runs the software version it reports. MintRadar takes both, and the contact entries, from the mint&apos;s own <code>/v1/info</code>. The audit swaps exercise minting and melting; other NUTs are taken at the mint&apos;s word.</li>
             <li>What people say about the mint (see Reviews above).</li>

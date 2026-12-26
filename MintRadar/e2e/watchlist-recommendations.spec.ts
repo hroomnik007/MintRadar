@@ -114,7 +114,7 @@ test.describe('Watchlist — recommendations section', () => {
     expect((await slim(page).boundingBox())!.height).toBeCloseTo(44, 0)
     const lastCard = (await page.locator('.wl-grid .mint-card').last().boundingBox())!
     expect((await slim(page).boundingBox())!.y).toBeGreaterThanOrEqual(lastCard.y + lastCard.height)
-    expect(await page.locator('.wl-rec-slim-text').evaluate(el => getComputedStyle(el).fontSize)).toBe('12px') // 12px text floor since 2026-11-18
+    expect(await page.locator('.wl-rec-slim-text').evaluate(el => getComputedStyle(el).fontSize)).toBe('13px') // 13px text floor since 2026-12-22
   })
 
   test('with recommendations: heading + rows below the full-width grid', async ({ page }) => {
@@ -160,7 +160,7 @@ test.describe('Watchlist — recommendations section', () => {
         await open(page, { ...opts, width })
         await expect(opts.recs ? page.locator('.wl-rec-row') : slim(page)).toBeVisible()
         // The alerts arrive with an async IndexedDB read and change the row height — wait for them.
-        await expect(page.locator('.wl-grid .wl-switch')).toHaveCount(3)
+        await expect(page.locator('.wl-grid .card-bell')).toHaveCount(3)
         const layout = await cardLayout(page)
         await page.close()
         return layout

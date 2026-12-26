@@ -11,7 +11,7 @@ async function openTools(page: Page, size: [number, number] = [1280, 900]) {
   await mockRelays(page)
   await installApiMocks(page)
   await page.setViewportSize({ width: size[0], height: size[1] })
-  await page.goto('/tools')
+  await page.goto('/tools#token')
   await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
 }
 
@@ -114,12 +114,12 @@ async function openWizard(page: Page, size: [number, number], delays: Record<str
   await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
   await page.locator('.wizard-opt', { hasText: 'Small' }).click()
+  await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
 }
 
 for (const size of [[390, 844], [1280, 800]] as [number, number][]) {
   test(`${size[0]}px: after Find my mint the results are scrolled into view and their heading has focus`, async ({ page }) => {
     await openWizard(page, size)
-    await page.locator('.wizard-opt', { hasText: 'Reliable' }).click()
     await page.getByRole('button', { name: /Find my mint/ }).click()
     await expect(page.locator('.wizard-rec-row').first()).toBeVisible()
     await expect(page.getByTestId('wizard-results-heading')).toBeFocused()

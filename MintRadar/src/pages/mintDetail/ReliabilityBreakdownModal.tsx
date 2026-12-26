@@ -3,13 +3,13 @@ import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { IcClose } from '@/components/IcClose'
 import { METHODOLOGY_VERSION } from '@/utils/methodology'
-import { scoreFormulaText } from '@/utils/tooltipTexts'
+import { newMintCapNote, scoreFormulaText } from '@/utils/tooltipTexts'
 import { LAST_SCORE_CAPTION } from '@/utils/unavailableMint'
 import { reliabilityScoreColor } from '@/utils/mintFormatting'
-import { ReliabilityBreakdownRow, type BreakdownRow } from './ReliabilityBreakdownRow'
+import { ScoreBreakdownRows, type ScoreBreakdownRowsProps } from './ScoreBreakdownRows'
 import { useSheetSwipe } from '@/hooks/useSheetSwipe'
 
-export function ReliabilityBreakdownModal({ dialogRef, onClose, reliabilityScore, scoreTone, scoreA11y, scoreText, badgeInfo, tsInfo, badgeLastNote, limitedDataLabel, unavailable, reliabilityBreakdownRows, storedCapLine }: {
+export function ReliabilityBreakdownModal({ dialogRef, onClose, reliabilityScore, scoreTone, scoreA11y, scoreText, badgeInfo, tsInfo, badgeLastNote, limitedDataLabel, unavailable, isNew, rows }: {
   dialogRef: (dialog: HTMLElement | null) => void
   onClose: () => void
   reliabilityScore: number | null
@@ -21,8 +21,8 @@ export function ReliabilityBreakdownModal({ dialogRef, onClose, reliabilityScore
   badgeLastNote: ReactNode
   limitedDataLabel: ReactNode
   unavailable: boolean
-  reliabilityBreakdownRows: BreakdownRow[]
-  storedCapLine: ReactNode
+  isNew: boolean
+  rows: ScoreBreakdownRowsProps
 }) {
   const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   return (
@@ -43,10 +43,8 @@ export function ReliabilityBreakdownModal({ dialogRef, onClose, reliabilityScore
           {limitedDataLabel}
         </div>
         {unavailable && <div className="rb-scope-note md-ua-caption">{LAST_SCORE_CAPTION}</div>}
-        {reliabilityBreakdownRows.map(row => (
-          <ReliabilityBreakdownRow key={row.label} {...row} />
-        ))}
-        {storedCapLine}
+        {isNew && <div className="rb-new-note">{newMintCapNote()}</div>}
+        <ScoreBreakdownRows {...rows} />
         <div className="rb-formula">
           {scoreFormulaText()}
           {' '}<Link to="/methodology" className="rb-method-link">How the score is computed</Link>

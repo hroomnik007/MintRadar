@@ -35,8 +35,6 @@
     color: var(--text3);
     font-size: var(--fs-xs);
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
   .doc-toc-toggle-current {
     flex: 1;

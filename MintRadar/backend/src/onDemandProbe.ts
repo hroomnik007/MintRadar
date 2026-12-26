@@ -4,6 +4,8 @@ import { safeFetch, readJsonLimited, RESPONSE_CAPS } from './ssrf.js'
 import { parseMintMethods, classifyFetchError, type MintMethodEntry } from './prober.js'
 import { classifyProbeFailure, failureFromResponse, isAbortLike, type ProbeErrorKind, type ProbeFailure, type SafeFetchRejection } from './probeErrorKind.js'
 import { IS_DEV } from './serverConfig.js'
+import { sanitizeMintInfo, sanitizeKeysets } from './sanitizeMintInfo.js'
+
 export interface MintInfo {
   name: string
   version?: string
@@ -167,8 +169,9 @@ export async function probeMintWithin(url: string, start: number, opts: ProbeOpt
   if (infoRes && infoRes.ok) {
     try {
       const raw: unknown = await readJsonLimited(infoRes, RESPONSE_CAPS.mintInfo)
+      // The mint's own JSON: fields of the wrong type are dropped before any page sees them (audit run-6).
       if (typeof raw === 'object' && raw !== null && 'nuts' in raw) {
-        info = raw as MintInfo
+        info = sanitizeMintInfo(raw as Record<string, unknown>) as unknown as MintInfo
         online = true
       } else {
         failure = failureFromResponse(infoRes)
@@ -198,7 +201,7 @@ export async function probeMintWithin(url: string, start: number, opts: ProbeOpt
         'keysets' in raw &&
         Array.isArray((raw as { keysets: unknown }).keysets)
       ) {
-        keysets = (raw as { keysets: MintKeyset[] }).keysets
+        keysets = sanitizeKeysets((raw as { keysets: unknown[] }).keysets)
       }
     } catch { /* invalid JSON — skip keysets */ }
   }

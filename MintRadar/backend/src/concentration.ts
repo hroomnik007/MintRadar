@@ -67,6 +67,9 @@ export interface Concentration {
   lnCheckedMints: number
   /** Nodes shared by at least two such mints, most mints first. */
   sharedNodes: SharedNode[]
+  /** Every node behind those mints (Stats C, owner-approved 2026-12-20: the panel lists all of them), most mints first,
+   *  then the bigger capacity. */
+  nodes: SharedNode[]
   /** Mints on a shared node (all of them, also beyond CONCENTRATION_MAX_NODES). */
   mintsOnSharedNodes: number
   sharedNodeCount: number
@@ -76,8 +79,8 @@ export interface Concentration {
     mints: number
     /** mintList (2026-12-17, owner: the rows must open like Hosting providers): the mints on that network, by name. */
     top: Array<{ asn: number; org: string | null; country: string | null; mints: number; percent: number; mintList: Array<{ url: string; name: string }> }>
-    /** Mints and networks below the top rows. */
-    other: { mints: number; networks: number }
+    /** Mints and networks below the top rows, and those networks themselves (Stats C lists every row). */
+    other: { mints: number; networks: number; hosts: Array<{ asn: number; org: string | null; country: string | null; mints: number; percent: number; mintList: Array<{ url: string; name: string }> }> }
     /** Mints whose public node has no clearnet address (or no network yet): "Tor only, no network known". */
     torOnly: number
     /** The Tor-only mints, by name (the grey row opens them too). */
@@ -145,9 +148,11 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
       byNode.set(node, { node, via: hint ? 'hint' : 'payee', mints: [mint], info: r.lnNode ?? null })
     }
   }
-  const shared = [...byNode.values()]
-    .filter(n => n.mints.length >= 2)
+  const nodes = [...byNode.values()]
     .map(n => ({ ...n, mints: [...n.mints].sort((a, b) => a.name.localeCompare(b.name)) }))
+    .sort((a, b) => b.mints.length - a.mints.length || (b.info?.capacitySat ?? -1) - (a.info?.capacitySat ?? -1) || a.node.localeCompare(b.node))
+  const shared = nodes
+    .filter(n => n.mints.length >= 2)
     .sort((a, b) => b.mints.length - a.mints.length || a.node.localeCompare(b.node))
 
   const lnHostedMints = [...byLnAsn.values()].reduce((a, e) => a + e.mints, 0)
@@ -168,10 +173,11 @@ export function computeConcentration(rows: readonly ConcentrationRow[], now: num
     sharedNodes: shared.slice(0, CONCENTRATION_MAX_NODES),
     mintsOnSharedNodes: shared.reduce((a, n) => a + n.mints.length, 0),
     sharedNodeCount: shared.length,
+    nodes,
     lnHosts: {
       mints: lnHostedMints,
       top: lnHosts.slice(0, CONCENTRATION_TOP_LN_HOSTS),
-      other: { mints: lnRest.reduce((a, h) => a + h.mints, 0), networks: lnRest.length },
+      other: { mints: lnRest.reduce((a, h) => a + h.mints, 0), networks: lnRest.length, hosts: lnRest },
       torOnly: lnTorOnly.length,
       torOnlyList: [...lnTorOnly].sort((a, b) => a.name.localeCompare(b.name)),
     },

@@ -29,13 +29,13 @@
 .rv-field-opt { color: var(--text3); }
 .rv-charcount { font-family: var(--font-mono); }
 /* Above the buttons now: read before the choice. */
-.rv-permanence-note { text-align: left; margin: 14px 0 12px; font-size: 12.5px; color: var(--text2); line-height: 1.5; }
+.rv-permanence-note { text-align: left; margin: 14px 0 12px; font-size: var(--fs-label); color: var(--text2); line-height: 1.5; }
 @media (max-width: 480px) {
   .rv-permanence-note { text-align: left; }
 }
 
 /* ── H1: What happened ───────────────────────────────────────────────────────────────────────────────────────────── */
-.md-ev-filter .md-seg-n { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text3); margin-left: 2px; }
+.md-ev-filter .md-seg-n { font-family: var(--font-body); font-size: var(--fs-xs); color: var(--text3); margin-left: 2px; }
 .md-ev-filter button.on .md-seg-n { color: var(--text2); }
 /* "No outages": a green check in place of the dot. */
 .md-ev-none .md-ev-mark {
@@ -45,10 +45,6 @@
 .md-ev-none .md-ev-mark::after {
   content: ''; position: absolute; left: 5px; top: 3px; width: 4px; height: 7px;
   border: solid var(--green-bright); border-width: 0 2px 2px 0; transform: rotate(45deg);
-}
-@media (max-width: 640px) {
-  /* Phones: no kind column (H1); the marks tell the rows apart. */
-  .md-ev-kind { display: none; }
 }
 
 /* ── AU1: Audit as one panel ─────────────────────────────────────────────────────────────────────────────────────── */
@@ -71,7 +67,7 @@
 .mint-detail .md-audit-chart .au-day-count { order: 0; font-size: var(--fs-xs); color: var(--text2); }
 .mint-detail .md-audit-chart .au-day-col { order: 1; height: 84px; border-bottom: 1px solid var(--border); }
 .mint-detail .md-audit-chart .au-day-label { order: 2; }
-.mint-detail .md-audit-chart .au-weeks .au-day-label { font-size: 11px; }
+.mint-detail .md-audit-chart .au-weeks .au-day-label { font-size: var(--fs-label); }
 .mint-detail .md-audit-chart .au-day.is-today .au-day-label, .mint-detail .md-audit-chart .au-day.is-today .au-day-count { color: var(--text); font-weight: 600; }
 .mint-detail .md-audit-chart .au-legend { margin-top: 10px; }
 /* The four figures as one strip with dividers (no box of their own), as the mint's own figure strip. */
@@ -116,4 +112,22 @@
   .mint-detail .md-audit .au-table td:nth-child(4)::before { content: '· '; color: var(--text3); }
   .mint-detail .md-audit .au-table td:nth-child(5), .mint-detail .md-audit .au-table td:nth-child(6) { display: none; }
   .mint-detail .md-audit .au-table col { width: auto; }
+}
+
+/* ── Two audits, cashu.info and IMF (owner-approved mockup, 2026-12-24) ─────────────────────────────────────────────── */
+/* One bar per audit: its name, the bar, its number of swaps. */
+.au-source { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 8px 0; font-size: var(--fs-sm); color: var(--text2); }
+.au-source-n { min-width: 24px; text-align: right; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.au-source-none { font-size: var(--fs-label); color: var(--text3); }
+/* Under five swaps, or none: the big number says little, so it is neither red nor green. */
+.mint-detail .au-headline-n.au-verdict-few { color: var(--text2); }
+.md-audit-one .md-audit-src { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+/* The audit of each swap: a second column inside "When" on wide screens, beside the time on phones. */
+.au-tag { display: inline-block; padding: 0 6px; border: 1px solid var(--border-strong, var(--border)); border-radius: 5px; font-family: var(--font-body); font-size: var(--fs-label); line-height: 1.5; color: var(--text2); white-space: nowrap; }
+.au-tagged .au-when { display: inline-block; min-width: 72px; }
+.au-table.au-tagged col.au-w-when { width: 168px; }
+.au-table.au-tagged col.au-w-res { width: 21%; }
+.au-table.au-tagged col.au-w-swap { width: auto; }
+@media (max-width: 767px) {
+  .au-tagged .au-when { min-width: 0; margin-right: 8px; }
 }

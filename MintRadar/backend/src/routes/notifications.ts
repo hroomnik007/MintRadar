@@ -6,7 +6,8 @@ import { checkWsUrlSafety } from '../ssrf.js'
 import { normalizeUrl } from '../discovery.js'
 import { authenticateNip98 } from '../nip98Auth.js'
 import { IS_DEV, MAX_URL_LENGTH, sanitizeLogValue } from '../serverConfig.js'
-import { setRetryAfter, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore, checkNotifySubscribeRateLimit, checkNotifyUnsubscribeRateLimit, checkNotifyListRateLimit, checkNotifyTestRateLimit } from '../rateLimits.js'
+import { rateLimitKey } from '../mintAdmission.js'
+import { setRetryAfter, checkNewSubscriptionRateLimit, newSubscriptionRateLimitStore, newSubscriptionKey, notifySubscribeRateLimitStore, notifyUnsubscribeRateLimitStore, notifyListRateLimitStore, notifyTestRateLimitStore, checkNotifySubscribeRateLimit, checkNotifyUnsubscribeRateLimit, checkNotifyListRateLimit, checkNotifyTestRateLimit } from '../rateLimits.js'
 import { sendTestDm } from '../nostrService.js'
 
 export const router = Router()
@@ -188,6 +189,13 @@ router.post('/api/notifications/subscribe', (req: Request, res: Response): void 
               res.status(400).json({
                 error: `This subscription would push your notification relay list to ${distinctRelaysAfter.size} distinct relays across all your subscriptions; the maximum is ${MAX_DISTINCT_RELAYS_PER_PUBKEY}. Reuse the same relay list across your subscriptions.`,
               })
+              return
+            }
+
+            const address = rateLimitKey(req.ip ?? req.socket.remoteAddress)
+            if (isNewRow && !checkNewSubscriptionRateLimit(address, mintUrl)) {
+              setRetryAfter(res, newSubscriptionRateLimitStore, newSubscriptionKey(address, mintUrl))
+              res.status(429).json({ error: 'Too many requests. Try again later.' })
               return
             }
 

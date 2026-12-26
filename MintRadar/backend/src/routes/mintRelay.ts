@@ -3,12 +3,21 @@ import { Router, type Request, type Response } from 'express'
 import { IS_DEV } from '../serverConfig.js'
 import { rateLimitKey } from '../mintAdmission.js'
 import { checkRelayCheckstateRateLimit } from '../rateLimits.js'
-import { relayPathFor, checkstateBody, trackedMintUrl, relayGet, relayCheckstate, takeCheckstateBudget, type RelayAnswer } from '../mintRelay.js'
+import { relayPathFor, checkstateBody, meltQuoteIdOf, MELT_QUOTE_PATH, trackedMintUrl, relayGet, relayCheckstate, relayMeltQuote, takeCheckstateBudget, type RelayAnswer } from '../mintRelay.js'
 
 export const router = Router()
 
 function relayError(res: Response, status: number, code: string): void {
   res.status(status).set('Cache-Control', 'no-store').json({ error: code })
+}
+
+/**
+ * Said in a header as well: the status and body of a tracked mint are passed on as they are, so it could write the same
+ * JSON itself and have the browser contact it directly. No header of the mint is ever passed on.
+ */
+function notTracked(res: Response): void {
+  res.setHeader('X-MintRadar-Not-Tracked', '1')
+  relayError(res, 404, 'not_tracked')
 }
 
 function send(res: Response, answer: RelayAnswer | null): void {
@@ -22,8 +31,14 @@ router.get('/api/mint/relay', (req: Request, res: Response): void => {
   if (!path) { relayError(res, 400, 'path_not_allowed'); return }
   trackedMintUrl(req.query['mint'])
     .then(async mint => {
-      if (!mint) { relayError(res, 404, 'not_tracked'); return }
-      send(res, await relayGet(mint, path))
+      if (!mint) { notTracked(res); return }
+      const answer = await relayGet(mint, path)
+      if (answer === 'busy') {
+        res.setHeader('Retry-After', '60')
+        relayError(res, 429, 'mint_busy')
+        return
+      }
+      send(res, answer)
     })
     .catch((err: unknown) => {
       if (IS_DEV) console.error('[/api/mint/relay]', err)
@@ -35,7 +50,9 @@ router.post('/api/mint/relay', (req: Request, res: Response): void => {
   const path = relayPathFor('POST', req.query['path'])
   if (!path) { relayError(res, 400, 'path_not_allowed'); return }
   // Only { Ys: [...] } with valid points: never a proof, secret or token (the body forwarded is rebuilt from the Ys).
-  const body = checkstateBody(req.body)
+  // For a withdrawal's state only { quote: "<id>" }.
+  const isMeltQuote = path === MELT_QUOTE_PATH
+  const body = isMeltQuote ? meltQuoteIdOf(req.body) : checkstateBody(req.body)
   if (!body) { relayError(res, 400, 'body_not_allowed'); return }
   const limit = checkRelayCheckstateRateLimit(rateLimitKey(req.ip ?? req.socket.remoteAddress))
   if (!limit.allowed) {
@@ -45,17 +62,17 @@ router.post('/api/mint/relay', (req: Request, res: Response): void => {
   }
   trackedMintUrl(req.query['mint'])
     .then(async mint => {
-      if (!mint) { relayError(res, 404, 'not_tracked'); return }
+      if (!mint) { notTracked(res); return }
       if (!takeCheckstateBudget(mint)) {
         res.setHeader('Retry-After', '60')
         relayError(res, 429, 'mint_busy')
         return
       }
-      send(res, await relayCheckstate(mint, body))
+      send(res, await (isMeltQuote ? relayMeltQuote(mint, body) : relayCheckstate(mint, body)))
     })
     .catch((err: unknown) => {
-      // Never log the request body (the Ys).
-      if (IS_DEV) console.error('[/api/mint/relay checkstate]', err instanceof Error ? err.message : 'error')
+      // Never log the request body (the Ys, the quote id).
+      if (IS_DEV) console.error('[/api/mint/relay POST]', err instanceof Error ? err.message : 'error')
       relayError(res, 500, 'internal')
     })
 })

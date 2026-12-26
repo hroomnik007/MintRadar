@@ -40,6 +40,8 @@ export interface FeeRow {
   text: string
   /** "You pay (rounded up per payment): 1 / 3 / 15 sat for 1 / 16 / 100 coins"; null for "No input fee". */
   examples: string | null
+  /** The same two texts in pieces, so the wide table can set the value over its explanation (U4, 2026-12-22). */
+  parts: { rate: string; ppk: string; pay: string; coins: string } | null
 }
 
 export interface FeesView {
@@ -55,11 +57,15 @@ export function feesView(keysets: readonly FeeKeysetLike[] | null | undefined): 
   if (units.length === 0) return { rows: [], empty: FEES_NO_ACTIVE_KEYSET }
   return {
     rows: units.map(u => u.inputFeePpk === 0
-      ? { unit: u.unit, text: NO_INPUT_FEE, examples: null }
+      ? { unit: u.unit, text: NO_INPUT_FEE, examples: null, parts: null }
       : {
         unit: u.unit,
         text: `${formatFeeRate(u.inputFeePpk)} ${feeUnitLabel(u.unit)} per coin · ${u.inputFeePpk} ppk`,
         examples: `You pay (rounded up per payment): ${u.examples.map(e => e.fee.toLocaleString('en-US')).join(' / ')} ${feeUnitLabel(u.unit)} for ${FEE_EXAMPLE_PROOFS.join(' / ')} coins`,
+        parts: {
+          rate: `${formatFeeRate(u.inputFeePpk)} ${feeUnitLabel(u.unit)}`, ppk: `${u.inputFeePpk} ppk`,
+          pay: `${u.examples.map(e => e.fee.toLocaleString('en-US')).join(' / ')} ${feeUnitLabel(u.unit)}`, coins: `for ${FEE_EXAMPLE_PROOFS.join(' / ')} coins`,
+        },
       }),
     empty: null,
   }

@@ -1,7 +1,7 @@
 # strfry nostr relay for MintRadar's own backup relay (wss://nostr.mintradar.org).
 # Builds strfry from source (no Debian/apt package exists) inside an Alpine builder,
 # then ships a minimal runtime image. Pinned to a tagged release for reproducibility.
-ARG STRFRY_REF=1.1.3
+ARG STRFRY_REF=1.1.4
 
 FROM alpine:3.24 AS build
 

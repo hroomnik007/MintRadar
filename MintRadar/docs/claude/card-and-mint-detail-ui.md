@@ -116,7 +116,7 @@ several of these exist because the same logic had drifted across components.
   MSAT). Not changed on purpose: the Filters panel (SAT, USD, EUR).
 - **One status rule.** `src/utils/mintStatus.ts` (`mintStatus`, twin of `backend/src/shared/mintStatus.ts`, pinned by
   `sharedModules.test.ts`) is the wallet API `status` rule: archived, then degraded, then the latest probe. Every status
-  word comes from it through `mintStatusLabel`: `online` "Online", `offline` "Offline", `degraded` **"Degraded"**,
+  word comes from it through `mintStatusLabel`: `online` "Online", `offline` "Offline", `degraded` **"Offline"** too (U2, 2026-12-22; it read "Degraded"; the API value is unchanged, and the Mint Detail header adds for how long: `offlineForText`, "Offline for 5 days"),
   `archived` "Archived". Used by the card, the Dashboard list view, the Mint Detail pill (`.md-status-inline.offline.degraded`,
   `data-status`), Compare (desktop + phone rows), the Payment request inspector and the link preview (`backend/src/og.ts`).
   The one allowed difference: Mint Detail's own live probe is newer than the snapshot, so a successful live probe shows
@@ -153,12 +153,12 @@ Home (Dashboard) and Watchlist grids; styles in the last block of `Dashboard.css
 - **Latency value = 24-hour median (2026-12-10, analysis P4):** `headlineLatencyMs(m)` (`mintFormatting.ts`) = `latencyMedian24hMs` from `/api/mints/known` (median of our successful probes of the last 24 h, the wallet API's `latency24h.p50Ms`), else the latest probe `latencyMs`. Used by the card, the Dashboard list view, the Mint Detail latency tile, Compare's server row ("From Nuremberg, median of 24 h") and the Latency sort (`mintSort.ts`), so a single slow probe no longer moves a mint (8 of 47 mints were off their own median by more than 1.5x). Browser measurements (wizard, Compare's browser row, "Show my latency", the add-mint probe) are unchanged. No "last check" line on the card (the History tab has every probe).
 - **Foot:** status dot + word (`.card-state-word`; the dot has no `title`; Degraded/offline red and bold, no Degraded
   badge), badges (`.card-pills`), units and Lightning as text ("sat, usd, LN"), then the **failed-payouts pill** (2026-12-14, owner-approved mockup;
-  `.card-payout-pill` in an `InfoTooltip`, "2 failed payouts"): `cardFailedPayouts(m)` (`mintFormatting.ts`) = cashu.info swaps of the
+  `.card-payout-pill` in an `InfoTooltip`, "2 failed deposits" / "2 failed payouts" when every failure of the 7 days was on that side (`auditCzFailedDeposits` / `auditCzFailedWithdrawals` of `/api/mints/known`), else "2 failed swaps", D4 2026-12-22): `cardFailedPayouts(m)` (`mintFormatting.ts`) = cashu.info swaps of the
   last 7 days blamed on the mint (`auditCzBlamed`/`auditCzTotal`, clamped), only from data at most 168 h old, any swap count; the units
   keep full width beside it (`flex-shrink: 0`). Text: `failedPayoutsPillText`, tooltip `failedPayoutsTooltip` (`tooltipTexts.ts`). Compare (an icon button, `.card-compare-btn`) on the
   right (`e2e/watchlist-card-action-row.spec.ts`). The foot is 43px high with or without Compare (offline cards have none).
-- **Badges** sit in the foot, so a badge never makes one card taller than the next: (`.card-hdr-badge` each) **Archived** first (`.card-hdr-archived`,
-  `--text2` on `--bg3`; instead of New), **New** (`.card-hdr-new`, `isNewMint()`), **Test mint** (`.card-hdr-test-mint`, `isTestMint()`; the Stats "Most Reliable"
+- **Withdrawals off pill** (2026-12-26, owner-approved mockup; `.card-off-pill`, right after the state word): an online mint whose NUT-05 is `disabled: true`. It replaces the failed-payouts pill, the "LN in" text and the New badge (one warning fits the foot). The desktop list shows the same words under the host (`.mint-list-off`). Deposits off alone has no pill (the card then says "LN out"). Mint Detail keeps its full warning (`walletStateOffText`).
+- **Badges** sit in the foot, so a badge never makes one card taller than the next: (`.card-hdr-badge` each) no Archived pill since 2026-12-22 (U1: the state word says it), **New** (`.card-hdr-new`, `isNewMint()`), **Test mint** (`.card-hdr-test-mint`, `isTestMint()`; the Stats "Most Reliable"
   and Best Mint wizard exclusions are separate), **Shared key** (was "Same op" until 2026-12-16, S12; ⓘ "Same public key as …", never "same operator", owner 2026-12-15): flags cards whose `/v1/info` `pubkey` matches
   another tracked mint's; `groupMintsByPubkey()` / `sameOperatorUrls()` group **every known mint** (not just the filtered
   set) by non-null `pubkey`; Dashboard and Watchlist compute it once from their own `useKnownMints()` and pass the sibling
@@ -198,7 +198,7 @@ reviews, merge, filters, pager, `#review-<id>` link, NIP-05 of the page on scree
 and the tab scroll; helpers and `MINT_TABS` in `mintTabs.ts`), `useClientLatency.ts` ("Show my latency"),
 `useHistLineData.ts` (chart points and the fallback `computeReliabilityScore`), `KeysetsPanel.tsx` (+ `keysetsData.ts`
 for the last known keysets), `ScoreBreakdownPanel.tsx`, `ReliabilityBreakdownRow.tsx`, `ReliabilityBreakdownModal.tsx`,
-`UnitsMethodsPanel.tsx`, `WatchLoginModal.tsx`, `MintNotTracked.tsx` (not tracked / invalid URL). Every dialog's Escape
+`UnitsMethodsPanel.tsx`, `ScoreBreakdownRows.tsx` (the rows shared by the panel and the dialog), `MintNotTracked.tsx` (not tracked / invalid URL). Every dialog's Escape
 goes through `src/hooks/useEscapeKey.ts`. Source-text guards read the whole folder (`displayedNumbers.test.ts`).
 
 ### Mint Detail route param canonicalization
@@ -249,9 +249,7 @@ screen while each response is held in turn", "Not a tracked mint ... keeps the f
 
 `MintDetail.css` is a lazy chunk whose CSS stays in the document after a visit, so any bare class it shares with another
 page restyles that page. Hence `.mint-detail .status-dot` (Dashboard dots are 9px, Mint Detail's 7px) and
-`.mint-detail .audit-tooltip`. The `rv-*` modal rules exist twice (`MintDetail.css` for Mint Detail's own modals,
-`components/mint/WatchLoginModal.css` for the card's watch prompt, including the `:disabled` and ≤480px rules): do not
-remove the `MintDetail.css` copies unless it imports `WatchLoginModal.css`.
+`.mint-detail .audit-tooltip`.
 
 ### Tabs and deep links
 
@@ -267,6 +265,15 @@ remove the `MintDetail.css` copies unless it imports `WatchLoginModal.css`.
   phone). It waits while the tab shows "Loading …" and then until the page has not resized for 250ms, capped at 2.5s
   (`scrollTabsWhenSettled`), so content that arrives later does not shift the screen. Any input before that cancels it
   (pointer, key, wheel, touch, scroll, focus, click; `onFirstInput`). Pinned by `e2e/mint-detail-hash-scroll.spec.ts`.
+- **Phones, a tap on a tab (P1, P2, 2026-12-22):** `.md-tabs` is sticky under the navbar up to 768px (`top: --navbar-h`, 57px
+  up to 640px, 51px above), and every tap on a tab, Overview included, scrolls smoothly so the tabs sit right under it
+  (`scrollTabsToTop`; instant under reduced motion, no move when already there). Opening a mint never scrolls. The links in
+  the score breakdown do the same; a pick on the uptime bars does not (History scrolls to that day's outage). `.md-body` is
+  at least one screen tall there, so a short tab can be scrolled up too. The panel fades in 120ms on a switch (M4), never on
+  load. Wider screens: nothing scrolls. Pinned by `e2e/uiux-1222.spec.ts`.
+- **First opening (M1, M5, 2026-12-22):** the page's chunk is fetched at the first idle moment of the Mints page (and on a
+  card hover), the History chart's chunk at the first idle moment of Mint Detail; not with Save-Data. On phones the chart is
+  drawn only when the scroll has stopped (`useScrollSettled`; its height is reserved).
 - **Segmented controls** (period, metric, review filter, audit swap filter): a frame, 36 px options, the chosen one a step
   lighter with a copper line under it.
 - Every "All mints" / "All modules" back link is one component, `BackLink` (chevron + label).
@@ -645,13 +652,22 @@ Helpers in `utils/historyTimeline.ts` (unit test `historyTimeline.test.ts`), sty
   red (ongoing with a halo), update a green ring (`--green-bright`), switch of software a grey dot, first sighting a small
   faint dot (`.md-ev-update` / `.md-ev-switch` / `.md-ev-first`). There is no separate version-history or outage table.
 
-## Audit tab: cashu.info view
+## Audit tab: cashu.info and IMF (2026-12-25)
+
+Owner-approved mockup v4 (2026-12-24, artifact TUNpYBBo5zipKyHYLpKxyG). Where this block and the older bullets below differ, this block wins.
+- **One panel, both audits added up:** `buildAuditTabView()` (`src/utils/auditBoth.ts`) merges `adaptAuditCz()` and `useAuditImf()` (`GET /api/mints/audit-imf`). Headline, chart, four tiles and the list filters are sums (average time weighted by the swaps that worked). "via cashu.info and IMF"; one bar per audit with its number of swaps, "no swaps" when none (`AuditSources`, `data-testid="audit-sources"`). Links: "Open this mint on cashu.info" and "Open this mint on audit.imf.gg" (`/mints/<their number>`, `mintId` of the route; no link when IMF has no swap with the mint in 30 days).
+- **Without IMF data** (no sync yet, request failed) the tab is cashu.info alone: one bar, no tags. A mint only IMF knows shows IMF alone. The split into two tabs or panels was rejected by the owner, as was an "unclear" category.
+- **List:** each row names its audit (`.au-tag` in the When cell: a second column on wide screens, beside the time on phones; not a table column, so the `nth-child` rules stay valid).
+- **"Success, this mint" = worked / (worked + failed because of this mint)** (`auditSuccessTile`); it was (total − blamed) / total, which counted failures elsewhere as successes. "Swaps worked" in the figure strip is the same share over the window the score takes (`workedSwaps`, `auditWindows.ts`); without a stored count of successes the old share. Nothing usable for the score (none, or only IMF with fewer than 10 swaps): "No data" / "Fewer than 10 swaps".
+- **Opens on 30 days** when the last 7 are empty and older swaps exist (`openingPeriod`). Under 5 swaps, or none, the big number is grey (`.au-verdict-few`), neither red nor green.
+- Weeks at 30 days: IMF swaps fall into cashu.info's stored weeks by UTC day; without stored weeks the last 28 days.
+
+### Audit tab, older description (cashu.info only)
 
 `mintDetail/AuditTab.tsx`, `components/AuditCzCards.tsx`, adapter `src/utils/auditCz.ts`, classes `au-*` in the "phase 4e"
 block of `MintDetail.css`. The whole tab is `.md-audit` (one grid column `minmax(0, 1fr)`, so the swap table never widens
 the page).
-- **Source:** the tab shows cashu.info only. audit.8333.space is no longer shown (it has not answered since 2026-09-27); on
-  purpose the backend sync, DB columns, `/api/mints/known`'s 8333 fields, `/api/mints/swaps`, the wallet API and `/health`
+- **Source (until 2026-12-25):** the tab showed cashu.info only. audit.8333.space is no longer shown nor synced; the DB columns, `/api/mints/known`'s 8333 fields, `/api/mints/swaps`, the wallet API and `/health`
   `sources.audit8333` are unchanged. Shown when the mint is covered AND the backend has a stored detail; otherwise the "No
   audit data available" panel ("No audit data available for this mint.") with `auditNoDataText()` as its ⓘ. While the
   request runs the tab shows "Loading audit data…" (`.md-audit-loading`, see "Audit deep link").
@@ -717,7 +733,7 @@ the page).
 ### Audit deep link
 
 On a phone (stacked layout, 768px and below) the right column (`.md-right`) sits BELOW the tab. While `/api/mints/audit-cz` loads, the
-placeholder `md-audit-loading` has `min-height: 480px` (stacked layout only, `@media (max-width: 768px)`): below the fold
+placeholder `md-audit-loading` has `min-height: 480px` (every width since 2026-12-22, M4: on a desktop the page collapsed for a moment): below the fold
 of every phone and smaller than the smallest loaded audit card, so the right column never enters and leaves the first
 screen (it caused a 0.137 shift on a `#audit` deep link at 390 x 844). Cost: a mint WITHOUT audit data shows blank space
 under the loading line for the load time (shift still below 0.05). Test: `e2e/layout-shift-tools-mint.spec.ts` ("#audit
@@ -758,7 +774,7 @@ dialog"), `e2e/copy-buttons.spec.ts`, `e2e/mint-detail-qr-warn.spec.ts`.
 
 `Learn.tsx` / `Learn.css`, `LearnModule.tsx` / `LearnModule.css`, mockups `learn.html` and `learn-module.html`.
 - **Index:** the five modules are an ordered list (`.learn-mod`): number | title (the row's one link, stretched over it) +
-  summary + "Read module N" (copper) | "N min". Beside it (below 860px under it) **The short version**: three sentences
+  summary | "N min"; phones have "Read module N · 2 min" on one line under the summary (X5, 2026-12-22). Beside it (below 860px under it) **The short version**: three sentences
   for a reader who will not take the course. The page description says "Five short modules, about N minutes in all"
   (summed from `readingMinutes`). No module icons. Learn and Wallets grids use `minmax(340px, 1fr)`.
   Layout spec: `e2e/learn-cards.spec.ts`.
@@ -796,11 +812,11 @@ Owner-approved second review (artifact WzgoLDRrDeVCpE7KU3zU9M); specs in `e2e/re
 ### Report 1216c (owner-approved 2026-12-16, artifact QnAd9FE1ET4VnZoFYGsCLr; `mintDetail/css/15-report-1216c.css`)
 
 The two lines above (HI2, AU2) are superseded:
-- **History › What happened (H1):** the All · Outages · Software switch (with counts) and the kind column are ALWAYS there. With
-  `outageCount === 0` (a real answer, not a failed request) the first row is "30 days ✓ **No outages** / The mint answered
-  every 5-minute check that counts as an outage." (`data-testid="md-ev-none"`, green check, kind "Outage",
-  `NO_OUTAGES_ROW_TEXT`); "Outages 0" shows that row. The old `.md-hist-none` sentence above the list is gone. Phones (≤640
-  px) hide the kind column.
+- **History › What happened (H1):** the All · Outages · Software switch (with counts) is ALWAYS there. With
+  `outageCount === 0` (a real answer, not a failed request) the first row is "30 days ✓ **No outages**" (`data-testid="md-ev-none"`, green check);
+  "Outages 0" shows that row. The old `.md-hist-none` sentence above the list is gone. X3 (2026-12-22): no kind column and
+  no second line there (an outage is two failed probes in a row, so "answered every check" could be false); the panel says
+  "Outages cover the last 30 days.".
 - **Audit (AU1):** ONE panel (`.md-audit-one`, `data-testid="audit-panel"`): head = "Audit stats", "via cashu.info", ⓘ, sync
   time, the 7 days / 30 days switch on the right; body = verdict + bar + legend left, the small chart right (`AuditDays` with
   `today` → `.is-today`, or `AuditWeeks` on 30 days): columns 84 px tall (`BAR_MAX_PX` 84), at most 26 px wide, count
@@ -837,4 +853,22 @@ Built (N6) and removed the same day on the owner's decision ("does not fit there
 
 - **Supported NUTs chips (2026-12-20):** supported NUTs first, the missing and the disabled ones last (each group by number).
 
-- **Lightning panel and Fees and limits (owner review 2026-12-20):** the node name links to mempool.space (`.md-ln-namelink`), the two explanatory paragraphs live in the ⓘ, Channels and Capacity stay separate rows, shared mints show a `Share2` icon with "Shared with N other mints" and amber chips without underline. Fees and limits: the limits table is a raised block with the method as a green chip (`.md-limits-table`), tighter cell padding at 480 px and below (320 px no-overflow spec).
+- **Lightning panel and Fees and limits (owner review 2026-12-20):** the node name links to mempool.space (`.md-ln-namelink`), the two explanatory paragraphs live in the ⓘ, Channels and Capacity stay separate rows, shared mints show a `Share2` icon with "Shared with N other mints" and amber chips with the mint's 20 px icon (`MintFavicon`, monogram when it has none), never underlined, also on hover. Fees and limits: the limits table is a raised block with the method as a green chip (`.md-limits-table`), tighter cell padding at 480 px and below (320 px no-overflow spec).
+
+- **Lightning node key and "checked" (owner 2026-12-20):** the node key row has a copy icon (full key, `md-ln-copy`, Check icon for 2 s). The "checked N h ago" line is gone: the node is read once a day, no other panel shows a check time.
+- **Fee table (owner-approved mockup 2026-12-20, item 8):** the input fees sit in the same raised block as the limits table. From 560 px of panel width (container query on `.md-fees-limits`) each fee row is a grid Input fee | Per coin | You pay | Last change under a header row (`.md-fee-head`, decorative); narrower they stack inside the block. Texts, the history toggle and the pending tag are unchanged. The pending reservation adds the header height (`--md-fl-head-h`) and the row height is 49 px in the grid (`--md-fl-row-h`, midpoint of a "No input fee" row and a fee row, min row 66 px).
+
+## Report 2026-12-22 (owner approved D1, D3 to D7 and U1 to U6; D2 rejected)
+- **U1 cards:** `.mint-card.offline` is darker than a live card (`--bg2` 45 % over `--bg`, border `--text` 14 %); an archived card says "Archived" once (state word, muted). Sorting by Reliability Score keeps offline mints after every online one in both directions, among themselves by their last score (`reliabilitySort.ts`, `mintSort.ts`); the minimum-score filter still counts an offline mint as 0 (`listReliabilityScore`).
+- **U2 header:** the state reads "Offline for 5 days" (hours under a day, "Offline" under an hour) from `offlineSince`, else `lastOnlineAt`. The probe error chip (`.md-hdr-error`, at most 320 px, ellipsis) stands right after it: name row on desktop, URL row on phones. The action buttons are unchanged.
+- **D4 Lightning label:** `cardLightningLabel` treats a side with NUT-04 / NUT-05 `disabled: true` as off, so such a mint reads "LN out" / "LN in" (card, CSV, wizard filter and reason).
+- **U3 limits table:** units of up to 8 characters never break inside (`.md-unit-nw`).
+- **U4 fee table (from 560 px of panel width):** the value on the first line, its explanation under it (0.1 sat / 100 ppk; 1 / 2 / 10 sat / for 1 / 16 / 100 coins; date / "unchanged since"). The words the header row already says (`.md-fee-narrow`) are visually hidden there and shown in the stacked phone layout; the text content is the same in both.
+- **U5 History:** the "All" count is the number of events (the "No outages" row is not one); the metric switch no longer sits 6 px off its row.
+
+## UI/UX round 3 (owner-approved 2026-12-22)
+- **D1:** the "How the N is made" panel is not shown up to 768 px; phones open the same rows from "How it is made" in the figure strip. The dialog carries every note of the panel (`ScoreBreakdownRows`).
+- **D2, History:** the figures are the switch of the chart (latency, uptime, score); the period stands alone above them, the same rule as on Stats.
+- **D3, NUTs:** two columns on desktop; the Supported NUTs card keeps its layout (owner).
+- **D4, Reviews:** rating summary beside the list on desktop, above it on phones.
+- The watch star is `components/mint/WatchStar.tsx` (card and list row); logged out it opens the login dialog (`stats-dashboard-watchlist-ui.md`, "UI/UX round 3").

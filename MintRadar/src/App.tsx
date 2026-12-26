@@ -5,7 +5,7 @@ import RouteError from '@/components/RouteError'
 import Dashboard from '@/pages/Dashboard'
 // Watchlist.css and MintDetail.css stay in the initial (render-blocking) CSS although their pages are lazy: Dashboard,
 // the compare picker / comparison modal, the login modal and the cards rely on rules in them (.cmp-overlay, .cmp-modal,
-// .rv-modal*, .rv-btn-*, .md-watch-star, the .sk-* skeletons) and on their cascade position. Imported here, where the
+// .md-watch-star, the .sk-* skeletons) and on their cascade position. Imported here, where the
 // eager Watchlist / MintNaddr imports used to put them, so the bundled CSS order is unchanged
 // (docs/claude/deploy-and-infra.md, "Code splitting & bundle layout").
 import '@/pages/Watchlist.css'
@@ -14,6 +14,7 @@ import '@/pages/MintDetail.css'
 import '@/styles/dialogs-1216.css'
 import '@/styles/controls-1216.css'
 import '@/styles/review-1219.css'
+import '@/styles/round3-1222.css'
 import Learn from '@/pages/Learn'
 import LearnModule from '@/pages/LearnModule'
 import Wallets from '@/pages/Wallets'
@@ -38,7 +39,8 @@ const viewportFallback = (
 const statsFallback = (
   <div style={{ minHeight: '100vh' }}>
     <StatsPageHead />
-    <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text3)', fontFamily: 'var(--font-mono)', fontSize: 13, maxWidth: 'var(--dash-chrome-max)', marginInline: 'auto', width: '100%', boxSizing: 'content-box' }}>Loading…</div>
+    <div className="stats-tabs-space" aria-hidden="true" />
+    <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text3)', fontFamily: 'var(--font-body)', fontSize: 13, maxWidth: 'var(--dash-chrome-max)', marginInline: 'auto', width: '100%', boxSizing: 'content-box' }}>Loading…</div>
   </div>
 )
 
@@ -47,22 +49,28 @@ export const router = createBrowserRouter([
     element: <AppShell />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <Dashboard /> },
-      { path: 'watchlist', element: <Suspense fallback={viewportFallback}><Watchlist /></Suspense> },
-      { path: 'stats', element: <Suspense fallback={statsFallback}><Stats /></Suspense> },
-      { path: 'tools', element: <Suspense fallback={viewportFallback}><Tools /></Suspense> },
-      { path: 'about', element: <Suspense fallback={viewportFallback}><About /></Suspense> },
-      { path: 'methodology', element: <Suspense fallback={viewportFallback}><Methodology /></Suspense> },
-      { path: 'for-wallets', element: <Suspense fallback={viewportFallback}><ForWallets /></Suspense> },
-      { path: 'for-operators', element: <Suspense fallback={viewportFallback}><ForOperators /></Suspense> },
-      { path: 'reports', element: <Suspense fallback={viewportFallback}><Reports /></Suspense> },
-      { path: 'reports/:month', element: <Suspense fallback={viewportFallback}><MonthlyReport /></Suspense> },
-      { path: 'wallets', element: <Wallets /> },
-      { path: 'learn', element: <Learn /> },
-      { path: 'learn/:moduleId', element: <LearnModule /> },
-      { path: 'mint/nostr/:naddr', element: <Suspense fallback={viewportFallback}><MintNaddr /></Suspense> },
-      { path: 'mint/:url', element: <Suspense fallback={viewportFallback}><MintDetail /></Suspense> },
-      { path: '*', element: <NotFound /> },
+      // A page that throws is replaced inside the shell: the navigation stays (audit run-6, finding 4).
+      {
+        errorElement: <RouteError />,
+        children: [
+          { index: true, element: <Dashboard /> },
+          { path: 'watchlist', element: <Suspense fallback={viewportFallback}><Watchlist /></Suspense> },
+          { path: 'stats', element: <Suspense fallback={statsFallback}><Stats /></Suspense> },
+          { path: 'tools', element: <Suspense fallback={viewportFallback}><Tools /></Suspense> },
+          { path: 'about', element: <Suspense fallback={viewportFallback}><About /></Suspense> },
+          { path: 'methodology', element: <Suspense fallback={viewportFallback}><Methodology /></Suspense> },
+          { path: 'for-wallets', element: <Suspense fallback={viewportFallback}><ForWallets /></Suspense> },
+          { path: 'for-operators', element: <Suspense fallback={viewportFallback}><ForOperators /></Suspense> },
+          { path: 'reports', element: <Suspense fallback={viewportFallback}><Reports /></Suspense> },
+          { path: 'reports/:month', element: <Suspense fallback={viewportFallback}><MonthlyReport /></Suspense> },
+          { path: 'wallets', element: <Wallets /> },
+          { path: 'learn', element: <Learn /> },
+          { path: 'learn/:moduleId', element: <LearnModule /> },
+          { path: 'mint/nostr/:naddr', element: <Suspense fallback={viewportFallback}><MintNaddr /></Suspense> },
+          { path: 'mint/:url', element: <Suspense fallback={viewportFallback}><MintDetail /></Suspense> },
+          { path: '*', element: <NotFound /> },
+        ],
+      },
     ],
   },
 ])

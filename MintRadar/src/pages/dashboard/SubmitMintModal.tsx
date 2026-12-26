@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import type { NostrEvent } from 'nostr-tools'
@@ -62,18 +62,18 @@ export interface QueuedBanner {
   attempts: number
 }
 
-/** "Add a mint" (Single and Bulk), moved out of Dashboard.tsx on 2026-12-10 with its state. It is mounted only while open,
- *  so every open starts empty (Dashboard's openSubmit reset every field before). A submit still in flight when the dialog
+/** "Add a mint", moved out of Dashboard.tsx on 2026-12-10 with its state. One field for one mint or many (X3, owner-approved
+ *  2026-12-22; it was two tabs, Single and Bulk): one line is an address or an npub with a preview, from two lines on it is a
+ *  list of addresses. It is mounted only while open, so every open starts empty (Dashboard's openSubmit reset every field before). A submit still in flight when the dialog
  *  closes reports its banner through onQueued, as before. */
 export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
   knownMintsData: KnownMint[] | undefined
   onClose: () => void
   onQueued: (banner: QueuedBanner) => void
 }) {
-  const dialogRef = useModalFocus('.submit-modal-input') // the Single field first (was autoFocus, which made the input the recorded "trigger")
+  const dialogRef = useModalFocus('.submit-modal-input') // the field first (was autoFocus, which made the input the recorded "trigger")
   const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   const queryClient = useQueryClient()
-  const [submitTab, setSubmitTab] = useState<'single' | 'bulk'>('single')
   const [submitInput, setSubmitInput] = useState('')
   const [submitState, setSubmitState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [submitMsg, setSubmitMsg] = useState('')
@@ -93,12 +93,15 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
   // "Already tracked" for these and does not offer to submit them (the server still answers isNew: false for a re-submit).
   const knownUrlSet = useMemo(() => new Set((knownMintsData ?? []).map(m => m.url)), [knownMintsData])
 
-  const submitTrimmed = submitInput.trim()
-  const inputClass = useMemo(() => classifySubmitInput(submitInput), [submitInput])
+  // Two filled lines or more = a list. The two halves below read their own part of the one field.
+  const many = submitInput.split(/\r?\n/).filter(l => l.trim() !== '').length > 1
+  const bulkInput = many ? submitInput : ''
+  const submitTrimmed = many ? '' : submitInput.trim()
+  const inputClass = useMemo(() => classifySubmitInput(submitTrimmed), [submitTrimmed])
   const lookupPubkey = inputClass.kind === 'npub' ? inputClass.pubkey : null
   const lookupResult = lookupPubkey !== null && nostrLookup.input === submitTrimmed ? nostrLookup : null
   const lookupLoading = lookupPubkey !== null && lookupResult === null
-  // The one URL the Single tab previews and submits: a typed https URL, or the mint a key's announcement points to.
+  // The one URL that is previewed and submits: a typed https URL, or the mint a key's announcement points to.
   const submitUrl = inputClass.kind === 'url' ? inputClass.url : lookupResult?.outcome === 'found' ? lookupResult.url : ''
   const submitTracked = submitUrl !== '' && knownUrlSet.has(submitUrl)
   const trackedMint = submitTracked ? (knownMintsData ?? []).find(m => m.url === submitUrl) : undefined
@@ -107,7 +110,7 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
     : probe.url === submitUrl ? probe.state
     : 'loading'
   const probeResult = probe.url === submitUrl && probeState === 'success' ? probe.result : null
-  const submitReason = settledInput === submitInput ? submitInputReason(inputClass) : null
+  const submitReason = !many && settledInput === submitInput ? submitInputReason(inputClass) : null
   // An empty field shows no reason line (the description and the helper above already say it); the Submit button then
   // points assistive technology at those two instead of at the empty status region.
   const submitEmpty = inputClass.kind === 'empty'
@@ -115,8 +118,7 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
   // The URL the last successful submit added (the success view's "Open mint page").
   const [submittedUrl, setSubmittedUrl] = useState('')
 
-  // Bulk submit state
-  const [bulkInput, setBulkInput] = useState('')
+  // The list (two lines or more)
   const [bulkProgress, setBulkProgress] = useState<Array<{ url: string; status: 'pending' | 'probing' | 'added' | 'duplicate' | 'failed'; error?: string; aliasOf?: { url: string; name: string | null }[] }>>([])
   const [bulkRunning, setBulkRunning] = useState(false)
   // The live summary follows the textarea only after a short pause (it sits in a live region).
@@ -151,34 +153,11 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
   // The on-screen keyboard covers the lower part of the page without resizing it: keep the dialog in what is visible.
   useVisualViewportFit(true)
 
-  // Single <-> Bulk: focus follows the tab to its field, deliberately (the first mount is handled by useModalFocus).
-  const prevSubmitTab = useRef(submitTab)
-  const tabKeyNav = useRef(false) // arrow/Home/End on the tabs keeps focus on the tab (roving tabindex)
-  useEffect(() => {
-    if (prevSubmitTab.current === submitTab) return
-    prevSubmitTab.current = submitTab
-    if (tabKeyNav.current) { tabKeyNav.current = false; return }
-    document.querySelector<HTMLElement>(submitTab === 'bulk' ? '.submit-modal .bulk-textarea' : '.submit-modal .submit-modal-input')?.focus({ preventScroll: true })
-  }, [submitTab])
-
-  function handleSubmitTabKey(e: React.KeyboardEvent) {
-    const order: Array<'single' | 'bulk'> = ['single', 'bulk']
-    const i = order.indexOf(submitTab)
-    let next: 'single' | 'bulk' | null = null
-    if (e.key === 'ArrowRight') next = order[(i + 1) % 2] ?? null
-    else if (e.key === 'ArrowLeft') next = order[(i + 1) % 2] ?? null
-    else if (e.key === 'Home') next = 'single'
-    else if (e.key === 'End') next = 'bulk'
-    if (next === null) return
-    e.preventDefault()
-    if (next !== submitTab) { tabKeyNav.current = true; setSubmitTab(next) }
-    document.getElementById(`submit-tab-${next}`)?.focus({ preventScroll: true })
-  }
-
   function handleSubmitInputChange(value: string) {
     setSubmitInput(value)
     // A new value invalidates the previous attempt's error (a submit in flight keeps its 'loading').
     if (submitState === 'error') setSubmitState('idle')
+    setBulkError(null)
   }
 
   useEffect(() => {
@@ -441,6 +420,11 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
     })
   }
 
+  function submitForm() {
+    if (many) { if (!bulkDisabled) void handleBulkSubmit() }
+    else handleSubmitMint()
+  }
+
   const bulkAdded = bulkProgress.filter(p => p.status === 'added').length
   const bulkDuplicate = bulkProgress.filter(p => p.status === 'duplicate').length
   const bulkFailed = bulkProgress.filter(p => p.status === 'failed').length
@@ -449,11 +433,9 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
   const bulkAlreadyTracked = knownMintsData ? bulkParsed.valid.filter(u => knownUrlSet.has(u)).length : null
   const bulkOverBy = bulkValidCount - MAX_BULK_URLS
   const bulkDisabled = bulkValidCount === 0 || bulkOverBy > 0
-  // Same notion of "empty" as the live summary (the debounced copy): no reason line then, the description says it.
-  const bulkEmpty = bulkSettled.trim() === ''
   const bulkReason =
     bulkOverBy > 0 ? `Up to ${MAX_BULK_URLS} mints per submission. Remove ${bulkOverBy} ${bulkOverBy === 1 ? 'line' : 'lines'}.`
-    : bulkValidCount === 0 ? (bulkSettled.trim() === '' ? 'Paste at least one https:// mint URL.' : 'No valid https:// mint URLs yet.')
+    : bulkValidCount === 0 ? 'No valid https:// mint URLs yet.'
     : null
 
   return (
@@ -461,39 +443,37 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
       <div className="submit-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="submit-modal-title" ref={dialogRef} {...sheetSwipe}>
         <button type="button" className="submit-modal-close" onClick={() => onClose()} aria-label="Close"><IcClose /></button>
         <div className="submit-modal-title" id="submit-modal-title">Add a mint</div>
-        <div className="submit-tabs" role="tablist" aria-label="Submit mode" onKeyDown={handleSubmitTabKey}>
-          <button type="button" role="tab" id="submit-tab-single" aria-selected={submitTab === 'single'} aria-controls="submit-panel-single" tabIndex={submitTab === 'single' ? 0 : -1} className={`submit-tab-btn${submitTab === 'single' ? ' active' : ''}`} onClick={() => setSubmitTab('single')}>Single</button>
-          <button type="button" role="tab" id="submit-tab-bulk" aria-selected={submitTab === 'bulk'} aria-controls="submit-panel-bulk" tabIndex={submitTab === 'bulk' ? 0 : -1} className={`submit-tab-btn${submitTab === 'bulk' ? ' active' : ''}`} onClick={() => setSubmitTab('bulk')}>Bulk</button>
-        </div>
-
-        {submitTab === 'single' && (
-          <div role="tabpanel" id="submit-panel-single" aria-labelledby="submit-tab-single">
+        {submitState !== 'success' && !bulkRunning && !bulkDone && (
+          <>
+            {/* Limits: SUBMIT_RATE_LIMIT_MAX (20 per hour per IP) for one mint, MAX_DISCOVER_BATCH (100) and
+                DISCOVER_BULK_RATE_LIMIT_MAX (10) for a list, backend/src/index.ts; kept in sync by hand. */}
             <div className="submit-modal-desc" id="submit-desc">
-              Paste the mint&apos;s address, or the npub of its Nostr announcement. We check that it answers as a Cashu mint before adding it.
+              Paste an address or the npub of a Nostr announcement. For more mints, one address per line.
             </div>
-            {/* Mirrors SUBMIT_RATE_LIMIT_MAX (20 per hour per IP) in backend/src/index.ts — manually synced like the Bulk limits below. */}
-            {submitState !== 'success' && (
-              <>
-                <label htmlFor="submit-input" className="sr-only">Mint URL or npub</label>
-                <input
-                  id="submit-input"
-                  className="submit-modal-input"
-                  type="text"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  autoComplete="off"
-                  placeholder="mint.example.com or npub1…"
-                  value={submitInput}
-                  onChange={e => handleSubmitInputChange(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter' && !submitDisabled) handleSubmitMint() }}
-                  aria-describedby="submit-helper submit-status"
-                />
-                <div className="submit-input-hint" id="submit-helper">https:// is added for you. Up to 20 mints an hour.</div>
-                {/* One status region for everything the field produces: the reason for an unusable value, the key
-                    lookup and the mint preview. */}
-                <div id="submit-status" className="submit-status-reserve" role="status" aria-live="polite">
+            <label htmlFor="submit-input" className="sr-only">Mint addresses, one per line, or an npub</label>
+            <textarea
+              id="submit-input"
+              className="submit-modal-input submit-area"
+              rows={3}
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoComplete="off"
+              placeholder="mint.example.com"
+              value={submitInput}
+              onChange={e => handleSubmitInputChange(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitForm() } }}
+              aria-describedby="submit-helper submit-status"
+            />
+            <div className="submit-input-hint" id="submit-helper">
+              {many ? 'We check that each one answers as a Cashu mint. Up to 100 at once, 10 times an hour.' : 'We check that it answers as a Cashu mint before adding it.'}
+            </div>
+            {/* One status region for everything the field produces: the reason for an unusable value, the key lookup and the
+                preview of one mint; the summary and the unusable lines of a list. */}
+            <div id="submit-status" className="submit-status-reserve" role="status" aria-live="polite">
+              {!many ? (
+                <>
                   {submitReason !== null && !submitEmpty && <div className={`submit-reason${inputClass.kind === 'nsec' ? ' warn' : ''}`}>{submitReason}</div>}
                   {lookupLoading && <div className="submit-probe-loading">Looking up mint on Nostr…</div>}
                   {lookupResult?.outcome === 'empty' && <div className="submit-probe-error">No mint announcement found for this key on the relays we checked.</div>}
@@ -540,72 +520,9 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
                     </div>
                   )}
                   {probeState === 'error' && <div className="submit-probe-error">{(probe.url === submitUrl ? (probe.rateLimitMsg ?? probeErrorMessage(probe.errorKind)) : null) ?? 'Mint unreachable or invalid'}</div>}
-                </div>
-                {submitState === 'error' && <div className="submit-result error" role="alert">{submitMsg}</div>}
-                <div className="submit-modal-actions">
-                  <button className="submit-cancel-btn" onClick={() => onClose()}>Cancel</button>
-                  <button className="submit-ok-btn" onClick={handleSubmitMint} aria-disabled={submitDisabled} aria-describedby={submitEmpty ? 'submit-desc submit-helper' : 'submit-status'}>
-                    {submitState === 'loading' ? 'Adding…' : 'Add mint'}
-                  </button>
-                </div>
-              </>
-            )}
-            {submitState === 'success' && (
-              <>
-                <div className="submit-result success" role="status">{submitMsg}</div>
-                {submitAliasOf.length > 0 && (
-                  <div className="submit-alias-hint">
-                    Same mint pubkey as:{' '}
-                    {submitAliasOf.map((a, i) => (
-                      <span key={a.url}>
-                        {i > 0 && ', '}
-                        <Link to={`/mint/${encodeURIComponent(a.url)}`} onClick={() => onClose()}>
-                          {a.name ?? getHostname(a.url)}
-                        </Link>
-                      </span>
-                    ))}
-                    . Not merged — tracked as its own URL.
-                  </div>
-                )}
-                <div className="submit-modal-actions">
-                  <Link className="submit-open-link" to={`/mint/${encodeURIComponent(submittedUrl)}`} onClick={() => onClose()}>Open mint page</Link>
-                  {/* The Submit button is gone: focus goes to Close, the next sensible stop after the result. */}
-                  <button className="submit-ok-btn" autoFocus onClick={() => onClose()}>Close</button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {submitTab === 'bulk' && (
-          <div role="tabpanel" id="submit-panel-bulk" aria-labelledby="submit-tab-bulk">
-            <div className="submit-modal-desc" id="bulk-desc">
-              Paste one mint URL per line.
-            </div>
-            {/* Static limits note — mirrors the backend's MAX_DISCOVER_BATCH
-                (100) and DISCOVER_BULK_RATE_LIMIT_MAX (10) constants in
-                backend/src/index.ts (no shared workspace between the two
-                packages, so this is a manually-synced number like
-                testMints.ts/auditScore.ts — update both if either changes). */}
-            <div className="submit-input-hint" id="bulk-limits">https:// is added for you. Up to 100 mints at once, 10 times an hour.</div>
-            {!bulkRunning && !bulkDone && (
-              <>
-                <label htmlFor="bulk-input" className="sr-only">Mint URLs, one per line</label>
-                <textarea
-                  id="bulk-input"
-                  className="bulk-textarea"
-                  placeholder={'mint1.example.com\nmint2.example.com'}
-                  value={bulkInput}
-                  onChange={e => setBulkInput(e.target.value)}
-                  rows={6}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  autoComplete="off"
-                  aria-describedby="bulk-limits bulk-status"
-                />
-                {/* Live summary, refreshed 400 ms after typing stops. */}
-                <div id="bulk-status" className="submit-status-reserve" role="status" aria-live="polite">
+                </>
+              ) : (
+                <>
                   {bulkSettled.trim() !== '' && (
                     <div className="bulk-summary">
                       {bulkValidCount} valid
@@ -626,65 +543,86 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
                       {bulkParsed.duplicates.length > 5 && <li>+{bulkParsed.duplicates.length - 5} more duplicates</li>}
                     </ul>
                   )}
-                  {bulkReason !== null && !bulkEmpty && <div className={`submit-reason${bulkOverBy > 0 ? ' warn' : ''}`}>{bulkReason}</div>}
-                </div>
-                {bulkError && <div className="submit-result error" role="alert">{bulkError}</div>}
-                <div className="submit-modal-actions">
-                  <button className="submit-cancel-btn" onClick={() => onClose()}>Cancel</button>
-                  <button
-                    className="submit-ok-btn"
-                    onClick={() => { if (!bulkDisabled) void handleBulkSubmit() }}
-                    aria-disabled={bulkDisabled}
-                    aria-describedby={bulkEmpty ? 'bulk-desc bulk-limits' : 'bulk-status'}
-                  >{bulkValidCount === 0 ? 'Add mints' : `Add ${bulkValidCount} ${bulkValidCount === 1 ? 'mint' : 'mints'}`}</button>
-                </div>
-              </>
-            )}
-            {/* One banner for a 429 instead of repeating "Too many requests"
-                on every row below — the rows themselves fall back to
-                "pending" (see handleBulkSubmit), since nothing in the
-                batch was actually processed. */}
-            {bulkRateLimitMsg && (
-              <div className="submit-result error" role="alert">{bulkRateLimitMsg}</div>
-            )}
-            {(bulkRunning || bulkProgress.length > 0) && (
-              <div className="bulk-progress">
-                {bulkProgress.map((p, i) => (
-                  <div key={i} className={`bulk-row status-${p.status}${(p.status === 'added' && (p.aliasOf?.length ?? 0) > 0) || p.status === 'failed' ? ' bulk-row-alias' : ''}`}>
-                    <span className="bulk-url" title={p.url}>{p.url}</span>
-                    <span className="bulk-status">
-                      {p.status === 'pending' && '…'}
-                      {p.status === 'probing' && '⟳ probing'}
-                      {p.status === 'added' && '✓ Added'}
-                      {p.status === 'duplicate' && '• Already tracked'}
-                      {p.status === 'failed' && '✗ Failed'}
-                    </span>
-                    {p.status === 'failed' && <span className="bulk-row-subtitle bulk-row-fail">{p.error ?? 'Error'}</span>}
-                    {p.status === 'added' && (p.aliasOf?.length ?? 0) > 0 && (
-                      <span className="bulk-row-subtitle">
-                        Same pubkey as {p.aliasOf!.map(a => a.name ?? getHostname(a.url)).join(', ')} — not merged
-                      </span>
-                    )}
-                  </div>
+                  {bulkReason !== null && bulkSettled !== '' && <div className={`submit-reason${bulkOverBy > 0 ? ' warn' : ''}`}>{bulkReason}</div>}
+                </>
+              )}
+            </div>
+            {submitState === 'error' && !many && <div className="submit-result error" role="alert">{submitMsg}</div>}
+            {bulkError && <div className="submit-result error" role="alert">{bulkError}</div>}
+            <div className="submit-modal-actions">
+              <button type="button" className="submit-ok-btn submit-ok-wide" onClick={submitForm} aria-disabled={many ? bulkDisabled : submitDisabled} aria-describedby={submitEmpty && !many ? 'submit-desc submit-helper' : 'submit-status'}>
+                {many ? (bulkValidCount === 0 ? 'Add mints' : `Add ${bulkValidCount} ${bulkValidCount === 1 ? 'mint' : 'mints'}`) : submitState === 'loading' ? 'Adding…' : 'Add mint'}
+              </button>
+            </div>
+          </>
+        )}
+        {submitState === 'success' && (
+          <>
+            <div className="submit-result success" role="status">{submitMsg}</div>
+            {submitAliasOf.length > 0 && (
+              <div className="submit-alias-hint">
+                Same mint pubkey as:{' '}
+                {submitAliasOf.map((a, i) => (
+                  <span key={a.url}>
+                    {i > 0 && ', '}
+                    <Link to={`/mint/${encodeURIComponent(a.url)}`} onClick={() => onClose()}>
+                      {a.name ?? getHostname(a.url)}
+                    </Link>
+                  </span>
                 ))}
+                . Not merged — tracked as its own URL.
               </div>
             )}
-            {bulkDone && (
-              <div style={{ marginTop: 10 }}>
-                {!bulkRateLimitMsg && (
-                  <div className={`submit-result ${bulkTone}`} role="status">
-                    {bulkAdded} added, {bulkDuplicate} already tracked, {bulkFailed} failed
-                  </div>
+            <div className="submit-modal-actions">
+              <Link className="submit-open-link" to={`/mint/${encodeURIComponent(submittedUrl)}`} onClick={() => onClose()}>Open mint page</Link>
+              {/* The Submit button is gone: focus goes to Close, the next sensible stop after the result. */}
+              <button className="submit-ok-btn" autoFocus onClick={() => onClose()}>Close</button>
+            </div>
+          </>
+        )}
+        {/* One banner for a 429 instead of repeating "Too many requests"
+            on every row below — the rows themselves fall back to
+            "pending" (see handleBulkSubmit), since nothing in the
+            batch was actually processed. */}
+        {bulkRateLimitMsg && (
+          <div className="submit-result error" role="alert">{bulkRateLimitMsg}</div>
+        )}
+        {(bulkRunning || bulkProgress.length > 0) && (
+          <div className="bulk-progress">
+            {bulkProgress.map((p, i) => (
+              <div key={i} className={`bulk-row status-${p.status}${(p.status === 'added' && (p.aliasOf?.length ?? 0) > 0) || p.status === 'failed' ? ' bulk-row-alias' : ''}`}>
+                <span className="bulk-url" title={p.url}>{p.url}</span>
+                <span className="bulk-status">
+                  {p.status === 'pending' && '…'}
+                  {p.status === 'probing' && '⟳ probing'}
+                  {p.status === 'added' && '✓ Added'}
+                  {p.status === 'duplicate' && '• Already tracked'}
+                  {p.status === 'failed' && '✗ Failed'}
+                </span>
+                {p.status === 'failed' && <span className="bulk-row-subtitle bulk-row-fail">{p.error ?? 'Error'}</span>}
+                {p.status === 'added' && (p.aliasOf?.length ?? 0) > 0 && (
+                  <span className="bulk-row-subtitle">
+                    Same pubkey as {p.aliasOf!.map(a => a.name ?? getHostname(a.url)).join(', ')} — not merged
+                  </span>
                 )}
-                {!bulkRateLimitMsg && bulkSkipped > 0 && (
-                  <div className="submit-reason">{bulkSkipped} {bulkSkipped === 1 ? 'line was' : 'lines were'} not sent (invalid or duplicate).</div>
-                )}
-                <div className="submit-modal-actions">
-                  {/* After the results appear, focus moves to Close: the form (and the Submit button) is gone and Close is the one action left. */}
-                  <button className="submit-ok-btn" autoFocus onClick={() => onClose()}>Close</button>
-                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {bulkDone && (
+          <div style={{ marginTop: 10 }}>
+            {!bulkRateLimitMsg && (
+              <div className={`submit-result ${bulkTone}`} role="status">
+                {bulkAdded} added, {bulkDuplicate} already tracked, {bulkFailed} failed
               </div>
             )}
+            {!bulkRateLimitMsg && bulkSkipped > 0 && (
+              <div className="submit-reason">{bulkSkipped} {bulkSkipped === 1 ? 'line was' : 'lines were'} not sent (invalid or duplicate).</div>
+            )}
+            <div className="submit-modal-actions">
+              {/* After the results appear, focus moves to Close: the form (and the Submit button) is gone and Close is the one action left. */}
+              <button className="submit-ok-btn" autoFocus onClick={() => onClose()}>Close</button>
+            </div>
           </div>
         )}
       </div>

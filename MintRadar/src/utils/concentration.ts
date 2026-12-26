@@ -13,7 +13,8 @@ export interface LnHosts {
   mints: number
   /** mintList since 2026-12-17 (owner: the rows must open like Hosting providers); absent from an older cached answer. */
   top: LnHostRow[]
-  other: { mints: number; networks: number }
+  /** hosts: the rows below the top ones (Stats C, 2026-12-20); absent from an older cached answer. */
+  other: { mints: number; networks: number; hosts?: LnHostRow[] }
   torOnly: number
   /** The Tor-only mints (since 2026-12-17). */
   torOnlyList?: Array<{ url: string; name: string }>
@@ -43,6 +44,8 @@ export interface StatsConcentration {
   sharedNodes: Array<{ node: string; via: 'hint' | 'payee'; mints: Array<{ url: string; name: string }>; info?: LnNodeInfo | null }>
   mintsOnSharedNodes: number
   sharedNodeCount: number
+  /** Every node behind the checked mints, most mints first (Stats C, 2026-12-20); absent from an older cached answer. */
+  nodes?: StatsConcentration['sharedNodes']
   /** Since 2026-12-16 (ST3); absent from an older cached answer. */
   lnHosts?: LnHosts
 }
@@ -60,6 +63,15 @@ export function hostLabel(org: string | null, asn: number): string {
 /** A node key shortened for display: the first 4 and the last 4 hex digits ("03a1…9f2c"). */
 export function shortNodeKey(key: string): string {
   return key.length > 12 ? `${key.slice(0, 4)}…${key.slice(-4)}` : key
+}
+
+/**
+ * A node's alias when it reads as a name. LND's default alias is the start of the node's key ("ed528ad49bedd1f7a638a"), a
+ * number that only looks like one, so an alias of hex digits only (16 or more) gives null and the short key is shown.
+ */
+export function readableAlias(alias: string | null | undefined): string | null {
+  const a = (alias ?? '').trim()
+  return a === '' || /^[0-9a-f]{16,}$/i.test(a) ? null : a
 }
 
 /** The node's page on mempool.space (opened by the visitor on purpose); only for a well-formed node key. */
@@ -96,4 +108,11 @@ export function lnHostsLead(h: LnHosts): { n: number; rest: string } | null {
   const top = h.top[0]
   if (!top || h.mints <= 0) return null
   return { n: top.mints, rest: `of ${h.mints} on ${hostLabel(top.org, top.asn)}` }
+}
+
+/** "42 online mints, test mints left out." (X4, 2026-12-22: the three tabs under it name what is counted.) */
+export function runDescText(live: number | undefined, online: number | undefined): string {
+  if (live === undefined) return 'Online mints, test mints left out.'
+  const tests = online === undefined ? 0 : online - live
+  return `${live} online ${live === 1 ? 'mint' : 'mints'}${tests > 0 ? ', test mints left out' : ''}.`
 }

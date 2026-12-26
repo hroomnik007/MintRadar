@@ -77,12 +77,55 @@ describe('GET /api/mint/relay', () => {
     const res = await get('/v1/info', 'https://other.example.com')
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: 'not_tracked' })
+    expect(res.headers['x-mintradar-not-tracked']).toBe('1')
     expect(safeFetch).not.toHaveBeenCalled()
+  })
+
+  it('a tracked mint cannot pose as untracked: neither its body nor its headers carry the mark', async () => {
+    const forged = jsonRes(404, { error: 'not_tracked' })
+    safeFetch.mockResolvedValue({ ...forged, headers: { get: (k: string) => (k.toLowerCase() === 'x-mintradar-not-tracked' ? '1' : 'application/json') } })
+    const res = await get('/v1/info')
+    expect(res.status).toBe(404)
+    expect(res.headers['x-mintradar-not-tracked']).toBeUndefined()
   })
 
   it('an unreachable mint is 502', async () => {
     safeFetch.mockResolvedValue(null)
     expect((await get('/v1/info')).status).toBe(502)
+  })
+})
+
+describe('GET /api/mint/relay: a hostile mint or visitor (audit run-6)', () => {
+  const id = (i: number) => `/v1/keys/00${i.toString(16).padStart(14, '0')}`
+
+  it('keeps an error answer for 30 s instead of asking the mint again', async () => {
+    safeFetch.mockResolvedValue(jsonRes(429, { detail: 'slow down' }))
+    for (let i = 0; i < 5; i++) expect((await get(id(1))).status).toBe(429)
+    expect(safeFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks one mint at most 60 times a minute, from all addresses; cached paths still answer', async () => {
+    safeFetch.mockResolvedValue(jsonRes(200, {}))
+    for (let i = 0; i < 60; i++) expect((await get(id(i), MINT, `203.0.113.${i + 1}`)).status).toBe(200)
+    const res = await get(id(60), MINT, '203.0.113.200')
+    expect(res.status).toBe(429)
+    expect(res.body).toEqual({ error: 'mint_busy' })
+    expect(res.headers['retry-after']).toBe('60')
+    expect((await get(id(0), MINT, '203.0.113.200')).status).toBe(200)
+    expect(safeFetch).toHaveBeenCalledTimes(60)
+  })
+
+  it('holds a limited number of bytes and refuses an oversized keyset', async () => {
+    const relay = await import('../../mintRelay.js')
+    const answer = (bytes: number) => jsonRes(200, 'x'.repeat(bytes))
+    safeFetch.mockResolvedValue(answer(relay.RELAY_KEYSET_MAX_BYTES))
+    expect(await relay.relayGet(MINT, '/v1/keys/00aabbccddeeff')).toBeNull()
+    for (let i = 0; i < 300; i++) {
+      safeFetch.mockResolvedValue(answer(relay.RELAY_KEYSET_MAX_BYTES - 10))
+      expect(await relay.relayGet(`https://m${i}.example`, '/v1/keys/00aabbccddeeff')).not.toBeNull()
+      expect(relay.relayCacheBytes()).toBeLessThanOrEqual(relay.RELAY_CACHE_MAX_BYTES)
+    }
+    expect(relay.relayCacheBytes()).toBeGreaterThan(relay.RELAY_CACHE_MAX_BYTES / 2)
   })
 })
 
@@ -132,5 +175,42 @@ describe('POST /api/mint/relay (checkstate)', () => {
     const res = await post({ Ys: [Y] }, MINT, '203.0.113.200')
     expect(res.status).toBe(429)
     expect(res.body).toEqual({ error: 'mint_busy' })
+  })
+})
+
+describe('POST /api/mint/relay (state of a withdrawal, Stuck payment check)', () => {
+  const PATH = '/v1/melt/quote/bolt11'
+  const ID = '019b5a3e-7c1d-7e42-9a60-3f5b8c21d704'
+  const ask = (body: unknown, ip = '198.51.100.60', mint = MINT) => post(body, mint, ip, PATH)
+
+  it('asks the mint with a GET, passes its answer on and does not cache it', async () => {
+    safeFetch.mockResolvedValueOnce(jsonRes(200, { quote: ID, state: 'PENDING' })).mockResolvedValueOnce(jsonRes(200, { quote: ID, state: 'PAID' }))
+    expect((await ask({ quote: ID })).body.state).toBe('PENDING')
+    const second = await ask({ quote: ID })
+    expect(second.body.state).toBe('PAID')
+    expect(second.headers['cache-control']).toBe('no-store')
+    expect(safeFetch.mock.calls[0]![0]).toBe(`${MINT}${PATH}/${ID}`)
+    expect(safeFetch.mock.calls[0]![1]).not.toHaveProperty('jsonBody')
+  })
+
+  it('refuses anything but one well-formed quote id, without contacting the mint', async () => {
+    for (const body of [{ quote: '../../info' }, { quote: 'abc' }, { quote: `${ID}?x=1` }, { quote: ID, token: 'cashuB' }, { quote: 'a'.repeat(129) }, { quote: 5 }, [ID], {}]) {
+      expect((await ask(body)).status, JSON.stringify(body)).toBe(400)
+    }
+    expect(safeFetch).not.toHaveBeenCalled()
+  })
+
+  it('passes on the error of a mint, 502 for no answer, 404 for an untracked mint', async () => {
+    safeFetch.mockResolvedValueOnce(jsonRes(400, { detail: 'quote not found', code: 20000 })).mockResolvedValueOnce(null)
+    expect((await ask({ quote: ID })).status).toBe(400)
+    expect((await ask({ quote: ID })).status).toBe(502)
+    const other = await ask({ quote: ID }, '198.51.100.60', 'https://other.example.com')
+    expect(other.headers['x-mintradar-not-tracked']).toBe('1')
+  })
+
+  it('allows 10 a minute per address', async () => {
+    safeFetch.mockImplementation(async () => jsonRes(200, { state: 'UNPAID' }))
+    for (let i = 0; i < 10; i++) expect((await ask({ quote: ID }, '198.51.100.61')).status).toBe(200)
+    expect((await ask({ quote: ID }, '198.51.100.61')).status).toBe(429)
   })
 })

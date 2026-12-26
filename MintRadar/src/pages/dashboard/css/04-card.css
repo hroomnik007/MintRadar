@@ -20,12 +20,12 @@
 
 /* Offline (24h+) state. No whole-card opacity: it dimmed text below WCAG AA and, together with the
    entry animation's `opacity: 1` fill (which overrides it), never rendered consistently anyway.
-   The card gets a quieter surface + hairline border, text keeps full opacity, and only the
+   The card gets a surface darker than a live card (U1, 2026-12-22: it was the brighter one) + hairline border, text keeps full opacity, and only the
    decorative parts (avatar, chips) are muted. Every colour derives from tokens via color-mix so a
-   palette change carries over. Measured: text >= 4.5:1, score >= 3:1, card vs page >= 1.31:1. */
+   palette change carries over. Measured: text >= 4.5:1, score >= 3:1; the border, not the fill, sets the card off the page. */
 .mint-card.offline {
-  background: color-mix(in srgb, var(--surface-card) 72%, var(--bg));
-  border-color: color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(in srgb, var(--bg2) 45%, var(--bg));
+  border-color: color-mix(in srgb, var(--text) 14%, transparent);
 }
 .mint-card.offline .card-name { color: var(--text2); }
 .mint-card.offline .card-avatar-offline { opacity: 0.55; filter: grayscale(0.6); }
@@ -70,7 +70,7 @@
 }
 
 .card-name {
-  font-size: 17px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--t1);
   line-height: 1.2;
@@ -313,8 +313,8 @@
 }
 
 .card-reliability-score {
-  font-size: 32px;
-  font-weight: 700;
+  font-size: var(--fs-xl);
+  font-weight: 680;
   line-height: 1;
   font-family: var(--font-mono-data);
 }
@@ -352,7 +352,7 @@
    the left, the Reliability column flush right. No stacking of Reliability above latency. */
 @media (max-width: 600px) {
   .card-reliability { min-width: 64px; }
-  .card-reliability-score { font-size: 26px; }
+  .card-reliability-score { font-size: var(--fs-xl); }
 }
 
 .latency-block {
@@ -403,8 +403,8 @@
 }
 
 .latency-value {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: var(--fs-md);
+  font-weight: 680;
   color: var(--t1);
   line-height: 1;
   font-family: var(--font-mono-data);
@@ -417,7 +417,7 @@
   margin-left: 3px;
 }
 
-.latency-value.muted { color: var(--t3); font-size: 17px; }
+.latency-value.muted { color: var(--t3); font-size: var(--fs-md); }
 
 /* "· Nuremberg" — makes clear the value is a measurement from our probe
    server, not a property of the mint itself (same framing as the Stats
@@ -429,10 +429,7 @@
   color: var(--t3);
 }
 
-/* Watchlist-only footer strip: divider, "NOTIFY" label, two toggle pills ("Goes down", "Goes up").
-   Rendered by NotifyStrip (Watchlist cards only). Pills are 26px visible with a 44px touch target
-   through an invisible ::before; width never changes between states (the check/spinner slot is
-   always reserved). */
+/* The alert switches of a Watchlist card (WatchAlerts in NotifyStrip.tsx); sizes are in Watchlist.css. */
 .notify-strip {
   margin-top: 8px;
   padding-top: 8px;
@@ -443,59 +440,6 @@
   align-items: center;
   gap: 6px;
 }
-.notify-strip-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-right: auto;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.07em;
-  color: var(--text2);
-  font-family: var(--font-mono);
-}
-.notify-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 9px;
-  box-sizing: border-box;
-  background: transparent;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  color: var(--text2);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  font-family: var(--font-body);
-  white-space: nowrap;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background var(--transition), border-color var(--transition), color var(--transition);
-}
-.notify-pill:hover { border-color: var(--text3); }
-.notify-pill:disabled { cursor: progress; }
-.notify-pill.on {
-  background: var(--accent-dim);
-  border-color: var(--accent-brd);
-  color: var(--accent);
-}
-.notify-pill.on:hover { border-color: var(--accent); }
-.notify-pill:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.notify-pill-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 10px;
-  height: 10px;
-  /* An empty box while off, a filled one with the tick while on: without it an off pill looked like a plain label. */
-  box-sizing: content-box;
-  padding: 1px;
-  border: 1px solid var(--text3);
-  border-radius: 3px;
-}
-.notify-pill.on .notify-pill-icon { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .notify-spinner {
   width: 9px;
   height: 9px;
@@ -513,8 +457,4 @@
   color: var(--amber);
 }
 .notify-strip-msg:empty { display: none; }
-/* Touch: visible height stays 26px; an invisible extension (10px above/below the 24px padding box inside the 1px border) brings the target to 44px. */
-@media (pointer: coarse), (max-width: 600px) {
-  .notify-pill::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
-}
 
