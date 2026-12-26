@@ -12,6 +12,7 @@ test('Wallets page lists wallets and no longer includes eNuts', async ({ page })
   await expect(page.getByText('eNuts', { exact: true })).toHaveCount(0)
   await expect(page.locator('.wallet-card', { hasText: 'Macadamia' })).toHaveCount(1)
   await expect(page.locator('.wallet-card', { hasText: 'Agicash' })).toHaveCount(1)
+  await expect(page.locator('.wallet-card', { hasText: 'Bey Wallet' }).locator('.wallet-platforms')).toHaveText('Android')
 })
 
 test('Nutshell lives in a "Run your own mint" subsection, not the main wallet grid', async ({ page }) => {
@@ -20,9 +21,9 @@ test('Nutshell lives in a "Run your own mint" subsection, not the main wallet gr
   await page.goto('/wallets')
   await page.waitForSelector('.wallet-card')
 
-  // Main grid: 10 consumer wallets (0xChat added 2026-12-16), no Nutshell, no point-of-sale app.
+  // Main grid: 11 consumer wallets (0xChat added 2026-12-16, Bey Wallet 2026-12-26), no Nutshell, no point-of-sale app.
   const mainGrid = page.locator('.wallets-grid').first()
-  await expect(mainGrid.locator('.wallet-card')).toHaveCount(10)
+  await expect(mainGrid.locator('.wallet-card')).toHaveCount(11)
   await expect(mainGrid.locator('.wallet-card', { hasText: 'Numo' })).toHaveCount(0)
   await expect(page.locator('.wallets-merchants .wallets-selfhost-row dt')).toHaveText(['Numo'])
   await expect(page.getByTestId('wallets-nostr-note')).toContainText('NIP-60')

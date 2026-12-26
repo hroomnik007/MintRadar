@@ -1,6 +1,7 @@
 // Where each wallet shows the quote ID of a Lightning withdrawal (Stuck payment check on Tools). Read in the wallets'
 // public source code on 2026-12-26, not tried in the apps; names are the English ones on the wallet's own screen.
 export const QUOTE_ID_STEPS: readonly { wallet: string; steps: string }[] = [
+  { wallet: 'Bey Wallet', steps: 'Open the payment, then its menu and Technical details. Copy Quote ID.' },
   { wallet: 'Cashu.me app', steps: 'Open the payment, then Details. Copy Quote ID.' },
   { wallet: 'Linky', steps: 'Open the unfinished payment. Copy Mint quote ID under Technical details.' },
   { wallet: 'Macadamia', steps: 'Open the payment, then Show details. Copy Quote ID.' },
