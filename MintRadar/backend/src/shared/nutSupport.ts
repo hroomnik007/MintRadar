@@ -50,3 +50,11 @@ export function offeredNutKeys(nuts: Record<string, unknown> | null | undefined)
 export function mintOffersNut(nuts: Record<string, unknown> | null | undefined, key: string): boolean {
   return nuts != null && isNutOffered(nuts[key])
 }
+
+/**
+ * True unless the mint switched off deposits (NUT-04) or withdrawals (NUT-05) with `disabled: true`: a recommendation
+ * condition (methodology 19). Unknown `nuts`, or a NUT that is not listed at all, is not a switch-off and passes.
+ */
+export function depositsAndWithdrawalsOn(nuts: Record<string, unknown> | null | undefined): boolean {
+  return !isNutDisabled(nuts?.['4']) && !isNutDisabled(nuts?.['5'])
+}

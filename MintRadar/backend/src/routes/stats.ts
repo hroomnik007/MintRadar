@@ -2,7 +2,7 @@
 import { Router } from 'express'
 import { type Request, type Response } from 'express'
 import { pool } from '../db.js'
-import { isNutOffered } from '../shared/nutSupport.js'
+import { isNutOffered, depositsAndWithdrawalsOn } from '../shared/nutSupport.js'
 import { MINT_ADVERTISED_NUT_KEYS, isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '../shared/reliabilityScore.js'
 import { computeReliabilityMovers, type MintScoreSnapshot } from '../reliabilityMovers.js'
 import { isTestMint } from '../testMints.js'
@@ -121,6 +121,8 @@ export async function computeStats(): Promise<object> {
     // A month without long downtime (methodology 7): at least MIN_RECOMMENDATION_UPTIME_30D_PCT of the probes of
     // the last 30 days succeeded. Unknown (no figure stored yet) is not recommended.
     .filter(r => hasSteadyUptime(r.uptime_30d_pct == null ? null : Number(r.uptime_30d_pct)))
+    // Deposits and withdrawals both on (methodology 19): a mint nobody can pay into or out of is no recommendation.
+    .filter(r => depositsAndWithdrawalsOn(r.nuts_limits))
     .sort((a, b) => (b.last_reliability_score as number) - (a.last_reliability_score as number))
     .slice(0, 5)
     .map(r => ({ url: r.url, name: publicMintName(r.name, r.url).name, reliabilityScore: r.last_reliability_score as number }))

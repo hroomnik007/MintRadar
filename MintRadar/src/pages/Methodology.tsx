@@ -327,7 +327,7 @@ export default function Methodology() {
               recommendation (the top lists and the wallet API&apos;s <code>eligibleForRecommendation</code>) only when it
               was first seen at least {M.recommendation.minAgeDays} days ago, is online, has a score, was probed within the last{' '}
               {M.recommendation.maxProbeAgeHours} hours and had at least {M.recommendation.minUptime30dPct} % uptime in the
-              last {M.uptime.windowDays} days. The score describes mostly how a mint runs now; a recommendation also asks
+              last {M.uptime.windowDays} days, and has not switched off deposits or withdrawals. The score describes mostly how a mint runs now; a recommendation also asks
               for a month without long downtime.
             </li>
             <li><strong>Test mints are never recommended.</strong> Mints on MintRadar&apos;s manual test-mint list are marked and excluded.</li>

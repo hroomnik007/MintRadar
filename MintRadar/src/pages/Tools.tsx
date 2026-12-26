@@ -19,6 +19,7 @@ import { PageHead } from '@/components/layout/PageHead'
 import { QrCode, Copy, Check, ShieldCheck, Zap, KeyRound, Lock, Satellite, ChevronDown, Search, LoaderCircle, TriangleAlert, ExternalLink, type LucideIcon } from 'lucide-react'
 import { isTestMint } from '@/constants/testMints'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
+import { depositsAndWithdrawalsOn } from '@/utils/nutSupport'
 import { isEligibleForRecommendation, hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
 import { weightsFor, reviewsScore, latencyPart, softwarePreferenceCredit, whyBestReasons, whyBestText, type WizardCheck, type SizeOption, type WizardParts } from '@/utils/wizardScoring'
 import { softwareChoices, rankWizardRecs, matchesPreferredSoftware, wizardReasonText, reasonMentionsLatency, latencyLimitNote, latencyLimitEmptyText, LATENCY_LIMITS, type LatencyLimit } from '@/utils/wizardPick'
@@ -825,6 +826,8 @@ function BestMintWizard({ knownMints, list, onRetry }: { knownMints: KnownMint[]
       // the last 30 days succeeded, the same rule as the wallet API's eligibleForRecommendation. The unrounded share:
       // the whole-percent uptimePct30d would let 94.5 % pass as 95 %.
       .filter(m => hasSteadyUptime(m.uptimePct30dExact))
+      // A mint that switched deposits or withdrawals off is no place to start, whatever priorities are chosen (methodology 19).
+      .filter(m => depositsAndWithdrawalsOn(m.nutsLimits))
       // A mint that doesn't issue this unit can't serve the user at all, so it
       // is dropped before scoring rather than ranked and then explained away.
       .filter(m => (m.units ?? []).includes(selectedUnit))

@@ -1,5 +1,6 @@
-import { reviewSurgeText, sameOperatorText, TEST_MINT_TEXT, failedPayoutsPillText, failedPayoutsTooltip } from '@/utils/tooltipTexts'
+import { reviewSurgeText, sameOperatorText, TEST_MINT_TEXT, failedPayoutsPillText, failedPayoutsTooltip, WITHDRAWALS_OFF_LABEL, WITHDRAWALS_OFF_TEXT } from '@/utils/tooltipTexts'
 import { cardFailedPayouts } from '@/utils/mintFormatting'
+import { isNutDisabled } from '@/utils/nutSupport'
 import { lazy, Suspense, useState, type CSSProperties, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
@@ -103,14 +104,19 @@ export function MintCard({
   // No score on an offline mint is said as such, not "yet", which read as a new mint on long-tracked ones (2026-12-13 review, U3).
   const scoreWord = score == null ? (isOnline ? 'No score yet' : 'No score while offline') : score >= SCORE_BAND_HIGH ? 'High' : score >= SCORE_BAND_MODERATE ? 'Moderate' : 'Low'
   const units = mint.units && mint.units.length > 0 ? sortUnits(mint.units).join(', ') : null
+  // Withdrawals switched off (2026-12-26, owner): "Online" alone hid it until the mint was opened. The foot has room for one
+  // warning, and this one matters more than past failed swaps, so it replaces that pill.
+  const withdrawalsOff = isOnline && isNutDisabled(mint.nutsLimits?.['5'])
+  // "LN in" beside "Withdrawals off" says the same thing twice and pushed the units into an ellipsis.
   // "LN" as such since 2026-12-14 (owner: wallet users know it, and the failed-payouts pill needs the room).
-  const lightningText = lightningLabel
-  const failedPayouts = cardFailedPayouts(mint)
+  const lightningText = withdrawalsOff ? null : lightningLabel
+  const failedPayouts = withdrawalsOff ? null : cardFailedPayouts(mint)
   const payoutText = failedPayouts ? failedPayoutsPillText(failedPayouts.blamed, failedPayouts.kind) : null
   const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
   const lowUptime24h = isUptime30dLow(uptime24h)
   // "Archived" is the state word of the foot; it had a pill with the same word beside it until 2026-12-22 (U1).
-  const stateBadge = isNew && !(isArchived && !isOnline) ? (
+  // No "New" beside "Withdrawals off" either: three words and two units do not fit a narrow foot.
+  const stateBadge = isNew && !withdrawalsOff && !(isArchived && !isOnline) ? (
     <span className="card-pill card-hdr-badge card-hdr-new" style={{ fontWeight: 600, color: 'color-mix(in srgb, var(--amber) 80%, var(--text))', background: 'var(--amber-soft)', border: '1px solid var(--amber-soft-strong)' }}>New</span>
   ) : null
   const hasBadges = stateBadge !== null || isTestMint(mint.url) || (sameOperatorUrls?.length ?? 0) > 0
@@ -217,6 +223,11 @@ export function MintCard({
           />
           <span className="card-state-word" style={isOfflineDegraded && !isArchived ? { color: 'color-mix(in srgb, var(--red) 65%, var(--text))', fontWeight: 600 } : undefined}>{statusWord}</span>
         </span>
+        {withdrawalsOff && (
+          <InfoTooltip width={240} text={WITHDRAWALS_OFF_TEXT}>
+            <span className="card-off-pill">{WITHDRAWALS_OFF_LABEL}</span>
+          </InfoTooltip>
+        )}
         {/* State and identity badges sit in the foot, so a badge never makes one card taller than the next. */}
         {hasBadges && <span className="card-pills">{stateBadge}{reliabilityBadges}</span>}
         {(units || lightningText) && (

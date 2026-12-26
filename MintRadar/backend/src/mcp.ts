@@ -83,10 +83,10 @@ const walletMintsOf = (snap: Snapshot): Array<{ row: KnownMintLike; mint: Wallet
     mint: toWalletMint(row, snap.computedAt, snap.reviewFallback?.get(row.url), snap.walletExtra?.get(row.url)),
   }))
 
-// ── recommend_mints: the four checks of the Stats Top five plus no blamed test swap, on the server's data ─────────
+// ── recommend_mints: the five checks of the Stats Top five plus no blamed test swap, on the server's data ─────────
 // (The /reliable page that first used these checks was removed on 2026-12-14; this tool keeps them.)
 
-export type ReliableCheck = 'fresh' | 'age' | 'uptime' | 'notTest' | 'noBlamed'
+export type ReliableCheck = 'fresh' | 'age' | 'uptime' | 'notTest' | 'noBlamed' | 'switchedOn'
 
 /** Test swaps blamed on the mint in its fresh (≤ 7 days) 7-day window, both audits (auditBoth.ts); null when none or no fresh data. */
 function blamedSwaps(row: KnownMintLike, now: number): { blamed: number; total: number } | null {
@@ -107,6 +107,7 @@ export function failedChecks(row: KnownMintLike, mint: WalletMint, exactUptime30
   if (!hasSteadyUptime(exactUptime30d)) out.push('uptime')
   if (mint.isTest) out.push('notTest')
   if (blamedSwaps(row, now) !== null) out.push('noBlamed')
+  if (mint.mintDisabled === true || mint.meltDisabled === true) out.push('switchedOn')
   return out
 }
 
@@ -122,6 +123,8 @@ export function checkText(check: ReliableCheck, row: KnownMintLike, mint: Wallet
       ? `No 30-day uptime yet, needs ${MIN_RECOMMENDATION_UPTIME_30D_PCT} %`
       : `Uptime ${mint.uptime30dPct} % over 30 days, needs ${MIN_RECOMMENDATION_UPTIME_30D_PCT} %`
     case 'notTest': return 'A test mint'
+    case 'switchedOn': return mint.mintDisabled === true && mint.meltDisabled === true ? 'Deposits and withdrawals are switched off'
+      : mint.meltDisabled === true ? 'Withdrawals are switched off' : 'Deposits are switched off'
     case 'noBlamed': {
       const f = blamedSwaps(row, now)
       return f ? `${f.blamed} of ${f.total} test swaps failed on the mint's side in 7 days (cashu.info and IMF)` : ''
@@ -153,6 +156,7 @@ export function recommendMints(snap: Snapshot, args: { unit?: string; limit: num
       `Tracked for ${MIN_RECOMMENDATION_AGE_DAYS} days or more`,
       `Uptime ${MIN_RECOMMENDATION_UPTIME_30D_PCT} % or more over 30 days`,
       'Not a test mint',
+      'Deposits and withdrawals not switched off by the operator',
       `No test swap failed on the mint's side in ${AUDIT_MAX_AGE_HOURS / 24} days (cashu.info and IMF data)`,
     ],
     recommended: pass.slice(0, args.limit).map(mintSummary),
