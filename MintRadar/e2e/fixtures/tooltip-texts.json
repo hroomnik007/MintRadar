@@ -1071,49 +1071,69 @@
     ],
     "triggers": 4
   },
+  "tools-payment-request@1440": {
+    "texts": [
+      "Decoded in your browser. Nothing you paste here is sent anywhere.",
+      "MintRadar"
+    ],
+    "triggers": 1
+  },
+  "tools-payment-request@390": {
+    "texts": [
+      "Decoded in your browser. Nothing you paste here is sent anywhere.",
+      "MintRadar"
+    ],
+    "triggers": 1
+  },
+  "tools-stuck-payment@1440": {
+    "texts": [
+      "MintRadar",
+      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer."
+    ],
+    "triggers": 1
+  },
+  "tools-stuck-payment@390": {
+    "texts": [
+      "MintRadar",
+      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer."
+    ],
+    "triggers": 1
+  },
   "tools-token-test-mint@1440": {
     "texts": [
       "Checks each proof's signature proof (NUT-12 DLEQ), when it has one. A pass means this mint signed it. It does not show the token is unspent or the mint is reliable.",
-      "Decoded in your browser. Nothing you paste here is sent anywhere.",
       "Decoded in your browser. Our server never sees the token; checking it contacts only the mint named in it.",
       "MintRadar",
       "Not for real funds — for testing and development only",
-      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer.",
       "The mint's input fee for swapping all of this token's coins, as its keysets state it: the per-coin fees added up and rounded up to a whole unit.",
       "“Check if spent” asks the mint whether these coins were redeemed; the mint will see that you checked. Open in cashu.me puts the token in the link; the wallet may keep it in its history."
     ],
-    "triggers": 7
+    "triggers": 5
   },
   "tools-token-test-mint@390": {
     "texts": [
       "Checks each proof's signature proof (NUT-12 DLEQ), when it has one. A pass means this mint signed it. It does not show the token is unspent or the mint is reliable.",
-      "Decoded in your browser. Nothing you paste here is sent anywhere.",
       "Decoded in your browser. Our server never sees the token; checking it contacts only the mint named in it.",
       "MintRadar",
       "Not for real funds — for testing and development only",
-      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer.",
       "The mint's input fee for swapping all of this token's coins, as its keysets state it: the per-coin fees added up and rounded up to a whole unit.",
       "“Check if spent” asks the mint whether these coins were redeemed; the mint will see that you checked. Open in cashu.me puts the token in the link; the wallet may keep it in its history."
     ],
-    "triggers": 7
+    "triggers": 5
   },
-  "tools@1440": {
+  "tools-token@1440": {
     "texts": [
-      "Decoded in your browser. Nothing you paste here is sent anywhere.",
       "Decoded in your browser. Our server never sees the token; checking it contacts only the mint named in it.",
-      "MintRadar",
-      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer."
+      "MintRadar"
     ],
-    "triggers": 3
+    "triggers": 1
   },
-  "tools@390": {
+  "tools-token@390": {
     "texts": [
-      "Decoded in your browser. Nothing you paste here is sent anywhere.",
       "Decoded in your browser. Our server never sees the token; checking it contacts only the mint named in it.",
-      "MintRadar",
-      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer."
+      "MintRadar"
     ],
-    "triggers": 3
+    "triggers": 1
   },
   "wallets@1440": {
     "texts": [

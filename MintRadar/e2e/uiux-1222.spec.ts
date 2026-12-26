@@ -70,9 +70,10 @@ test('the login dialog darkens the page without a blur', async ({ page }) => {
 })
 
 test('fields and radio rows have the 3.3:1 outline, buttons keep theirs', async ({ page }) => {
-  await open(page, 1440, 900, '/tools')
+  await open(page, 1440, 900, '/tools#token')
   const line = 'rgba(255, 255, 255, 0.36)'
   await expect(page.locator('.token-input')).toHaveCSS('border-top-color', line)
+  await page.getByTestId('tool-pick-pick').click()
   await expect(page.locator('.wizard-opt-radio:not(.active)').first()).toHaveCSS('border-top-color', line)
   await page.goto('/')
   await expect(page.locator('.search-input')).toHaveCSS('border-top-color', line)

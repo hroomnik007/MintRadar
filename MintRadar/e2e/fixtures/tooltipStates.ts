@@ -224,16 +224,18 @@ export const TOOLTIP_STATES: TooltipState[] = [
       return true
     },
   },
-  // Waits for the inspectors: the page is lazy-loaded and its three title ⓘ are its only triggers.
-  page_('tools', '/tools', async p => { await expect(p.getByRole('button', { name: 'Where the payment request goes' })).toBeVisible() }),
+  // One tool is open at a time (2026-12-26); each inspector's title ⓘ is its only trigger.
+  page_('tools-token', '/tools#token', async p => { await expect(p.getByRole('button', { name: 'Where the token goes' })).toBeVisible() }),
+  page_('tools-stuck-payment', '/tools#stuck-payment', async p => { await expect(p.getByRole('button', { name: 'Where the quote ID goes' })).toBeVisible() }),
+  page_('tools-payment-request', '/tools#payment-request', async p => { await expect(p.getByRole('button', { name: 'Where the payment request goes' })).toBeVisible() }),
   {
     id: 'tools-token-test-mint',
     run: async page => {
       await installTooltipMocks(page)
       // Inspect moves the page to the result (2026-11-28); without motion the move is instant, so a tap never lands mid-scroll.
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.goto('/tools')
-      await page.locator('textarea').first().fill(makeCashuTokenV4(TEST_MINT, [8, 4, 2, 1]))
+      await page.goto('/tools#token')
+      await page.locator('.token-input').fill(makeCashuTokenV4(TEST_MINT, [8, 4, 2, 1]))
       const inspect = page.getByRole('button', { name: /Inspect token|Inspecting|Verifying with mint/ })
       await inspect.click()
       // The result (and the tooltips in it) only exists once the inspection answered and the verification step ended.

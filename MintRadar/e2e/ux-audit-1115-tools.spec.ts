@@ -11,7 +11,7 @@ async function openTools(page: Page, size: [number, number] = [1280, 900]) {
   await mockRelays(page)
   await installApiMocks(page)
   await page.setViewportSize({ width: size[0], height: size[1] })
-  await page.goto('/tools')
+  await page.goto('/tools#token')
   await expect(page.locator('.tool-title', { hasText: 'Token inspector' })).toBeVisible()
 }
 

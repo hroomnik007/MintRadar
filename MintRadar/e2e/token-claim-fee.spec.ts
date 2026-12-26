@@ -12,7 +12,7 @@ async function inspect(page: Page, token: string) {
   await mockRelays(page)
   await installApiMocks(page)
   await resize(page, 1280, 900)
-  await page.goto('/tools')
+  await page.goto('/tools#token')
   await page.locator('.token-input').fill(token)
   await page.getByRole('button', { name: /Inspect token/ }).click()
   await expect(page.getByTestId('token-sig-chip')).not.toHaveText('Checking signatures…', { timeout: 15_000 })

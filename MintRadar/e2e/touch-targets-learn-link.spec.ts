@@ -81,26 +81,21 @@ for (const width of [360, 390]) {
     })
 
     test('Tools: the ⓘ buttons are 44 x 44 and a tap at the edge of the band opens the note', async ({ page }) => {
-      await page.goto('/tools')
-      const sel = 'button.info-tooltip:not(.info-tooltip--chip)'
-      await expect(page.locator(sel).first()).toBeVisible()
-      const n = await page.locator(sel).count()
-      expect(n).toBeGreaterThanOrEqual(2)
-      for (let i = 0; i < n; i++) {
-        if (!(await page.locator(sel).nth(i).isVisible())) continue
-        const r = await hitRect(page, sel, i)
-        const label = await page.locator(sel).nth(i).getAttribute('aria-label')
-        expect(r.w, `${label} width`).toBeGreaterThanOrEqual(44)
-        expect(r.h, `${label} height`).toBeGreaterThanOrEqual(44)
-        expect(r.covers, `${label} covers`).toEqual([])
+      // One tool is open at a time (2026-12-26): each inspector's title ⓘ, which must also stay clear of the closing chevron.
+      for (const tool of ['token', 'stuck-payment', 'payment-request']) {
+        await page.goto('/tools')
+        await page.getByTestId(`tool-pick-${tool}`).click()
+        const sel = `#${tool} button.info-tooltip:not(.info-tooltip--chip)`
+        await expect(page.locator(sel)).toBeVisible()
+        const r = await hitRect(page, sel, 0)
+        expect(r.w, `${tool} width`).toBeGreaterThanOrEqual(44)
+        expect(r.h, `${tool} height`).toBeGreaterThanOrEqual(44)
+        expect(r.covers, `${tool} covers`).toEqual([])
+        const b = (await page.locator(sel).boundingBox())!
+        await page.touchscreen.tap(b.x + b.width / 2 + 20, b.y + b.height / 2) // 20px right of the centre: outside the 27px button, inside the band
+        await expect(page.getByRole('tooltip')).toBeVisible()
+        expect(await noHorizontalScroll(page)).toBe(true)
       }
-      const first = page.locator(sel).first()
-      // The loop scrolled down to the last ⓘ (the Stuck payment check made the page longer): bring the first one back.
-      await first.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-      const b = (await first.boundingBox())!
-      await page.touchscreen.tap(b.x + b.width / 2 + 20, b.y + b.height / 2) // 20px right of the centre: outside the 27px button, inside the band
-      await expect(page.getByRole('tooltip')).toBeVisible()
-      expect(await noHorizontalScroll(page)).toBe(true)
     })
 
     test('Home: the card ☆ and ⇄ are at least 44 x 44, do not overlap each other and leave the card name alone', async ({ page }) => {

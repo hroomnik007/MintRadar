@@ -98,19 +98,26 @@ for (const phone of PHONES) {
     test(`tools: the Token inspector result and the Payment request result have no HTML text below ${MIN_TEXT_PX}px`, async ({ page }) => {
       await page.setViewportSize(phone)
       await loadRoute(page, AUDIT_ROUTES.find(r => r.id === 'tools')!)
+      const scan = async (what: string) => {
+        await layoutReady(page)
+        const { examined, small } = await page.evaluate(scanText, MIN_TEXT_PX)
+        expect(examined, `${what} was scanned`).toBeGreaterThan(20)
+        expect(small, `${what} text below ${MIN_TEXT_PX}px`).toEqual([])
+      }
+      // One tool is open at a time (2026-12-26): each result is scanned while its tool is open.
+      await page.getByTestId('tool-pick-token').click()
       // A test mint: its chip is part of the result and carries its own size.
       await page.locator('.token-input').fill(makeCashuToken('https://testnut.cashu.space', [21], 'sat', 'a memo'))
       await page.getByRole('button', { name: 'Inspect token' }).click()
       await expect(page.locator('.token-details')).toBeVisible()
       await expect(page.locator('.token-verify-result').first()).toBeVisible()
       await expect(page.locator('.token-test-mint-badge')).toBeVisible()
+      await scan('Token inspector result')
+      await page.getByTestId('tool-pick-payment-request').click()
       await page.getByRole('textbox', { name: 'Payment request' }).fill(new PaymentRequest([{ type: PaymentRequestTransportType.POST, target: 'https://pay.example.com/cb' }], 'r1', 5, 'sat', [MOCK_MINTS[0]!.url, 'https://stranger.example'], 'd', true).toEncodedCreqA())
       await page.getByRole('button', { name: 'Inspect request' }).click()
       await expect(page.getByTestId('pr-result')).toBeVisible()
-      await layoutReady(page)
-      const { examined, small } = await page.evaluate(scanText, MIN_TEXT_PX)
-      expect(examined, 'tools result was scanned').toBeGreaterThan(30)
-      expect(small, `tools result text below ${MIN_TEXT_PX}px`).toEqual([])
+      await scan('Payment request result')
     })
 
     // The "Show details" button went with the 2026-11-19 redesign: the factors are on the page; their ⓘ are 24 x 24.

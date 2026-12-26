@@ -4,15 +4,18 @@
 
 ## Page layout and shared controls
 
-- **Columns (owner, review 2026-12-19: "Find a mint for me" first at every width):** desktop (>=901px) left column = Best mint for me (`#pick`); right column `.tools-col` (flex column) = Token inspector (`#token`), then Stuck payment check (`#stuck-payment`, 2026-12-26), then Payment request inspector (`#payment-request`). Grid `align-items: start` (natural card heights, no stretching). DOM order is `#pick`, `#token`, `#stuck-payment`, `#payment-request` on every width (no CSS `order`).
-- **Phone/tablet (<=900px, one column, M10):** the same order as the DOM (`.tools-col { display: contents }`).
+- **A list and one open tool (owner's choice, 2026-12-26; before, all four cards were on the page at once):** `TOOLS` in `Tools.tsx` is the list, in the order Find a mint for me (`#pick`, open by default), Token inspector (`#token`), Stuck payment check (`#stuck-payment`), Payment request inspector (`#payment-request`). A new tool is one more entry there, plus its row in the grid rules of `Tools.css` (`:nth-of-type`, `repeat(4, auto)`, `grid-row`).
+- **Desktop (>=901px):** the list on the left (340px, one panel drawn by `.tools-grid::before`), the open tool on the right. One tool is always open.
+- **Phone/tablet (<=900px, one column):** every tool is a row; the open one shows its card in place of the row, with a 44px chevron at its top right that closes it (then no tool is open). Opening a tool scrolls to it when it would be out of view (`revealResult()`).
+- **One DOM for both:** per tool a `button.tool-pick` (`aria-expanded`, `aria-controls`) followed by its `.tool-anchor`; a closed tool stays mounted with `hidden`, so what was typed or found in it is kept. A test that needs a tool opens it first (`/tools#token`, or a click on `tool-pick-<id>`).
+- **Address:** a click in the list writes `#<id>` with `history.replaceState` (a reload or a copied link opens that tool; Back leaves the page). e2e: `e2e/tools-layout.spec.ts`.
 - **Subtitles (X11, review 2026-12-19):** one short line each ("See the mint, amount and reliability before you redeem it." / "See what it asks for and which mints it accepts."); the formats are named by the field placeholders. The two fields grow with what is pasted (`field-sizing: content`, 84 to 240 px).
 - **Anchor highlight:** the tool a link opens (`#pick`, `#token`, `#stuck-payment`, `#payment-request`) gets `.tool-anchor-hl` for 2.8 s: copper (`--action` border, `--action-soft` ring); its focus ring is copper too (green is the colour of a mint's health).
 - **Primary action** (`.tool-btn-primary`): solid copper; **disabled = faded copper (opacity .45)** as in the mockup (owner's choice over the neutral grey of the 2026-11-15 audit). Styles of the 2026-11-19 redesign are in the "phase 6c" block of `Tools.css`; approved mockups in `~/Claude/refs/mintradar-redesign-1118/tools.html`, `mintradar-tools-mockup-1128`, `mintradar-inspectors-mockup-1128`.
 - **Privacy sentences are tooltips** (owner, 2026-11-28): the ⓘ right after each inspector's title (`TOKEN_PRIVACY_TEXT` "Where the token goes"; `PAYMENT_REQUEST_PRIVACY_TEXT` "Where the payment request goes"); no visible privacy rows. `.tool-title` has a 6 px gap before its ⓘ.
 - **Move to the result** (owner, 2026-11-28): after an "Inspect token" click (only that click, not later updates) and after a payment request is pasted (`onPaste`; typing does not move the page), the page scrolls so the result card / summary (or the request's error) starts 12 px under the sticky navbar, unless its top is already in the upper 55 % of the screen (`utils/revealResult.ts`, `revealTarget()` pure + unit-tested; smooth, instant with reduced motion). e2e: `e2e/tools-reveal-result.spec.ts`.
 - `"→"` arrows are not used on "Find my mint", "Browse tracked mints" or the Learn CTA links.
-- Not done on purpose: a privacy line in the wizard (W4, owner); the page layout stays (L1 A).
+- Not done on purpose: a privacy line in the wizard (W4, owner).
 
 ## Stuck payment check (`StuckPaymentCheck.tsx`, `src/utils/meltQuoteCheck.ts`, `src/utils/bolt11.ts`; owner-approved 2026-12-26)
 
@@ -54,7 +57,7 @@ is only for a list that loaded without units. Pinned by `e2e/uiux-1222.spec.ts`.
 
 - **Units:** only sat, usd, eur and msat (`WIZARD_UNITS` in `utils/wizardUnits.ts`, owner; a mint's own units such as "chf", "chf-employee", TIH are left out; a new currency is added there on purpose), from what online mints advertise, in the order SAT, MSAT, USD, EUR (owner 2026-12-15, review U3: msat beside sat; the cards and the filter keep `sortUnits()` order SAT, USD, EUR, then others); no default (owner 2026-12-23).
 - Currency control: the shared segmented control at the card's width (copper line under the chosen unit; `role="radiogroup"`, `.wizard-unit-seg` / `.wizard-unit-opt`). Mobile tap target: invisible `::before` (4px above/below only) for 44px, so `.wizard-unit-seg` must NOT have `overflow:hidden`.
-- "How much do you plan to keep there?" with radio-like rows (dot, word, amount at the right; copper when chosen). Amounts in words from `SIZE_HINTS` (`Tools.tsx`): "under 10,000 sat", "10,000 to 100,000 sat", "over 100,000 sat"; "under about $10" etc. for msat/EUR/USD. **The non-sat thresholds are approximate on purpose** (no FX rate fetched). A unit not in the table shows no hint. `size` is only a bucket key (weights, gates `ready`); never compared with an amount, converted or sent to the backend.
+- "How much do you plan to keep there?" with radio-like rows (dot, word, amount at the right; copper when chosen); from 1100px the three stand in one row with the amount under the word (its height is kept free, so choosing a currency moves nothing). Amounts in words from `SIZE_HINTS` (`Tools.tsx`): "under 10,000 sat", "10,000 to 100,000 sat", "over 100,000 sat"; "under about $10" etc. for msat/EUR/USD. **The non-sat thresholds are approximate on purpose** (no FX rate fetched). A unit not in the table shows no hint. `size` is only a bucket key (weights, gates `ready`); never compared with an amount, converted or sent to the backend.
 
 ### Priorities and Advanced options
 
