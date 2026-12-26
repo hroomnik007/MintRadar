@@ -1012,10 +1012,13 @@ export default function Dashboard() {
         <div className="dash-actions" role="group" aria-label="Get started">
           {/* P2 (UI/UX review 2026-12-16): they go to another page, so they are links (open in a new tab, copy the address). */}
           <Link className="dash-action dash-action-primary" to="/tools#pick">
-            Find a mint for me
+            <span>Find a mint<span className="dash-action-more"> for me</span></span>
           </Link>
           <Link className="dash-action" to="/tools#token">
-            Inspect a token
+            <span>Inspect <span className="dash-action-more">a </span>token</span>
+          </Link>
+          <Link className="dash-action" to="/tools#stuck-payment">
+            <span>Check <span className="dash-action-more">a stuck </span>payment</span>
           </Link>
         </div>
       </div>

@@ -19,7 +19,11 @@
   (owner, 2026-11-18): "**N of M** mints answered the last check <time> from Nuremberg." (since 2026-11-22 two lines,
   see "Mints page follow-ups") (`.dash-status-btn`, latency note
   `data-testid="dash-latency-note"`). Beside it "Find a mint for me" (copper) and "Inspect a token"; on phones both go under
-  the box as two equal buttons.
+  the box as two equal buttons. (The box went on 2026-12-16.)
+- **Three start actions** (owner, 2026-12-26): "Find a mint for me" (`/tools#pick`), "Inspect a token" (`/tools#token`),
+  "Check a stuck payment" (`/tools#stuck-payment`) in one row. Up to 600px the labels shorten to "Find a mint", "Inspect
+  token", "Check payment" (`.dash-action-more` is hidden, so the accessible name is the visible label) and stay one 44px
+  row; below 350px they may take two lines. Spec: `e2e/dashboard-action-strip.spec.ts`.
 - **List view:** desktop only. Columns Mint (status dot + name + host), Last 24 h (the 24 hourly bars with the card's
   hover readout), Latency, Uptime 24 h (`data-testid="list-uptime-24h"`; the same facts as the card since 2026-11-26,
   owner; it was Last 30 days / Uptime 30 d), Reviews, Software, Reliability (condensed readout); no Status or NUTs column (the status word is read out with the dot,

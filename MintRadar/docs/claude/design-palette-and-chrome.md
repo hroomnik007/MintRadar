@@ -544,7 +544,7 @@ card's data labels, review count and foot line use it; 12px (`--fs-xs`) stays fo
 
 Copper fill (`--action` background, `--bg` text) marks the ONE main action of a page; every other action is a copper or
 neutral outline. Home: "Find a mint for me" is filled; "+ Add a mint" and the navbar Log in keep the copper outline,
-"Inspect a token" the neutral one. The same action may be filled on a page where it is the main step (Watchlist gate
+"Inspect a token" and "Check a stuck payment" the neutral one. The same action may be filled on a page where it is the main step (Watchlist gate
 "Log in with Nostr", Reviews "Log in to write a review") and an outline elsewhere; the navbar Log in is always an outline.
 Spec: `e2e/ui-followups-1122.spec.ts` (the plus's border and text equal the fill of "Find a mint for me").
 

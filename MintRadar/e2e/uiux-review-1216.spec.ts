@@ -66,7 +66,7 @@ for (const [label, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as con
   test(`S1 (${label}): the primary buttons share one look (copper fill, --bg text, 14px/600, radius 8, 40/44 px)`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h })
     await page.goto('/')
-    const find = page.getByRole('link', { name: 'Find a mint for me' })
+    const find = page.getByRole('link', { name: 'Find a mint' })
     await expect(find).toBeVisible()
     const look = await find.evaluate(e => { const c = getComputedStyle(e); return { fs: c.fontSize, fw: c.fontWeight, r: c.borderTopLeftRadius, h: e.getBoundingClientRect().height, bg: c.backgroundColor } })
     expect(look).toMatchObject({ fs: '14px', fw: '600', r: '8px' })
