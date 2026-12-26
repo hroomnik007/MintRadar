@@ -129,7 +129,7 @@ Rows: Mint (always a picture, name as link, host `.trc-host`), Mint status (dot 
 - Per keyset (`token-keyset-status`): id, coin count, rate (`formatFeeRate` + `feeUnitLabel`), Active / "Inactive. The mint no longer issues coins from this keyset. Swap these coins to an active keyset soon." / "Unknown. Not listed by the mint."
 - Source: the keysets `decodeTokenWithMint` already loaded (`wallet.keyChain.hasKeyset` / `getKeyset(id)`, cross-unit, `.isActive`, `.fee`), no extra request. Mint unreachable: stored `KnownMint.lastKeysets` with "From MintRadar's last keyset check (<UTC time>). The mint did not answer now." (per-proof ids via `localProofKeysetIds`; null for short v2 ids → fee unknown).
 - **Unknown keyset:** an amber `role="alert"` block (`.token-unknown-keyset`, `data-testid="token-unknown-keyset"`) above the fee: "This mint does not list keyset <id>. The token may not come from this mint, or may be invalid." (`unknownKeysetIds()`).
-- Tests: `cashuToken.test.ts`, `e2e/token-claim-fee.spec.ts`; `tools-token-test-mint` tooltip count is 3.
+- Tests: `cashuToken.test.ts`, `e2e/token-claim-fee.spec.ts`; `tools-token-test-mint` tooltip count is in `e2e/fixtures/tooltipExpected.ts`.
 
 ### Request cancellation and timeouts (`src/utils/mintRequest.ts`, `src/utils/tokenRun.ts`)
 

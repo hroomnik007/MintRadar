@@ -161,7 +161,7 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
         {error && <div className="token-error" id={`${id}-error`} role="alert" data-testid="sp-error">{error.text}</div>}
         <div className="tool-act">
           <button type="submit" className="tool-btn-primary" disabled={busy}>{busy ? 'Asking the mint…' : 'Check payment'}</button>
-          {missing && <span className="token-hint">{missing}</span>}
+          {missing && <span className="sp-missing">{missing}</span>}
         </div>
       </form>
 
