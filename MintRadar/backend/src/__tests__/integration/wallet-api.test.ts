@@ -319,6 +319,19 @@ describe('status, flags and fields', () => {
     })
   })
 
+  it('eligibleForRecommendation is false while deposits or withdrawals are switched off (methodology 19)', async () => {
+    query.mockResolvedValue({ rows: [
+      row('https://a.example.com', { nuts_limits: { '4': { disabled: true }, '5': { disabled: true } } }),
+      row('https://b.example.com', { nuts_limits: { '4': {}, '5': { disabled: true } } }),
+      row('https://c.example.com', { nuts_limits: { '4': { disabled: true }, '5': {} } }),
+      row('https://d.example.com', { nuts_limits: { '4': { disabled: false }, '5': {} } }),
+    ] })
+    const mints = (await list()).body.mints as Array<{ url: string; eligibleForRecommendation: boolean }>
+    expect(Object.fromEntries(mints.map(m => [m.url, m.eligibleForRecommendation]))).toEqual({
+      'https://a.example.com': false, 'https://b.example.com': false, 'https://c.example.com': false, 'https://d.example.com': true,
+    })
+  })
+
   it('audit is null unless total, attributed failures and fetch time are all there; nuts null without nutsLimits', async () => {
     query.mockResolvedValue({ rows: [row('https://a.example.com', { audit_cz_blamed: null, nuts_limits: null })] })
     const m = (await list()).body.mints[0]

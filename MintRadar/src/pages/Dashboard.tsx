@@ -1,4 +1,5 @@
-import { hiddenMintsText } from '@/utils/tooltipTexts'
+import { hiddenMintsText, WITHDRAWALS_OFF_LABEL } from '@/utils/tooltipTexts'
+import { isNutDisabled } from '@/utils/nutSupport'
 import { DEGRADED_AFTER_HOURS } from '@/utils/networkHealthIndex'
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -505,6 +506,7 @@ function MintListView({
                       </div>
                       <span className="sr-only mint-list-status">{statusLabel}</span>
                       {displayName !== getHostname(mint.url) && <div className="mint-list-url" title={getHostname(mint.url)}>{getHostname(mint.url)}</div>}
+                      {isOnline && isNutDisabled(mint.nutsLimits?.['5']) && <div className="mint-list-off">{WITHDRAWALS_OFF_LABEL}</div>}
                     </div>
                   </td>
                   <td className="mint-list-bars">{mint.uptimeHourly24 ? <UptimeBars days={mint.uptimeHourly24} unit="hour" toneOf={mintHourTone} readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} /> : '—'}</td>

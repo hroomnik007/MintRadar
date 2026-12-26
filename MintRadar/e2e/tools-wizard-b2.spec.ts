@@ -193,3 +193,14 @@ for (const w of [390, 360, 320]) {
     expect(await f.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12)
   })
 }
+
+test('a mint with deposits or withdrawals switched off is never offered, also without "Lightning in and out" (methodology 19)', async ({ page }) => {
+  await open(page, [1440, 900])
+  const off = (m: (typeof KNOWN)[number], nut: '4' | '5') => ({ ...m, nutsLimits: { ...m.nutsLimits, [nut]: { methods: [], disabled: true } } })
+  await page.route('**/api/mints/known', r => r.fulfill({ json: [off(KNOWN[0]!, '5'), off(KNOWN[1]!, '4'), KNOWN[2], KNOWN[3]] }))
+  await page.reload()
+  await basics(page)
+  await find(page)
+  await expect(rows(page)).toHaveCount(2, { timeout: 15_000 })
+  expect(await names(page)).toEqual(['Echo Mint', 'Foxtrot Mint'])
+})

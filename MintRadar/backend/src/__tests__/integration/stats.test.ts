@@ -201,6 +201,23 @@ describe('GET /api/stats', () => {
     expect(res.body.top5ByReliabilityScore.map((m: { url: string }) => m.url)).toEqual(['https://at-limit.example'])
   })
 
+  it('keeps a mint with deposits or withdrawals switched off out of top5ByReliabilityScore (methodology 19)', async () => {
+    query
+      .mockResolvedValueOnce({
+        rows: [
+          mintRow({ url: 'https://both-off.example', last_reliability_score: 99, nuts_limits: { '4': { disabled: true }, '5': { disabled: true } } }),
+          mintRow({ url: 'https://no-withdrawals.example', last_reliability_score: 98, nuts_limits: { '4': {}, '5': { disabled: true } } }),
+          mintRow({ url: 'https://no-deposits.example', last_reliability_score: 97, nuts_limits: { '4': { disabled: true }, '5': {} } }),
+          mintRow({ url: 'https://open.example', last_reliability_score: 60, nuts_limits: { '4': { disabled: false }, '5': {} } }),
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [{ avg_latency: 100 }] })
+
+    const res = await request(app).get('/api/stats')
+
+    expect(res.body.top5ByReliabilityScore.map((m: { url: string }) => m.url)).toEqual(['https://open.example'])
+  })
+
   it('includes a mint in top5ByReliabilityScore once discovered at least 14 days ago', async () => {
     query
       .mockResolvedValueOnce({

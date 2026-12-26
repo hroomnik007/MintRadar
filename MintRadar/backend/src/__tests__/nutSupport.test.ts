@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isNutSupported, isNutDeclaredSupported, supportedNutKeys, mintSupportsNut, isNutDisabled, isNutOffered, offeredNutKeys, mintOffersNut } from '../shared/nutSupport.js'
+import { isNutSupported, isNutDeclaredSupported, supportedNutKeys, mintSupportsNut, isNutDisabled, isNutOffered, offeredNutKeys, mintOffersNut, depositsAndWithdrawalsOn } from '../shared/nutSupport.js'
 
 // The same table as src/__tests__/nutSupportCases.ts; src/__tests__/sharedModules.test.ts runs both helper copies
 // against that one, so the two cannot drift apart.
@@ -49,5 +49,16 @@ describe('nutSupport (backend)', () => {
     expect(mintOffersNut(lek, '4')).toBe(false)
     expect(mintOffersNut(lek, '7')).toBe(true)
     expect(mintOffersNut(null, '7')).toBe(false)
+  })
+})
+
+describe('depositsAndWithdrawalsOn (recommendation gate, methodology 19)', () => {
+  it('is false when NUT-04 or NUT-05 is switched off, true otherwise and for unknown NUTs', () => {
+    expect(depositsAndWithdrawalsOn({ '4': { disabled: true }, '5': { disabled: true } })).toBe(false)
+    expect(depositsAndWithdrawalsOn({ '4': { disabled: true }, '5': { disabled: false } })).toBe(false)
+    expect(depositsAndWithdrawalsOn({ '4': {}, '5': { disabled: true } })).toBe(false)
+    expect(depositsAndWithdrawalsOn({ '4': { disabled: false }, '5': {} })).toBe(true)
+    expect(depositsAndWithdrawalsOn({ '7': { supported: true } })).toBe(true)
+    expect(depositsAndWithdrawalsOn(null)).toBe(true)
   })
 })

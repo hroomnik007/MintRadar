@@ -32,6 +32,7 @@ import { nutOfferBreakdown } from '@/utils/nutFilters'
 import { NutDescription, NutSpecLink } from '@/components/NutSpec'
 import { reliabilityColor, reliabilityScoreInfo, displayName, computeDuplicateMintNames, mintAgeBadge } from '@/utils/mintFormatting'
 import { isNotRecommendedMint } from '@/utils/notRecommended'
+import { depositsAndWithdrawalsOn } from '@/utils/nutSupport'
 import { hasFreshProbe, hasSteadyUptime } from '@/utils/reliabilityScore'
 import { mostReliableMints } from '@/utils/mostReliable'
 import { formatDate } from '@/utils/formatDate'
@@ -587,6 +588,7 @@ export default function Stats() {
       // A month without long downtime (methodology 7): a week-long outage that ended 8 days ago is 100 % on this 7-day
       // window, so both lists of this panel ask for hasSteadyUptime.
       .filter(m => hasSteadyUptime(m.uptimePct30dExact)) // unrounded: 94.5 % must not pass as 95 %
+      .filter(m => depositsAndWithdrawalsOn(m.nutsLimits)) // methodology 19
       .sort((a, b) => (b.uptimePct7d ?? 0) - (a.uptimePct7d ?? 0))
       .slice(0, 5)
   }, [knownMintsData])
