@@ -66,6 +66,40 @@ for (const w of [900, 390, 320]) {
   })
 }
 
+for (const w of [900, 390]) {
+  test(`${w}px: a tap anywhere on a closed row opens the tool, anywhere on the open header closes it, the content and the ⓘ do not`, async ({ page }) => {
+    await open(page, w)
+    for (const id of IDS) {
+      const closed = (await row(page, id).boundingBox())!
+      for (const at of ['corner', 'title', 'edge'] as const) {
+        await row(page, id).click({ position: { x: closed.width / 2, y: 4 } })
+        await expectOpen(page, id)
+        const card = await box(page, `#${id} .tool-card`)
+        const title = await box(page, `#${id} .tool-title`)
+        // Inside the 1 px border: the top left corner of the card, the title's text, the free space left of the chevron.
+        if (at === 'corner') await page.mouse.click(card.x + 6, card.y + 6)
+        else if (at === 'title') await page.mouse.click(title.x + 30, title.y + title.height / 2)
+        else await page.mouse.click(card.x + card.width - 60, title.y + 4)
+        await expectOpen(page, null)
+      }
+    }
+    await row(page, 'token').click()
+    await page.locator('#token .tool-title button').click()
+    await expect(page.getByRole('tooltip')).toBeVisible()
+    await expectOpen(page, 'token')
+    await page.locator('#token .token-input').click()
+    const card = await box(page, '#token .tool-card')
+    await page.mouse.click(card.x + card.width / 2, card.y + card.height - 4)
+    await expectOpen(page, 'token')
+  })
+}
+
+test('1280px: a click on the header of the open tool does nothing', async ({ page }) => {
+  await open(page, 1280)
+  await page.locator('#pick .tool-title').click()
+  await expectOpen(page, 'pick')
+})
+
 test('390px: a link to a tool opens it, also the first one', async ({ page }) => {
   for (const id of ['pick', 'stuck-payment'] as const) {
     await page.goto('about:blank')
