@@ -1088,14 +1088,14 @@
   "tools-stuck-payment@1440": {
     "texts": [
       "MintRadar",
-      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer."
+      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. Our server asks mempool.space about the Lightning nodes in the invoice. We store none of it."
     ],
     "triggers": 1
   },
   "tools-stuck-payment@390": {
     "texts": [
       "MintRadar",
-      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer."
+      "Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. Our server asks mempool.space about the Lightning nodes in the invoice. We store none of it."
     ],
     "triggers": 1
   },

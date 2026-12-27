@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { bolt11PaymentHash, preimageMatchesInvoice } from '@/utils/bolt11'
 import {
-  checkMeltQuote, lightningWithdrawalsOf, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, paymentFromWalletRecord, quoteIdProblem, readMeltQuoteAnswer,
+  checkMeltQuote, lightningWithdrawalsOf, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, paymentFromWalletRecord, quoteIdProblem, quoteStartedAt, readMeltQuoteAnswer,
 } from '@/utils/meltQuoteCheck'
 import { testInvoice } from '../../e2e/fixtures/bolt11'
 
@@ -24,6 +24,7 @@ describe('proof of payment', () => {
     expect(await preimageMatchesInvoice(PREIMAGE, INVOICE)).toBe(true)
     expect(await preimageMatchesInvoice(PREIMAGE, SPEC_INVOICE)).toBe(false)
     expect(await preimageMatchesInvoice('xyz', INVOICE)).toBeNull()
+    expect(await preimageMatchesInvoice('00'.repeat(32), INVOICE)).toBeNull()
   })
 })
 
@@ -100,6 +101,7 @@ describe('readMeltQuoteAnswer', () => {
     expect((await read(200, { ...base, state: 'PENDING' })).kind).toBe('pending')
     expect((await read(200, { ...base, state: 'UNPAID' })).kind).toBe('unpaid')
     expect((await read(200, { ...base, paid: false })).kind).toBe('unpaid')
+    expect((await read(200, { ...base, state: 'FAILED' })).kind).toBe('unpaid')
     expect((await read(200, { ...base, state: 'ELSE' })).kind).toBe('unclear')
     expect((await read(200, null)).kind).toBe('unclear')
   })
@@ -118,6 +120,27 @@ describe('readMeltQuoteAnswer', () => {
     expect(closing.kind).toBe('refused')
     expect(needsOperator(closing)).toBe(true)
     expect((await read(429, { detail: 'quote not found' })).kind).toBe('busy')
+  })
+})
+
+describe('what else the answer says', () => {
+  it('adds up the change the mint returned; anything malformed gives none', async () => {
+    const returned = async (change: unknown) => {
+      const c = await readMeltQuoteAnswer(200, { quote: ID, amount: 21, unit: 'sat', request: INVOICE, state: 'PAID', change })
+      return 'quote' in c ? c.quote.returned : undefined
+    }
+    expect(await returned([{ amount: 1 }, { amount: 16 }])).toBe(17)
+    for (const bad of [undefined, null, [], [{ amount: '1' }], [{ amount: 1 }, null], [{ amount: -1 }], [{ amount: 0 }]]) expect(await returned(bad), JSON.stringify(bad)).toBeNull()
+  })
+  it('reads the start from a UUID v7 quote id only', () => {
+    const now = Date.UTC(2026, 11, 27)
+    expect(new Date(quoteStartedAt('01a2b3d7-c063-7000-8000-000000000000', now)!).toISOString()).toBe('2026-12-26T19:33:10.883Z')
+    for (const id of ['01a2b3d7-c063-4000-8000-000000000000', 'ffffffff-ffff-7000-8000-000000000000', '00000000-0001-7000-8000-000000000000', 'abc12345xyz']) expect(quoteStartedAt(id, now), id).toBeNull()
+  })
+  it('an expired invoice changes the advice for an unpaid payment only', () => {
+    const quote = { amount: 1, unit: 'sat', invoice: null, preimage: null, returned: null }
+    expect(paymentCheckView({ kind: 'unpaid', quote }, true).text).toContain('ask the recipient for a new invoice')
+    expect(paymentCheckView({ kind: 'pending', quote }, true)).toEqual(paymentCheckView({ kind: 'pending', quote }))
   })
 })
 
@@ -149,7 +172,7 @@ describe('checkMeltQuote', () => {
 
 describe('wording', () => {
   it('writes a message for the operator without invoice or proof', () => {
-    const check = { kind: 'pending', quote: { amount: 21000, unit: 'sat', invoice: INVOICE, preimage: PREIMAGE } } as const
+    const check = { kind: 'pending', quote: { amount: 21000, unit: 'sat', invoice: INVOICE, preimage: PREIMAGE, returned: null } } as const
     const text = operatorReport({ mintUrl: 'https://a.example', quoteId: ID, check, now: Date.UTC(2026, 11, 26, 15) })
     expect(text).toContain('Amount: 21,000 sat')
     expect(text).toContain('State: Still in progress')
@@ -160,7 +183,7 @@ describe('wording', () => {
   it('says "do not pay again" while the outcome is open', () => {
     expect(paymentCheckView({ kind: 'unreachable' }).text).toContain('Do not pay again')
     expect(paymentCheckView({ kind: 'refused' }).text).toContain('Do not pay again')
-    expect(paymentCheckView({ kind: 'pending', quote: { amount: null, unit: 'sat', invoice: null, preimage: null } }).text).toContain('Do not pay again')
+    expect(paymentCheckView({ kind: 'pending', quote: { amount: null, unit: 'sat', invoice: null, preimage: null, returned: null } }).text).toContain('Do not pay again')
   })
   it('accepts a bare host as the mint', () => {
     expect(mintUrlFromInput(' mint.example.com ')).toBe('https://mint.example.com')

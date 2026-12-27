@@ -32,6 +32,7 @@ import { router as walletRouter } from './routes/wallet.js'
 import { router as submitRouter } from './routes/submit.js'
 import { router as notificationsRouter } from './routes/notifications.js'
 import { router as mintRelayRouter } from './routes/mintRelay.js'
+import { router as lightningNodesRouter } from './routes/lightningNodes.js'
 import { router as mcpRouter, mcpBodyErrorHandler } from './mcp.js'
 
 // Re-exported for backend/src/__tests__/nostrReviewsRelays.test.ts (a drift
@@ -151,6 +152,7 @@ app.use(walletRouter)
 app.use(submitRouter)
 app.use(notificationsRouter)
 app.use(mintRelayRouter)
+app.use(lightningNodesRouter)
 app.use(mcpRouter)
 
 // Any /api/* path no route above answered: JSON, never Express's HTML "Cannot GET". /api/v1/* uses the wallet API's

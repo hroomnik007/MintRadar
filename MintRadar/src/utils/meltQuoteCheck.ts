@@ -83,12 +83,36 @@ export interface MeltQuote {
   /** The invoice the mint says this withdrawal pays. */
   invoice: string | null
   preimage: string | null
+  /** What the mint gave back out of the amount and the fee reserve (NUT-08 `change`); null when it names none. */
+  returned: number | null
 }
 
 export type PaymentCheck =
   | { kind: 'paid'; quote: MeltQuote; proof: 'match' | 'mismatch' | 'none' }
   | { kind: 'pending' | 'unpaid'; quote: MeltQuote }
   | { kind: 'not-found' | 'refused' | 'login' | 'busy' | 'unreachable' | 'unclear' }
+
+function returnedOf(change: unknown): number | null {
+  if (!Array.isArray(change) || change.length === 0) return null
+  let sum = 0
+  for (const c of change as unknown[]) {
+    const amount = isObj(c) ? c['amount'] : null
+    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0) return null
+    sum += amount
+  }
+  return Number.isSafeInteger(sum) && sum > 0 ? sum : null
+}
+
+/**
+ * When a withdrawal was started, epoch milliseconds: the first 48 bits of a UUID v7, which Nutshell and cdk use as the
+ * quote id (checked in their source and on a live payment, 2026-12-27). Null for any other id or an impossible time.
+ */
+export function quoteStartedAt(quoteId: string, now: number): number | null {
+  const id = quoteId.trim().toLowerCase()
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) return null
+  const at = parseInt(id.slice(0, 8) + id.slice(9, 13), 16)
+  return at >= Date.UTC(2022, 0, 1) && at <= now + 5 * 60_000 ? Math.min(at, now) : null
+}
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
 
@@ -116,11 +140,12 @@ export async function readMeltQuoteAnswer(status: number, body: unknown): Promis
     unit: str(o['unit'])?.slice(0, 20) ?? 'sat',
     invoice: str(o['request']),
     preimage: str(o['payment_preimage']),
+    returned: returnedOf(o['change']),
   }
   // `paid` is the boolean of mints older than the `state` field.
   const state = str(o['state'])?.toUpperCase() ?? (o['paid'] === true ? 'PAID' : o['paid'] === false ? 'UNPAID' : null)
   if (state === 'PENDING') return { kind: 'pending', quote }
-  if (state === 'UNPAID') return { kind: 'unpaid', quote }
+  if (state === 'UNPAID' || state === 'FAILED') return { kind: 'unpaid', quote }
   if (state !== 'PAID') return { kind: 'unclear' }
   const match = quote.preimage && quote.invoice ? await preimageMatchesInvoice(quote.preimage, quote.invoice) : null
   return { kind: 'paid', quote, proof: match === null ? 'none' : match ? 'match' : 'mismatch' }
@@ -154,7 +179,8 @@ export interface PaymentCheckView {
   text: string
 }
 
-export function paymentCheckView(c: PaymentCheck): PaymentCheckView {
+/** `expired`: the invoice can no longer be paid (stuckPaymentClues.ts); it changes only the advice for an unpaid one. */
+export function paymentCheckView(c: PaymentCheck, expired = false): PaymentCheckView {
   switch (c.kind) {
     case 'paid':
       if (c.proof === 'match') return { tone: 'ok', chip: 'Paid', text: 'The mint paid this invoice and has the proof. If the recipient says nothing arrived, send them the invoice and the proof.' }
@@ -162,8 +188,9 @@ export function paymentCheckView(c: PaymentCheck): PaymentCheckView {
         ? { tone: 'warn', chip: 'Mint says paid', text: 'The proof the mint gave does not belong to this invoice. Ask the operator for the right one.' }
         : { tone: 'warn', chip: 'Mint says paid', text: 'The mint gave no proof we can check. If the recipient says nothing arrived, ask the operator for the proof of payment.' }
     case 'pending':
-      return { tone: 'warn', chip: 'Still in progress', text: 'The mint has not finished this payment. Your ecash stays locked until it does. Do not pay again yet, and keep your wallet.' }
+      return { tone: 'warn', chip: 'Still in progress', text: 'The mint sent the payment and is waiting for the Lightning network. Your ecash stays locked until it ends, either way. Do not pay again yet, and keep your wallet.' }
     case 'unpaid':
+      if (expired) return { tone: 'neutral', chip: 'Not paid', text: 'The mint did not pay this invoice, and it can no longer be paid. Refresh the payment in your wallet to get your ecash back, then ask the recipient for a new invoice.' }
       return { tone: 'neutral', chip: 'Not paid', text: 'The mint says it has not paid this invoice. Refresh the payment in your wallet and check your balance before you pay again.' }
     case 'not-found':
       return { tone: 'neutral', chip: 'Not found', text: 'The mint does not know this quote ID. Check the mint and the ID, and that it is a Lightning withdrawal, not a deposit.' }
@@ -183,18 +210,24 @@ export function paymentCheckView(c: PaymentCheck): PaymentCheckView {
 /** "21,000 sat", "$1.00"; null when the mint named no amount. */
 export function quoteAmountText(q: MeltQuote): string | null {
   if (q.amount === null) return null
-  const n = formatTokenAmount(q.amount, q.unit)
-  return amountCarriesCurrencySymbol(q.unit) ? n : `${n} ${q.unit}`
+  return unitAmountText(q.amount, q.unit)
+}
+
+export function unitAmountText(amount: number, unit: string): string {
+  const n = formatTokenAmount(amount, unit)
+  return amountCarriesCurrencySymbol(unit) ? n : `${n} ${unit}`
 }
 
 /** The message for the operator: no token, no seed phrase, no proof. */
 export function operatorReport(i: { mintUrl: string; quoteId: string; check: PaymentCheck; now: number }): string {
   const amount = 'quote' in i.check ? quoteAmountText(i.check.quote) : null
+  const started = quoteStartedAt(i.quoteId, i.now)
   return [
     'Hello, a Lightning withdrawal from your mint is stuck. Can you check it?',
     `Mint: ${i.mintUrl}`,
     `Quote ID: ${i.quoteId.trim()}`,
     amount && `Amount: ${amount}`,
+    started !== null && `Started: ${formatDateTimeUtc(started)}`,
     `State: ${paymentCheckView(i.check).chip}`,
     `Checked: ${formatDateTimeUtc(i.now)}`,
   ].filter(Boolean).join('\n')

@@ -86,6 +86,13 @@ export function checkRelayCheckstateRateLimit(ip: string): RateLimitResult {
   return checkFixedWindow(relayCheckstateRateLimitStore, RELAY_CHECKSTATE_RATE_LIMIT_MAX, ip)
 }
 
+// Recipient's Lightning node (POST /api/lightning/nodes, lnNodeLookup.ts): one Stuck payment check asks once.
+export const NODE_LOOKUP_RATE_LIMIT_MAX = 10
+export const nodeLookupRateLimitStore = new Map<string, RateLimitEntry>()
+export function checkNodeLookupRateLimit(ip: string): RateLimitResult {
+  return checkFixedWindow(nodeLookupRateLimitStore, NODE_LOOKUP_RATE_LIMIT_MAX, ip)
+}
+
 export function usesReadRateLimit(path: string): boolean {
   if (!/^\/api(?:\/|$)/i.test(path)) return true
   return READ_RATE_LIMIT_PATHS.has(path.toLowerCase().replace(/\/+$/, '')) || REPORT_MONTH_PATH.test(path)
@@ -108,7 +115,7 @@ export function setRetryAfter(res: Response, store: Map<string, RateLimitEntry>,
 // Prevent unbounded memory growth: an entry lives at most one window, expired ones are dropped every window.
 setInterval(() => {
   const now = Date.now()
-  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore, iconRateLimitStore, nip05VerifyRateLimitStore, relayCheckstateRateLimitStore]) {
+  for (const store of [rateLimitStore, walletRateLimitStore, readRateLimitStore, iconRateLimitStore, nip05VerifyRateLimitStore, relayCheckstateRateLimitStore, nodeLookupRateLimitStore]) {
     for (const [ip, entry] of store) {
       if (now >= entry.resetAt) store.delete(ip)
     }
