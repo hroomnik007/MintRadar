@@ -107,8 +107,9 @@ export interface LnNodeDeps {
   prune: () => Promise<void>
 }
 
-async function defaultGetJson(url: string): Promise<{ status: number; body: unknown } | null> {
-  const res = await safeFetch(url, { timeoutMs: LN_NODE_FETCH_TIMEOUT_MS, headers: { Accept: 'application/json' } })
+/** One GET of the mempool API: its status and, for a 2xx, the JSON body; null when it failed. */
+export async function fetchNodeJson(url: string, timeoutMs: number): Promise<{ status: number; body: unknown } | null> {
+  const res = await safeFetch(url, { timeoutMs, headers: { Accept: 'application/json' } })
   if (!res) return null
   if (!res.ok) {
     void res.body?.cancel().catch(() => undefined)
@@ -172,7 +173,7 @@ export async function runLnNodeLookups(opts: LnNodeRunOptions = {}): Promise<LnN
   const stats: LnNodeRunStats = { skipped: null, nodes: 0, found: 0, notInGraph: 0, failed: 0 }
   if (api === null) return { ...stats, skipped: 'off' }
   if (running) return { ...stats, skipped: 'running' }
-  const deps: LnNodeDeps = { getJson: defaultGetJson, listKeys: defaultListKeys, store: defaultStore, prune: defaultPrune, ...opts.deps }
+  const deps: LnNodeDeps = { getJson: url => fetchNodeJson(url, LN_NODE_FETCH_TIMEOUT_MS), listKeys: defaultListKeys, store: defaultStore, prune: defaultPrune, ...opts.deps }
   const sleep = opts.sleep ?? defaultSleep
   const log = opts.log ?? ((line: string) => console.log(line))
   running = true

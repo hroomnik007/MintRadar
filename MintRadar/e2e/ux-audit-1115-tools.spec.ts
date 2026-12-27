@@ -110,7 +110,7 @@ async function openWizard(page: Page, size: [number, number], delays: Record<str
     }
   }, delays)
   await page.setViewportSize({ width: size[0], height: size[1] })
-  await page.goto('/tools')
+  await page.goto('/tools#pick')
   await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
   await page.getByRole('radio', { name: 'SAT', exact: true }).click()
   await page.locator('.wizard-opt', { hasText: 'Small' }).click()

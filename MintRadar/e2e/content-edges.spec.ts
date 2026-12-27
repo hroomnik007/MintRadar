@@ -106,10 +106,10 @@ const STATES: State[] = [
   { name: 'Stats', containers: [A('.page-head'), A('.stats-board-grid')],
     setup: async p => { await boot(p); await p.goto('/stats'); await expect(p.locator('.stats-now-panel')).toBeVisible() } },
   { name: 'Tools', containers: [A('.page-head'), A('.tools-grid')],
-    setup: async p => { await boot(p); await p.goto('/tools'); await expect(p.locator('.tool-title', { hasText: 'Find a mint for me' })).toBeVisible() } },
+    setup: async p => { await boot(p); await p.goto('/tools#pick'); await expect(p.locator('.tool-title', { hasText: 'Find a mint for me' })).toBeVisible() } },
   { name: 'Tools with Best Mint results', containers: [A('.tools-grid'), WITHIN('.wizard-rec-row')],
     setup: async p => {
-      await boot(p); await p.goto('/tools')
+      await boot(p); await p.goto('/tools#pick')
       await p.getByRole('radio', { name: 'SAT', exact: true }).click()
       await p.locator('.wizard-opt', { hasText: 'Small' }).click()
       await p.locator('.wizard-opt', { hasText: 'Reliable' }).click()

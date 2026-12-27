@@ -167,7 +167,8 @@ export default function About() {
               when you click &ldquo;Open in cashu.me&rdquo;, a remote signer&rsquo;s pairing relays, and,
               when you log in to a remote signer with a NIP-05 address (name@domain), that domain. Mint icons,
               NIP-05 checks and Token Inspector checks of mints we track go through our server (it relays the mint&rsquo;s
-              public info and keys and the spent-check values, never the token itself). A review loads the author&rsquo;s https profile picture from their Nostr profile; if it fails, the initial stays. That host sees your IP address.
+              public info and keys and the spent-check values, never the token itself). For a stuck payment our server also
+              asks mempool.space about the Lightning nodes named in the invoice; it sends their public keys only and stores nothing. A review loads the author&rsquo;s https profile picture from their Nostr profile; if it fails, the initial stays. That host sees your IP address.
             </li>
           </ul>
           <p>

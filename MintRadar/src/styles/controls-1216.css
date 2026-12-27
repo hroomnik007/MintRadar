@@ -56,6 +56,15 @@
 @media (max-width: 640px) {
   .dash-intro .dash-action { min-height: var(--btn-h-primary); }
 }
+/* Phones (owner's choice, 2026-12-26): the three start actions share one row with short labels ("Find a mint", "Inspect
+   token", "Check payment"), each as wide as its text needs. Below 350px the labels wrap in three equal buttons. */
+@media (max-width: 600px) {
+  .dash-intro .dash-action { flex: 1 1 auto; padding: 6px 4px; }
+  .dash-action-more { display: none; }
+}
+@media (max-width: 349px) {
+  .dash-intro .dash-action { flex: 1 1 0; white-space: normal; }
+}
 /* Copper outline only for signing in and adding (Log in, Add a mint). */
 .navbar-login-btn { border-radius: var(--btn-r); font-weight: 500; }
 

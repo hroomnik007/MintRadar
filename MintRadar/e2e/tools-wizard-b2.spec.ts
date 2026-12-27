@@ -35,7 +35,7 @@ async function open(page: Page, size: [number, number], delays: Record<string, n
     }
   }, delays)
   await page.setViewportSize({ width: size[0], height: size[1] })
-  await page.goto('/tools')
+  await page.goto('/tools#pick')
   await expect(page.getByRole('radio', { name: 'SAT', exact: true })).toBeVisible()
   return () => page.evaluate(() => (window as unknown as { __mintHits: string[] }).__mintHits.slice())
 }

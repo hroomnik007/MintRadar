@@ -1,7 +1,7 @@
 import { DetectPill } from '@/components/DetectPill'
 import { detectToken } from '@/utils/inputDetect'
 import { SIGNATURE_CHECK_TEXT, CLAIM_FEE_TEXT, TEST_MINT_TEXT, TOKEN_PRIVACY_TEXT, CHECK_SPENT_NOTE, OPEN_IN_WALLET_NOTE } from '@/utils/tooltipTexts'
-import { Fragment, useState, useMemo, useEffect, useRef } from 'react'
+import { Fragment, useState, useMemo, useEffect, useRef, type MouseEvent } from 'react'
 import { passesWizardNutChecks } from '@/utils/nutFilters'
 import { Link } from 'react-router-dom'
 import { useKnownMints, type KnownMint } from '@/hooks/useKnownMints'
@@ -1174,10 +1174,11 @@ export default function Tools() {
   const listState: ListState = knownMintsData ? 'ready' : knownMintsError ? 'error' : 'loading'
 
   // Owner 2026-12-26: one tool is open at a time. The others stay mounted (hidden), so what was typed or found in them is
-  // still there on the way back. On one column the open tool can be closed too (`folded`); beside the list one is always open.
-  const [active, setActive] = useState<ToolId>(() => toolFromHash() ?? 'pick')
-  const [folded, setFolded] = useState(false)
+  // still there on the way back. On one column all start closed unless the address names one (owner, same day) and the open
+  // one can be closed again (`folded`); beside the list one is always open.
   const oneColumn = useMediaQuery('(max-width: 900px)')
+  const [active, setActive] = useState<ToolId>(() => toolFromHash() ?? 'pick')
+  const [folded, setFolded] = useState(() => oneColumn && toolFromHash() === null)
   const shown = oneColumn && folded ? null : active
 
   // Counts the deep links and the clicks in the list, so the effects below run once for each of them.
@@ -1230,6 +1231,14 @@ export default function Tools() {
     window.history.replaceState(window.history.state, '', `#${id}`)
   }
 
+  // Owner 2026-12-27: on one column a tap anywhere on the open tool's header closes it, not only the chevron (which stays the
+  // control for the keyboard and screen readers). The ⓘ in the header keeps its own tap.
+  const closeFromHeader = (e: MouseEvent<HTMLElement>, id: ToolId) => {
+    const target = e.target as Element
+    if (!target.closest('.tool-header') || target.closest('button, a')) return
+    choose(id)
+  }
+
   useDocumentMeta(ROUTE_META_BY_PATH['/tools'].title, ROUTE_META_BY_PATH['/tools'].description)
 
   return (
@@ -1252,7 +1261,7 @@ export default function Tools() {
               </span>
               <ChevronDown size={18} aria-hidden="true" className="tool-pick-chevron" />
             </button>
-            <div id={id} tabIndex={-1} className="tool-anchor" hidden={id !== shown}>
+            <div id={id} tabIndex={-1} className="tool-anchor" hidden={id !== shown} onClick={oneColumn ? e => closeFromHeader(e, id) : undefined}>
               {id === 'pick' && <BestMintWizard knownMints={mints} list={listState} onRetry={() => { void refetchMints() }} />}
               {id === 'token' && <TokenInspector knownMints={mints} list={listState} />}
               {id === 'stuck-payment' && <StuckPaymentCheck knownMints={mints} list={listState} />}
