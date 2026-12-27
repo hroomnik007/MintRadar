@@ -453,7 +453,8 @@ a.token-action-btn:focus {
   .tool-pick.active .tool-pick-icon { display: none; }
   .tool-pick.active .tool-pick-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tool-pick.active .tool-pick-chevron { margin: 0; transform: rotate(180deg); }
-  .tools-grid .tool-header { padding-right: 36px; }
+  /* The header reaches the edges of the card: a tap anywhere on it closes the tool (owner, 2026-12-27). */
+  .tools-grid .tool-header { --card-pad: 20px; margin: calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)) -8px; padding: var(--card-pad) calc(var(--card-pad) + 36px) 8px var(--card-pad); cursor: pointer; }
 }
 /* Token Inspector, above the 700px mobile breakpoint: the primary button is centered like
    the wizard's "Find my mint", "Check if spent" is content-sized and left-aligned, and the
@@ -476,6 +477,7 @@ a.token-action-btn:focus {
   .token-spent .token-action-btn { width: 100%; }
   .tools-grid { padding: 12px var(--page-pad); }
   .tool-card { padding: 16px; }
+  .tools-grid .tool-header { --card-pad: 16px; }
   .wizard-options-row { flex-direction: column; }
   .wizard-options-row .wizard-opt { min-width: 0; width: 100%; }
 
