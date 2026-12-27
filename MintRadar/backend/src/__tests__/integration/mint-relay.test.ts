@@ -208,6 +208,50 @@ describe('POST /api/mint/relay (state of a withdrawal, Stuck payment check)', ()
     expect(other.headers['x-mintradar-not-tracked']).toBe('1')
   })
 
+  const textRes = (status: number, text: string, type: string) => {
+    const body = Buffer.from(text)
+    return {
+      ok: status >= 200 && status < 300, status,
+      headers: { get: (k: string) => (k.toLowerCase() === 'content-type' ? type : null) },
+      arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength),
+    }
+  }
+
+  it('a 4xx answer that is not JSON keeps its status, with an empty JSON object instead of the text from the mint', async () => {
+    // Live mints, 2026-12-27: Minibits answers an id that is not a UUID with 400 text/plain, Lek Mint (no Lightning) with 404 HTML.
+    safeFetch
+      .mockResolvedValueOnce(textRes(400, 'Invalid URL: QuoteId must be either a UUID, visit evil.example', 'text/plain; charset=utf-8'))
+      .mockResolvedValueOnce(textRes(404, '<!DOCTYPE html><html><body>Cannot GET, visit evil.example</body></html>', 'text/html; charset=utf-8'))
+      .mockResolvedValueOnce(textRes(400, 'x'.repeat(70 * 1024), 'text/plain'))
+    for (const status of [400, 404, 400]) {
+      const res = await ask({ quote: ID })
+      expect(res.status).toBe(status)
+      expect(res.body).toEqual({})
+      expect(res.text).not.toContain('evil.example')
+      expect(res.headers['content-type']).toMatch(/^application\/json/)
+      expect(res.headers['cache-control']).toBe('no-store')
+    }
+  })
+
+  it('a 5xx or 2xx answer that is not JSON, and no answer, stay 502', async () => {
+    safeFetch
+      .mockResolvedValueOnce(textRes(500, 'Internal Server Error', 'text/plain'))
+      .mockResolvedValueOnce(textRes(503, '<html>down</html>', 'text/html'))
+      .mockResolvedValueOnce(textRes(200, '<html>not a mint</html>', 'text/html'))
+      .mockResolvedValueOnce(null)
+    for (let i = 0; i < 4; i++) {
+      const res = await ask({ quote: ID })
+      expect(res.status).toBe(502)
+      expect(res.body).toEqual({ error: 'mint_unreachable' })
+    }
+  })
+
+  it('the other relay paths still drop an answer that is not JSON', async () => {
+    safeFetch.mockResolvedValueOnce(textRes(404, 'Cannot GET', 'text/html')).mockResolvedValueOnce(textRes(400, 'no', 'text/plain'))
+    expect((await get('/v1/info')).status).toBe(502)
+    expect((await post({ Ys: [Y] })).status).toBe(502)
+  })
+
   it('allows 10 a minute per address', async () => {
     safeFetch.mockImplementation(async () => jsonRes(200, { state: 'UNPAID' }))
     for (let i = 0; i < 10; i++) expect((await ask({ quote: ID }, '198.51.100.61')).status).toBe(200)

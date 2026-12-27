@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
-import { installApiMocks, mockRelays, MOCK_MINTS } from './fixtures/mocks'
+import { installApiMocks, mockRelays, MOCK_MINTS, MOCK_KNOWN_MINTS } from './fixtures/mocks'
 import { testInvoice } from './fixtures/bolt11'
 
 // Stuck payment check on /tools (2026-12-26): src/components/StuckPaymentCheck.tsx, src/utils/meltQuoteCheck.ts.
@@ -141,4 +141,42 @@ test('the mint is asked for only when the pasted text does not name it, and a fo
   await paste.fill(`Mint: ${MINT}\nQuote ID: ${ID}`)
   await paste.fill(`${ID}x`)
   await expect(mint).toHaveValue('')
+})
+
+test('a refusal that is not JSON (our server keeps the status, body {}) is "refused", not "did not answer"', async ({ page }) => {
+  await open(page, { status: 400, json: {} })
+  await check(page)
+  await expect(card(page).getByTestId('sp-state')).toHaveText('Mint refused to answer')
+  await expect(card(page)).not.toContainText('Mint did not answer')
+})
+
+test('our server saying the mint is unreachable stays "did not answer"', async ({ page }) => {
+  await open(page, { status: 502, json: { error: 'mint_unreachable' } })
+  await check(page)
+  await expect(card(page).getByTestId('sp-state')).toHaveText('Mint did not answer')
+})
+
+test('a mint with withdrawals switched off is still asked, and the answer says so', async ({ page }) => {
+  const sent = await open(page, { status: 404, json: {} })
+  await page.route('**/api/mints/known', route => route.fulfill({
+    json: MOCK_KNOWN_MINTS.map(m => m.url === MINT ? { ...m, nutsLimits: { ...(m.nutsLimits ?? {}), 5: { methods: [], disabled: true } } } : m),
+  }))
+  await page.reload()
+  await check(page)
+  await expect(card(page).getByTestId('sp-state')).toHaveText('Mint refused to answer')
+  await expect(card(page).getByTestId('sp-withdrawals')).toHaveText('This mint has Lightning withdrawals switched off.')
+  expect(sent.some(s => s.startsWith('POST'))).toBe(true)
+})
+
+test('a mint that lists no Lightning withdrawal method says so; a mint that offers them does not', async ({ page }) => {
+  await open(page, { status: 400, json: { detail: 'quote not found' } })
+  await check(page)
+  await expect(card(page).getByTestId('sp-state')).toHaveText('Not found')
+  await expect(card(page).getByTestId('sp-withdrawals')).toHaveCount(0)
+  await page.route('**/api/mints/known', route => route.fulfill({
+    json: MOCK_KNOWN_MINTS.map(m => m.url === MINT ? { ...m, meltMethods: [] } : m),
+  }))
+  await page.reload()
+  await check(page)
+  await expect(card(page).getByTestId('sp-withdrawals')).toHaveText('This mint does not offer Lightning withdrawals.')
 })

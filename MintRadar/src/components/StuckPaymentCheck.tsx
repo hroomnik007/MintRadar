@@ -16,7 +16,7 @@ import { askIsTrackedMint } from '@/utils/mintRequest'
 import { startTokenRun, type TokenRun } from '@/utils/tokenRun'
 import { revealResult } from '@/utils/revealResult'
 import {
-  checkMeltQuote, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, paymentFromWalletRecord, quoteAmountText, quoteIdProblem,
+  checkMeltQuote, LIGHTNING_WITHDRAWALS_NOTE, lightningWithdrawalsOf, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, paymentFromWalletRecord, quoteAmountText, quoteIdProblem,
   QUOTE_ID_PROBLEM_TEXT, type PaymentCheck,
 } from '@/utils/meltQuoteCheck'
 
@@ -155,6 +155,7 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
   const mintInfo = outcome ? known.get(outcome.mintUrl) ?? null : null
   const proven = outcome?.check.kind === 'paid' && outcome.check.proof === 'match'
   const operator = outcome !== null && needsOperator(outcome.check)
+  const withdrawals = lightningWithdrawalsOf(mintInfo)
 
   return (
     <div className="tool-card" data-testid="stuck-payment-check">
@@ -207,7 +208,7 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
       </form>
 
       {/* Always in the page, so a screen reader announces the answer. */}
-      <div role="status" className="sr-only">{view ? `${view.chip}. ${view.text}` : ''}</div>
+      <div role="status" className="sr-only">{view ? `${view.chip}. ${view.text}${withdrawals ? ` ${LIGHTNING_WITHDRAWALS_NOTE[withdrawals]}` : ''}` : ''}</div>
 
       {outcome && view && (
         <>
@@ -218,6 +219,7 @@ export function StuckPaymentCheck({ knownMints, list }: { knownMints: KnownMint[
               {proven && <span className="tvd-chip tvd-chip-ok">Proof matches the invoice</span>}
             </div>
             <div className="tvd-sub" data-testid="sp-text">{view.text}</div>
+            {withdrawals && <div className="tvd-sub" data-testid="sp-withdrawals">{LIGHTNING_WITHDRAWALS_NOTE[withdrawals]}</div>}
             <div className="sp-actions">
               {proven && quote?.invoice && quote.preimage && (
                 <CopyTextButton label="Copy invoice and proof" what="message for the recipient" value={`Invoice: ${quote.invoice}\nProof of payment (preimage): ${quote.preimage}`} />

@@ -8,6 +8,8 @@
 //   POST /v1/melt/quote/bolt11 with { "quote": "<id>" }          NUT-05 state of one withdrawal (the "Stuck payment check",
 //        2026-12-26). The mint is asked with GET /v1/melt/quote/bolt11/<id>; the visitor sends the id in a body so that it
 //        never stands in an access log. The answer (invoice, amount, proof of payment) is passed on, never cached or logged.
+//        A 4xx answer that is not JSON keeps its status with an empty JSON object of ours (the mint's text is dropped), so
+//        the check can say the mint refused instead of "did not answer" (2026-12-27).
 // The token itself, its proofs and secrets never reach this server: the browser decodes the token and sends only the
 // Y values. The body is rebuilt from the validated Ys, so no other field can be forwarded. Ys are never logged or stored.
 //
@@ -125,7 +127,7 @@ function capFor(path: RelayPath): number {
   return path === '/v1/keys' ? RESPONSE_CAPS.mintKeys : RELAY_KEYSET_MAX_BYTES
 }
 
-async function forward(mintUrl: string, path: RelayPath, jsonBody?: string, idSegment = ''): Promise<RelayAnswer | null> {
+async function forward(mintUrl: string, path: RelayPath, jsonBody?: string, idSegment = '', keepClientError = false): Promise<RelayAnswer | null> {
   const res = await safeFetch(`${mintUrl}${path}${idSegment}`, {
     timeoutMs: RELAY_TIMEOUT_MS,
     headers: { Accept: 'application/json' },
@@ -136,10 +138,10 @@ async function forward(mintUrl: string, path: RelayPath, jsonBody?: string, idSe
     const body = await readBodyLimited(res, capFor(path))
     // Only a JSON answer is passed on (a mint's error is JSON too: { detail, code }); anything else is a failed request.
     const type = res.headers.get('content-type') ?? ''
-    if (!/^application\/json\b/i.test(type) && !(res.ok && body.length > 0 && (body[0] === 0x7b || body[0] === 0x5b))) return null
+    if (!/^application\/json\b/i.test(type) && !(res.ok && body.length > 0 && (body[0] === 0x7b || body[0] === 0x5b))) return clientError(res.status, keepClientError)
     return { status: res.status, body }
   } catch {
-    return null
+    return clientError(res.status, keepClientError)
   }
 }
 
@@ -183,9 +185,21 @@ export function relayCheckstate(mintUrl: string, body: string): Promise<RelayAns
   return forward(mintUrl, '/v1/checkstate', body)
 }
 
-/** The current state of one withdrawal; `id` must come from meltQuoteIdOf(). Never cached: the state changes. */
+/**
+ * The mint answered a withdrawal lookup with a 4xx that is not JSON (Minibits: 400 text/plain for an id that is not a
+ * UUID; Lek Mint, no Lightning: 404 HTML), or with a 4xx body over the size cap. The mint did answer, so its status goes
+ * on with an empty JSON object of ours; the mint's own text is dropped. Anything else stays a failed request (null).
+ */
+function clientError(status: number, keep: boolean): RelayAnswer | null {
+  return keep && status >= 400 && status < 500 ? { status, body: Buffer.from('{}') } : null
+}
+
+/**
+ * The current state of one withdrawal; `id` must come from meltQuoteIdOf(). Never cached: the state changes.
+ * A 4xx answer that is not JSON keeps its status (see clientError); the other relay paths still drop it.
+ */
 export function relayMeltQuote(mintUrl: string, id: string): Promise<RelayAnswer | null> {
-  return forward(mintUrl, MELT_QUOTE_PATH, undefined, `/${id}`)
+  return forward(mintUrl, MELT_QUOTE_PATH, undefined, `/${id}`, true)
 }
 
 const sweep = setInterval(() => {
