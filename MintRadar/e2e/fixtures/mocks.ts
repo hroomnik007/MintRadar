@@ -244,6 +244,8 @@ export async function installApiMocks(page: Page): Promise<void> {
     route.fulfill({ json: MOCK_KNOWN_MINTS }),
   )
   await page.route('**/api/mints/lightning', route => route.fulfill({ json: { mints: {} } }))
+  // The recipient's Lightning node (Stuck payment check): the lookup fails by default, so nothing is claimed about it.
+  await page.route('**/api/lightning/nodes', route => route.fulfill({ json: { nodes: {} } }))
   await page.route('**/api/stats/yesterday', route => route.fulfill({ json: { day: null } }))
   await page.route('**/api/stats', route => route.fulfill({ json: MOCK_STATS }))
   await page.route('**/api/stats/reliability-trend**', route => route.fulfill({ json: { trend: [], periodDays: 30, earliestCheckedAt: null, daysOfDataAvailable: 0 } }))

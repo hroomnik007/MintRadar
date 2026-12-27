@@ -159,7 +159,7 @@ export const OPEN_IN_WALLET_NOTE = 'Open in cashu.me puts the token in the link;
 export const PAYMENT_REQUEST_PRIVACY_TEXT = 'Decoded in your browser. Nothing you paste here is sent anywhere.'
 
 /** Tools, Stuck payment check: the ⓘ after the title (meltQuoteCheck.ts; relay rules in backend/src/mintRelay.ts). */
-export const STUCK_PAYMENT_PRIVACY_TEXT = 'Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. We do not store it or the answer.'
+export const STUCK_PAYMENT_PRIVACY_TEXT = 'Only the quote ID goes to the mint: through our server for a mint in our list, from your browser for any other. Our server asks mempool.space about the Lightning nodes in the invoice. We store none of it.'
 
 /** Compare modal, Backup row. */
 export const COMPARE_BACKUP_TEXT = 'Whether this mint supports NUT-09, letting wallets restore coins after data loss.'

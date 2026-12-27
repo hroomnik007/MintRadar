@@ -943,6 +943,13 @@ a.token-action-btn:focus {
 .sp-where dt { font-weight: 500; color: var(--text); }
 .sp-where dd { margin: 0; overflow-wrap: anywhere; }
 .sp-where p { margin: 12px 0 0; }
+.sp-clues ul { display: grid; gap: 14px; margin: 10px 0 0; padding: 0; list-style: none; }
+.sp-clue { position: relative; display: grid; gap: 2px; padding-left: 18px; min-width: 0; overflow-wrap: anywhere; }
+.sp-clue::before { content: ''; position: absolute; top: .4em; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--text3); }
+.sp-clue-warn::before { background: var(--amber); }
+.sp-clue-ok::before { background: var(--green); }
+.sp-clue-title { font: 600 var(--fs-sm)/1.4 var(--font-body); color: var(--text); }
+.sp-clue-text { font: 400 var(--fs-sm)/1.45 var(--font-body); color: var(--text2); }
 .sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sp-actions:empty { display: none; }
 .sp-copyline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
