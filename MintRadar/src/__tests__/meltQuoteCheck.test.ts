@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { bolt11PaymentHash, preimageMatchesInvoice } from '@/utils/bolt11'
 import {
-  checkMeltQuote, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, paymentFromWalletRecord, quoteIdProblem, readMeltQuoteAnswer,
+  checkMeltQuote, lightningWithdrawalsOf, mintUrlFromInput, needsOperator, operatorReport, paymentCheckView, paymentFromWalletRecord, quoteIdProblem, readMeltQuoteAnswer,
 } from '@/utils/meltQuoteCheck'
 import { testInvoice } from '../../e2e/fixtures/bolt11'
 
@@ -165,5 +165,45 @@ describe('wording', () => {
   it('accepts a bare host as the mint', () => {
     expect(mintUrlFromInput(' mint.example.com ')).toBe('https://mint.example.com')
     expect(mintUrlFromInput('http://a.example')).toBe('http://a.example')
+  })
+})
+
+describe('a mint answer that is not JSON', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const signal = new AbortController().signal
+  const answer = (status: number, text: string, type: string) => vi.stubGlobal('fetch', vi.fn(async () => new Response(text, { status, headers: { 'content-type': type } })))
+
+  it('a 4xx through our server (status kept, empty JSON) is "refused"', async () => {
+    answer(400, '{}', 'application/json')
+    expect((await checkMeltQuote('https://a.example', ID, true, signal)).kind).toBe('refused')
+    answer(404, '{}', 'application/json')
+    expect((await checkMeltQuote('https://a.example', ID, true, signal)).kind).toBe('refused')
+  })
+  it('a 4xx straight from an untracked mint (text/plain or HTML) is "refused" too', async () => {
+    answer(400, 'Invalid URL: QuoteId must be either a UUID', 'text/plain; charset=utf-8')
+    expect((await checkMeltQuote('https://a.example', ID, false, signal)).kind).toBe('refused')
+    answer(404, '<!DOCTYPE html><html><body>Cannot GET</body></html>', 'text/html; charset=utf-8')
+    expect((await checkMeltQuote('https://a.example', ID, false, signal)).kind).toBe('refused')
+  })
+  it('a 5xx that is not JSON stays "did not answer"', async () => {
+    answer(503, '<html>down</html>', 'text/html')
+    expect((await checkMeltQuote('https://a.example', ID, false, signal)).kind).toBe('unreachable')
+    answer(502, '{"error":"mint_unreachable"}', 'application/json')
+    expect((await checkMeltQuote('https://a.example', ID, true, signal)).kind).toBe('unreachable')
+  })
+})
+
+describe('lightningWithdrawalsOf', () => {
+  const bolt11 = [{ method: 'bolt11', unit: 'sat' }]
+  it('knows withdrawals switched off, or no Lightning withdrawal method', () => {
+    expect(lightningWithdrawalsOf({ nutsLimits: { '5': { methods: [], disabled: true } }, meltMethods: [] })).toBe('off')
+    expect(lightningWithdrawalsOf({ nutsLimits: { '5': { methods: [] } }, meltMethods: [{ method: 'onchain', unit: 'sat' }] })).toBe('none')
+    expect(lightningWithdrawalsOf({ nutsLimits: {}, meltMethods: [] })).toBe('none')
+  })
+  it('says nothing when withdrawals are offered or unknown, or the mint is not tracked', () => {
+    expect(lightningWithdrawalsOf({ nutsLimits: { '5': { methods: bolt11, disabled: false } }, meltMethods: bolt11 })).toBeNull()
+    expect(lightningWithdrawalsOf({ nutsLimits: { '5': { methods: [] } }, meltMethods: [{ method: 'bolt12', unit: 'sat' }] })).toBeNull()
+    expect(lightningWithdrawalsOf({ nutsLimits: null, meltMethods: null })).toBeNull()
+    expect(lightningWithdrawalsOf(null)).toBeNull()
   })
 })

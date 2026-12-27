@@ -4,6 +4,8 @@
 import { preimageMatchesInvoice } from './bolt11'
 import { amountCarriesCurrencySymbol, formatTokenAmount } from './cashuToken'
 import { formatDateTimeUtc } from './formatDate'
+import { methodsHaveMethod } from './mintFormatting'
+import { isNutDisabled } from './nutSupport'
 
 const MELT_QUOTE_PATH = '/v1/melt/quote/bolt11'
 /** Same rule as backend/src/mintRelay.ts QUOTE_ID_RE. */
@@ -201,6 +203,24 @@ export function operatorReport(i: { mintUrl: string; quoteId: string; check: Pay
 /** Outcomes where writing to the operator is the next step. */
 export function needsOperator(c: PaymentCheck): boolean {
   return c.kind === 'pending' || c.kind === 'refused' || c.kind === 'unreachable' || (c.kind === 'paid' && c.proof !== 'match')
+}
+
+/**
+ * What we know about Lightning withdrawals of a tracked mint, from its stored /v1/info: 'off' when the operator switched
+ * them off (NUT-05 `disabled: true`), 'none' when it lists no bolt11 or bolt12 withdrawal method, else null. Shown as a
+ * note beside the answer; the mint is still asked, an older payment may still be known there.
+ */
+export function lightningWithdrawalsOf(mint: { nutsLimits?: Record<string, unknown> | null; meltMethods?: readonly unknown[] | null } | null): 'off' | 'none' | null {
+  if (!mint) return null
+  if (isNutDisabled(mint.nutsLimits?.['5'])) return 'off'
+  const methods = mint.meltMethods
+  if (Array.isArray(methods) && !methodsHaveMethod(methods as { method: string }[], 'bolt11') && !methodsHaveMethod(methods as { method: string }[], 'bolt12')) return 'none'
+  return null
+}
+
+export const LIGHTNING_WITHDRAWALS_NOTE: Record<'off' | 'none', string> = {
+  off: 'This mint has Lightning withdrawals switched off.',
+  none: 'This mint does not offer Lightning withdrawals.',
 }
 
 /** A typed or picked mint as an https URL ("mint.example.com" works too). */
