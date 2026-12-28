@@ -112,7 +112,7 @@ describe('scoreRulesNote (monthly report)', () => {
   const names: Record<string, string> = { '2026-08': 'August', '2026-09': 'September', '2026-10': 'October', '2026-11': 'November' }
   const note = (m: string, p: string | null, c = CHANGES) => scoreRulesNote(m, p, x => names[x] ?? x, c)
   it('names both compared months, counts days, and is null without a change or a comparison', () => {
-    expect(note('2026-10', '2026-09')).toBe('The way the score is computed changed twice in October, so part of a change can come from the new rules, not from the mint.')
+    expect(note('2026-10', '2026-09')).toBe('The score rules changed twice in October, which can move a score too.')
     expect(note('2026-11', '2026-10', [...CHANGES, { version: 4, date: '2026-11-03', summary: '' }, { version: 5, date: '2026-11-03', summary: '' }]))
       .toContain('changed twice in October and once in November,')
     expect(note('2026-09', '2026-08')).toBeNull() // the initial formula is not a change

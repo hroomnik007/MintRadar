@@ -63,7 +63,7 @@ export default function Reports() {
                       {/* R1 (owner-approved 2026-12-22): figures in columns, so two months compare by eye; they were chips. */}
                       <dl className="rp-figs">
                         {typeof r.avgScore === 'number' && (
-                          <div data-testid="rp-score"><dt>Score</dt><dd>{Math.round(r.avgScore)}{typeof r.prevAvgScore === 'number' && <Delta n={Math.round(r.avgScore) - Math.round(r.prevAvgScore)} />}</dd></div>
+                          <div data-testid="rp-score"><dt>Score</dt><dd>{Math.round(r.avgScore)}{typeof r.scoreChange === 'number' && <Delta n={r.scoreChange} />}</dd></div>
                         )}
                         <div><dt>Joined</dt><dd>{r.joined}</dd></div>
                         <div><dt>Went quiet</dt><dd>{r.wentQuiet}</dd></div>
@@ -79,7 +79,7 @@ export default function Reports() {
                   ))}
                 </ul>
               )}
-        <p className="rp-method">Our probe history keeps 90 days, so the archive starts with October 2026. Each report is stored when its month ends and does not change after that.</p>
+        <p className="rp-method">The archive starts with October 2026.</p>
       </div>
     </div>
   )

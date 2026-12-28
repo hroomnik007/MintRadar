@@ -58,19 +58,4 @@ export async function recordDailySnapshots(now = Date.now(), force = false): Pro
   }
 }
 
-export const PART_NAMES = ['uptime', 'audit', 'nuts', 'version', 'contact', 'caps'] as const
-export type PartName = typeof PART_NAMES[number]
-export interface ScoreReason { part: PartName; delta: number }
-
-/** The components whose points changed between two stored rows, biggest change first; changes under one point are left out. */
-export function scoreReasons(then: Record<string, unknown> | null, now: Record<string, unknown> | null, max = 2): ScoreReason[] {
-  if (!then || !now) return []
-  const out: ScoreReason[] = []
-  for (const p of PART_NAMES) {
-    const a = num(then[p]); const b = num(now[p])
-    if (a === null || b === null) continue
-    const d = Math.round(b - a)
-    if (Math.abs(d) >= 1) out.push({ part: p, delta: d })
-  }
-  return out.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta)).slice(0, max)
-}
+export { PART_NAMES, scoreReasons, type PartName, type ScoreReason } from './scoreReasons.js'

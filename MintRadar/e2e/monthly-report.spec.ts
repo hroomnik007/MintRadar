@@ -17,13 +17,14 @@ const NOVEMBER = {
   summary: '52 mints answered in November. Live mints averaged 97.3% uptime, 1 new mint joined, RoutstrMint went quiet and 13 of 29 Nutshell mints run 0.22.',
   network: { trackedCount: 63, liveCount: 52, silentCount: 11, avgUptimePct: 97.3, mintsAt999: 26, avgScore: 80, daily: daily('2026-11', 30) },
   prev: { liveCount: 51, avgUptimePct: 97.7, mintsAt999: 23, avgScore: 78, paymentsFailedPct: 15 },
+  same: { count: 49, uptimePct: 97.5, prevUptimePct: 97.9, at999: 25, prevAt999: 23, score: 80, prevScore: 79 },
   joined: [{ url: 'https://alpha.mint.example', name: 'Alpha Mint', firstSeen: '2026-11-22T07:16:39.834Z', version: 'Nutshell/0.22.1', endScore: 71, daysOnline: 9 }],
   wentQuiet: [{ url: 'https://charlie.mint.example', name: 'Charlie Mint', offlineSince: '2026-11-13T08:30:12.642Z', endScore: 39 }],
   offlineAtEnd: [],
   cameBack: [],
   movers: {
     rose: [{ url: 'https://delta.mint.example', name: 'Delta Mint', prevScore: 83, score: 97, delta: 14, daily: Array.from({ length: 30 }, (_, i) => 83 + Math.round(i / 2)) }],
-    fell: [{ url: 'https://bravo.mint.example', name: 'Bravo Mint', prevScore: 95, score: 55, delta: -40, daily: Array.from({ length: 30 }, (_, i) => 95 - i) }],
+    fell: [{ url: 'https://bravo.mint.example', name: 'Bravo Mint', prevScore: 95, score: 55, delta: -40, prevUptimePct: 99.98, uptimePct: 99.96, failedPct: 79, daily: Array.from({ length: 30 }, (_, i) => 95 - i) }],
     total: 2,
   },
   outages: [{ url: 'https://charlie.mint.example', name: 'Charlie Mint', longestMs: 17 * 86_400_000, startedAt: '2026-11-13T08:30:12.642Z', ongoing: true, daily: bars(30) }],
@@ -71,15 +72,16 @@ for (const width of [1280, 390]) {
   test(`the report page at ${width}px: month, changes, payments, no sideways scroll`, async ({ page }) => {
     await open(page, '/reports/2026-11', width)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('November 2026')
-    await expect(page.locator('.rp-frozen')).toContainText('Frozen on 1 December 2026, so these numbers do not change.')
-    // one opening sentence built from the stored fields, then four figures with the change since October (R2, 2026-12-22)
-    await expect(page.locator('.rp-summary')).toHaveText('Average uptime fell to 97.3%, but 26 mints held 99.9% or better.')
+    await expect(page.locator('.rp-frozen')).toHaveText('Frozen on 1 December 2026')
+    // four figures; uptime and score changes compare the same mints in both months (2026-12-28)
     await expect(page.locator('.rp-kpi dt')).toHaveText([/^Live mints/, /^Average uptime/, /^At 99.9% or better/, /^Average score/])
     await expect(page.locator('.rp-kpi').nth(1)).toContainText('97.3%')
-    await expect(page.locator('.rp-kpi').nth(1)).toContainText('−0.4 pt from 97.7%')
+    await expect(page.locator('.rp-kpi').nth(1)).toContainText('−0.4 pt since October')
+    await expect(page.locator('.rp-kpi').nth(3)).toContainText('+1 since October')
+    await expect(page.locator('.rp-note')).toHaveText('Changes in uptime and score compare the 49 mints that answered in both months.')
     // the month in short: one jump link per section with news (point 2)
     await expect(page.locator('.rp-heads .rp-hk')).toHaveText(['Outage', 'Payments', 'Scores', 'Software', 'NUTs', 'Reviews'])
-    await expect(page.locator('.rp-heads li').nth(1)).toContainText('196 of 1,502 mint payments failed on the mint')
+    await expect(page.locator('.rp-heads li').nth(1)).toContainText('196 of 1,502 payments failed on the mint')
     // phones: a sticky row of section links (R3)
     const tabs = page.getByRole('navigation', { name: 'Sections of this report' })
     if (width === 390) await expect(tabs.getByRole('button')).toHaveText(['Summary', 'Uptime', 'Scores', 'Payments', 'Software'])
@@ -91,17 +93,17 @@ for (const width of [1280, 390]) {
     await expect(page.locator('.rp-payt tbody tr')).toHaveCount(2)
     await expect(page.locator('.rp-payt tbody tr').first()).toContainText('23 of 29')
     await expect(page.locator('.rp-fsum')).toContainText('13%')
-    await expect(page.locator('.rp-more')).toHaveText('32 more on other mints.')
     // NUT counts carry their denominator (owner 2026-11-30: a bare "43" was unclear)
     await expect(page.locator('.rp-nutr').first()).toContainText('43 of 50')
     // changes among the same mints (2026-12-01: a mint that left had shown as "−1" on every NUT)
-    await expect(page.locator('#rp-nuts + .rp-pd')).toContainText('among the 48 mints live in both October and November with a known NUT list')
-    await expect(page.locator('#rp-nuts + .rp-pd')).toContainText('out of all 50 live mints whose NUT list is known')
-    await expect(page.locator('.rp-mover').first()).toContainText('Month average 83 to 97')
+    await expect(page.locator('#rp-nuts + .rp-pd')).toHaveText('Added or dropped among the 48 mints known in both months.')
+    await expect(page.locator('.rp-mover').first()).toContainText('83 to 97')
+    // the reason beside a move, and how many more moved (2026-12-28)
+    await expect(page.locator('.rp-mover').nth(1).locator('.rp-why')).toHaveText('79% of payments failed on the mint')
     // the score rules changed in both compared months (2026-12-28): said beside the movers
     await expect(page.locator('.rp-rules')).toContainText('changed 4 times in October and 3 times in November')
     await expect(page.locator('.rp-rules').getByRole('link', { name: 'See what changed' })).toHaveAttribute('href', '/methodology#change-log')
-    await expect(page.locator('#rp-days + .rp-pd')).toContainText('The axis starts at 90%, not at 0.')
+    await expect(page.locator('#rp-days + .rp-pd')).toContainText('The axis starts at 90%.')
     // upgrades: one row per mint with its software, Nutshell first (owner 2026-11-30 / 2026-12-01, point 8)
     await expect(page.locator('.rp-upgt tbody tr')).toHaveCount(2)
     await expect(page.locator('.rp-upgt tbody tr').first()).toContainText('Delta Mint')
@@ -128,7 +130,34 @@ test('payments: no sent / received column while no row has the counts', async ({
   await open(page, '/reports/2026-11', 1280, undefined, { ...NOVEMBER, payments: { ...NOVEMBER.payments, rows } } as unknown as typeof NOVEMBER)
   await expect(page.locator('.rp-payt thead th')).toHaveCount(5)
   await expect(page.locator('.rp-payt')).not.toContainText('Sent / received')
-  await expect(page.locator('#rp-pay ~ .rp-sub2')).toContainText('so this period has none')
+})
+
+test('payments on a phone: five rows, all of them, and back', async ({ page }) => {
+  const rows = Array.from({ length: 7 }, (_, i) => ({ ...NOVEMBER.payments.rows[0]!, url: `https://m${i}.mint.example`, name: `Mint ${i}` }))
+  await open(page, '/reports/2026-11', 390, undefined, { ...NOVEMBER, payments: { ...NOVEMBER.payments, rows } })
+  await expect(page.locator('.rp-payt tbody tr')).toHaveCount(5)
+  await page.getByRole('button', { name: 'Show all 7 mints' }).click()
+  await expect(page.locator('.rp-payt tbody tr')).toHaveCount(7)
+  await page.getByRole('button', { name: 'Show less' }).click()
+  await expect(page.locator('.rp-payt tbody tr')).toHaveCount(5)
+  const again = page.getByRole('button', { name: 'Show all 7 mints' })
+  await expect(again).toHaveAttribute('aria-expanded', 'false')
+  await expect(again).toBeInViewport()
+})
+
+test('movers and reviews: three rows, then every one of them, nothing is only counted', async ({ page }) => {
+  const mover = (i: number) => ({ ...NOVEMBER.movers.fell[0]!, url: `https://m${i}.mint.example`, name: `Mint ${i}`, daily: [] })
+  const byMint = Array.from({ length: 6 }, (_, i) => ({ url: `https://m${i}.mint.example`, name: `Mint ${i}`, count: 6 - i }))
+  await open(page, '/reports/2026-11', 1280, undefined, { ...NOVEMBER, movers: { ...NOVEMBER.movers, fell: [0, 1, 2, 3, 4].map(mover), total: 6 }, reviews: { ...NOVEMBER.reviews, byMint } } as unknown as typeof NOVEMBER)
+  for (const [id, row, few, all] of [['rp-movers', '.rp-mover', 4, 6], ['rp-rev', '.rp-upg', 3, 6]] as const) {
+    const panel = page.locator(`section[aria-labelledby=${id}]`)
+    await expect(panel.locator(row)).toHaveCount(few)
+    await panel.getByRole('button', { name: 'Show all 6 mints' }).click()
+    await expect(panel.locator(row)).toHaveCount(all)
+    await panel.getByRole('button', { name: 'Show less' }).click()
+    await expect(panel.locator(row)).toHaveCount(few)
+  }
+  await expect(page.locator('main')).not.toContainText('not listed')
 })
 
 test('software: a new release line is compared with the previous month\'s newest line, without a +/- on the new line', async ({ page }) => {

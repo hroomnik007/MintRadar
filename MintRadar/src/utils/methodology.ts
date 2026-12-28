@@ -64,5 +64,5 @@ export function scoreRulesNote(
     return n === 0 ? [] : [`${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} in ${nameOf(m)}`]
   })
   if (parts.length === 0) return null
-  return `The way the score is computed changed ${parts.join(' and ')}, so part of a change can come from the new rules, not from the mint.`
+  return `The score rules changed ${parts.join(' and ')}, which can move a score too.`
 }

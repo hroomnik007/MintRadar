@@ -17,7 +17,7 @@ import { startAttestations } from './healthPublisher.js'
 import { readinessGate, isReady, openGateAfter } from './readiness.js'
 import { loadSpaTemplate, renderSpaHtml, resolveSpaHead, SPA_INDEX_HTML_DEFAULT, type SpaKnownMint } from './spaHtml.js'
 import { insertNoscript, noscriptBodyFor } from './spaBody.js'
-import { getReportsCached, getStoredReport } from './monthlyReportStore.js'
+import { getReportsCached, getReadableReport } from './monthlyReportStore.js'
 import { isPublicCorsPath, PUBLIC_CORS_EXPOSE_HEADERS, sendWalletError } from './walletApi.js'
 import { isAllowlistMode } from './allowlist.js'
 import { IS_DEV, ALLOWED_ORIGINS } from './serverConfig.js'
@@ -192,7 +192,7 @@ app.use((req: Request, res: Response, next: NextFunction): void => {
       const noscript = head.status === 200 && head.canonical !== null
         ? await noscriptBodyFor(new URL(head.canonical).pathname, {
           indexHtmlPath: process.env['SPA_INDEX_HTML'] ?? SPA_INDEX_HTML_DEFAULT,
-          getReport: month => getStoredReport(month).then(r => r?.report ?? null),
+          getReport: month => getReadableReport(month).then(r => r?.report ?? null),
         })
         : null
       res.status(head.status)
