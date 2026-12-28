@@ -4,8 +4,8 @@
 // publishMonthlyReport script (by hand, with a dry run first). docs/claude/monthly-reports.md.
 import { publishLongFormArticle, LONGFORM_RELAYS, type RelayPublishSummary } from './nostrService.js'
 import { buildReportArticle, decidePublish, type ReportArticle } from './monthlyReportArticle.js'
-import { getStoredReport, markReportPublished } from './monthlyReportStore.js'
-import { lastClosedMonth, withDerivedFields } from './monthlyReport.js'
+import { getReadableReport, markReportPublished } from './monthlyReportStore.js'
+import { lastClosedMonth } from './monthlyReport.js'
 
 /** Env switch for the automatic article: "off" stops it (the web report is still frozen). */
 export const AUTO_PUBLISH_ENV = 'MONTHLY_REPORT_NOSTR'
@@ -28,9 +28,9 @@ export async function publishReportArticle(
   month: string,
   opts: { publish: boolean; allowBaseline?: boolean; relays?: readonly string[]; republish?: boolean },
 ): Promise<ArticlePublishOutcome> {
-  const row = await getStoredReport(month)
+  const row = await getReadableReport(month)
   if (!row) return { month, article: null, published: false, reason: 'no stored report for this month' }
-  const article = buildReportArticle(withDerivedFields(row.report))
+  const article = buildReportArticle(row.report)
   const decision = decidePublish(row.report, { allowBaseline: opts.allowBaseline })
   if (!decision.publish) return { month, article, published: false, reason: decision.reason }
   if (row.nostrEventId && !opts.republish) return { month, article, published: false, reason: `already published (event ${row.nostrEventId}); pass --republish to replace it` }

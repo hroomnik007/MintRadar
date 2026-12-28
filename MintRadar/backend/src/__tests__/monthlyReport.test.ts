@@ -337,6 +337,42 @@ describe('sumPaymentWindow', () => {
   })
 })
 
+describe('the same mints in both months (2026-12-28)', () => {
+  const A = 'https://a.example', B = 'https://b.example', C = 'https://c.example', N = 'https://n.example'
+  const mints = [mint(A, 'Alpha'), mint(B, 'Bravo'), mint(C, 'Charlie'), mint(N, 'New', '2026-11-20T00:00:00Z')]
+  const pay = (url: string, total: number, blamed: number) => [url, { url, total, blamed, days: 21, sent: null, received: null }] as const
+  const oct = buildMonthlyReport(base('2026-10', { mints: mints.slice(0, 3), scoreParts: new Map([[A, { uptime: 40, audit: 25 }], [B, { uptime: 40, audit: 25 }]]),
+    days: [...days(A, '2026-10', () => ({ up: 288, score: 90 })), ...days(B, '2026-10', () => ({ up: 288, score: 80 })), ...days(C, '2026-10', () => ({ up: 72, score: 40 }))] }))
+  // C stopped answering: it leaves the plain average, which rises although nothing improved.
+  const input = { mints, prev: oct, payments: new Map([pay(A, 30, 27), pay(B, 9, 9)]), scoreParts: new Map([[A, { uptime: 40, audit: 5 }]]),
+    days: [...days(A, '2026-11', () => ({ up: 288, score: 70 })), ...days(B, '2026-11', () => ({ up: 288, score: 80 })), ...days(C, '2026-11', () => ({ up: 0, score: 20 })), ...days(N, '2026-11', () => ({ up: 288, score: 60 }))] }
+  const nov = buildMonthlyReport(base('2026-11', input))
+
+  it('compares only the mints that answered in both months, also for the uptime fact', () => {
+    expect(nov.network.avgUptimePct! - nov.prev!.avgUptimePct!).toBeCloseTo(25, 0)
+    expect(nov.same).toEqual({ count: 2, uptimePct: 100, prevUptimePct: 100, at999: 2, prevAt999: 2, score: 75, prevScore: 85 })
+    expect(nov.facts.uptimeChange).toBe(0)
+    expect(oct.same).toBeNull()
+    expect(buildReportArticle(nov).content).toContain('- Among the 2 mints that answered in both October and November, average uptime went from 100% to 100% and the average score from 85 to 75.')
+  })
+  it('a mover carries what stands beside it; score components only when both months have them', () => {
+    expect(nov.movers!.fell[0]).toMatchObject({ url: A, delta: -20, prevUptimePct: 100, uptimePct: 100, failedPct: 90, reasons: [{ part: 'audit', delta: -20 }] })
+    const noParts = buildMonthlyReport(base('2026-11', { ...input, scoreParts: undefined }))
+    expect(noParts.movers!.fell[0]!.reasons).toBeUndefined()
+    expect(nov.perMint.find(m => m.url === B)!.failedPct).toBeNull() // under PAYMENTS_MIN_TOTAL
+  })
+  it('a report stored before the fields existed gets them from the previous report, and stays as it is without one', () => {
+    const old = structuredClone(nov) as MonthlyReport
+    delete old.same
+    for (const m of old.perMint) { delete m.failedPct; delete m.parts }
+    for (const m of old.movers!.fell) { delete m.failedPct; delete m.reasons; delete m.uptimePct; delete m.prevUptimePct }
+    const read = publicReport(old, oct)
+    expect(read.same).toEqual(nov.same)
+    expect(read.movers!.fell[0]).toMatchObject({ failedPct: 90, uptimePct: 100 })
+    expect(publicReport(old).same).toBeUndefined()
+  })
+})
+
 describe('the Nostr article', () => {
   const r = (over: Partial<MonthlyReport>): MonthlyReport => ({
     ...buildMonthlyReport(base('2026-11', { mints: [mint('https://a.example', 'Alpha')], days: days('https://a.example', '2026-11', () => ({ up: 288, score: 90 })) })),
@@ -387,7 +423,7 @@ describe('the Nostr article', () => {
   it('says beside the score movers that the score rules changed in the compared months', () => {
     const m = { url: 'u', name: 'A', prevScore: 72, score: 60, delta: -12, daily: [] }
     const a = buildReportArticle(r({ month: '2026-12', prevMonth: '2026-11', baseline: false, movers: { rose: [], fell: [m], total: 1 } }))
-    expect(a.content).toContain('- The way the score is computed changed 3 times in November and 6 times in December, so part of a change can come from the new rules, not from the mint.')
+    expect(a.content).toContain('- The score rules changed 3 times in November and 6 times in December, which can move a score too.')
   })
 
   it('formats durations', () => {

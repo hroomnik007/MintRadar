@@ -1,4 +1,5 @@
 // Small pure helpers of the monthly report pages and the Stats entry (docs/claude/monthly-reports.md).
+import { reasonsText, type MoverReason } from './moverReasons'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -81,36 +82,24 @@ export function monthStartOf(date: string): string | null {
   return /^\d{4}-\d{2}-01$/.test(date) ? date.slice(0, 7) : null
 }
 
-/** A piece of the report's opening sentences: plain text, or a figure set in bold. */
-export type LedePart = string | { strong: string }
+/** Uptime has to move by this much between the months before it is named beside a score move. */
+const WHY_UPTIME_PT = 1
+/** From this share of failed payments on, the audit part of the score is 0 (methodology 12). */
+const WHY_FAILED_PCT = 30
 
-interface LedeInput {
-  month: string
-  prevMonth: string | null
-  baseline: boolean
-  network: { liveCount: number; avgUptimePct: number | null; mintsAt999: number }
-  prev: { liveCount: number; avgUptimePct: number | null; mintsAt999: number } | null
-}
-
-const mints = (n: number) => (n === 1 ? 'mint' : 'mints')
-
-/** The one sentence under the month's name (R2, owner-approved 2026-12-22; it was three): average uptime against the mints
- *  at 99.9 % (the two can move apart, then "but"). The mint count and the changes are in the figures under it, the longest
- *  outage in the headlines. Built on the page from the frozen fields, so every stored report gets it; the stored `summary`
- *  stays the article's and the meta description's sentence. */
-export function reportLede(r: LedeInput): LedePart[] {
-  const n = r.network
-  const p = r.baseline || !r.prevMonth ? null : r.prev
-  if (n.avgUptimePct === null) return [{ strong: `${n.liveCount} ${mints(n.liveCount)}` }, ` answered in ${monthName(r.month)}.`]
-  if (!p || p.avgUptimePct === null) {
-    return ['Live mints averaged ', { strong: `${n.avgUptimePct}%` }, ' uptime and ', { strong: String(n.mintsAt999) },
-      ` ${n.mintsAt999 === 1 ? 'was' : 'were'} at 99.9% or better.`]
+/** What stands beside a score move. The score components that moved when both months have them ("Audit −20, Uptime −4");
+ *  before that the known facts that point the same way: uptime in both months, and payments that failed on the mint. */
+export function moverWhy(m: { delta: number; prevUptimePct?: number | null; uptimePct?: number | null; failedPct?: number | null; reasons?: readonly MoverReason[] }): string | null {
+  const parts = reasonsText(m.reasons)
+  if (parts) return parts
+  const out: string[] = []
+  if (typeof m.uptimePct === 'number' && typeof m.prevUptimePct === 'number') {
+    const d = m.uptimePct - m.prevUptimePct
+    const pct = (v: number) => `${Math.floor(v * 10) / 10}%`
+    if (Math.abs(d) >= WHY_UPTIME_PT && Math.sign(d) === Math.sign(m.delta)) out.push(`Uptime ${pct(m.prevUptimePct)} to ${pct(m.uptimePct)}`)
   }
-  const du = Math.round((n.avgUptimePct - p.avgUptimePct) * 10) / 10
-  const d9 = n.mintsAt999 - p.mintsAt999
-  const join = du > 0 && d9 < 0 ? 'but only' : du < 0 && d9 > 0 ? 'but' : 'and'
-  return [du === 0 ? 'Average uptime held at ' : `Average uptime ${du > 0 ? 'rose' : 'fell'} to `, { strong: `${n.avgUptimePct}%` },
-    `, ${join} `, { strong: String(n.mintsAt999) }, ` ${mints(n.mintsAt999)} held 99.9% or better.`]
+  if (m.delta < 0 && typeof m.failedPct === 'number' && m.failedPct >= WHY_FAILED_PCT) out.push(`${m.failedPct}% of payments failed on the mint`)
+  return out.length > 0 ? out.join(', ') : null
 }
 
 /** The month's upgrades, one row per mint (point 8: a mint that upgraded twice was listed twice): the first version,

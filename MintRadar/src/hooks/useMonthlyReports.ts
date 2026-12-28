@@ -1,11 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
+import type { MoverReason } from '@/utils/moverReasons'
 
 // Monthly reports (docs/claude/monthly-reports.md): the archive list (GET /api/reports) and one frozen report
 // (GET /api/reports/YYYY-MM). The shape mirrors backend/src/monthlyReport.ts (publicReport: no per-mint table). A frozen
 // report does not change, so both queries keep their data for a long time.
 
 export interface ReportMintRef { url: string; name: string }
-export interface ReportMover extends ReportMintRef { prevScore: number; score: number; delta: number; daily: Array<number | null> }
+export interface ReportMover extends ReportMintRef {
+  prevScore: number; score: number; delta: number; daily: Array<number | null>
+  /** What stands beside the move (moverWhy() in utils/monthlyReport.ts); absent without the previous month's report. */
+  prevUptimePct?: number | null; uptimePct?: number | null; failedPct?: number | null; reasons?: MoverReason[]
+}
+/** The month against the previous one over the same mints: those that answered in both. */
+export interface SameMints { count: number; uptimePct: number; prevUptimePct: number; at999: number; prevAt999: number; score: number | null; prevScore: number | null }
 export interface ReportFacts {
   joined: number; wentQuiet: number; cameBack: number; movers: number; upgrades: number; nutChanges: number
   uptimeChange: number; paymentFailures: number; total: number
@@ -39,6 +46,7 @@ export interface MonthlyReport {
   }
   /** baseline / rebuilt: the previous report's own flags (absent before 2026-12-01). */
   prev: { liveCount: number; avgUptimePct: number | null; mintsAt999: number; avgScore: number | null; paymentsFailedPct: number | null; baseline?: boolean; rebuilt?: boolean } | null
+  same?: SameMints | null
   joined: Array<ReportMintRef & { firstSeen: string; version: string | null; endScore: number | null; daysOnline: number }>
   wentQuiet: Array<ReportMintRef & { offlineSince: string; endScore: number | null }>
   offlineAtEnd: Array<ReportMintRef & { offlineSince: string }>
@@ -74,9 +82,9 @@ export interface ReportListEntry {
   wentQuiet: number
   topSoftware: SoftwareLine | null
   daily: Array<{ day: string; uptimePct: number | null }>
-  /** R1: the month's average score, the previous month's (null for a baseline) and the longest outage in ms (null when none). */
+  /** R1: the month's average score, its change among the same mints (null for a baseline) and the longest outage in ms (null when none). */
   avgScore?: number | null
-  prevAvgScore?: number | null
+  scoreChange?: number | null
   longestOutageMs?: number | null
   naddr: string | null
 }
