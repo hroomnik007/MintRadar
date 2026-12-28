@@ -7,6 +7,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { monthlyReportMeta, MONTHLY_REPORT_NOT_FOUND_TITLE } from '@/utils/pageMeta'
 import { computeDuplicateMintNames, displayName } from '@/utils/mintFormatting'
 import { isReportMonth, monthLabel, monthName, monthShort, dayMonth, frozenDate, formatOutage, signed, softwareLineDelta, reportLede, mergeUpgrades } from '@/utils/monthlyReport'
+import { scoreRulesNote } from '@/utils/methodology'
 import { njumpNaddrUrl } from '@/utils/nostrLinks'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { InfoTooltip } from '@/components/InfoTooltip'
@@ -188,6 +189,8 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   }
   const averagesNote = 'Averages count only the mints that answered at least once in the month: a mint that stops answering still pulls down the month it stopped in, and is left out of the months after.'
     + (!r.baseline && p?.baseline && p.rebuilt ? ` ${prevLabel} is the archive’s first month, built later from stored history.` : '')
+  // The score rules changed in one of the two compared months: said beside the average score and the movers.
+  const rulesNote = r.baseline ? null : scoreRulesNote(r.month, r.prevMonth, monthName)
   const upgradesShown = isMobile && !allUpgrades ? upgrades.slice(0, UPGRADES_ON_PHONE) : upgrades
   const sections = [
     { id: 'rp-sum', label: 'Summary' }, { id: 'rp-days', label: 'Uptime' }, { id: r.movers ? 'rp-movers' : 'rp-cw', label: r.movers ? 'Scores' : 'Mints' },
@@ -220,7 +223,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           {figure('Live mints', r.network.liveCount, p?.liveCount)}
           {figure(<>Average uptime<InfoTooltip text={averagesNote} about="the averages" iconSize={12} width={280} /></>, r.network.avgUptimePct, p?.avgUptimePct, '%', 1)}
           {figure('At 99.9% or better', r.network.mintsAt999, p?.mintsAt999)}
-          {figure('Average score', r.network.avgScore, p?.avgScore)}
+          {figure(rulesNote ? <>Average score<InfoTooltip text={rulesNote} about="the average score" iconSize={12} width={280} /></> : 'Average score', r.network.avgScore, p?.avgScore)}
         </dl>
         {r.baseline && <p className="rp-note">This is the first month of the archive, so there is no earlier month to compare with.</p>}
         {heads.length > 0 && (
@@ -298,6 +301,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
             <section className="rp-panel" aria-labelledby="rp-movers">
               <h2 id="rp-movers" className="rp-pt" tabIndex={-1}>Score movers</h2>
               <p className="rp-pd">Average Reliability Score in {name} against {prevLabel}, changes of 10 points or more. Line: the daily score in {name}.</p>
+              {rulesNote && <p className="rp-rules">{rulesNote} <Link to="/methodology#change-log">See what changed</Link></p>}
               {r.movers.rose.length === 0 && r.movers.fell.length === 0
                 ? <p className="rp-empty">No mint's average score moved by 10 points or more.</p>
                 : (['rose', 'fell'] as const).filter(side => r.movers![side].length > 0).map(side => (

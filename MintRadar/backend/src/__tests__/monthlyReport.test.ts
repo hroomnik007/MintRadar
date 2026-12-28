@@ -384,6 +384,12 @@ describe('the Nostr article', () => {
     expect(a.content).toContain('first monthly report')
   })
 
+  it('says beside the score movers that the score rules changed in the compared months', () => {
+    const m = { url: 'u', name: 'A', prevScore: 72, score: 60, delta: -12, daily: [] }
+    const a = buildReportArticle(r({ month: '2026-12', prevMonth: '2026-11', baseline: false, movers: { rose: [], fell: [m], total: 1 } }))
+    expect(a.content).toContain('- The way the score is computed changed 3 times in November and 6 times in December, so part of a change can come from the new rules, not from the mint.')
+  })
+
   it('formats durations', () => {
     expect(formatDuration(17 * DAY)).toBe('17 d')
     expect(formatDuration(2 * DAY + 6 * 3_600_000)).toBe('2 d 6 h')

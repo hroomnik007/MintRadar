@@ -667,7 +667,7 @@ Owner approved every point of `~/Claude/refs/mintradar-stats-review-1201`. Super
   in 13 h" / "All mints answered" (`networkHoursText()`, was "N hours below 99.5%"; kept as short as the old text so it
   still shares one line with the title in the 768 px column, `e2e/long-text-overflow.spec.ts`).
 - **N2 (score chart):** `trendMarkers()` groups changes released within `MARKER_GROUP_DAYS` (7) of the first of a group
-  into ONE line, labelled "v2–3" (or "v4, v6" when not consecutive), and leaves out `SCORE_UNCHANGED_VERSIONS` (v6: only
+  into ONE line, labelled "v2–3" (or "v4, v6" when not consecutive), and leaves out `SCORE_UNCHANGED_VERSIONS` (v6, v19: only
   the recommendation gate changed). The label is a link to `/methodology#change-log` (aria-label "Methodology v2 to 3:
   change log"). The movers note is unchanged (it still lists single versions).
 - **G1:** the geography card is "Where the mints are" with "Online mints per city, from the server's IP address. Not where

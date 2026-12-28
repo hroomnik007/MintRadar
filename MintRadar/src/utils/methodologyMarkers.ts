@@ -1,4 +1,4 @@
-import { METHODOLOGY_CHANGES, type MethodologyChange } from './methodology'
+import { METHODOLOGY_CHANGES, SCORE_UNCHANGED_VERSIONS, type MethodologyChange } from './methodology'
 import { formatDate } from './formatDate'
 
 // Where the Reliability Score methodology changed (METHODOLOGY_CHANGES), for the markers on the Reliability Score
@@ -19,12 +19,6 @@ export function methodologyChangesInWindow(days: number, now: number = Date.now(
   const iso = (t: number) => new Date(t).toISOString().slice(0, 10)
   return methodologyChangesInRange(iso(now - days * DAY_MS), iso(now), changes)
 }
-
-/**
- * Versions that did not change how the score is computed, so the score chart draws no line for them (review 2026-12-01,
- * N2). v6 (2026-10-28) only changed the recommendation gate: "the score formula is unchanged" (METHODOLOGY_CHANGES).
- */
-export const SCORE_UNCHANGED_VERSIONS: ReadonlySet<number> = new Set([6])
 
 /** Changes this close together (days from the first of a group) share one line on the score chart (N2). */
 export const MARKER_GROUP_DAYS = 7

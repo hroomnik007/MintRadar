@@ -46,6 +46,8 @@
 .rp-grid2 > .rp-panel { margin-top: 0; }
 .rp-pd { font-size: var(--fs-label); color: var(--text2); margin: 3px 0 12px; max-width: 96ch; }
 .rp-empty { font-size: var(--fs-label); color: var(--text3); margin: 6px 0; }
+.rp-rules { font-size: var(--fs-label); color: var(--text2); margin: 0 0 12px; max-width: 96ch; }
+.rp-rules a { color: var(--action); }
 .rp-note { font-size: var(--fs-label); color: var(--text3); margin: 12px 0 0; }
 .rp-sub { font-size: var(--fs-label); color: var(--text3); }
 .rp-sub2 { font-size: var(--fs-label); color: var(--text3); margin: 10px 0 0; }

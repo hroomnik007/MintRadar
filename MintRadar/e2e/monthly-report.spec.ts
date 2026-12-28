@@ -98,6 +98,9 @@ for (const width of [1280, 390]) {
     await expect(page.locator('#rp-nuts + .rp-pd')).toContainText('among the 48 mints live in both October and November with a known NUT list')
     await expect(page.locator('#rp-nuts + .rp-pd')).toContainText('out of all 50 live mints whose NUT list is known')
     await expect(page.locator('.rp-mover').first()).toContainText('Month average 83 to 97')
+    // the score rules changed in both compared months (2026-12-28): said beside the movers
+    await expect(page.locator('.rp-rules')).toContainText('changed 4 times in October and 3 times in November')
+    await expect(page.locator('.rp-rules').getByRole('link', { name: 'See what changed' })).toHaveAttribute('href', '/methodology#change-log')
     await expect(page.locator('#rp-days + .rp-pd')).toContainText('The axis starts at 90%, not at 0.')
     // upgrades: one row per mint with its software, Nutshell first (owner 2026-11-30 / 2026-12-01, point 8)
     await expect(page.locator('.rp-upgt tbody tr')).toHaveCount(2)
