@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHead } from '@/components/layout/PageHead'
-import { cardsLatencyNote } from '@/constants/probeLocation'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, ChevronDown, KeyRound, Star } from 'lucide-react'
 import { nip19 } from 'nostr-tools'
@@ -26,6 +25,7 @@ import { displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, c
 import { watchlistNotifyExplainer } from '@/utils/tooltipTexts'
 import { showWatchlistCount } from '@/utils/watchlistCount'
 import { watchlistSummary, watchlistSummaryText } from '@/utils/watchlistSummary'
+import { needsALook } from '@/utils/watchlistGroups'
 import { useLegacyNotifyNotice, LEGACY_NOTIFY_NOTICE_TEXT } from '@/hooks/useLegacyNotifyNotice'
 import { parseCompareParam, buildCompareParam, resolveComparedMints } from '@/utils/compareUrlParam'
 import './Watchlist.css'
@@ -143,66 +143,60 @@ function FollowRecommendations({ pubkey, watchlistUrls, knownMintsData }: {
   // never moves with this data.
   if (isLoading || isError) return null
 
-  const isEmpty = filteredRecs.length === 0
+  // Nothing to recommend is nothing to say (owner 2026-12-28; it was a line "None from your follows yet").
+  if (filteredRecs.length === 0) return null
 
   return (
-    <section className={`wl-rec-panel${isEmpty ? ' wl-rec-slim' : ''}`} aria-label="Recommended by follows">
+    <section className="wl-rec-panel" aria-label="Recommended by follows">
       <div className="wl-rec-panel-header">
         <span className="wl-rec-panel-title">Recommended by follows</span>
         <span className="wl-rec-panel-badge">NIP-87</span>
       </div>
-      {!isEmpty && (
-        <div className="wl-rec-panel-subheader">{pluralize(filteredRecs.length, 'mint')} · from {pluralize(followCount, 'follow')}</div>
-      )}
-
-      {isEmpty ? (
-        <span className="wl-rec-slim-text">None from your follows yet</span>
-      ) : (
-        <div className="wl-recs-list">
-          {filteredRecs.map(({ url, recommenders }) => {
-            const mint = knownMap.get(url)
-            const hostname = (() => { try { return new URL(url).hostname } catch { return url } })()
-            const name = mint?.name ?? hostname
-            const score = mint?.reliabilityScore ?? null
-            const scoreTone = score == null ? null : score >= SCORE_BAND_HIGH ? 'green' : score >= SCORE_BAND_MODERATE ? 'amber' : 'red'
-            const scoreColor = scoreTone === 'green' ? 'var(--accent)' : scoreTone === 'amber' ? 'var(--amber)' : scoreTone === 'red' ? 'var(--red)' : 'var(--text3)'
-            const followerNames = recommenders.slice(0, 3).map(pk => getDisplayName(pk)).join(', ')
-            return (
-              <div key={url} className="wl-rec-row" onClick={e => { if (!(e.target as Element).closest('a, button')) navigate(`/mint/${encodeURIComponent(url)}`) }}>
-                <MintFavicon url={url} name={mint?.name} iconUrl={mint?.iconUrl ?? null} size={28} radius={6} />
-                <div className="wl-rec-body">
-                  <div className="wl-rec-name"><Link to={`/mint/${encodeURIComponent(url)}`} style={{ color: 'inherit', textDecoration: 'none' }}>{name}</Link></div>
-                  <div className="wl-rec-url">{hostname}</div>
-                  <div className="wl-rec-followers-row">
-                    <div className="wl-rec-avatars-overlap">
-                      {recommenders.slice(0, 3).map(pk => {
-                        const initial = (profiles?.[pk]?.name ?? pk).slice(0, 1).toUpperCase()
-                        return (
-                          <div key={pk} className="wl-rec-avatar-overlap" title={getDisplayName(pk)}>
-                            <span>{initial}</span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                    {followerNames && <span className="wl-rec-follower-names">{followerNames}</span>}
+      <div className="wl-rec-panel-subheader">{pluralize(filteredRecs.length, 'mint')} · from {pluralize(followCount, 'follow')}</div>
+      <div className="wl-recs-list">
+        {filteredRecs.map(({ url, recommenders }) => {
+          const mint = knownMap.get(url)
+          const hostname = (() => { try { return new URL(url).hostname } catch { return url } })()
+          const name = mint?.name ?? hostname
+          const score = mint?.reliabilityScore ?? null
+          const scoreTone = score == null ? null : score >= SCORE_BAND_HIGH ? 'green' : score >= SCORE_BAND_MODERATE ? 'amber' : 'red'
+          const scoreColor = scoreTone === 'green' ? 'var(--accent)' : scoreTone === 'amber' ? 'var(--amber)' : scoreTone === 'red' ? 'var(--red)' : 'var(--text3)'
+          const followerNames = recommenders.slice(0, 3).map(pk => getDisplayName(pk)).join(', ')
+          return (
+            <div key={url} className="wl-rec-row" onClick={e => { if (!(e.target as Element).closest('a, button')) navigate(`/mint/${encodeURIComponent(url)}`) }}>
+              <MintFavicon url={url} name={mint?.name} iconUrl={mint?.iconUrl ?? null} size={28} radius={6} />
+              <div className="wl-rec-body">
+                <div className="wl-rec-name"><Link to={`/mint/${encodeURIComponent(url)}`} style={{ color: 'inherit', textDecoration: 'none' }}>{name}</Link></div>
+                <div className="wl-rec-url">{hostname}</div>
+                <div className="wl-rec-followers-row">
+                  <div className="wl-rec-avatars-overlap">
+                    {recommenders.slice(0, 3).map(pk => {
+                      const initial = (profiles?.[pk]?.name ?? pk).slice(0, 1).toUpperCase()
+                      return (
+                        <div key={pk} className="wl-rec-avatar-overlap" title={getDisplayName(pk)}>
+                          <span>{initial}</span>
+                        </div>
+                      )
+                    })}
                   </div>
-                </div>
-                <div className="wl-rec-right">
-                  {score != null && (
-                    <span className="wl-rec-reliability" style={{ color: scoreColor, borderColor: `var(--${scoreTone}-soft-strong)`, background: `var(--${scoreTone}-soft)` }}>{score}</span>
-                  )}
-                  <span className="wl-rec-online-dot">●</span>
-                  <button
-                    type="button"
-                    className="wl-rec-watch-btn"
-                    onClick={e => { e.stopPropagation(); void addMint(url) }}
-                  >+ Watch</button>
+                  {followerNames && <span className="wl-rec-follower-names">{followerNames}</span>}
                 </div>
               </div>
-            )
-          })}
-        </div>
-      )}
+              <div className="wl-rec-right">
+                {score != null && (
+                  <span className="wl-rec-reliability" style={{ color: scoreColor, borderColor: `var(--${scoreTone}-soft-strong)`, background: `var(--${scoreTone}-soft)` }}>{score}</span>
+                )}
+                <span className="wl-rec-online-dot">●</span>
+                <button
+                  type="button"
+                  className="wl-rec-watch-btn"
+                  onClick={e => { e.stopPropagation(); void addMint(url) }}
+                >+ Watch</button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </section>
   )
 }
@@ -262,18 +256,26 @@ export default function Watchlist() {
   }, [closeComparisonModal])
 
   // Watchlists are small and personal — no filter/sort controls. Show every
-  // watched mint, ordered alphabetically by hostname for a stable layout.
-  const orderedMints = useMemo(
-    () => [...mints].sort((a, b) => getHostname(a).localeCompare(getHostname(b))),
-    [mints],
-  )
+  // watched mint: those with a problem first (owner 2026-12-28), each group alphabetical by hostname for a stable layout.
+  const { orderedMints, problemCount } = useMemo(() => {
+    const byHost = [...mints].sort((a, b) => getHostname(a).localeCompare(getHostname(b)))
+    const problems = byHost.filter(url => needsALook(knownMintsMap.get(url)))
+    const fine = byHost.filter(url => !problems.includes(url))
+    return { orderedMints: [...problems, ...fine], problemCount: problems.length }
+  }, [mints, knownMintsMap])
 
   const sentinelRef = useRef<HTMLDivElement>(null)
   // Pagination extra is keyed by the current list content, so it resets
   // automatically when the visible list changes — no reset effect needed.
   const [extraVisible, setExtraVisible] = useState<{ key: string; n: number }>({ key: '', n: 0 })
-  const listKey = orderedMints.join('\n')
+  // Which mints, not their order: a mint that changes group must not fold a long list back to its first page.
+  const listKey = [...mints].sort().join('\n')
   const visibleCount = 20 + (extraVisible.key === listKey ? extraVisible.n : 0)
+  // Without a problem there is one group and no heading: the page is the plain grid.
+  const groups = [
+    { id: 'problem', heading: 'Needs a look', total: problemCount, urls: orderedMints.slice(0, Math.min(problemCount, visibleCount)) },
+    { id: 'fine', heading: problemCount > 0 ? 'Running fine' : 'Watched mints', total: orderedMints.length - problemCount, urls: orderedMints.slice(problemCount, visibleCount) },
+  ].filter(g => g.urls.length > 0)
 
   useEffect(() => {
     void loadFromDb()
@@ -323,15 +325,15 @@ export default function Watchlist() {
               <summary className="disclosure-row"><span>What is Nostr?</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
               <p>
                 Nostr is an open protocol in which your identity is a key pair, not an account at a company. A browser
-                extension or a signer app holds the key and approves each request; MintRadar only ever sees your public key.
+                extension or a signer app holds the key and approves each request, so MintRadar only sees your public key.
                 If you have no key yet, a signer such as Alby (browser) or Amber (Android) creates one in a minute.
               </p>
             </details>
           </div>
           <ul className="wl-login-points">
             <li><Star size={18} aria-hidden="true" /><span>Star a mint anywhere on the site and it lands here.</span></li>
-            <li><Bell size={18} aria-hidden="true" /><span>Get a private message when one of them goes down or comes back, or when its public key or input fee changes. Optional, per mint.</span></li>
-            <li><KeyRound size={18} aria-hidden="true" /><span>No email and no password: you sign in with a key that stays in your signer.</span></li>
+            <li><Bell size={18} aria-hidden="true" /><span>Turn on alerts for a mint: we message you on Nostr when it goes down, comes back or stops paying out.</span></li>
+            <li><KeyRound size={18} aria-hidden="true" /><span>No email, no password. You log in with your Nostr key.</span></li>
           </ul>
         </section>
         {/* W2 (owner-approved 2026-12-22): the first mints to watch, right here. Nothing shows while the list loads or when
@@ -372,7 +374,7 @@ export default function Watchlist() {
             <div className="wl-empty">
               <div className="wl-empty-icon"><IcRadar /></div>
               <div className="wl-empty-title">No mints watched yet</div>
-              <div className="wl-empty-sub">Tap the ☆ on any mint card or mint page to add it. Your list syncs over Nostr. Turn on Nostr DMs per mint if you want to hear when its status, key or fee changes.</div>
+              <div className="wl-empty-sub">Tap the ☆ on any mint to add it. Your list syncs over Nostr. With alerts on, we message you when a mint goes down, comes back or stops paying out.</div>
               <button type="button" className="wl-add-btn" onClick={() => navigate('/')}>
                 Go to Mints
               </button>
@@ -387,7 +389,7 @@ export default function Watchlist() {
                   </button>
                 </div>
               )}
-              <p className="wl-summary"><span data-testid="wl-summary">{watchlistSummaryText(watchlistSummary(orderedMints, knownMintsData ?? []))}</span><span data-testid="wl-latency-note"> · {cardsLatencyNote()}</span></p>
+              <p className="wl-summary"><span data-testid="wl-summary">{watchlistSummaryText(watchlistSummary(orderedMints, knownMintsData ?? []))}</span></p>
               <WatchlistSharedRisk urls={orderedMints} known={knownMintsMap} duplicateNames={duplicateDisplayNames} />
               {/* Owner 2026-12-17: the explainer lives behind an ⓘ; one short line stays visible, the test message after it. */}
               <div className="wl-notify-line">
@@ -397,25 +399,34 @@ export default function Watchlist() {
                 <TestAlertLine nameOf={url => { const m = knownMintsMap.get(url); return m ? mintDisplayName(m, duplicateDisplayNames) : url }} />
               </div>
               {/* Cards like the Mints page (owner, 2026-11-19: rows did not read as clickable), each with its alerts. */}
-              <div className="wl-grid">
-                {orderedMints.slice(0, visibleCount).map(url => {
-                  const mint = knownMintsMap.get(url) ?? {
-                    url, name: null, iconUrl: null, degraded: false, online: null,
-                    latencyMs: null, version: null, nutCount: null, tosUrl: null,
-                    descriptionLong: null, nutsLimits: null,
-                  }
-                  return (
-                  <MintCard
-                    key={url}
-                    mint={mint}
-                    showAlerts
-                    onCompare={openComparePicker}
-                    sameOperatorUrls={sameOperatorUrls(mint, pubkeyGroups)}
-                    duplicateDisplayNames={duplicateDisplayNames}
-                  />
-                  )
-                })}
-              </div>
+              {groups.map(g => (
+                <section key={g.id} className="wl-group" aria-label={g.heading}>
+                  {problemCount > 0 && (
+                    <h2 className="wl-group-head" data-group={g.id}>
+                      <span className="wl-group-dot" aria-hidden="true" />{g.heading} <span className="wl-group-n">{g.total}</span>
+                    </h2>
+                  )}
+                  <div className="wl-grid">
+                    {g.urls.map(url => {
+                      const mint = knownMintsMap.get(url) ?? {
+                        url, name: null, iconUrl: null, degraded: false, online: null,
+                        latencyMs: null, version: null, nutCount: null, tosUrl: null,
+                        descriptionLong: null, nutsLimits: null,
+                      }
+                      return (
+                        <MintCard
+                          key={url}
+                          mint={mint}
+                          showAlerts
+                          onCompare={openComparePicker}
+                          sameOperatorUrls={sameOperatorUrls(mint, pubkeyGroups)}
+                          duplicateDisplayNames={duplicateDisplayNames}
+                        />
+                      )
+                    })}
+                  </div>
+                </section>
+              ))}
               {visibleCount < orderedMints.length && (
                 <div ref={sentinelRef} style={{height:1}} />
               )}

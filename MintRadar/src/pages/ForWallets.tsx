@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { DocToc } from '@/components/DocToc'
@@ -90,6 +90,23 @@ function Example({ id, label, level }: { id: string; label: string; level: 'h3' 
   )
 }
 
+// A section that is looked up, not read through (owner 2026-12-28: four of them were half of the page). The heading keeps
+// its id and stays in "On this page"; a link to it opens the section (revealTarget in useDocPageScroll.ts).
+function FoldSection({ id, heading, sub, children }: { id: string; heading: string; sub: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <details className="doc-fold">
+        <summary>
+          <h2 id={id} className="about-h2">{heading}</h2>
+          <span className="doc-fold-sub">{sub}</span>
+          <ChevronDown size={18} aria-hidden="true" className="disclosure-chev" />
+        </summary>
+        {children}
+      </details>
+    </section>
+  )
+}
+
 export default function ForWallets() {
   useDocumentMeta(PAGE_META['/for-wallets'].title, PAGE_META['/for-wallets'].description)
   const { hash } = useLocation()
@@ -142,6 +159,10 @@ export default function ForWallets() {
             A mint that is offline, archived or on the test-mint list is returned when you ask for it by URL;{' '}
             <code>status</code> and <code>isTest</code> tell them apart.
           </p>
+          <p data-testid="request-privacy">
+            <strong>Privacy of your request:</strong> download the whole list and filter locally; the single-mint
+            endpoint tells MintRadar which mint you asked about.
+          </p>
         </section>
 
         <section aria-labelledby="request-builder">
@@ -190,8 +211,7 @@ export default function ForWallets() {
           </ul>
         </section>
 
-        <section aria-labelledby="response">
-          <h2 id="response" tabIndex={-1} className="about-h2">Response</h2>
+        <FoldSection id="response" heading="Response" sub="Envelope and the fields of a mint">
           <p>
             Every answer is JSON in an envelope. The list returns <code>methodology</code>, <code>generatedAt</code>,{' '}
             <code>count</code>, <code>total</code>, <code>truncated</code> and <code>mints</code>; a single mint returns{' '}
@@ -209,19 +229,14 @@ export default function ForWallets() {
             <code>scoreBreakdown</code> is what the score used at its last computation, written together with the score.
             Longer notes and the history of additions are in docs/API.md and the OpenAPI file.
           </p>
-          <p data-testid="request-privacy">
-            <strong>Privacy of your request:</strong> download the whole list and filter locally; the single-mint
-            endpoint tells MintRadar which mint you asked about.
-          </p>
           <FieldTable fields={WALLET_MINT_FIELDS.filter(f => KEY_MINT_FIELDS.includes(f.name))} label="Main mint object fields" mark={false} />
           <details className="doc-more">
             <summary><span>All {WALLET_MINT_FIELDS.length} fields of the mint object</span><ChevronDown size={16} aria-hidden="true" className="disclosure-chev" /></summary>
             <FieldTable fields={WALLET_MINT_FIELDS} label="Mint object fields" />
           </details>
-        </section>
+        </FoldSection>
 
-        <section aria-labelledby="filters">
-          <h2 id="filters" tabIndex={-1} className="about-h2">Filters</h2>
+        <FoldSection id="filters" heading="Filters" sub="All list parameters">
           <p>
             All parameters of the list are optional. A present but invalid value is a <code>400</code> (a repeated
             parameter included; the <code>include…</code> flags take exactly <code>true</code> or <code>false</code>);
@@ -245,10 +260,9 @@ export default function ForWallets() {
               </tbody>
             </table>
           </div>
-        </section>
+        </FoldSection>
 
-        <section aria-labelledby="errors">
-          <h2 id="errors" tabIndex={-1} className="about-h2">Errors</h2>
+        <FoldSection id="errors" heading="Errors" sub="Codes and messages">
           <p>Errors are JSON with a stable <code>code</code> and a human <code>message</code>:</p>
           <CodeBlock
             label="JSON"
@@ -272,10 +286,9 @@ export default function ForWallets() {
             </table>
           </div>
           <p>A <code>429</code> also carries <code>retryAfterSec</code> in the error object.</p>
-        </section>
+        </FoldSection>
 
-        <section aria-labelledby="stability">
-          <h2 id="stability" tabIndex={-1} className="about-h2">Stability</h2>
+        <FoldSection id="stability" heading="Stability" sub="What changed and when">
           <ul>
             <li>Inside v1 a field is never renamed or removed, and its type does not change. Changes are additive: new fields and new optional parameters. The list parameters <code>nuts</code> and <code>eligible</code> (added {F.recommendDeprecatedOn}) are such additions.</li>
             <li data-testid="additions">
@@ -318,7 +331,7 @@ export default function ForWallets() {
               <Link to="/methodology">methodology page</Link>.
             </li>
           </ul>
-        </section>
+        </FoldSection>
 
         <section aria-labelledby="ux">
           <h2 id="ux" tabIndex={-1} className="about-h2">Suggested UX</h2>
@@ -336,11 +349,13 @@ export default function ForWallets() {
         <section aria-labelledby={HEALTH_SECTION_ID}>
           <h2 id={HEALTH_SECTION_ID} tabIndex={-1} className="about-h2">{HEALTH_SECTION_TITLE}</h2>
           <p className="about-note" role="note" data-testid="early-version-notice">
-            <strong>Early version.</strong> The <code>mint_*</code> tags are MintRadar&apos;s own tags: NIP-85 defines the
-            tags <code>rank</code>, <code>comment_cnt</code> and <code>reaction_cnt</code> for kind 30385, and any other
-            tag is agreed between a provider and its clients. The format may change before it is frozen. Changes are
-            announced on this page and in <a href={HEALTH_SPEC_URL} target="_blank" rel="noopener noreferrer">the
-            spec</a>, and every event carries the <code>methodology</code> integer.
+            <span>
+              <strong>Early version.</strong> The <code>mint_*</code> tags are MintRadar&apos;s own tags: NIP-85 defines the
+              tags <code>rank</code>, <code>comment_cnt</code> and <code>reaction_cnt</code> for kind 30385, and any other
+              tag is agreed between a provider and its clients. The format may change before it is frozen. Changes are
+              announced on this page and in <a href={HEALTH_SPEC_URL} target="_blank" rel="noopener noreferrer">the
+              spec</a>, and every event carries the <code>methodology</code> integer.
+            </span>
           </p>
 
           <h3 className="doc-h3">What it is</h3>

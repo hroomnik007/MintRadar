@@ -8,6 +8,7 @@ import { auditOf, type AuditMintFields } from '@/utils/auditWindows'
 import { cleanMintName } from '@/utils/cleanMintName'
 import { duplicateNamesOf, mintHostname, resolveStrippedMintName, stripCleanedNameQuotes } from '@/utils/mintSlug'
 import type { MintStatus } from '@/utils/mintStatus'
+import { isNutDisabled } from '@/utils/nutSupport'
 import { SCORE_BAND_HIGH, SCORE_BAND_MODERATE } from '@/utils/methodology'
 
 export { mintHostname, resolveMintDetailUrl, type MintDetailResolution } from '@/utils/mintSlug'
@@ -263,6 +264,12 @@ export function cardFailedPayouts(
   // One side only when the other had no failure at all: the audits do not say which side a blamed failure was on.
   const kind = typeof dep !== 'number' || typeof wd !== 'number' ? 'swap' : dep > 0 && wd === 0 ? 'deposit' : wd > 0 && dep === 0 ? 'payout' : 'swap'
   return { blamed: Math.min(b, t), total: t, kind }
+}
+
+/** The side the operator switched off (NUT-05 / NUT-04 `disabled: true`), named once: withdrawals first, they lock funds in. */
+export function switchedOffSide(nuts: Record<string, unknown> | null | undefined): 'withdrawals' | 'deposits' | null {
+  if (isNutDisabled(nuts?.['5'])) return 'withdrawals'
+  return isNutDisabled(nuts?.['4']) ? 'deposits' : null
 }
 
 export function cardLightningLabel(mint: {

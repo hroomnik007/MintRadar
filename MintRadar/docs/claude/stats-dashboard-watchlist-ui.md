@@ -419,8 +419,8 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 ## Watchlist basics
 
 - No filter or sort UI of its own (the Dashboard's is separate); `Watchlist.tsx` has no filter panel.
-- **Empty watchlist** (logged in, zero mints): "No mints watched yet" / "Tap the ☆ on any mint card or mint page to add it.
-  Your list syncs over Nostr. Turn on Nostr DMs per mint if you want to hear when its status, key or fee changes." with a
+- **Empty watchlist** (logged in, zero mints): "No mints watched yet" / "Tap the ☆ on any mint to add it.
+  Your list syncs over Nostr. With alerts on, we message you when a mint goes down, comes back or stops paying out." with a
   "Go to Mints" button (navigates to `/`; `/dashboard` is not a route).
 - **Star without being logged in** (`WatchStar`: card, list row; `MintDetail`): opens the login dialog itself with the title
   "Log in to watch <mint>"; the mint is added right after the login (since 2026-12-22, see "UI/UX round 3").
@@ -496,9 +496,16 @@ Approved mockup `~/Claude/refs/mintradar-redesign-1118/watchlist.html`; styles i
 ### "Recommended by follows" below the list
 
 - **No side column any more.** `.wl-body-two-col` / `.wl-side-col` (380px sticky column, ≤900px stacked) are gone; `.wl-body` is one centred `--dash-chrome-max` column, so `.wl-grid` has the full page width like the Dashboard grid (4 cards per row at 1440 instead of 2).
-- **`FollowRecommendations` renders below the grid** (inside `.wl-main-col`, after the pagination sentinel — same position in every state, so the card grid never changes with this data). **Loading → nothing** (the old 3-row skeleton is deleted, no flash of the empty line). **Query error (`isError`) → nothing.** **No recommendations → `.wl-rec-slim`**: one line, `min-height: 44px`, same panel look (`.wl-rec-panel`): label "RECOMMENDED BY FOLLOWS" (`.wl-rec-panel-title`, uppercased in CSS) · `NIP-87` badge · muted 11.5px "None from your follows yet" (`.wl-rec-slim-text`). It wraps (≈62px) only where the three parts can't share a line (phones). **With recommendations** → the same panel with heading + subheader, rows in `.wl-recs-list`, now a `repeat(auto-fill, minmax(260px, 300px))` grid (1 column ≤600px) like `.wl-grid`.
-- **Data flow untouched** (`useFollowRecommendations`: kind:3 → kind:38000 on `FOLLOW_RELAYS`, 8s/12s timeouts, 5-min staleTime, UI keeps online + not-yet-watched, max 3). Gotcha: `fetchFollowRecs` swallows relay errors/timeouts into an empty result, so a relay failure still shows the "None from your follows yet" line; only a thrown error (`isError`) hides the section.
+- **`FollowRecommendations` renders below the grid** (inside `.wl-main-col`, after the pagination sentinel — same position in every state, so the card grid never changes with this data). **Loading → nothing** (the old 3-row skeleton is deleted, no flash of the empty line). **Query error (`isError`) → nothing.** **No recommendations → nothing** (2026-12-28, owner; it was a slim line "None from your follows yet"). **With recommendations** → the same panel with heading + subheader, rows in `.wl-recs-list`, now a `repeat(auto-fill, minmax(260px, 300px))` grid (1 column ≤600px) like `.wl-grid`.
+- **Data flow untouched** (`useFollowRecommendations`: kind:3 → kind:38000 on `FOLLOW_RELAYS`, 8s/12s timeouts, 5-min staleTime, UI keeps online + not-yet-watched, max 3). Gotcha: `fetchFollowRecs` swallows relay errors/timeouts into an empty result, so a relay failure looks like no recommendations: nothing shows.
 - Tests: `e2e/watchlist-recommendations.spec.ts` (empty / with recs / loading / error, identical card layout in both states at 1440/768/390, no overflow at 320–1920; `SHOTS=<dir>` writes screenshots). The error case reroutes the dev-served `useFollowRecommendations.ts` module so `fetchFollowRecs` throws.
+
+### Mints with a problem first (2026-12-28, owner-approved mockup)
+
+- `.wl-group` sections, each with its own `.wl-grid`: "Needs a look N" (red dot), then "Running fine N" (green dot), alphabetical by hostname inside each. With no problem mint there is one grid and no heading.
+- Rule: `needsALook()` (`utils/watchlistGroups.ts`): not online (unknown mints too, their card reads "Offline"), deposits or withdrawals switched off, or a Low score (a failed-swaps cap is always Low). A few failed swaps on a Moderate mint are not a problem.
+- The page size (20) runs over both groups; `listKey` is the set of mints, not their order, so a status change does not fold the list back.
+- The line above has no latency note any more. Tests: `watchlist-summary.spec.ts`, `watchlistGroups.test.ts`.
 
 ### Summary line with status counts
 
@@ -969,7 +976,7 @@ Owner: a Stats row that is a link (mint rows `.stats-mrow`/`.stats-top5-row`, ve
 Built (G1 + N1) and removed the same day on the owner's decision: no global search, the search field of the Mints module is enough. "/" only focuses that field (`[data-search-input]`) and does nothing elsewhere.
 
 ## Watchlist shared risk (2026-12-20, report N3)
-`components/WatchlistSharedRisk.tsx` under the summary line (two or more watched mints with known-mint data): the same two facts and sentences as Compare's "Shared fate" (`utils/sharedFate.ts`: the public Lightning node from `/api/mints/lightning`, the hosting network from `net_asn`), one amber strip with a line per kind (`fateSummary`: "Shared hosting: Forge and LNpay Mint (DigitalOcean), … An outage there can take both down.", U6 2026-12-22; Compare keeps `fateSentence`), or one quiet line when nothing is shared. Computed in the browser; the watchlist is not sent anywhere. A failed Lightning request shows `LoadError`.
+`components/WatchlistSharedRisk.tsx` under the summary line (two or more watched mints with known-mint data): the same two facts and sentences as Compare's "Shared fate" (`utils/sharedFate.ts`: the public Lightning node from `/api/mints/lightning`, the hosting network from `net_asn`), one amber strip with a line per kind (`fateSummary`: "Shared hosting: Forge and LNpay Mint (DigitalOcean), … An outage there can take both down.", U6 2026-12-22; Compare keeps `fateSentence`); nothing when nothing is shared (2026-12-28, owner; it was a quiet "No two of your…" line). Computed in the browser; the watchlist is not sent anywhere. A failed Lightning request shows `LoadError`.
 
 ## Where the mints run: numbers and tabs (2026-12-20, report S8)
 `WhereMintsRunPanel`: above the lists a row of up to three figures (the biggest hosting share with its host, mints on shared Lightning nodes, the Lightning node hosting lead; each only when it exists), then tabs Cities | Hosting | Lightning nodes (`role=tablist`, arrow keys), one list at a time; the inactive columns stay in the DOM with `hidden`. Cities is open first. Phones keep 5 rows and "Show all". Heights: the board reservations and `LOADED` in `e2e/stats-layout-shift.spec.ts` were re-measured (768 and phone reservations lowered, not a full 1 px sweep).

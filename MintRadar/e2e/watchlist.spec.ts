@@ -19,7 +19,7 @@ test.describe('Watchlist', () => {
     await expect(gate.locator('.wl-login-points li svg')).toHaveCount(3)
     await expect(gate.getByRole('link', { name: 'Browse mints without logging in' })).toHaveAttribute('href', '/')
     // One list of what it gives (it used to repeat the DM sentence in a line above it).
-    await expect(gate.getByText(/Get a private message when one of them goes down or comes back, or when its public key or input fee changes\. Optional, per mint\./)).toBeVisible()
+    await expect(gate.getByText('Turn on alerts for a mint: we message you on Nostr when it goes down, comes back or stops paying out.')).toBeVisible()
     await expect(gate.locator('.wl-login-hint')).toHaveCount(0)
     // No watchlist grid is rendered.
     await expect(page.locator('.wl-grid')).toHaveCount(0)
@@ -43,7 +43,7 @@ test.describe('Watchlist', () => {
       await loginAs(page)
       await page.goto('/watchlist')
       const sub = page.locator('.wl-empty-sub')
-      await expect(sub).toHaveText(/hear when its status, key or fee changes\./)
+      await expect(sub).toHaveText(/we message you when a mint goes down, comes back or stops paying out\./)
       expect(await noOverflow()).toBe(true)
       expect(await lines(sub)).toBeLessThanOrEqual(4)
     })

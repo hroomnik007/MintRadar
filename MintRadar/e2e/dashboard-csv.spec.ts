@@ -118,8 +118,8 @@ test('hidden-mints banner says "offline for 24 h or gone quiet"', async ({ page 
   if (await note.count()) await expect(note).toContainText(/mints? hidden: offline for 24 h or gone quiet\./)
 })
 
-test.describe('Withdrawals off on the Mints page (2026-12-26)', () => {
-  test('the card says it instead of the failed swaps, the foot fits; deposits off alone or an offline mint has no pill; the list says it too', async ({ page }) => {
+test.describe('Withdrawals or deposits off on the Mints page (2026-12-26, 2026-12-28)', () => {
+  test('the card says it instead of the failed swaps, the foot fits; deposits off says so too; an offline mint has no pill; the list says the same', async ({ page }) => {
     await mockRelays(page)
     await installApiMocks(page)
     const off = (m: (typeof MOCK_KNOWN_MINTS)[number], nut: '4' | '5') => ({ ...m, nutsLimits: { ...m.nutsLimits, [nut]: { methods: [], disabled: true } } })
@@ -134,7 +134,8 @@ test.describe('Withdrawals off on the Mints page (2026-12-26)', () => {
       const pill = bravo.locator('.card-off-pill')
       await expect(pill).toHaveText('Withdrawals off')
       await expect(bravo.locator('.card-payout-pill')).toHaveCount(0)
-      await expect(card(page, 'Alpha Mint').locator('.card-off-pill')).toHaveCount(0)
+      await expect(card(page, 'Alpha Mint').locator('.card-off-pill')).toHaveText('Deposits off')
+      await expect(card(page, 'Alpha Mint').locator('.card-ln, .card-payout-pill')).toHaveCount(0)
       await expect(card(page, 'Charlie Mint').locator('.card-off-pill')).toHaveCount(0)
       const c = (await bravo.boundingBox())!
       const p = (await pill.boundingBox())!
@@ -148,6 +149,7 @@ test.describe('Withdrawals off on the Mints page (2026-12-26)', () => {
     await page.goto('/?status=all')
     await page.getByRole('button', { name: /list/i }).first().click()
     await expect(page.locator('.mint-list-row', { hasText: 'Bravo Mint' }).locator('.mint-list-off')).toHaveText('Withdrawals off')
-    await expect(page.locator('.mint-list-off')).toHaveCount(1)
+    await expect(page.locator('.mint-list-row', { hasText: 'Alpha Mint' }).locator('.mint-list-off')).toHaveText('Deposits off')
+    await expect(page.locator('.mint-list-off')).toHaveCount(2)
   })
 })
