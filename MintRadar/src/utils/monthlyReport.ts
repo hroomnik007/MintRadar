@@ -104,14 +104,16 @@ export function moverWhy(m: { delta: number; prevUptimePct?: number | null; upti
 
 /** The month's upgrades, one row per mint (point 8: a mint that upgraded twice was listed twice): the first version,
  *  the last version, how many steps, the first step's date. Nutshell first, then cdk-mintd, then the rest; by date. */
-export function mergeUpgrades<U extends { url: string; from: string; to: string; at: string; software?: string }>(ups: ReadonlyArray<U>): Array<U & { steps: number }> {
+export function mergeUpgrades<U extends { url: string; from: string; to: string; at: string | null; software?: string }>(ups: ReadonlyArray<U>): Array<U & { steps: number }> {
+  // Unknown dates (null) last.
+  const byDate = (a: { at: string | null }, b: { at: string | null }) => (a.at ?? '~').localeCompare(b.at ?? '~')
   const by = new Map<string, U & { steps: number }>()
-  for (const u of [...ups].sort((a, b) => a.at.localeCompare(b.at))) {
+  for (const u of [...ups].sort(byDate)) {
     const g = by.get(u.url)
     if (g) { g.to = u.to; g.steps++ } else by.set(u.url, { ...u, steps: 1 })
   }
   const rank = (s: string | undefined) => { const i = ['Nutshell', 'cdk-mintd'].indexOf(s ?? ''); return i === -1 ? (s ? 2 : 3) : i }
-  return [...by.values()].sort((a, b) => rank(a.software) - rank(b.software) || a.at.localeCompare(b.at))
+  return [...by.values()].sort((a, b) => rank(a.software) - rank(b.software) || byDate(a, b))
 }
 
 /** The bottom of the bar scale, ONE for every row (D2, review 2026-12-01): 90 %, or lower in steps of 5 when a day of

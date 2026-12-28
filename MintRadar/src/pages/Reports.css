@@ -178,7 +178,6 @@
 .rp-upgt td.rp-c-soft, .rp-upgt td.rp-c-date { color: var(--text3); }
 .rp-ver { font: var(--fs-label) var(--font-mono); color: var(--text2); }
 .rp-steps { font-size: var(--fs-label); color: var(--text3); margin-left: 8px; }
-.rp-more { font-size: var(--fs-label); color: var(--text3); margin: 0; padding-top: 8px; border-top: 1px solid var(--border); }
 .rp-swr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--border); }
 .rp-swn { font-weight: 600; }
 .rp-chg { font-weight: 600; }

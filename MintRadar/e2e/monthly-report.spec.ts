@@ -25,7 +25,7 @@ const NOVEMBER = {
   movers: {
     rose: [{ url: 'https://delta.mint.example', name: 'Delta Mint', prevScore: 83, score: 97, delta: 14, daily: Array.from({ length: 30 }, (_, i) => 83 + Math.round(i / 2)) }],
     fell: [{ url: 'https://bravo.mint.example', name: 'Bravo Mint', prevScore: 95, score: 55, delta: -40, prevUptimePct: 99.98, uptimePct: 99.96, failedPct: 79, daily: Array.from({ length: 30 }, (_, i) => 95 - i) }],
-    total: 5,
+    total: 2,
   },
   outages: [{ url: 'https://charlie.mint.example', name: 'Charlie Mint', longestMs: 17 * 86_400_000, startedAt: '2026-11-13T08:30:12.642Z', ongoing: true, daily: bars(30) }],
   software: {
@@ -93,7 +93,6 @@ for (const width of [1280, 390]) {
     await expect(page.locator('.rp-payt tbody tr')).toHaveCount(2)
     await expect(page.locator('.rp-payt tbody tr').first()).toContainText('23 of 29')
     await expect(page.locator('.rp-fsum')).toContainText('13%')
-    await expect(page.locator('section[aria-labelledby=rp-rev] .rp-more')).toHaveText('32 more on other mints.')
     // NUT counts carry their denominator (owner 2026-11-30: a bare "43" was unclear)
     await expect(page.locator('.rp-nutr').first()).toContainText('43 of 50')
     // changes among the same mints (2026-12-01: a mint that left had shown as "−1" on every NUT)
@@ -101,7 +100,6 @@ for (const width of [1280, 390]) {
     await expect(page.locator('.rp-mover').first()).toContainText('83 to 97')
     // the reason beside a move, and how many more moved (2026-12-28)
     await expect(page.locator('.rp-mover').nth(1).locator('.rp-why')).toHaveText('79% of payments failed on the mint')
-    await expect(page.locator('section[aria-labelledby=rp-movers] .rp-more')).toHaveText('3 more mints moved by 10 points or more.')
     // the score rules changed in both compared months (2026-12-28): said beside the movers
     await expect(page.locator('.rp-rules')).toContainText('changed 4 times in October and 3 times in November')
     await expect(page.locator('.rp-rules').getByRole('link', { name: 'See what changed' })).toHaveAttribute('href', '/methodology#change-log')
@@ -145,6 +143,21 @@ test('payments on a phone: five rows, all of them, and back', async ({ page }) =
   const again = page.getByRole('button', { name: 'Show all 7 mints' })
   await expect(again).toHaveAttribute('aria-expanded', 'false')
   await expect(again).toBeInViewport()
+})
+
+test('movers and reviews: three rows, then every one of them, nothing is only counted', async ({ page }) => {
+  const mover = (i: number) => ({ ...NOVEMBER.movers.fell[0]!, url: `https://m${i}.mint.example`, name: `Mint ${i}`, daily: [] })
+  const byMint = Array.from({ length: 6 }, (_, i) => ({ url: `https://m${i}.mint.example`, name: `Mint ${i}`, count: 6 - i }))
+  await open(page, '/reports/2026-11', 1280, undefined, { ...NOVEMBER, movers: { ...NOVEMBER.movers, fell: [0, 1, 2, 3, 4].map(mover), total: 6 }, reviews: { ...NOVEMBER.reviews, byMint } } as unknown as typeof NOVEMBER)
+  for (const [id, row, few, all] of [['rp-movers', '.rp-mover', 4, 6], ['rp-rev', '.rp-upg', 3, 6]] as const) {
+    const panel = page.locator(`section[aria-labelledby=${id}]`)
+    await expect(panel.locator(row)).toHaveCount(few)
+    await panel.getByRole('button', { name: 'Show all 6 mints' }).click()
+    await expect(panel.locator(row)).toHaveCount(all)
+    await panel.getByRole('button', { name: 'Show less' }).click()
+    await expect(panel.locator(row)).toHaveCount(few)
+  }
+  await expect(page.locator('main')).not.toContainText('not listed')
 })
 
 test('software: a new release line is compared with the previous month\'s newest line, without a +/- on the new line', async ({ page }) => {

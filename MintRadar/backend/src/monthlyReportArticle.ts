@@ -31,6 +31,9 @@ export const REPORT_ARTICLE_IMAGE_URL = `${SITE_ORIGIN}/profile/report-cover-120
 /** The article's last paragraph: what the score is not, and where its method is. */
 export const REPORT_ARTICLE_SCORE_NOTE = `The Reliability Score is a health signal, not a measure of solvency. How it is computed: ${SITE_ORIGIN}/methodology`
 
+/** Movers each way in the article; the page has them all. */
+const ARTICLE_MOVERS = 3
+
 export type PublishDecision = { publish: true } | { publish: false; reason: string }
 
 export function decidePublish(r: Pick<MonthlyReport, 'baseline' | 'facts'>, opts: { allowBaseline?: boolean } = {}): PublishDecision {
@@ -112,9 +115,9 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
   if (r.movers && (r.movers.rose.length > 0 || r.movers.fell.length > 0)) {
     out.push('## Scores')
     const s: string[] = []
-    if (r.movers.rose.length > 0) s.push(`- Rose: ${list(r.movers.rose.map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
-    if (r.movers.fell.length > 0) s.push(`- Fell: ${list(r.movers.fell.map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
-    s.push(`- Month averages of the daily Reliability Score; changes of ${MOVER_THRESHOLD} points or more${r.movers.total > r.movers.rose.length + r.movers.fell.length ? ` (${r.movers.total} mints in all)` : ''}.`)
+    if (r.movers.rose.length > 0) s.push(`- Rose: ${list(r.movers.rose.slice(0, ARTICLE_MOVERS).map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
+    if (r.movers.fell.length > 0) s.push(`- Fell: ${list(r.movers.fell.slice(0, ARTICLE_MOVERS).map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
+    s.push(`- Month averages of the daily Reliability Score; changes of ${MOVER_THRESHOLD} points or more${r.movers.rose.length > ARTICLE_MOVERS || r.movers.fell.length > ARTICLE_MOVERS ? ` (${r.movers.total} mints in all)` : ''}.`)
     const rules = scoreRulesNote(r.month, r.prevMonth, monthName)
     if (rules) s.push(`- ${rules}`)
     out.push(s.join('\n'))

@@ -29,12 +29,14 @@ import './Reports.css'
 
 /** Upgrades and payment rows shown on a phone before "Show all" (R3). */
 const ROWS_ON_PHONE = 5
+/** Movers each way and reviewed mints shown before "Show all", on every width. */
+const TOP_ROWS = 3
 
 const REPORT_ERROR = 'Could not load the report. Please try again.'
 
 type Namer = (m: ReportMintRef) => { name: string; iconUrl: string | null }
 
-/** "Show all N …" on a phone, then "Show less" (as on Stats); after the collapse the button stays on screen. */
+/** "Show all N …", then "Show less" (as on Stats); after the collapse the button stays on screen. */
 function ShowAllButton({ open, setOpen, count, noun }: { open: boolean; setOpen: (v: boolean) => void; count: number; noun: string }) {
   return (
     <button type="button" className="rp-allbtn" aria-expanded={open} onClick={e => {
@@ -150,6 +152,8 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   const [showSilent, setShowSilent] = useState(false)
   const [copied, setCopied] = useState(false)
   const [allUpgrades, setAllUpgrades] = useState(false)
+  const [allMovers, setAllMovers] = useState(false)
+  const [allReviews, setAllReviews] = useState(false)
   const [allPayments, setAllPayments] = useState(false)
   const isMobile = useIsMobile()
   const name = monthName(r.month)
@@ -166,7 +170,6 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   const hasSentReceived = r.payments?.rows.some(x => x.sent !== null && x.received !== null) ?? false
   // Point 6: how many of the most-failing mints were up nearly all month (answering is not paying).
   const payUp = r.payments ? r.payments.rows.filter(x => x.uptimePct !== null && x.uptimePct >= 99.5).length : 0
-  const reviewsListed = r.reviews.byMint.reduce((a, m) => a + m.count, 0)
   const copy = () => {
     const url = `https://mintradar.org/reports/${r.month}`
     navigator.clipboard.writeText(url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }).catch(() => {})
@@ -205,7 +208,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   const rulesNote = r.baseline ? null : scoreRulesNote(r.month, r.prevMonth, monthName)
   const payRows = r.payments?.rows ?? []
   const payShown = isMobile && !allPayments ? payRows.slice(0, ROWS_ON_PHONE) : payRows
-  const moversHidden = r.movers ? r.movers.total - r.movers.rose.length - r.movers.fell.length : 0
+  const moversCut = r.movers !== null && (r.movers.rose.length > TOP_ROWS || r.movers.fell.length > TOP_ROWS)
   const upgradesShown = isMobile && !allUpgrades ? upgrades.slice(0, ROWS_ON_PHONE) : upgrades
   const sections = [
     { id: 'rp-sum', label: 'Summary' }, { id: 'rp-days', label: 'Uptime' }, { id: r.movers ? 'rp-movers' : 'rp-cw', label: r.movers ? 'Scores' : 'Mints' },
@@ -321,7 +324,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                 : (['rose', 'fell'] as const).filter(side => r.movers![side].length > 0).map(side => (
                     <div key={side}>
                       <h3 className={`rp-mh is-${side}`}>{side === 'rose' ? 'Rose' : 'Fell'}</h3>
-                      {r.movers![side].map(m => (
+                      {r.movers![side].slice(0, allMovers ? undefined : TOP_ROWS).map(m => (
                         <div className="rp-mover" key={m.url}>
                           <MintName m={m} namer={namer} />
                           <span className="rp-sub">{m.prevScore} to {m.score}{moverWhy(m) && <span className="rp-why">{moverWhy(m)}</span>}</span>
@@ -331,7 +334,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                       ))}
                     </div>
                   ))}
-              {moversHidden > 0 && <p className="rp-more">{moversHidden === 1 ? '1 more mint' : `${moversHidden} more mints`} moved by 10 points or more.</p>}
+              {moversCut && <ShowAllButton open={allMovers} setOpen={setAllMovers} count={r.movers.rose.length + r.movers.fell.length} noun="mints" />}
             </section>
           )}
         </div>
@@ -435,7 +438,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                             <td className="rp-c-name"><Link to={`/mint/${encodeURIComponent(u.url)}`}>{namer(u).name}</Link></td>
                             <td className="rp-c-soft">{u.software || 'Other'}</td>
                             <td className="rp-c-ver"><span className="rp-ver">{u.from} to {u.to}</span>{u.steps > 1 && <span className="rp-steps">{u.steps} steps</span>}</td>
-                            <td className="rp-c-date">{dayMonth(u.at)}</td>
+                            <td className="rp-c-date">{u.at ? dayMonth(u.at) : ''}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -443,7 +446,6 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                     {isMobile && upgrades.length > ROWS_ON_PHONE && <ShowAllButton open={allUpgrades} setOpen={setAllUpgrades} count={upgrades.length} noun="upgrades" />}
                   </div>
                 )}
-              {r.software.upgradesTotal > r.software.upgrades.length && <p className="rp-sub2">{r.software.upgradesTotal - r.software.upgrades.length} more upgrades in {name} are counted but not listed.</p>}
         </section>
 
         <div className="rp-grid2">
@@ -468,11 +470,11 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           </section>
           <section className="rp-panel" aria-labelledby="rp-rev">
             <h2 id="rp-rev" className="rp-pt" tabIndex={-1}>Reviews</h2>
-            <div className="rp-revhead"><span className="rp-tv">{r.reviews.newCount}</span><span className="rp-tl">new Nostr reviews, {r.reviews.total} in total</span></div>
-            {r.reviews.byMint.map(m => (
+            <div className="rp-revhead"><span className="rp-tv">{r.reviews.newCount}</span><span className="rp-tl">new Nostr reviews, {r.reviews.total} in total{r.reviews.byMint.length > 0 ? '. Most reviewed:' : ''}</span></div>
+            {r.reviews.byMint.slice(0, allReviews ? undefined : TOP_ROWS).map(m => (
               <div className="rp-upg" key={m.url}><Link to={`/mint/${encodeURIComponent(m.url)}#reviews`}>{namer(m).name}</Link><span>+{m.count}</span></div>
             ))}
-            {r.reviews.byMint.length > 0 && r.reviews.newCount > reviewsListed && <p className="rp-more">{r.reviews.newCount - reviewsListed} more on other mints.</p>}
+            {r.reviews.byMint.length > TOP_ROWS && <ShowAllButton open={allReviews} setOpen={setAllReviews} count={r.reviews.byMint.length} noun="mints" />}
           </section>
         </div>
 

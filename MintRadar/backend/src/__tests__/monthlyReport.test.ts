@@ -369,6 +369,13 @@ describe('the same mints in both months (2026-12-28)', () => {
     const read = publicReport(old, oct)
     expect(read.same).toEqual(nov.same)
     expect(read.movers!.fell[0]).toMatchObject({ failedPct: 90, uptimePct: 100 })
+    // what its lists left out comes back from the per-mint rows
+    const cut = structuredClone(old) as MonthlyReport
+    cut.movers!.fell = []
+    const ver = (r: MonthlyReport, v: string) => ({ ...r, perMint: r.perMint.map(m => (m.url === B ? { ...m, version: v } : m)) })
+    const full = publicReport(ver(cut, 'Nutshell/0.22.1'), ver(oct, 'Nutshell/0.21.0'))
+    expect(full.movers!.fell).toMatchObject([{ url: A, delta: -20, daily: [], failedPct: 90 }])
+    expect(full.software.upgrades).toMatchObject([{ url: B, from: '0.21.0', to: '0.22.1', at: null, software: 'Nutshell' }])
     expect(publicReport(old).same).toBeUndefined()
   })
 })

@@ -28,7 +28,6 @@ export const FIRST_REPORT_MONTH = '2026-10'
 export const QUIET_DAYS = 7
 export const JOINED_FACT_DAYS = 7
 export const MOVER_THRESHOLD = 10
-export const MOVERS_TOP_N = 3
 export const OUTAGES_TOP_N = 5
 export const PAYMENTS_TOP_N = 10
 export const PAYMENTS_MIN_TOTAL = 10
@@ -37,8 +36,6 @@ export const NUT_CHANGE_FACT_MIN = 2
 export const UPTIME_CHANGE_FACT_PT = 0.5
 export const UPGRADES_FACT_MIN = 2
 export const MIN_FACTS_FOR_ARTICLE = 3
-export const UPGRADES_LIST_MAX = 12
-export const REVIEWS_TOP_N = 3
 /** Days with stored score components a mint needs in a month before their average stands for the month. */
 export const PARTS_MIN_DAYS = 20
 /** NUTs counted in the NUT section: the 14 of the Reliability Score (shared/reliabilityScore.ts TRACKED_NUT_KEYS). */
@@ -210,7 +207,8 @@ export interface MonthlyReport {
     lines: Array<{ label: string; line: string; onLine: number; total: number; prevOnLine: number | null; prevTotal: number | null; prevNewest?: { line: string; onLine: number; total: number } | null }>
     /** software: the family's display name ("Nutshell", "cdk-mintd"); absent in reports frozen before 2026-11-30
      *  (publicReport fills it from perMint). */
-    upgrades: Array<ReportMintRef & { from: string; to: string; at: string; software?: string }>
+    /** at: null when only the versions at the two month ends are known (a report frozen before 2026-12-28 kept 12 upgrades). */
+    upgrades: Array<ReportMintRef & { from: string; to: string; at: string | null; software?: string }>
     upgradesTotal: number
   }
   /** known: live mints whose NUT list at month end is known, the denominator of every count (absent in reports frozen
@@ -304,6 +302,37 @@ export function sameMints(cur: readonly ReportPerMint[], prev: readonly ReportPe
     prevAt999: pairs.filter(x => x.p.uptimePct! >= 99.9).length,
     score: score === null ? null : Math.round(score),
     prevScore: prevScore === null ? null : Math.round(prevScore),
+  }
+}
+
+/** What a report frozen before 2026-12-28 left out of its lists (it kept 3 movers each way and 12 upgrades), from both months'
+ *  per-mint rows: the scores and versions are exact, the daily line and the upgrade's date are not known. */
+function completeLists(r: MonthlyReport, prev: MonthlyReport): Pick<MonthlyReport, 'movers' | 'software'> {
+  const before = new Map(prev.perMint.filter(m => m.live).map(m => [m.url, m]))
+  const listed = new Set([...(r.movers?.rose ?? []), ...(r.movers?.fell ?? [])].map(m => m.url))
+  const upgraded = new Set(r.software.upgrades.map(u => u.url))
+  const movers: ReportMover[] = [], upgrades: MonthlyReport['software']['upgrades'] = []
+  for (const c of r.perMint) {
+    const p = before.get(c.url)
+    if (!c.live || !p) continue
+    if (!listed.has(c.url) && c.avgScore !== null && p.avgScore !== null && Math.abs(c.avgScore - p.avgScore) >= MOVER_THRESHOLD) {
+      movers.push({ url: c.url, name: c.name, prevScore: p.avgScore, score: c.avgScore, delta: c.avgScore - p.avgScore, daily: [] })
+    }
+    if (upgraded.has(c.url) || !c.version || !p.version) continue
+    const a = splitVersionString(p.version), b = splitVersionString(c.version)
+    const family = canonicalSoftwareName(a.software)
+    if (family && family === canonicalSoftwareName(b.software) && compareMintVersionNumbers(b.versionNumber, a.versionNumber) > 0) {
+      upgrades.push({ url: c.url, name: c.name, from: shortVersion(p.version), to: shortVersion(c.version), at: null, software: softwareLabel(c.version) })
+    }
+  }
+  const byMove = (a: ReportMover, b: ReportMover) => Math.abs(b.delta) - Math.abs(a.delta) || a.name.localeCompare(b.name)
+  return {
+    movers: r.movers && {
+      ...r.movers,
+      rose: [...r.movers.rose, ...movers.filter(m => m.delta > 0)].sort(byMove),
+      fell: [...r.movers.fell, ...movers.filter(m => m.delta < 0)].sort(byMove),
+    },
+    software: { ...r.software, upgrades: [...r.software.upgrades, ...upgrades.sort((a, b) => a.name.localeCompare(b.name))] },
   }
 }
 
@@ -452,8 +481,8 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
       if (Math.abs(delta) >= MOVER_THRESHOLD) all.push({ ...ref(a.url), prevScore: p, score: a.avgScore, delta, daily: a.dailyScore })
     }
     movers = {
-      rose: all.filter(m => m.delta > 0).sort((a, b) => b.delta - a.delta || a.name.localeCompare(b.name)).slice(0, MOVERS_TOP_N),
-      fell: all.filter(m => m.delta < 0).sort((a, b) => a.delta - b.delta || a.name.localeCompare(b.name)).slice(0, MOVERS_TOP_N),
+      rose: all.filter(m => m.delta > 0).sort((a, b) => b.delta - a.delta || a.name.localeCompare(b.name)),
+      fell: all.filter(m => m.delta < 0).sort((a, b) => a.delta - b.delta || a.name.localeCompare(b.name)),
       total: all.length,
     }
   }
@@ -514,7 +543,7 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
     }
     upgrades.push(...own)
   }
-  upgrades.sort((x, y) => x.at.localeCompare(y.at))
+  upgrades.sort((x, y) => x.at!.localeCompare(y.at!))
 
   // NUTs at the month's end, live mints with a known set.
   const counts: Record<string, number> = {}
@@ -560,7 +589,7 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
   const reviews = {
     newCount: newReviews.length,
     total: counted.filter(r => r.createdAt < endSec).length,
-    byMint: [...byMintCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, REVIEWS_TOP_N).map(([url, count]) => ({ ...ref(url), count })),
+    byMint: [...byMintCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([url, count]) => ({ ...ref(url), count })),
   }
 
   // Payments (cashu.info attribution, live mints with enough payments).
@@ -642,7 +671,7 @@ export function buildMonthlyReport(input: MonthInputs): MonthlyReport {
     cameBack,
     movers,
     outages,
-    software: { lines, upgrades: upgrades.slice(0, UPGRADES_LIST_MAX), upgradesTotal: upgrades.length },
+    software: { lines, upgrades, upgradesTotal: upgrades.length },
     nuts: { counts, known: nutsKnown, ...(nutsCompared !== undefined ? { compared: nutsCompared } : {}), changes: nutChanges },
     reviews,
     payments,
@@ -683,20 +712,23 @@ export function reportSummary(r: MonthlyReport): string {
  *  article both read this form). `prev` = the stored previous month, for the comparison over the same mints. */
 export function withDerivedFields(r: MonthlyReport, prev: MonthlyReport | null = null): MonthlyReport {
   let out = r
-  if (r.same === undefined && !r.baseline && prev && Array.isArray(r.perMint) && Array.isArray(prev.perMint)) out = { ...out, ...compared(r, prev) }
+  if (r.same === undefined && !r.baseline && prev && Array.isArray(r.perMint) && Array.isArray(prev.perMint)) {
+    const full = { ...r, ...completeLists(r, prev) }
+    out = { ...full, ...compared(full, prev) }
+  }
   // Reports frozen before nuts.known existed: the same count, from the stored per-mint rows.
   if (r.nuts.known === undefined && Array.isArray(r.perMint)) {
-    out = { ...out, nuts: { ...r.nuts, known: r.perMint.filter(m => m.live && m.nuts !== null).length } }
+    out = { ...out, nuts: { ...out.nuts, known: r.perMint.filter(m => m.live && m.nuts !== null).length } }
   }
   // ... and before upgrades carried their software: the mint's version at month end names it (an upgrade never
   // crosses families).
-  if (Array.isArray(r.perMint) && r.software.upgrades.some(u => u.software === undefined)) {
+  if (Array.isArray(r.perMint) && out.software.upgrades.some(u => u.software === undefined)) {
     const endVersion = new Map(r.perMint.map(m => [m.url, m.version]))
     out = {
       ...out,
       software: {
-        ...r.software,
-        upgrades: r.software.upgrades.map(u => {
+        ...out.software,
+        upgrades: out.software.upgrades.map(u => {
           if (u.software !== undefined) return u
           const v = endVersion.get(u.url)
           return v ? { ...u, software: softwareLabel(v) } : u
