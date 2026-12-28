@@ -8,6 +8,7 @@ import { monthlyReportMeta, MONTHLY_REPORT_NOT_FOUND_TITLE } from '@/utils/pageM
 import { computeDuplicateMintNames, displayName } from '@/utils/mintFormatting'
 import { isReportMonth, monthLabel, monthName, monthShort, dayMonth, frozenDate, formatOutage, signed, softwareLineDelta, moverWhy, mergeUpgrades } from '@/utils/monthlyReport'
 import { scoreRulesNote } from '@/utils/methodology'
+import { keepInView } from '@/utils/keepInView'
 import { njumpNaddrUrl } from '@/utils/nostrLinks'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { InfoTooltip } from '@/components/InfoTooltip'
@@ -32,6 +33,16 @@ const ROWS_ON_PHONE = 5
 const REPORT_ERROR = 'Could not load the report. Please try again.'
 
 type Namer = (m: ReportMintRef) => { name: string; iconUrl: string | null }
+
+/** "Show all N …" on a phone, then "Show less" (as on Stats); after the collapse the button stays on screen. */
+function ShowAllButton({ open, setOpen, count, noun }: { open: boolean; setOpen: (v: boolean) => void; count: number; noun: string }) {
+  return (
+    <button type="button" className="rp-allbtn" aria-expanded={open} onClick={e => {
+      setOpen(!open)
+      if (open) keepInView(e.currentTarget)
+    }}>{open ? 'Show less' : `Show all ${count} ${noun}`}</button>
+  )
+}
 
 function MintName({ m, namer }: { m: ReportMintRef; namer: Namer }) {
   const { name, iconUrl } = namer(m)
@@ -352,7 +363,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           <h2 id="rp-pay" className="rp-pt" tabIndex={-1}>Most failed payments</h2>
           {r.payments ? (
             <>
-              <p className="rp-pd">Real payments between mints by the cashu.info auditor, {dayMonth(r.payments.from + 'T00:00:00Z')} to {dayMonth(r.payments.to + 'T00:00:00Z')}. Only failures caused by the mint are counted.</p>
+              <p className="rp-pd">Real payments between mints by the cashu.info auditor, {dayMonth(r.payments.from + 'T00:00:00Z')} to {dayMonth(r.payments.to + 'T00:00:00Z')}. Only failures caused by the mint are counted; sorted by their number.</p>
               {r.payments.failedPct !== null && (
                 <p className="rp-fsum">
                   <strong className={r.payments.failedPct >= 10 ? 'is-down' : 'is-warn'}>{r.payments.failedPct}%</strong>
@@ -381,9 +392,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                         ))}
                       </tbody>
                     </table>
-                    {payShown.length < payRows.length && (
-                      <button type="button" className="rp-allbtn" onClick={() => setAllPayments(true)}>Show all {payRows.length} mints</button>
-                    )}
+                    {isMobile && payRows.length > ROWS_ON_PHONE && <ShowAllButton open={allPayments} setOpen={setAllPayments} count={payRows.length} noun="mints" />}
                   </div>
                 )}
               <p className="rp-sub2">Mints with fewer than 10 payments are left out. A payment between two tracked mints counts for both.</p>
@@ -431,9 +440,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                         ))}
                       </tbody>
                     </table>
-                    {upgradesShown.length < upgrades.length && (
-                      <button type="button" className="rp-allbtn" onClick={() => setAllUpgrades(true)}>Show all {upgrades.length} upgrades</button>
-                    )}
+                    {isMobile && upgrades.length > ROWS_ON_PHONE && <ShowAllButton open={allUpgrades} setOpen={setAllUpgrades} count={upgrades.length} noun="upgrades" />}
                   </div>
                 )}
               {r.software.upgradesTotal > r.software.upgrades.length && <p className="rp-sub2">{r.software.upgradesTotal - r.software.upgrades.length} more upgrades in {name} are counted but not listed.</p>}

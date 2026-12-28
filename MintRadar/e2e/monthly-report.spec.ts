@@ -134,12 +134,17 @@ test('payments: no sent / received column while no row has the counts', async ({
   await expect(page.locator('.rp-payt')).not.toContainText('Sent / received')
 })
 
-test('payments on a phone: five rows, then all of them', async ({ page }) => {
+test('payments on a phone: five rows, all of them, and back', async ({ page }) => {
   const rows = Array.from({ length: 7 }, (_, i) => ({ ...NOVEMBER.payments.rows[0]!, url: `https://m${i}.mint.example`, name: `Mint ${i}` }))
   await open(page, '/reports/2026-11', 390, undefined, { ...NOVEMBER, payments: { ...NOVEMBER.payments, rows } })
   await expect(page.locator('.rp-payt tbody tr')).toHaveCount(5)
   await page.getByRole('button', { name: 'Show all 7 mints' }).click()
   await expect(page.locator('.rp-payt tbody tr')).toHaveCount(7)
+  await page.getByRole('button', { name: 'Show less' }).click()
+  await expect(page.locator('.rp-payt tbody tr')).toHaveCount(5)
+  const again = page.getByRole('button', { name: 'Show all 7 mints' })
+  await expect(again).toHaveAttribute('aria-expanded', 'false')
+  await expect(again).toBeInViewport()
 })
 
 test('software: a new release line is compared with the previous month\'s newest line, without a +/- on the new line', async ({ page }) => {
