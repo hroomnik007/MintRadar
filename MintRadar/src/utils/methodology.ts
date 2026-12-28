@@ -43,3 +43,26 @@ export const METHODOLOGY_CHANGES: readonly MethodologyChange[] = [
   { version: 18, date: '2026-12-25', summary: 'Own quote check: a deposit quote counts as answered only when it holds a valid Lightning invoice for exactly the amount asked. Before, any text in place of the invoice counted. Points and limits are unchanged.' },
   { version: 19, date: '2026-12-26', summary: 'Recommendation gate: a mint that has switched off deposits (NUT-04) or withdrawals (NUT-05) with "disabled": true in /v1/info is not eligible for a recommendation; the score formula is unchanged.' },
 ]
+
+/** Versions that did not change how the score is computed, only the recommendation gate (their summaries say "the score
+ *  formula is unchanged"): no line on the score chart, not counted in the monthly report's note. */
+export const SCORE_UNCHANGED_VERSIONS: ReadonlySet<number> = new Set([6, 19])
+
+/** On how many days of a month ('YYYY-MM') a change of the score computation went live. Entry 0 is the initial formula. */
+export function scoreChangeDays(month: string, changes: readonly MethodologyChange[] = METHODOLOGY_CHANGES): number {
+  return new Set(changes.slice(1).filter(c => c.date.startsWith(`${month}-`) && !SCORE_UNCHANGED_VERSIONS.has(c.version)).map(c => c.date)).size
+}
+
+/** The monthly report's note beside a comparison of scores (page and article): the score rules changed in one of the two
+ *  compared months, so a mint's score can move without the mint changing. null when they did not, or without a comparison. */
+export function scoreRulesNote(
+  month: string, prevMonth: string | null, nameOf: (month: string) => string, changes: readonly MethodologyChange[] = METHODOLOGY_CHANGES,
+): string | null {
+  if (prevMonth === null) return null
+  const parts = [prevMonth, month].flatMap(m => {
+    const n = scoreChangeDays(m, changes)
+    return n === 0 ? [] : [`${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} in ${nameOf(m)}`]
+  })
+  if (parts.length === 0) return null
+  return `The way the score is computed changed ${parts.join(' and ')}, so part of a change can come from the new rules, not from the mint.`
+}

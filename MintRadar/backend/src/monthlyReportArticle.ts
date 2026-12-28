@@ -3,6 +3,7 @@
 // month (no previous report) is published only when the caller says so explicitly (the owner's one-off exception for
 // October 2026, run by hand with the script). PURE: no keys, no relays. docs/claude/monthly-reports.md.
 import { defangUrls } from './urlDefang.js'
+import { scoreRulesNote } from './shared/methodology.js'
 import { MIN_FACTS_FOR_ARTICLE, MOVER_THRESHOLD, monthLabel, monthName, type MonthlyReport } from './monthlyReport.js'
 
 export const SITE_ORIGIN = 'https://mintradar.org'
@@ -113,6 +114,8 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
     if (r.movers.rose.length > 0) s.push(`- Rose: ${list(r.movers.rose.map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
     if (r.movers.fell.length > 0) s.push(`- Fell: ${list(r.movers.fell.map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
     s.push(`- Month averages of the daily Reliability Score; changes of ${MOVER_THRESHOLD} points or more.`)
+    const rules = scoreRulesNote(r.month, r.prevMonth, monthName)
+    if (rules) s.push(`- ${rules}`)
     out.push(s.join('\n'))
   }
 
