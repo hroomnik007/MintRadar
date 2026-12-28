@@ -1,6 +1,7 @@
 // N3 (report 2026-12-20): which of the watched mints can fail together, from the same two public facts as Compare's "Shared
 // fate" (the Lightning node behind a mint, its hosting network). Computed in the browser from the lists already loaded; the
-// watchlist itself is never sent anywhere. Facts only, no score. Shows nothing for fewer than two mints.
+// watchlist itself is never sent anywhere. Facts only, no score. Shows nothing for fewer than two mints or when nothing is
+// shared (owner 2026-12-28).
 import { AlertTriangle } from 'lucide-react'
 import type { KnownMint } from '@/hooks/useKnownMints'
 import { useLightningPublic } from '@/hooks/useLightningPublic'
@@ -16,16 +17,13 @@ export function WatchlistSharedRisk({ urls, known, duplicateNames }: { urls: rea
   if (isError && ln === undefined) return <LoadError message="Could not check which watched mints share a Lightning node." onRetry={() => { void refetch() }} />
   if (ln === undefined) return null
   const groups = sharedFate(mints, ln)
+  if (groups.length === 0) return null
   return (
     <section className="wl-risk" aria-label="Shared risk among watched mints" data-testid="wl-shared-risk">
-      {groups.length === 0 ? (
-        <p className="wl-risk-none">No two of your {mints.length} watched mints share a Lightning node or a hosting network that we know of.</p>
-      ) : (
-        <div className="wl-risk-note" role="note">
-          <AlertTriangle size={16} aria-hidden="true" />
-          <div>{fateSummary(groups, mints).map(l => <p key={l.kind}><b>{l.lead}</b> {l.text}</p>)}</div>
-        </div>
-      )}
+      <div className="wl-risk-note" role="note">
+        <AlertTriangle size={16} aria-hidden="true" />
+        <div>{fateSummary(groups, mints).map(l => <p key={l.kind}><b>{l.lead}</b> {l.text}</p>)}</div>
+      </div>
     </section>
   )
 }

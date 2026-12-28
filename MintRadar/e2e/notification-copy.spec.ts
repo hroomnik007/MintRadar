@@ -42,7 +42,7 @@ test.describe('Notification copy matches the opt-in behaviour', () => {
     await page.goto('/watchlist')
     await expect(page.getByText('No mints watched yet')).toBeVisible()
     const text = await expectNoPromise(page, '.wl-empty')
-    expect(text).toMatch(/Turn on Nostr DMs per mint/)
+    expect(text).toMatch(/With alerts on, we message you/) // a condition, not a promise
   })
 
   test('logged-out Watchlist gate', async ({ page }) => {
@@ -51,7 +51,7 @@ test.describe('Notification copy matches the opt-in behaviour', () => {
     await page.goto('/watchlist')
     await expect(page.locator('.wl-login-gate')).toBeVisible()
     const text = await expectNoPromise(page, '.wl-login-gate')
-    expect(text).toMatch(OPTIONAL)
+    expect(text).toMatch(/Turn on alerts for a mint/) // says the visitor turns them on (owner's wording, 2026-12-28)
   })
 
   test('watch-login modal on a Dashboard card', async ({ page }) => {

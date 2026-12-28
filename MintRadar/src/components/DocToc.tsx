@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type MouseEvent, type MutableRefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { revealTarget } from '@/hooks/useDocPageScroll'
 import { activeSectionId, tocScrollBehavior } from '@/utils/docToc'
 import './DocToc.css'
 
@@ -83,8 +84,9 @@ export function DocToc({ sections, handledRef }: { sections: readonly DocTocSect
     // after the layout shift, not before it.
     flushSync(() => setOpen(false))
     setActive(id)
+    const focusEl = revealTarget(el)
     el.scrollIntoView({ behavior: tocScrollBehavior(prefersReducedMotion()), block: 'start' })
-    el.focus({ preventScroll: true })
+    focusEl.focus({ preventScroll: true })
     if (hash !== `#${id}`) {
       handledRef.current = true
       void navigate({ hash: `#${id}` })

@@ -24,7 +24,12 @@ async function expectLinksMatchHeadings(page: Page) {
 
 async function expectHeadingClear(page: Page, id: string) {
   const h2 = page.locator(`h2[id="${id}"]`)
-  await expect(h2).toBeFocused()
+  // A folded section: the link opens it and the focus is on its row, so Enter closes it again.
+  const summary = page.locator('summary', { has: h2 })
+  if (await summary.count()) {
+    await expect(summary).toBeFocused()
+    await expect(page.locator('details.doc-fold[open]', { has: h2 })).toHaveCount(1)
+  } else await expect(h2).toBeFocused()
   // Wait for the (smooth) scroll to settle, then check nothing sticky covers it.
   await expect.poll(async () => h2.evaluate(el => Math.round(el.getBoundingClientRect().top)), { timeout: 4000 })
     .toBeLessThan(400)
@@ -94,6 +99,28 @@ test.describe('For wallets table of contents', () => {
     expect(top).toBeGreaterThanOrEqual(0)
     expect(top).toBeLessThan(200)
   })
+
+  for (const [width, max] of [[1280, 8500], [390, 11000]] as const) {
+    test(`${width}px: Response, Filters, Errors and Stability are folded; a direct link opens only its own`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/for-wallets')
+      await expect(page.locator('details.doc-fold')).toHaveCount(4)
+      await expect(page.locator('details.doc-fold[open]')).toHaveCount(0)
+      await expect(page.getByTestId('request-privacy')).toBeVisible() // a privacy note is never folded away
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(max)
+      // The text of the early-version note runs as text: it was laid out as 14 columns once.
+      const note = (await page.getByTestId('early-version-notice').boundingBox())!
+      expect(note.height).toBeLessThan(width === 390 ? 330 : 160)
+      await page.locator('summary', { hasText: 'What changed and when' }).click()
+      await expect(page.getByTestId('recommend-deprecation')).toBeVisible()
+
+      await page.goto('/')
+      await page.goto('/for-wallets#errors')
+      await expect(page.locator('details.doc-fold[open]')).toHaveCount(1)
+      await expect(page.locator('tr[data-code]').first()).toBeVisible()
+      await expectHeadingClear(page, 'errors')
+    })
+  }
 
   test('scrolling by hand updates the marked entry', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })

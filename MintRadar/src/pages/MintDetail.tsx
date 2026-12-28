@@ -473,14 +473,15 @@ function MintDetailContent({ url }: { url: string }) {
   const storedCapLine = storedBreakdown && storedBreakdown.newMintCap.points < 0
     ? <div className="rb-cap-line" data-testid="rb-cap-line">New-mint cap: {storedBreakdown.newMintCap.points} (score capped at {storedBreakdown.newMintCap.cap})</div>
     : null
-  // Methodology 12: the stored correction of the failed-swaps cap, the same kind of line as the new-mint cap.
-  const storedAuditCapLine = storedBreakdown?.auditCap && storedBreakdown.auditCap.points < 0
-    ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Failed-swaps cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
-    : null
   // Methodology 12: the red line under the Audit row while most swaps of the 7-day or the long window failed on the mint's side.
   const failingWindow = auditFailingWindow(auditBlamed, auditTotal, auditFetchedAt, now, auditLong)
   const auditCapNote = failingWindow?.withdrawals ? noWithdrawalText(failingWindow.total, failingWindow.days)
     : failingWindow ? auditFailingCapText(failingWindow.blamed, failingWindow.total, failingWindow.days) : null
+  // Methodology 12: the stored correction of the failed-swaps cap. The red line already names the cap (owner 2026-12-28), so
+  // this one stays only for a stored score that is still capped while the live audit data no longer gives that red line.
+  const storedAuditCapLine = !auditCapNote && storedBreakdown?.auditCap && storedBreakdown.auditCap.points < 0
+    ? <div className="rb-cap-line" data-testid="rb-audit-cap-line">Failed-swaps cap: {storedBreakdown.auditCap.points} (score capped at {storedBreakdown.auditCap.cap})</div>
+    : null
   // Methodology 13: the amber line under the Audit row while the part comes from the quote check.
   const auditQuoteNote = auditQuotes
     ? auditQuoteFallbackText(auditQuotes.ok, auditQuotes.total, auditState === 'too-old' && auditAgeH !== null ? Math.floor(auditAgeH / 24) : null)

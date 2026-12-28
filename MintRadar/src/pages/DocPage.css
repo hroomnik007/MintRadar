@@ -201,3 +201,18 @@
 .wtry-out ul { list-style: none; margin: 6px 0 0; padding: 0; }
 .wtry-out li { padding: 4px 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .wtry-count { margin: 0; color: var(--text2); font-size: var(--fs-sm); }
+
+/* Folded reference sections of /for-wallets (owner 2026-12-28): the section heading with one line on what is inside. */
+.doc-fold { margin-top: -1px; border: solid var(--border); border-width: 1px 0; }
+.about-text section:not(:has(> .doc-fold)) + section > .doc-fold { margin-top: 32px; }
+.doc-fold > summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 2px; min-height: 44px; padding: 12px 2px;
+  cursor: pointer; list-style: none;
+}
+.doc-fold > summary::-webkit-details-marker { display: none; }
+.doc-fold > summary > .about-h2 { margin: 0; }
+.doc-fold-sub { grid-column: 1; color: var(--text2); font-size: var(--fs-sm); }
+.doc-fold > summary > .disclosure-chev { grid-column: 2; grid-row: 1 / span 2; }
+.doc-fold[open] > summary > .disclosure-chev { transform: rotate(180deg); }
+.doc-fold > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 4px; }
+.doc-fold[open] { padding-bottom: 16px; }

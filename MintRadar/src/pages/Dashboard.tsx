@@ -1,5 +1,4 @@
-import { hiddenMintsText, WITHDRAWALS_OFF_LABEL } from '@/utils/tooltipTexts'
-import { isNutDisabled } from '@/utils/nutSupport'
+import { hiddenMintsText, SIDE_OFF } from '@/utils/tooltipTexts'
 import { DEGRADED_AFTER_HOURS } from '@/utils/networkHealthIndex'
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -23,7 +22,7 @@ import { MintCard } from '@/components/mint/MintCard'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
-import { latencyColor, headlineLatencyMs, reliabilityColor, uptimeColor, uptime30dShown, formatUptime30d, displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames, mintStatusLabel } from '@/utils/mintFormatting'
+import { latencyColor, headlineLatencyMs, reliabilityColor, uptimeColor, uptime30dShown, formatUptime30d, displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames, mintStatusLabel, switchedOffSide } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { parseCompareParam, buildCompareParam, resolveComparedMints } from '@/utils/compareUrlParam'
 import { listReliabilityScore } from '@/utils/reliabilitySort'
@@ -492,6 +491,7 @@ function MintListView({
               // Same status rule and word as the card and the wallet API: degraded reads "Degraded".
               const statusLabel = mintStatusLabel(mintStatus(mint))
               const displayName = mintDisplayName(mint, duplicateDisplayNames)
+              const offSide = isOnline ? switchedOffSide(mint.nutsLimits) : null
               const score = mint.reliabilityScore ?? null
               // The same facts as the card (owner 2026-11-26): the last 24 hours, one bar per hour, and Uptime 24 h.
               const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
@@ -506,7 +506,7 @@ function MintListView({
                       </div>
                       <span className="sr-only mint-list-status">{statusLabel}</span>
                       {displayName !== getHostname(mint.url) && <div className="mint-list-url" title={getHostname(mint.url)}>{getHostname(mint.url)}</div>}
-                      {isOnline && isNutDisabled(mint.nutsLimits?.['5']) && <div className="mint-list-off">{WITHDRAWALS_OFF_LABEL}</div>}
+                      {offSide && <div className="mint-list-off">{SIDE_OFF[offSide].label}</div>}
                     </div>
                   </td>
                   <td className="mint-list-bars">{mint.uptimeHourly24 ? <UptimeBars days={mint.uptimeHourly24} unit="hour" toneOf={mintHourTone} readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} /> : '—'}</td>

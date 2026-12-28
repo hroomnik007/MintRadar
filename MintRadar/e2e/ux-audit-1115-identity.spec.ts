@@ -42,7 +42,7 @@ test('empty Watchlist points at the ☆ control, not a "+ Watch" button', async 
   await loginAs(page)
   await page.goto('/watchlist')
   const sub = page.locator('.wl-empty-sub')
-  await expect(sub).toContainText('Tap the ☆ on any mint card or mint page to add it.')
+  await expect(sub).toContainText('Tap the ☆ on any mint to add it.')
   await expect(sub).not.toContainText('+ Watch')
 })
 

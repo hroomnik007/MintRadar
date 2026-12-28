@@ -39,7 +39,9 @@ describe('For wallets table of contents', () => {
     expect(ids).toEqual(h2.filter(id => ids.includes(id)))
     for (const id of ids) {
       expect(id).toMatch(/^[a-z0-9-]+$/)
-      expect(container.querySelector(`h2#${id}`)!.getAttribute('tabindex')).toBe('-1')
+      // A heading takes the focus itself, a folded section's heading leaves it to the row it is in.
+      const heading = container.querySelector(`h2#${id}`)!
+      if (!heading.closest('summary')) expect(heading.getAttribute('tabindex')).toBe('-1')
     }
     expect(ids).toEqual(expect.arrayContaining(['quick-start', 'polling', 'errors', 'stability', 'signed-health-assertions', 'ux', 'links']))
     // the request builder sits right after Quick start and before Polling and caching
@@ -62,12 +64,13 @@ describe('For wallets table of contents', () => {
     expect(document.activeElement).toBe(toggle)
   })
 
-  it('a click scrolls smoothly to the heading, focuses it, sets the hash and marks the link', () => {
+  it('a click opens a folded section, scrolls smoothly to the heading, focuses its row, sets the hash and marks the link', () => {
     renderPage()
     const link = within(nav()).getByRole('link', { name: 'Errors' })
     fireEvent.click(link)
     expect(scrolls).toEqual([{ id: 'errors', behavior: 'smooth' }])
-    expect(document.activeElement?.id).toBe('errors')
+    expect(document.activeElement).toBe(document.getElementById('errors')!.closest('summary'))
+    expect([...document.querySelectorAll<HTMLDetailsElement>('details.doc-fold')].filter(d => d.open).map(d => d.querySelector('h2')!.id)).toEqual(['errors'])
     expect(currentHash).toBe('#errors')
     expect(link.getAttribute('aria-current')).toBe('location')
     expect(within(nav()).getAllByRole('link').filter(a => a.hasAttribute('aria-current'))).toHaveLength(1)
