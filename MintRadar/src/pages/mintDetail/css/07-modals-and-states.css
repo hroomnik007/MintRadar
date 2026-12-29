@@ -97,12 +97,7 @@ a.review-action-btn { color: var(--text3); }
 .rb-row-note { font-size: var(--fs-xs); color: var(--text3); white-space: nowrap; }
 .rb-row-detail { font-size: var(--fs-xs); line-height: 1.4; color: var(--text3); margin: -2px 0 6px; }
 
-/* A very long lastError (offline mint) used to run ~2000px past the header: the badge is nowrap and its
-   flex parents could not shrink. Cap it and ellipsize; short errors are unchanged. Since 2026-12-22 (U2) it stands right after the state word
-   (name row, on phones the URL row), not among the buttons. */
-.md-hdr-error { flex: 0 1 auto; min-width: 0; max-width: min(100%, 320px); }
-/* The action group never takes more than 56% of the header from 769px, and its buttons keep their size. The full error text stays
-   in the unavailable block (capped at 120 characters). */
+/* The action group never takes more than 56% of the header from 769px, and its buttons keep their size. */
 @media (min-width: 641px) {
   .md-hdr-actions { min-width: 0; max-width: 100%; }
   .md-hdr-center { flex-shrink: 1; min-width: 0; }
@@ -111,7 +106,6 @@ a.review-action-btn { color: var(--text3); }
 @media (min-width: 769px) {
   .md-header .md-hdr-actions { max-width: 56%; }
 }
-.md-error-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* The hero button icons never shrink: with the 12px text the Cashu.me arrow was flex-shrunk to 9-10px (2026-11-18). */
 .md-quick-btn > svg,
 .md-quick-btn > span[aria-hidden="true"],

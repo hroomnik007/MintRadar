@@ -108,9 +108,9 @@ test.describe('W5b B: Limited data', () => {
 const LONG_ERROR = `Connection failed ${'very-long-error-text '.repeat(150)} see https://evil.example/track?x=1`
 
 const UNAVAILABLE = {
-  offline: { online: false, degraded: false, archived: false, lastOnlineAt: ago(8 * D + 2 * H), offlineSince: ago(8 * D + H), lastError: LONG_ERROR, headline: /^Unavailable since \d{1,2} [A-Z][a-z]{2} \d{4} \(8 days\)$/ },
-  degraded: { online: false, degraded: true, archived: false, lastOnlineAt: ago(5 * H), offlineSince: ago(5 * H - 600_000), lastError: LONG_ERROR, headline: /^Not responding since \d{1,2} [A-Z][a-z]{2} \d{4}$/ },
-  archived: { online: false, degraded: true, archived: true, lastOnlineAt: ago(60 * D + 2 * H), offlineSince: ago(60 * D + H), lastError: LONG_ERROR, headline: /^Unavailable since \d{1,2} [A-Z][a-z]{2} \d{4} \(60 days\)$/ },
+  offline: { online: false, degraded: false, archived: false, lastOnlineAt: ago(8 * D + 2 * H), offlineSince: ago(8 * D + H), lastError: LONG_ERROR, headline: /^Offline since \d{1,2} [A-Z][a-z]{2} \d{4}$/ },
+  degraded: { online: false, degraded: true, archived: false, lastOnlineAt: ago(5 * H), offlineSince: ago(5 * H - 600_000), lastError: LONG_ERROR, headline: /^Offline since \d{1,2} [A-Z][a-z]{2} \d{4}$/ },
+  archived: { online: false, degraded: true, archived: true, lastOnlineAt: ago(60 * D + 2 * H), offlineSince: ago(60 * D + H), lastError: LONG_ERROR, headline: /^Offline since \d{1,2} [A-Z][a-z]{2} \d{4}$/ },
 } as const
 
 test.describe('W5b C: a mint that is not online', () => {
@@ -125,14 +125,19 @@ test.describe('W5b C: a mint that is not online', () => {
         }, { width, height: width === 320 ? 640 : 900, probeOffline: true })
         const block = page.locator('.md-unavailable')
         await expect(block).toBeVisible()
-        await expect(block.locator('.md-ua-headline')).toHaveText(headline)
-        if (name === 'degraded') await expect(block).not.toContainText(/archiv/i)
-        await expect(block).toContainText('Last check 4 min ago')
-        const err = (await block.locator('.md-ua-line', { hasText: 'Last error:' }).innerText()).replace('Last error: ', '')
-        expect(err.length).toBeLessThanOrEqual(120)
+        // 2026-12-29 (owner): the state is one notice, above the figures on desktop; phones have one line there in place of
+        // the three buttons and the whole notice on Overview.
+        const notice = page.getByTestId('md-state-notice')
+        await expect(notice).toHaveCount(1)
+        await expect(notice.getByRole('heading')).toHaveText(headline)
+        if (name === 'degraded') await expect(notice).not.toContainText(/archiv/i)
+        await expect(notice).toContainText('Last check 4 min ago')
+        const err = await notice.locator('.md-notice-text').innerText()
+        expect(err.length).toBeLessThanOrEqual(240)
         expect(err).not.toMatch(/https?:|evil\.example/)
+        await expect(page.getByTestId('md-state-line')).toHaveCount(width === 320 ? 1 : 0)
+        await expect(page.locator('.md-hdr-actions')).toHaveCount(width === 320 ? 0 : 1)
         if (width === 1440) await expect(page.locator('.md-reliability-panel')).toContainText('Last measured score. Measurements from this mint are not current.')
-        else await expect(block).toContainText('Reliability Score 61. Last measured score. Measurements from this mint are not current.')
         await expect(block).toContainText('What to do with tokens from an unreachable mint')
         await expect(block).toContainText('Keep your wallet and your seed phrase.')
         await expect(block).toContainText('This mint listed NUT-09 at its last check')
@@ -200,7 +205,7 @@ test.describe('W5b D: Signed health record', () => {
     await expect(view).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(view).toHaveAttribute('aria-label', /njump\.me.*external site.*new tab/)
     // OV2 (2026-12-16): the About link lives in For developers (closed by default, so not in the accessibility tree yet).
-    await expect(row.locator('.md-hr-dev .md-hr-link')).toHaveAttribute('href', '/for-wallets#signed-health-assertions')
+    await expect(row.locator('.md-hr-dev .md-dev-about')).toHaveAttribute('href', '/for-wallets#signed-health-assertions')
   })
 
   test('the nak command lives in a collapsed "For developers" disclosure: relay, copy button, the note with a link; keyboard opens it', async ({ page }) => {
@@ -213,15 +218,17 @@ test.describe('W5b D: Signed health record', () => {
     expect(await dev.evaluate(el => (el as HTMLDetailsElement).open)).toBe(false)
     await expect(nak).toBeHidden()
     await expect(row.locator('.md-hr-published').getByRole('button')).toHaveCount(0)
-    await expect(dev.locator('summary')).toHaveText('For developers')
+    await expect(dev.locator('summary')).toHaveText('For developersRead this record straight from Nostr')
     // keyboard: focus the summary, Enter opens it
     await dev.locator('summary').focus()
     await page.keyboard.press('Enter')
     expect(await dev.evaluate(el => (el as HTMLDetailsElement).open)).toBe(true)
-    await expect(dev.locator('.md-hr-dev-relay code')).toHaveText(ATTESTATION_RELAYS_PUBLIC[0])
-    await expect(dev.locator('.md-hr-dev-note')).toHaveText('Requires the nak command-line tool (github.com/fiatjaf/nak).')
-    const link = dev.locator('.md-hr-dev-note a')
-    await expect(link).toHaveText('github.com/fiatjaf/nak')
+    await expect(dev.locator('dd code').first()).toHaveText(ATTESTATION_RELAYS_PUBLIC[0])
+    // 2026-12-29 (owner): the command itself is on the page, not only behind the copy button
+    await expect(dev.locator('.md-dev-cmd code')).toHaveText(`nak req -k 30385 -a ${ATTESTATION_PUBKEY_HEX} -d '${ALPHA}' ${ATTESTATION_RELAYS_PUBLIC.join(' ')}`)
+    await expect(dev.locator('.md-dev-note')).toHaveText('The command needs nak, a command-line tool for Nostr. What the record contains')
+    const link = dev.locator('.md-dev-note a').first()
+    await expect(link).toHaveText('nak')
     await expect(link).toHaveAttribute('href', 'https://github.com/fiatjaf/nak')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(nak).toBeVisible()
@@ -232,7 +239,7 @@ test.describe('W5b D: Signed health record', () => {
     expect(await dev.evaluate(el => (el as HTMLDetailsElement).open)).toBe(false)
   })
 
-  test('the main block holds only "View on Nostr" as a button-like action; Copy naddr and Copy nak command appear after opening "For developers", side by side, copying the same naddr as before', async ({ page }) => {
+  test('the main block holds only "View on Nostr" as a button-like action; after opening "For developers" relay, address and command stand under each other, each with its Copy button', async ({ page }) => {
     await open(page, ALPHA, {})
     const row = page.locator('.md-hr-block')
     const dev = row.locator('details.md-hr-dev')
@@ -246,19 +253,19 @@ test.describe('W5b D: Signed health record', () => {
     await expect(outside.getByRole('link', { name: /View on Nostr/ })).toHaveCount(1)
     await expect(outside.getByRole('link')).toHaveCount(1)
     await expect(naddrBtn).toBeHidden()
-    // (b) after opening: relay, then the two secondary buttons on one line, then the nak note
+    // (b) after opening: relay, address, command, then the nak note
     await dev.locator('summary').click()
     await expect(naddrBtn).toBeVisible()
-    await expect(naddrBtn).toHaveText('Copy naddr')
-    await expect(nakBtn).toHaveText('Copy nak command')
+    await expect(naddrBtn).toHaveText('Copy')
+    await expect(nakBtn).toHaveText('Copy')
     await layoutReady(page)
     const [relay, a, b, note] = await Promise.all([
-      dev.locator('.md-hr-dev-relay').boundingBox(), naddrBtn.boundingBox(), nakBtn.boundingBox(), dev.locator('.md-hr-dev-note').boundingBox(),
+      dev.locator('.md-dev-list > div').first().boundingBox(), naddrBtn.boundingBox(), nakBtn.boundingBox(), dev.locator('.md-dev-note').boundingBox(),
     ])
-    expect(a!.y).toBe(b!.y)
-    expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x)
+    expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y)
+    expect(a!.x).toBe(b!.x)
     expect(relay!.y + relay!.height).toBeLessThanOrEqual(a!.y)
-    expect(a!.y + a!.height).toBeLessThanOrEqual(note!.y)
+    expect(b!.y + b!.height).toBeLessThanOrEqual(note!.y)
     // both buttons share the one secondary style
     const style = (l: Locator) => l.evaluate(el => { const cs = getComputedStyle(el); return { cls: el.className, bg: cs.backgroundColor, border: cs.borderColor, color: cs.color, h: el.getBoundingClientRect().height } })
     expect(await style(naddrBtn)).toEqual(await style(nakBtn))
@@ -299,7 +306,7 @@ test.describe('W5b D: Signed health record', () => {
     expect(m.valueRight).toBe(true)
   })
 
-  test('OV2: "View on Nostr" is a copper link on the value line; "About signed health records" opens For developers', async ({ page }) => {
+  test('OV2: "View on Nostr" is a copper link on the value line; "What the record contains" sits in For developers', async ({ page }) => {
     await open(page, ALPHA, { healthRecordPublishedAt: ago(2 * H) })
     const block = page.locator('.md-hr-block')
     const line = block.locator('.md-hr-row')
@@ -308,7 +315,7 @@ test.describe('W5b D: Signed health record', () => {
     expect(Math.abs((lb!.y + lb!.height / 2) - (vb!.y + vb!.height / 2))).toBeLessThan(8)
     expect(await view.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('0px')
     await block.locator('details summary').click()
-    const about = block.locator('.md-hr-dev').getByRole('link', { name: 'About signed health records' })
+    const about = block.locator('.md-hr-dev').getByRole('link', { name: 'What the record contains' })
     await expect(about).toHaveAttribute('href', '/for-wallets#signed-health-assertions')
     await expect(block.locator('.md-hr-actions')).toHaveCount(0)
   })
@@ -317,7 +324,7 @@ test.describe('W5b D: Signed health record', () => {
     await open(page, ALPHA, { healthRecordPublishedAt: null })
     await expect(page.getByTestId('hr-published')).toHaveCount(0)
     await expect(page.locator('.md-hr-row .md-hr-view')).toBeVisible()
-    await expect(page.locator('.md-hr-dev .md-hr-link')).toHaveText('About signed health records')
+    await expect(page.locator('.md-hr-dev .md-dev-about')).toHaveText('What the record contains')
   })
 
   test('an archived mint: "No current record" as the value; the ⓘ says what the record is, no link and no For developers', async ({ page }) => {
@@ -399,7 +406,7 @@ test.describe('W5b D: Signed health record', () => {
             const r = n.getBoundingClientRect()
             if (r.width === 0 || r.height === 0) continue
             if (r.right > vw + 0.5 || r.left < -0.5) out.push(`${n.className || n.tagName} outside`)
-            if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX !== 'visible') out.push(`${n.className || n.tagName} clipped`)
+            if (!n.matches('.md-dev-cut') && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX !== 'visible') out.push(`${n.className || n.tagName} clipped`)
             if ([...n.childNodes].some(c => c.nodeType === 3 && (c.textContent ?? '').trim()) && parseFloat(getComputedStyle(n).fontSize) < 12) out.push(`${n.className || n.tagName} below 12px`)
           }
           return out
@@ -411,17 +418,13 @@ test.describe('W5b D: Signed health record', () => {
         const [lb, vb] = await Promise.all([row.locator('.md-hr-row .md-info-label').boundingBox(), row.locator('.md-hr-view').boundingBox()])
         expect(vb!.y).toBeLessThan(lb!.y + lb!.height + 30)
         expect(vb!.width).toBeLessThan(rowBox!.width * 0.6)
-        if (opened) await expect(row.locator('.md-hr-dev .md-hr-link')).toBeVisible()
+        if (opened) await expect(row.locator('.md-hr-dev .md-dev-about')).toBeVisible()
         if (opened) {
-          // the two copy buttons side by side, each at least 44px tall, 12px text, not full width; they wrap under each other when narrow
+          // the copy buttons stand under each other inside the screen, each at least 44px tall, 12px text
           const a = (await row.getByRole('button', { name: /naddr/ }).boundingBox())!
           const b = (await row.getByRole('button', { name: /nak command/ }).boundingBox())!
-          if (width === 320) {
-            expect(b.x + b.width <= 320 && a.x >= 0).toBe(true)
-          } else {
-            expect(b.y).toBe(a.y)
-            expect(a.x + a.width + 8).toBeCloseTo(b.x, 0)
-          }
+          expect(b.y).toBeGreaterThanOrEqual(a.y + a.height)
+          expect(b.x + b.width <= width && a.x >= 0).toBe(true)
           expect(a.width).toBeLessThan(rowBox!.width - 20)
           expect(a.height).toBeGreaterThanOrEqual(44)
           expect(b.height).toBeGreaterThanOrEqual(44)

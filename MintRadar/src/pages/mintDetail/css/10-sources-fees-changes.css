@@ -7,12 +7,6 @@
 .rb-hero { flex-wrap: wrap; }
 
 .md-unavailable { display: flex; flex-direction: column; gap: 6px; }
-.md-ua-headline { font-size: var(--fs-md); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-.md-ua-line { font-size: var(--fs-label); line-height: 1.45; color: var(--text2); overflow-wrap: anywhere; word-break: break-word; }
-.md-ua-line span[title] { text-decoration: underline dotted; text-underline-offset: 2px; }
-.md-ua-score { color: var(--text3); }
-/* The sidebar panel carries the score and its caption from 901px up; the block repeats it for phones only. */
-@media (min-width: 901px) { .md-ua-score { display: none; } }
 .md-ua-todo { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .md-ua-list { margin: 0 0 8px; padding-left: 18px; font-size: var(--fs-label); line-height: 1.5; color: var(--text2); overflow-wrap: anywhere; }
 .md-ua-list li { margin: 3px 0; }
@@ -24,10 +18,6 @@
    the right); it wraps under the label on a narrow card, as the "Fees and limits" rows do. */
 .md-hr-block > .md-hr-row { border-bottom: none; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }
 .md-hr-row .md-hr-published { margin-left: auto; max-width: 100%; word-break: normal; overflow-wrap: anywhere; }
-/* Actions: "View on Nostr" (its content width) on the left and the About link on the right edge (margin-left: auto, in line with the
-   right edge of the values above) on one line; on a narrow card the link wraps under the button, still on the right. */
-.md-hr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
-.md-hr-link { display: inline-block; margin-left: auto; text-align: right; font-size: var(--fs-label); color: var(--action); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
 /* "View on Nostr" (njump.me, external) is the primary action of the row. */
 .md-hr-view { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; box-sizing: border-box; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--green-soft); color: var(--accent); font-size: var(--fs-xs); text-decoration: none; }
 /* "View on Nostr": one compact height, padding, font and line height on every pointer. On touch the visual size stays; an
@@ -43,24 +33,10 @@
 .md-hr-dev[open] summary::before { transform: rotate(90deg); }
 .md-hr-dev summary:hover { color: var(--text); }
 .md-hr-dev summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: var(--radius-sm); }
-.md-hr-dev-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 0 0; min-width: 0; }
-.md-hr-dev-actions { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
-.md-hr-dev-relay { font-size: var(--fs-xs); color: var(--text2); overflow-wrap: anywhere; }
-.md-hr-dev-relay code { font-family: var(--font-mono); color: var(--text); }
-.md-hr-dev-note { margin: 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--text3); overflow-wrap: anywhere; }
-.md-hr-dev-note a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
 @media (pointer: coarse) {
   .md-hr-view { height: 32px; min-height: 32px; padding: 6px 12px; }
   .md-hr-view::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
   .md-hr-dev summary { min-height: 44px; }
-}
-/* Phones: "View on Nostr" and the About link get 44px touch targets; the copy buttons under "For developers" too. Last in the file:
-   it must beat the coarse-pointer rule above. */
-@media (max-width: 640px) {
-  .md-hr-actions .md-hr-view { height: 44px; min-height: 44px; }
-  .md-hr-actions .md-hr-view::after { content: none; }
-  .md-hr-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
-  .md-hr-dev-actions .doc-copy-btn { min-height: 44px; }
 }
 
 /* ── Change dates next to the data (keysets, fees, mint info; utils/changeDates.ts): a short muted date, the full time in the

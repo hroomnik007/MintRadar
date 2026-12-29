@@ -35,13 +35,14 @@ export interface MintSummaryStripProps {
   isOutdated: boolean
   disabledNuts: readonly string[]
   /** D2 (report 2026-12-20): swaps without an attributed failure over the deciding audit window; null while there is no usable audit data. */
+  swapsElsewhere: number
   swaps: { ok: number; total: number; days: number } | null
 }
 
 export function MintSummaryStrip({
   scorePending, scoreText, scoreA11y, scoreTone, badgeInfo, tsInfo, badgeLastNote, setShowReliabilityBreakdown, latency,
   isArchived, testClientLatency, testingLatency, clientLatency, uptimeTile, tileReviewCount, tileAvgRating, reviewSurge,
-  tileOperatorExcluded, operatorExcludedNote, nutCount, version, isOutdated, disabledNuts, swaps,
+  tileOperatorExcluded, operatorExcludedNote, nutCount, version, isOutdated, disabledNuts, swaps, swapsElsewhere,
 }: MintSummaryStripProps) {
   return (
     <div className="md-summary md-strip">
@@ -146,6 +147,7 @@ export function MintSummaryStrip({
         )}
         <div className="md-sc-label">Swaps worked</div>
         <div className="md-sc-sub">{swaps && swaps.total > 0 ? `${swaps.ok} of ${swaps.total} in ${swaps.days} d` : `Fewer than ${AUDIT_MIN_SAMPLES} swaps`}</div>
+        {swaps && swapsElsewhere > 0 && <div className="md-sc-sub">{swapsElsewhere} more failed elsewhere</div>}
       </div>
     </div>
   )

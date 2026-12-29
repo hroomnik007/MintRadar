@@ -3,7 +3,7 @@
 import { openLogin } from '@/utils/openLogin'
 import { Fragment } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Copy, Info, QrCode, ArrowUpRight, ArrowLeftRight } from 'lucide-react'
+import { Copy, QrCode, ArrowUpRight, ArrowLeftRight } from 'lucide-react'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { IcStar } from '@/components/mint/IcStar'
 import { InfoTooltip } from '@/components/InfoTooltip'
@@ -19,6 +19,14 @@ function httpErrorTooltip(lastError: string): string | undefined {
   const m = lastError.match(/^HTTP (\d+)$/)
   if (m && m[1]) return HTTP_ERROR_EXPLANATIONS[m[1]] ?? `The mint returned HTTP ${m[1]} — an unexpected error status`
   return NON_HTTP_ERROR_EXPLANATIONS[lastError]
+}
+
+/** The probe error in plain words, the code in brackets: "The mint didn't respond in time. (Connection timeout)". */
+// eslint-disable-next-line react-refresh/only-export-components
+export function errorSentence(lastError: string | null | undefined): string | null {
+  if (!lastError) return null
+  const why = httpErrorTooltip(lastError)?.split(' — ')[0]
+  return why ? `${why} (${lastError}).` : `Last error: ${lastError}.`
 }
 
 // D1 (review 2026-12-01): opened from Stats, the back link is "Stats" and Stats comes back where it was left
@@ -54,13 +62,15 @@ export interface MintDetailHeaderProps {
   firstSeen: string | null
   walletActionsOff: boolean
   setShowQr: (open: boolean) => void
+  /** Phones, offline mint: the notice takes the place of the three buttons (owner 2026-12-29). */
+  hideActions: boolean
   setShowComparePicker: (open: boolean) => void
 }
 
 export function MintDetailHeader({
   url, knownMint, iconName, iconUrl, isMobile, displayName, resolvedNameFull, status, statusLabel, isOnline, isArchived,
   isLoggedIn, isWatching, toggleWatch, isNew, copiedLink, setCopiedLink, showTor, trackedIsOnion,
-  firstSeen, walletActionsOff, setShowQr, setShowComparePicker,
+  firstSeen, walletActionsOff, setShowQr, hideActions, setShowComparePicker,
 }: MintDetailHeaderProps) {
   // T5 (review 2026-12-19, owner): on phones the status starts the URL line, so the watch star stays on the name line
   // (it wrapped onto a row of its own). Desktop keeps name, status, star (2026-11-18).
@@ -70,23 +80,6 @@ export function MintDetailHeader({
       <span>{statusLabel}</span>
     </span>
   )
-  // The probe error sits right after the state it explains (U2, 2026-12-22; it stood among the action buttons).
-  const errorEl = !isOnline && knownMint?.lastError ? (
-    <span className="md-hdr-error" style={{display:'inline-flex',alignItems:'center',gap:4}}>
-      <span
-        className="md-error-badge"
-        style={{fontSize:13,color:'color-mix(in srgb, var(--red) 75%, var(--text))',fontFamily:'var(--font-mono)',background:'var(--red-soft)',border:'0.5px solid var(--red-soft-strong)',borderRadius:5,padding:'2px 7px',whiteSpace:'nowrap'}}
-      >
-        {knownMint.lastError}
-      </span>
-      {httpErrorTooltip(knownMint.lastError) ? (
-        <InfoTooltip iconSize={11} width={200} about={knownMint.lastError} text={httpErrorTooltip(knownMint.lastError) ?? ''} />
-      ) : (
-        // No explanation for this error: the icon stays (as before) but is not a control that opens nothing.
-        <Info size={11} color="#6b7280" style={{cursor:'help'}} aria-hidden="true" />
-      )}
-    </span>
-  ) : null
   return (
     <div className="md-header md-dh">
       {/* "All mints" to the list (mockup alignment 2026-11-19; it was "← Back" through the browser history). */}
@@ -97,7 +90,6 @@ export function MintDetailHeader({
           <div className="md-name md-dh-title">
             <h1 className="md-name-h1" {...(resolvedNameFull ? { title: resolvedNameFull } : {})}>{displayName}</h1>
             {!isMobile && statusEl}
-            {!isMobile && errorEl}
             {isLoggedIn
               ? (
                 <button
@@ -136,7 +128,6 @@ export function MintDetailHeader({
           </div>
           <div className="md-url-row">
           {isMobile && statusEl}
-          {isMobile && errorEl}
           <button
             type="button"
             className={`md-url md-url-copy ${copiedLink ? 'copied' : ''}`}
@@ -173,6 +164,7 @@ export function MintDetailHeader({
             <div className="md-first-seen">{firstSeen}</div>
           )}
         </div>
+        {!hideActions && (
         <div className="md-hdr-actions">
           <div className="md-hdr-center">
             {/* Not for an archived mint: it is no longer probed and was offline for a long time, so adding it to a wallet is
@@ -211,6 +203,7 @@ export function MintDetailHeader({
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   )

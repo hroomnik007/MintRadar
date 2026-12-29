@@ -46,7 +46,7 @@ export function MintFeesLimits({ keysets, keysetsPending, units, mintMethods, me
   // With the change data known, every fee row gets a dates line ("since" / "unchanged since"): reserve it too while waiting.
   const datesLine = !!changes && (changes.trackingSince !== null || changes.changes.length > 0)
   return (
-    <div className="md-panel md-fees-limits" data-testid="mint-fees-limits">
+    <div className={`md-panel md-fees-limits${fees.rows.length > 0 && fees.rows.every(r => !r.parts) ? ' is-free' : ''}`} data-testid="mint-fees-limits">
       <div className="md-fl-head">
         <div>
           {/* NU2 (owner-approved review 2026-12-16): the ⓘ right after the title, as on the other panels (it sat at the far right). */}

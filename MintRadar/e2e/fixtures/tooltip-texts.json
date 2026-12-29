@@ -592,7 +592,6 @@
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
-      "Lightning invoice",
       "Mint also advertises a .onion URL",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
@@ -601,7 +600,7 @@
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 12
+    "triggers": 11
   },
   "mint-alpha-overview@390": {
     "texts": [
@@ -614,13 +613,12 @@
       "Country where the IP block is registered, not where the server stands. For the server's city see Geographic Distribution on the Stats page.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
-      "Lightning invoice",
       "Mint also advertises a .onion URL",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 7
+    "triggers": 6
   },
   "mint-alpha-reviews@1440": {
     "texts": [
@@ -726,7 +724,6 @@
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
-      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
@@ -735,7 +732,7 @@
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 12
+    "triggers": 11
   },
   "mint-new-overview@390": {
     "texts": [
@@ -746,17 +743,15 @@
       "Copy full public key",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
-      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Reliability Score capped at 75 for the first 30 days.",
       "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 6
+    "triggers": 5
   },
   "mint-offline-overview@1440": {
     "texts": [
-      "<DATE>",
       "Add Charlie Mint to watchlist",
       "Already there when MintRadar started tracking this mint on <LOCAL> · <DATE>",
       "Compared with the newest stable release of the same software. 0-1 minor versions behind = 15 points; 2 = 9 (Outdated), 3 = 6, 4 = 3, 5 or more = 0. Other software = 4.",
@@ -770,14 +765,12 @@
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
       "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
-      "Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18.",
-      "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
+      "Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 9
+    "triggers": 8
   },
   "mint-offline-overview@390": {
     "texts": [
-      "<DATE>",
       "Add Charlie Mint to watchlist",
       "Already there when MintRadar started tracking this mint on <LOCAL> · <DATE>",
       "Copy",
@@ -786,10 +779,9 @@
       "Keyset id version 00 (NUT-02), the original format.",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
-      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent.",
-      "The mint's server is unreachable — the application behind the proxy may have crashed or restarted"
+      "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 4
+    "triggers": 3
   },
   "mint-operator-overview@1440": {
     "texts": [
@@ -804,7 +796,6 @@
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
-      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Number of NUT specifications (cashu protocol features) this mint supports out of all tracked NUTs. A NUT the mint has switched off does not count.",
@@ -812,7 +803,7 @@
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 11
+    "triggers": 10
   },
   "mint-operator-overview@390": {
     "texts": [
@@ -825,12 +816,11 @@
       "Excludes 1 review from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. The Reviews tab still lists it, marked Operator.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
-      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 6
+    "triggers": 5
   },
   "mint-operator-reviews@1440": {
     "texts": [
@@ -879,7 +869,6 @@
       "Email, Twitter and Nostr contacts the mint lists in a recognised format. Three or more give the full 5 points.",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
-      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Not for real funds — for testing and development only",
@@ -888,7 +877,7 @@
       "Successful checks in the last 24h (20 points) and 30 days (10), plus the longest outage (6) and the number of outages (4) in those 30 days.",
       "Swaps without a failure blamed on this mint (cashu.info and IMF); the worse of the last 7 days and up to 28 days counts. Under 10 swaps: neutral 12.5 of 25. No recent data: our quote check, at most 18."
     ],
-    "triggers": 11
+    "triggers": 10
   },
   "mint-test-overview@390": {
     "texts": [
@@ -899,13 +888,12 @@
       "Copy full public key",
       "Keyset id version 00 (NUT-02), the original format.",
       "Lightning invoice",
-      "Lightning invoice",
       "MintRadar",
       "MintRadar publishes this mint's latest health facts as a signed Nostr event (kind 30385), so a wallet can check them without trusting our API.",
       "Not for real funds — for testing and development only",
       "Signing keys per unit. Active keys sign new tokens; tokens from old keys can still be spent."
     ],
-    "triggers": 6
+    "triggers": 5
   },
   "stats-software-modal@1440": {
     "texts": [

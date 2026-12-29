@@ -15,15 +15,15 @@ test.describe('canonical unit order (display only)', () => {
   })
 
   for (const [name, url, expected] of [
-    ['Normal Mint', 'https://normal.mint.example', ['SAT', 'USD']],
-    ['Testmint Mint', 'https://testnut.cashu.space', ['SAT', 'USD', 'EUR']],
+    ['Normal Mint', 'https://normal.mint.example', 'usd'],
+    ['Testmint Mint', 'https://testnut.cashu.space', 'usd, eur'],
   ] as const) {
     test(`Mint Detail lists units of ${name} in canonical order`, async ({ page }) => {
       await mockRelays(page)
       await installApiMocks(page)
       await page.route('**/api/mints/known', r => r.fulfill({ json: MIXED_ROW_MINTS }))
       await page.goto(`/mint/${encodeURIComponent(url)}`)
-      await expect(page.locator('.md-um-panel-methods .unit-badge')).toHaveText([...expected])
+      await expect(page.getByTestId('md-deposits')).toContainText(`Units without a method${expected}`)
     })
   }
 

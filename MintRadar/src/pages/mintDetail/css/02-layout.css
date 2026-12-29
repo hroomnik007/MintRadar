@@ -48,12 +48,6 @@
 
 .md-um-panel { flex: 1; min-width: 0; margin: 0; }
 @media (min-width: 901px) {
-  /* Asymmetric split, not 50/50 — Units & Methods only ever needs to show a
-     unit badge + a couple of short method chips, while Keysets rows (id +
-     copy + unit + status badge) read better with more room. 38/62 keeps
-     the methods panel from stretching wide for no reason and gives the
-     freed-up width to Keysets instead (2026-09-20). */
-  .md-um-panel-methods { flex: 0 1 46%; }
   .md-um-panel-keysets { flex: 1 1 54%; }
 }
 

@@ -216,14 +216,8 @@
 }
 .md-rb-quotenote .md-rb-excused-ic { color: var(--amber); }
 
-.md-methods-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.md-methods-table th, .md-methods-table td { text-align: left; padding: 8px 10px 8px 0; border-top: 1px solid var(--border); vertical-align: top; }
-.md-methods-table thead th { border-top: 0; padding-top: 0; font-size: var(--fs-xs); font-weight: 500; color: var(--text2); }
-.md-methods-table th[scope="row"] { font-weight: 400; }
-.md-methods-table .unit-badge { font-family: var(--font-mono); font-size: var(--fs-xs); }
 .md-methods-disabled { color: color-mix(in srgb, var(--red) 75%, var(--text)); }
 .md-methods-none { color: var(--text3); }
-.mint-detail .md-um-panel-methods .md-panel-hint { margin-top: 10px; font-size: var(--fs-xs); color: var(--text2); }
 .mint-detail .md-body { align-items: start; }
 
 /* ── 2026-11-19 redesign, phase 4c: History ────────────────────────────────────────────────────────────────────────
@@ -350,7 +344,6 @@
 .md-limits-table .md-limits-unit { color: var(--text2); font-family: var(--font-mono); }
 .md-method-legend { margin: 8px 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--text3); }
 .md-method-legend .md-method-name { color: var(--text2); }
-.md-methods-table .md-method-line { display: block; }
 /* Phones: the method and the ranges wrap inside their cells instead of widening the table. */
 @media (max-width: 480px) {
   .md-limits-table th[scope="row"] { white-space: normal; }

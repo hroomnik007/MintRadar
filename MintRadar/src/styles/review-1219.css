@@ -6,10 +6,7 @@
 .mint-detail .md-strip .md-sc-sub,
 .mint-detail .md-reliability-panel .rb-row-display,
 .md-panel-sub,
-.mint-detail .md-um-panel-methods .md-panel-hint,
-.mint-detail .md-nuts-works .md-panel-hint,
-.md-methods-table thead th,
-.md-hr-dev-note { font-size: var(--fs-label); }
+.mint-detail .md-nuts-works .md-panel-hint { font-size: var(--fs-label); }
 .md-strip-link { font-size: var(--fs-sm); }
 
 /* T3: prose lines stop at 68 characters (Methodology measured 98-120). Tables and code blocks keep their width. */
@@ -21,9 +18,6 @@
 
 /* X5: a panel title with its ⓘ right after the words. */
 .md-title-tip { display: flex; align-items: center; gap: 6px; }
-/* X6: each method name of "Units and methods" opens its meaning; one per line, dotted underline = there is more. */
-.md-methods-table .info-tooltip--chip { display: flex; width: fit-content; }
-.md-methods-table .info-tooltip--chip .md-method-name { text-decoration: underline dotted; text-underline-offset: 3px; }
 
 /* T5: the line under the mint name: on phones "● Online" then the URL to copy (the status left the name line). */
 .md-url-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }

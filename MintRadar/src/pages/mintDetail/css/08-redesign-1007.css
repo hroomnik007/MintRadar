@@ -18,7 +18,7 @@
 }
 
 @media (min-width: 901px) {
-  .md-um-panel-methods, .md-um-panel-keysets { flex: none; }
+  .md-um-panel-keysets { flex: none; }
 }
 
 /* Tabs */
