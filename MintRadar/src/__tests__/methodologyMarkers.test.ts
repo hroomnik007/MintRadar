@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { METHODOLOGY_CHANGES, type MethodologyChange } from '@/utils/methodology'
+import { METHODOLOGY_CHANGES, SCORE_UNCHANGED_VERSIONS, scoreChangeDays, scoreRulesNote, type MethodologyChange } from '@/utils/methodology'
 import {
   methodologyChangesInRange, methodologyChangesInWindow, trendMarkers, trendMarkersSummary, placeMarkerLabels,
-  SCORE_UNCHANGED_VERSIONS,
 } from '@/utils/methodologyMarkers'
 
 const CHANGES: MethodologyChange[] = [
@@ -106,5 +105,22 @@ describe('placeMarkerLabels', () => {
   })
   it('lines far apart keep one row', () => {
     expect(placeMarkerLabels([20, 120, 220], 300).map(p => p.row)).toEqual([0, 0, 0])
+  })
+})
+
+describe('scoreRulesNote (monthly report)', () => {
+  const names: Record<string, string> = { '2026-08': 'August', '2026-09': 'September', '2026-10': 'October', '2026-11': 'November' }
+  const note = (m: string, p: string | null, c = CHANGES) => scoreRulesNote(m, p, x => names[x] ?? x, c)
+  it('names both compared months, counts days, and is null without a change or a comparison', () => {
+    expect(note('2026-10', '2026-09')).toBe('The score rules changed twice in October, which can move a score too.')
+    expect(note('2026-11', '2026-10', [...CHANGES, { version: 4, date: '2026-11-03', summary: '' }, { version: 5, date: '2026-11-03', summary: '' }]))
+      .toContain('changed twice in October and once in November,')
+    expect(note('2026-09', '2026-08')).toBeNull() // the initial formula is not a change
+    expect(note('2026-10', null)).toBeNull()
+  })
+  it('versions that only changed the recommendation gate do not count, and every one of them says so', () => {
+    expect(scoreChangeDays('2026-10')).toBe(4) // v2 to v5; not v6
+    for (const v of SCORE_UNCHANGED_VERSIONS) expect(METHODOLOGY_CHANGES.find(c => c.version === v)?.summary).toContain('the score formula is unchanged')
+    expect(METHODOLOGY_CHANGES.filter(c => c.summary.includes('the score formula is unchanged')).map(c => c.version)).toEqual([...SCORE_UNCHANGED_VERSIONS])
   })
 })

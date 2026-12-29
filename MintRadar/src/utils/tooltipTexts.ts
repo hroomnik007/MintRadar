@@ -286,9 +286,17 @@ export function failedPayoutsTooltip(blamed: number, total: number): string {
   return `${blamed} of ${total} test swaps in the last ${AUDIT_WINDOW_DAYS} days failed on the mint's side. Details on the mint's Audit tab.`
 }
 
-/** Mint card and list: the operator switched withdrawals (NUT-05) off. */
-export const WITHDRAWALS_OFF_LABEL = 'Withdrawals off'
-export const WITHDRAWALS_OFF_TEXT = 'The operator has switched off withdrawals, so ecash held here cannot be paid out over Lightning. Open the mint to see if the operator left a message.'
+/** Mint card and list: the operator switched withdrawals (NUT-05) or deposits (NUT-04) off, see switchedOffSide(). */
+export const SIDE_OFF = {
+  withdrawals: {
+    label: 'Withdrawals off',
+    text: 'The operator has switched off withdrawals, so ecash held here cannot be paid out over Lightning. Open the mint to see if the operator left a message.',
+  },
+  deposits: {
+    label: 'Deposits off',
+    text: 'The operator has switched off deposits, so you cannot add funds here. Withdrawals are not switched off. Open the mint to see if the operator left a message.',
+  },
+} as const
 
 /** Mint Detail > Reviews: the visible line that explains the "Operator" badge (it replaced the badge's tooltip). */
 export const OPERATOR_REVIEW_NOTE = "Operator: a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement. Reviews from such a key are not counted."

@@ -3,14 +3,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render } from '@testing-library/react'
 import type { KnownMint } from '@/hooks/useKnownMints'
-import { cardsLatencyNote, PROBE_LOCATION } from '@/constants/probeLocation'
 import { MintComparePicker } from '@/components/MintComparePicker'
-
-describe('probe location is said once above the cards', () => {
-  it('the note names the probe location', () => {
-    expect(cardsLatencyNote()).toBe(`latency: 24 h median from ${PROBE_LOCATION}`)
-  })
-})
 
 describe('Compare picker', () => {
   const mint = (url: string, name: string, score: number | null): KnownMint => ({

@@ -9,7 +9,7 @@
 import { pool } from './db.js'
 import {
   buildMonthlyReport, monthBounds, monthsBetween, lastClosedMonth, previousMonth, isReportMonth, publicReport,
-  FIRST_REPORT_MONTH, REPORT_NUT_KEYS,
+  withDerivedFields, FIRST_REPORT_MONTH, REPORT_NUT_KEYS, PARTS_MIN_DAYS,
   type MonthlyReport, type MonthInputs, type ReportMintInput, type ReportDayInput, type ReportOfflineRunInput,
   type ReportVersionInput, type ReportReviewInput, type ReportPaymentInput,
 } from './monthlyReport.js'
@@ -108,7 +108,7 @@ async function loadMonthInputs(month: string, frozenAt: Date, prev: MonthlyRepor
   const { start, end } = monthBounds(month)
   const endDay = dayKey(end)
   const payDays = Array.from({ length: LONG_MAX_ROWS }, (_, i) => dayKey(new Date(end.getTime() - i * LONG_STEP_DAYS * DAY_MS)))
-  const [mintsRes, daysRes, lastRes, runsRes, versionsRes, baseRes, changesRes, reviewsRes, payRes] = await Promise.all([
+  const [mintsRes, daysRes, lastRes, runsRes, versionsRes, baseRes, changesRes, reviewsRes, payRes, partsRes] = await Promise.all([
     pool.query(`SELECT url, name, discovered_at, contact_nostr, nostr_announce_pubkey FROM mints`),
     pool.query(
       `SELECT url, to_char((checked_at AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD') AS day,
@@ -139,6 +139,17 @@ async function loadMonthInputs(month: string, frozenAt: Date, prev: MonthlyRepor
     pool.query(
       `SELECT url, to_char(day, 'YYYY-MM-DD') AS day, total, blamed, source_total, dest_total
          FROM audit_cz_daily WHERE day = ANY($1::date[])`, [payDays]),
+    // Month averages of the score components, for the reasons beside the score movers (stored since 2026-12-20).
+    pool.query(
+      `SELECT url, AVG((parts->>'uptime')::numeric)::float8 AS uptime, AVG((parts->>'audit')::numeric)::float8 AS audit,
+              AVG((parts->>'nuts')::numeric)::float8 AS nuts, AVG((parts->>'version')::numeric)::float8 AS version,
+              AVG((parts->>'contact')::numeric)::float8 AS contact, AVG((parts->>'caps')::numeric)::float8 AS caps
+         FROM mint_score_daily WHERE day >= $1::date AND day < $2::date
+        GROUP BY url HAVING COUNT(*) >= $3`, [dayKey(start), endDay, PARTS_MIN_DAYS],
+    ).catch((err: unknown) => {
+      console.error('[monthlyReport] mint_score_daily read failed, no score reasons:', err) // an extra: the report is built anyway
+      return { rows: [] as Array<Record<string, unknown>> }
+    }),
   ])
 
   const rawMints = (mintsRes.rows as Array<Record<string, unknown>>)
@@ -184,6 +195,10 @@ async function loadMonthInputs(month: string, frozenAt: Date, prev: MonthlyRepor
     })),
     endDay,
   )
+  const scoreParts = new Map((partsRes.rows as Array<Record<string, unknown>>).map(r => {
+    const { url, ...parts } = r
+    return [url as string, Object.fromEntries(Object.entries(parts).filter((e): e is [string, number] => typeof e[1] === 'number'))]
+  }))
   // Newest release per family as of the month's end (the same grace rule as the score, evaluated at the end).
   let catalogNewest: Record<string, { major: number; minor: number }> = {}
   try {
@@ -192,7 +207,7 @@ async function loadMonthInputs(month: string, frozenAt: Date, prev: MonthlyRepor
   } catch (err) {
     console.error('[monthlyReport] software_versions read failed, newest line from mints only:', err)
   }
-  return { month, frozenAt, methodologyVersion: METHODOLOGY_VERSION, mints, days, lastScores, offlineRuns, versions, nutsAtEnd: nuts, reviews, payments, catalogNewest, prev }
+  return { month, frozenAt, methodologyVersion: METHODOLOGY_VERSION, mints, days, lastScores, offlineRuns, versions, nutsAtEnd: nuts, reviews, payments, catalogNewest, scoreParts, prev }
 }
 
 // ── Stored reports ─────────────────────────────────────────────
@@ -213,6 +228,14 @@ export async function getStoredReport(month: string): Promise<StoredReportRow | 
   if (!isReportMonth(month)) return null
   const res = await pool.query(`SELECT month, frozen_at, report, nostr_event_id, nostr_published_at FROM monthly_reports WHERE month = $1`, [month])
   return res.rows[0] ? rowOf(res.rows[0] as Record<string, unknown>) : null
+}
+
+/** A stored report as the page and the article read it: with the fields that need the previous month's report. */
+export async function getReadableReport(month: string): Promise<StoredReportRow | null> {
+  const row = await getStoredReport(month)
+  if (!row) return null
+  const prev = row.report.same === undefined ? await getStoredReport(previousMonth(month)) : null
+  return { ...row, report: withDerivedFields(row.report, prev?.report ?? null) }
 }
 
 export async function listStoredMonths(): Promise<string[]> {
@@ -296,10 +319,13 @@ export function invalidateReportsCache(): void {
   listCache = null
 }
 
+const scoreChangeOf = (s: MonthlyReport['same']): number | null => (s && s.score !== null && s.prevScore !== null ? s.score - s.prevScore : null)
+
 async function loadAll(): Promise<ReportsCache> {
   const res = await pool.query(`SELECT month, frozen_at, report, nostr_event_id, nostr_published_at FROM monthly_reports ORDER BY month DESC`)
   const rows = (res.rows as Array<Record<string, unknown>>).map(rowOf)
-  const byMonth = new Map(rows.map(r => [r.month, { report: publicReport(r.report), nostrEventId: r.nostrEventId }]))
+  const reportOf = new Map(rows.map(r => [r.month, r.report]))
+  const byMonth = new Map(rows.map(r => [r.month, { report: publicReport(r.report, reportOf.get(previousMonth(r.month)) ?? null), nostrEventId: r.nostrEventId }]))
   const list = rows.map(r => ({
     month: r.month,
     frozenAt: r.report.frozenAt,
@@ -311,9 +337,9 @@ async function loadAll(): Promise<ReportsCache> {
     wentQuiet: r.report.wentQuiet.length,
     topSoftware: r.report.software.lines[0] ?? null,
     daily: r.report.network.daily,
-    // R1 (report 2026-12-20): the month's score, the previous month's, and the longest outage of the month.
+    // R1 (report 2026-12-20): the month's score, its change among the same mints, and the longest outage of the month.
     avgScore: r.report.network.avgScore ?? null,
-    prevAvgScore: r.report.prev?.avgScore ?? null,
+    scoreChange: scoreChangeOf(byMonth.get(r.month)!.report.same),
     longestOutageMs: r.report.outages.reduce((m, o) => Math.max(m, o.longestMs), 0) || null,
     nostrEventId: r.nostrEventId,
   }))

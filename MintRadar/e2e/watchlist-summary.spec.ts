@@ -185,3 +185,29 @@ for (const width of [1440, 390]) {
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/wl-${width}.png` })
   })
 }
+
+// Owner 2026-12-28: mints with a problem first; nothing is said when there is nothing to say.
+test('mints that need a look come first, under a heading; the rest under "Running fine"', async ({ page }) => {
+  const off = (nut: '4' | '5') => ({ nutsLimits: { [nut]: { methods: [], disabled: true } } })
+  const list = [
+    { ...known('a', { online: true }), reliabilityScore: 90 },
+    { ...known('b', { online: true }), reliabilityScore: 39 },
+    { ...known('c', { online: true }), reliabilityScore: 72 },
+    { ...known('d', { online: false }), reliabilityScore: 90 },
+    { ...known('e', { online: true }), reliabilityScore: 90, ...off('4') },
+  ]
+  await setup(page, { urls: list.map(m => m.url), known: list, size: [390, 844] })
+  await expect(page.locator('.wl-group-head')).toHaveText(['Needs a look 3', 'Running fine 2'])
+  await expect(page.locator('.wl-group').nth(0).locator('.card-name')).toHaveText(['Mint b', 'Mint d', 'Mint e'])
+  await expect(page.locator('.wl-group').nth(1).locator('.card-name')).toHaveText(['Mint a', 'Mint c'])
+  await expect(page.getByTestId('wl-shared-risk')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+test('no problem: the plain grid without headings', async ({ page }) => {
+  const list = ['a', 'b'].map(n => ({ ...known(n, { online: true }), reliabilityScore: 90 }))
+  await setup(page, { urls: list.map(m => m.url), known: list })
+  await expect(page.locator('.wl-grid .mint-card')).toHaveCount(2)
+  await expect(page.locator('.wl-group-head')).toHaveCount(0)
+  await expect(page.locator('.wl-grid')).toHaveCount(1)
+})

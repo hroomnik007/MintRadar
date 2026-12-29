@@ -6,7 +6,9 @@ import { useMonthlyReport, ReportNotFoundError, type MonthlyReport as Report, ty
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { monthlyReportMeta, MONTHLY_REPORT_NOT_FOUND_TITLE } from '@/utils/pageMeta'
 import { computeDuplicateMintNames, displayName } from '@/utils/mintFormatting'
-import { isReportMonth, monthLabel, monthName, monthShort, dayMonth, frozenDate, formatOutage, signed, softwareLineDelta, reportLede, mergeUpgrades } from '@/utils/monthlyReport'
+import { isReportMonth, monthLabel, monthName, monthShort, dayMonth, frozenDate, formatOutage, signed, softwareLineDelta, moverWhy, mergeUpgrades } from '@/utils/monthlyReport'
+import { scoreRulesNote } from '@/utils/methodology'
+import { keepInView } from '@/utils/keepInView'
 import { njumpNaddrUrl } from '@/utils/nostrLinks'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { InfoTooltip } from '@/components/InfoTooltip'
@@ -20,17 +22,29 @@ import './Reports.css'
 
 // One frozen monthly report, /reports/YYYY-MM (owner-approved mockups ~/Claude/refs/mintradar-reports-mockup-1129 and,
 // for the layout of 2026-12-01, ~/Claude/refs/mintradar-report-polish-1201; docs/claude/monthly-reports.md). Order: the
-// month, one opening sentence, the month in four figures against the previous one and the month in short (jump links); the
+// month, the month in four figures against the previous one and the month in short (jump links); the
 // network's days; who came and went beside the score movers; longest outages; failed payments; software; NUTs beside
 // reviews; the mints silent all month; the pager. Nothing here is live: the page shows the stored document. Stats is the
 // live page.
 
-/** Upgrades shown on a phone before "Show all" (R3). */
-const UPGRADES_ON_PHONE = 5
+/** Upgrades and payment rows shown on a phone before "Show all" (R3). */
+const ROWS_ON_PHONE = 5
+/** Movers each way and reviewed mints shown before "Show all", on every width. */
+const TOP_ROWS = 3
 
 const REPORT_ERROR = 'Could not load the report. Please try again.'
 
 type Namer = (m: ReportMintRef) => { name: string; iconUrl: string | null }
+
+/** "Show all N …", then "Show less" (as on Stats); after the collapse the button stays on screen. */
+function ShowAllButton({ open, setOpen, count, noun }: { open: boolean; setOpen: (v: boolean) => void; count: number; noun: string }) {
+  return (
+    <button type="button" className="rp-allbtn" aria-expanded={open} onClick={e => {
+      setOpen(!open)
+      if (open) keepInView(e.currentTarget)
+    }}>{open ? 'Show less' : `Show all ${count} ${noun}`}</button>
+  )
+}
 
 function MintName({ m, namer }: { m: ReportMintRef; namer: Namer }) {
   const { name, iconUrl } = namer(m)
@@ -104,7 +118,7 @@ function headlines(r: Report, nameOf: (m: ReportMintRef) => string, prevLabel: s
     text: <><b>{nameOf(o)}</b> stopped answering on {dayMonth(o.startedAt)}{o.ongoing ? ' and was still down at the month’s end' : ''}</> })
   if (r.payments && r.payments.failedPct !== null && r.payments.total > 0) out.push({ id: 'rp-pay', tone: r.payments.failedPct >= 10 ? 'bad' : 'warn', label: 'Payments',
     value: `${r.payments.failedPct}%`,
-    text: <><b>{r.payments.blamed.toLocaleString('en-US')} of {r.payments.total.toLocaleString('en-US')}</b> mint payments failed on the mint, not on the route</> })
+    text: <><b>{r.payments.blamed.toLocaleString('en-US')} of {r.payments.total.toLocaleString('en-US')}</b> payments failed on the mint</> })
   if (r.movers && (r.movers.rose.length > 0 || r.movers.fell.length > 0)) {
     const { rose, fell } = r.movers
     const lo = fell.length ? Math.min(...fell.map(m => m.delta)) : 0
@@ -138,6 +152,9 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   const [showSilent, setShowSilent] = useState(false)
   const [copied, setCopied] = useState(false)
   const [allUpgrades, setAllUpgrades] = useState(false)
+  const [allMovers, setAllMovers] = useState(false)
+  const [allReviews, setAllReviews] = useState(false)
+  const [allPayments, setAllPayments] = useState(false)
   const isMobile = useIsMobile()
   const name = monthName(r.month)
   const prevLabel = r.prevMonth ? monthName(r.prevMonth) : ''
@@ -153,7 +170,6 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
   const hasSentReceived = r.payments?.rows.some(x => x.sent !== null && x.received !== null) ?? false
   // Point 6: how many of the most-failing mints were up nearly all month (answering is not paying).
   const payUp = r.payments ? r.payments.rows.filter(x => x.uptimePct !== null && x.uptimePct >= 99.5).length : 0
-  const reviewsListed = r.reviews.byMint.reduce((a, m) => a + m.count, 0)
   const copy = () => {
     const url = `https://mintradar.org/reports/${r.month}`
     navigator.clipboard.writeText(url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }).catch(() => {})
@@ -162,16 +178,18 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
     date: dayMonth(`${r.month}-${String(i + 1).padStart(2, '0')}T00:00:00Z`),
     text: v === null ? 'no checks' : `${v}% uptime`,
   }))
-  const lede = reportLede(r)
   const heads = headlines(r, nameOf, prevLabel)
   // Point 4: the starts of the three longest outages that began inside the month, under the day axis.
   const events: ChartEvent[] = r.outages.slice(0, 3)
     .filter(o => o.startedAt >= r.start && o.startedAt < r.end)
     .map(o => ({ day: new Date(o.startedAt).getUTCDate(), date: dayMonth(o.startedAt), text: `${nameOf(o)}, down ${formatOutage(o.longestMs)}` }))
   const days = r.network.daily.length
-  // R2: the month in four figures, each with its change against the month before.
-  const figure = (label: ReactNode, cur: number | null, prev: number | null | undefined, unit = '', digits = 0) => {
-    const d = cur !== null && prev !== null && prev !== undefined ? Math.round((cur - prev) * 10 ** digits) / 10 ** digits : null
+  // R2: the month in four figures, each with its change against the month before. Uptime and score compare the same mints
+  // (2026-12-28): the plain averages moved mostly because mints that stopped answering left them.
+  const same = p ? r.same ?? null : null
+  const figure = (label: ReactNode, cur: number | null, change: readonly [number | null | undefined, number | null | undefined], unit = '', digits = 0) => {
+    const [now, before] = change
+    const d = typeof now === 'number' && typeof before === 'number' ? Math.round((now - before) * 10 ** digits) / 10 ** digits : null
     return (
       <div className="rp-kpi">
         <dt>{label}</dt>
@@ -180,15 +198,18 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           {p && d !== null && (
             <span className="rp-kpi-d">{d === 0
               ? `same as in ${prevLabel}`
-              : <><b className={d > 0 ? 'is-up' : 'is-warn'}>{signed(d, digits)}{unit === '%' ? ' pt' : ''}</b> from {prev}{unit}</>}</span>
+              : <><b className={d > 0 ? 'is-up' : 'is-warn'}>{signed(d, digits)}{unit === '%' ? ' pt' : ''}</b> since {prevLabel}</>}</span>
           )}
         </dd>
       </div>
     )
   }
-  const averagesNote = 'Averages count only the mints that answered at least once in the month: a mint that stops answering still pulls down the month it stopped in, and is left out of the months after.'
-    + (!r.baseline && p?.baseline && p.rebuilt ? ` ${prevLabel} is the archive’s first month, built later from stored history.` : '')
-  const upgradesShown = isMobile && !allUpgrades ? upgrades.slice(0, UPGRADES_ON_PHONE) : upgrades
+  // The score rules changed in one of the two compared months: said beside the average score and the movers.
+  const rulesNote = r.baseline ? null : scoreRulesNote(r.month, r.prevMonth, monthName)
+  const payRows = r.payments?.rows ?? []
+  const payShown = isMobile && !allPayments ? payRows.slice(0, ROWS_ON_PHONE) : payRows
+  const moversCut = r.movers !== null && (r.movers.rose.length > TOP_ROWS || r.movers.fell.length > TOP_ROWS)
+  const upgradesShown = isMobile && !allUpgrades ? upgrades.slice(0, ROWS_ON_PHONE) : upgrades
   const sections = [
     { id: 'rp-sum', label: 'Summary' }, { id: 'rp-days', label: 'Uptime' }, { id: r.movers ? 'rp-movers' : 'rp-cw', label: r.movers ? 'Scores' : 'Mints' },
     { id: 'rp-pay', label: 'Payments' }, { id: 'rp-sw', label: 'Software' },
@@ -212,16 +233,16 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           </div>
         </div>
         <h1 className="rp-month" id="rp-sum">{monthLabel(r.month)}<span className="sr-only">: monthly report on Cashu mints</span></h1>
-        <p className="rp-frozen">{r.rebuilt ? 'Built from stored history' : 'Frozen'} on {frozenDate(r.frozenAt)}, so these numbers do not change.</p>
+        <p className="rp-frozen">{r.rebuilt ? 'Built from stored history' : 'Frozen'} on {frozenDate(r.frozenAt)}</p>
         {/* R3: on phones the page is over 6,000 px long. */}
         <SectionTabs sections={sections} label="Sections of this report" />
-        <p className="rp-summary">{lede.map((part, i) => typeof part === 'string' ? <span key={i}>{part}</span> : <b key={i}>{part.strong}</b>)}</p>
         <dl className="rp-kpis" aria-label={p ? `${name} against ${prevLabel}` : `${name} in four figures`}>
-          {figure('Live mints', r.network.liveCount, p?.liveCount)}
-          {figure(<>Average uptime<InfoTooltip text={averagesNote} about="the averages" iconSize={12} width={280} /></>, r.network.avgUptimePct, p?.avgUptimePct, '%', 1)}
-          {figure('At 99.9% or better', r.network.mintsAt999, p?.mintsAt999)}
-          {figure('Average score', r.network.avgScore, p?.avgScore)}
+          {figure('Live mints', r.network.liveCount, [r.network.liveCount, p?.liveCount])}
+          {figure('Average uptime', r.network.avgUptimePct, [same?.uptimePct, same?.prevUptimePct], '%', 1)}
+          {figure('At 99.9% or better', r.network.mintsAt999, [same?.at999, same?.prevAt999])}
+          {figure(rulesNote ? <>Average score<InfoTooltip text={rulesNote} about="the average score" iconSize={12} width={280} /></> : 'Average score', r.network.avgScore, [same?.score, same?.prevScore])}
         </dl>
+        {same && <p className="rp-note">Changes in uptime and score compare the {same.count} mints that answered in both months.</p>}
         {r.baseline && <p className="rp-note">This is the first month of the archive, so there is no earlier month to compare with.</p>}
         {heads.length > 0 && (
           <ul className="rp-heads" aria-label={`${name} in short`}>
@@ -239,7 +260,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
 
         <section className="rp-panel" aria-labelledby="rp-days">
           <h2 id="rp-days" className="rp-pt" tabIndex={-1}>Uptime of live mints, day by day</h2>
-          <p className="rp-pd">Average of the {r.network.liveCount} mints that answered at least once in {name}. The axis starts at {dailyAxisFloor(r.network.daily)}%, not at 0.</p>
+          <p className="rp-pd">Average of the {r.network.liveCount} mints that answered. The axis starts at {dailyAxisFloor(r.network.daily)}%.</p>
           {(r.network.avgUptimePct !== null || events.length > 0) && (
             <p className="rp-legend">
               {r.network.avgUptimePct !== null && <span><i className="rp-legend-avg" aria-hidden="true" />{name} average, {r.network.avgUptimePct}%</span>}
@@ -252,7 +273,6 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
         <div className={`rp-grid2${r.movers ? '' : ' is-one'}`}>
           <section className="rp-panel rp-cw" aria-labelledby="rp-cw">
             <h2 id="rp-cw" className="rp-pt" tabIndex={-1}>Who came and went</h2>
-            <p className="rp-pd">Mints that started or stopped answering in {name}.</p>
             {r.joined.length > 0 && (
               <div className="rp-grp is-join">
                 <h3 className="rp-lh"><span className="rp-n">{r.joined.length}</span> joined</h3>
@@ -297,35 +317,37 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           {r.movers && (
             <section className="rp-panel" aria-labelledby="rp-movers">
               <h2 id="rp-movers" className="rp-pt" tabIndex={-1}>Score movers</h2>
-              <p className="rp-pd">Average Reliability Score in {name} against {prevLabel}, changes of 10 points or more. Line: the daily score in {name}.</p>
+              <p className="rp-pd">Changes of 10 points or more in the month’s average. The line is the daily score in {name}.</p>
+              {rulesNote && <p className="rp-rules">{rulesNote} <Link to="/methodology#change-log">See what changed</Link></p>}
               {r.movers.rose.length === 0 && r.movers.fell.length === 0
                 ? <p className="rp-empty">No mint's average score moved by 10 points or more.</p>
                 : (['rose', 'fell'] as const).filter(side => r.movers![side].length > 0).map(side => (
                     <div key={side}>
                       <h3 className={`rp-mh is-${side}`}>{side === 'rose' ? 'Rose' : 'Fell'}</h3>
-                      {r.movers![side].map(m => (
+                      {r.movers![side].slice(0, allMovers ? undefined : TOP_ROWS).map(m => (
                         <div className="rp-mover" key={m.url}>
                           <MintName m={m} namer={namer} />
-                          <span className="rp-sub">Month average {m.prevScore} to {m.score}</span>
+                          <span className="rp-sub">{m.prevScore} to {m.score}{moverWhy(m) && <span className="rp-why">{moverWhy(m)}</span>}</span>
                           <ScoreSpark daily={m.daily} direction={side === 'rose' ? 'up' : 'down'} />
                           <span className={`rp-md is-${side}`}>{signed(m.delta)}</span>
                         </div>
                       ))}
                     </div>
                   ))}
+              {moversCut && <ShowAllButton open={allMovers} setOpen={setAllMovers} count={r.movers.rose.length + r.movers.fell.length} noun="mints" />}
             </section>
           )}
         </div>
 
         <section className="rp-panel" aria-labelledby="rp-outages">
           <h2 id="rp-outages" className="rp-pt" tabIndex={-1}>Longest outages</h2>
-          <p className="rp-pd">Live mints only. One bar per day of {name}.</p>
+          <p className="rp-pd">One bar per day.</p>
           {r.outages.length === 0 && <p className="rp-empty">No live mint had an outage of two checks or more.</p>}
           {r.outages.map(o => (
             <div className="rp-outage" key={o.url}>
               <div className="rp-outage-name">
                 <MintName m={o} namer={namer} />
-                <span className={`rp-sub${o.ongoing ? ' is-still' : ''}`}>{o.ongoing ? `Since ${dayMonth(o.startedAt)}, still down at the month's end` : `Longest from ${dayMonth(o.startedAt)}`}</span>
+                <span className={`rp-sub${o.ongoing ? ' is-still' : ''}`}>{o.ongoing ? `Since ${dayMonth(o.startedAt)}, still down` : `Longest from ${dayMonth(o.startedAt)}`}</span>
               </div>
               <UptimeBars days={o.daily} variant="wide" className="rp-outage-bars" readouts={dayReadouts(o.daily)} summaryHead={`Uptime per day, ${monthLabel(r.month)}`} />
               <span className="rp-val">{formatOutage(o.longestMs)}</span>
@@ -344,15 +366,15 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           <h2 id="rp-pay" className="rp-pt" tabIndex={-1}>Most failed payments</h2>
           {r.payments ? (
             <>
-              <p className="rp-pd">Real Lightning payments between mints, made by the cashu.info auditor. A failure counts against a mint only when the evidence points at the mint, not at the route. {r.payments.days / 7} weeks, {dayMonth(r.payments.from + 'T00:00:00Z')} to {dayMonth(r.payments.to + 'T00:00:00Z')}.</p>
+              <p className="rp-pd">Real payments between mints by the cashu.info auditor, {dayMonth(r.payments.from + 'T00:00:00Z')} to {dayMonth(r.payments.to + 'T00:00:00Z')}. Only failures caused by the mint are counted; sorted by their number.</p>
               {r.payments.failedPct !== null && (
                 <p className="rp-fsum">
                   <strong className={r.payments.failedPct >= 10 ? 'is-down' : 'is-warn'}>{r.payments.failedPct}%</strong>
-                  <span>of mint payments failed on the mint: <b>{r.payments.blamed.toLocaleString('en-US')}</b> of <b>{r.payments.total.toLocaleString('en-US')}</b>{p?.paymentsFailedPct != null && <>, against {p.paymentsFailedPct}% in {prevLabel}</>}. A payment between two tracked mints counts once for each of them.</span>
+                  <span>failed on the mint: <b>{r.payments.blamed.toLocaleString('en-US')}</b> of <b>{r.payments.total.toLocaleString('en-US')}</b>{p?.paymentsFailedPct != null && <>, against {p.paymentsFailedPct}% in {prevLabel}</>}.</span>
                 </p>
               )}
               {payUp >= 2 && (
-                <p className="rp-insight">{payUp === r.payments.rows.length ? `All ${payUp}` : `${payUp} of these ${r.payments.rows.length}`} mints were up 99.5% of the time or more. Being up does not mean that payments go through.</p>
+                <p className="rp-insight">{payUp === r.payments.rows.length ? `All ${payUp}` : `${payUp} of these ${r.payments.rows.length}`} mints were up 99.5% of the time or more. Being up does not mean payments go through.</p>
               )}
               {r.payments.rows.length === 0
                 ? <p className="rp-empty">No live mint with 10 or more payments had a failure on the mint.</p>
@@ -361,7 +383,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                     <table className="rp-table rp-payt">
                       <thead><tr><th scope="col"><span className="sr-only">Rank</span></th><th scope="col">Mint</th><th scope="col">Uptime</th>{hasSentReceived && <th scope="col">Sent / received</th>}<th scope="col">Failed on the mint</th><th scope="col">Share of its payments</th></tr></thead>
                       <tbody>
-                        {r.payments.rows.map((row, i) => (
+                        {payShown.map((row, i) => (
                           <tr key={row.url}>
                             <td className="rp-rank">{i + 1}</td>
                             <td className="rp-c-name"><Link to={`/mint/${encodeURIComponent(row.url)}#audit`}>{namer(row).name}</Link></td>
@@ -373,11 +395,10 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                         ))}
                       </tbody>
                     </table>
+                    {isMobile && payRows.length > ROWS_ON_PHONE && <ShowAllButton open={allPayments} setOpen={setAllPayments} count={payRows.length} noun="mints" />}
                   </div>
                 )}
-              <p className="rp-sub2">Mints with fewer than 10 payments in the period are left out. Source: cashu.info; uptime is measured by MintRadar.{!hasSentReceived
-                ? ' Sent and received counts are stored since 22 November 2026, so this period has none.'
-                : r.payments.rows.some(x => x.sent === null) ? ' Sent / received is stored since 22 November 2026.' : ''}</p>
+              <p className="rp-sub2">Mints with fewer than 10 payments are left out. A payment between two tracked mints counts for both.</p>
             </>
           ) : (
             <p className="rp-empty">No payment data for {name}: cashu.info's payment results are stored since 14 November 2026.</p>
@@ -387,7 +408,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
         <section className="rp-panel" aria-labelledby="rp-sw">
           <h2 id="rp-sw" className="rp-pt" tabIndex={-1}>Software</h2>
           {/* R4 (owner-approved 2026-12-22): the release lines side by side, the upgrades under them in two columns. */}
-              <p className="rp-pd">How many live mints of each software ran its newest release line at the end of {name}, out of those whose version is known{swPrevTick ? `; the tick marks ${prevLabel}` : ''}.</p>
+              <p className="rp-pd">Mints on the newest release line at the end of {name}{swPrevTick ? `. The tick marks ${prevLabel}` : ''}.</p>
               <div className="rp-swlines">
               {r.software.lines.map(l => {
                 const dl = softwareLineDelta(l)
@@ -417,17 +438,14 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
                             <td className="rp-c-name"><Link to={`/mint/${encodeURIComponent(u.url)}`}>{namer(u).name}</Link></td>
                             <td className="rp-c-soft">{u.software || 'Other'}</td>
                             <td className="rp-c-ver"><span className="rp-ver">{u.from} to {u.to}</span>{u.steps > 1 && <span className="rp-steps">{u.steps} steps</span>}</td>
-                            <td className="rp-c-date">{dayMonth(u.at)}</td>
+                            <td className="rp-c-date">{u.at ? dayMonth(u.at) : ''}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                    {upgradesShown.length < upgrades.length && (
-                      <button type="button" className="rp-allbtn" onClick={() => setAllUpgrades(true)}>Show all {upgrades.length} upgrades</button>
-                    )}
+                    {isMobile && upgrades.length > ROWS_ON_PHONE && <ShowAllButton open={allUpgrades} setOpen={setAllUpgrades} count={upgrades.length} noun="upgrades" />}
                   </div>
                 )}
-              {r.software.upgradesTotal > r.software.upgrades.length && <p className="rp-sub2">{r.software.upgradesTotal - r.software.upgrades.length} more upgrades in {name} are counted but not listed.</p>}
         </section>
 
         <div className="rp-grid2">
@@ -437,9 +455,9 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
               ? (r.nuts.changes ? `NUTs whose number of supporting live mints changed in ${name}.` : `Live mints supporting each NUT at the end of ${name}.`)
               : r.nuts.changes
                 ? typeof r.nuts.compared === 'number'
-                  ? `NUTs that mints added or dropped in ${name}, among the ${r.nuts.compared} mints live in both ${prevLabel} and ${name} with a known NUT list. The count is out of all ${nutsKnown} live mints whose NUT list is known.`
-                  : `NUTs whose number of supporting mints changed in ${name}, out of the ${nutsKnown} live mints whose NUT list is known.`
-                : `How many of the ${nutsKnown} live mints whose NUT list is known support each NUT at the end of ${name}.`}</p>
+                  ? `Added or dropped among the ${r.nuts.compared} mints known in both months.`
+                  : `NUTs whose number of supporting mints changed in ${name}.`
+                : `Live mints supporting each NUT at the end of ${name}.`}</p>
             {r.nuts.changes === null
               ? Object.entries(r.nuts.counts).sort((a, b) => Number(a[0]) - Number(b[0])).map(([k, c]) => (
                   <div className="rp-nutr" key={k}><span className="rp-tag">NUT-{k.padStart(2, '0')}</span><span>{NUT_NAMES[`NUT-${k.padStart(2, '0')}`] ?? ''}</span><span className="rp-val">{nutOf(c)}</span></div>
@@ -452,18 +470,17 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
           </section>
           <section className="rp-panel" aria-labelledby="rp-rev">
             <h2 id="rp-rev" className="rp-pt" tabIndex={-1}>Reviews</h2>
-            <p className="rp-pd">Nostr reviews (NIP-87) written in {name}.</p>
-            <div className="rp-revhead"><span className="rp-tv">{r.reviews.newCount}</span><span className="rp-tl">new reviews, {r.reviews.total} in total</span></div>
-            {r.reviews.byMint.map(m => (
+            <div className="rp-revhead"><span className="rp-tv">{r.reviews.newCount}</span><span className="rp-tl">new Nostr reviews, {r.reviews.total} in total{r.reviews.byMint.length > 0 ? '. Most reviewed:' : ''}</span></div>
+            {r.reviews.byMint.slice(0, allReviews ? undefined : TOP_ROWS).map(m => (
               <div className="rp-upg" key={m.url}><Link to={`/mint/${encodeURIComponent(m.url)}#reviews`}>{namer(m).name}</Link><span>+{m.count}</span></div>
             ))}
-            {r.reviews.byMint.length > 0 && r.reviews.newCount > reviewsListed && <p className="rp-more">{r.reviews.newCount - reviewsListed} more on other mints.</p>}
+            {r.reviews.byMint.length > TOP_ROWS && <ShowAllButton open={allReviews} setOpen={setAllReviews} count={r.reviews.byMint.length} noun="mints" />}
           </section>
         </div>
 
         {r.silentAllMonth.length > 0 && (
           <div className="rp-fold">
-            <span>{r.silentAllMonth.length === 1 ? '1 mint' : `${r.silentAllMonth.length} mints`} did not answer at all in {name}. {r.silentAllMonth.length === 1 ? 'It is' : 'They are'} left out of every average on this page.</span>
+            <span>{r.silentAllMonth.length === 1 ? '1 mint' : `${r.silentAllMonth.length} mints`} did not answer at all in {name}, so {r.silentAllMonth.length === 1 ? 'it is' : 'they are'} not in the averages.</span>
             <button type="button" className="rp-btn" aria-expanded={showSilent} onClick={() => setShowSilent(v => !v)}>{showSilent ? 'Hide the list' : `Show the ${r.silentAllMonth.length === 1 ? 'mint' : `${r.silentAllMonth.length} mints`}`}</button>
             {showSilent && (
               <ul className="rp-silent">
@@ -481,7 +498,7 @@ function ReportBody({ r, naddr, newer, older, namer }: { r: Report; naddr: strin
             <small>Next month</small>
             {newer
               ? <Link to={`/reports/${newer}`}>{monthLabel(newer)}</Link>
-              : <span className="rp-off">{monthLabel(nextOf(r.month))} has no report yet. <Link to="/stats">See Stats</Link> for today's numbers.</span>}
+              : <span className="rp-off">{monthLabel(nextOf(r.month))}: not out yet. <Link to="/stats">See Stats</Link></span>}
           </div>
         </nav>
       </div>

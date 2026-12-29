@@ -343,7 +343,7 @@ export function startCron(): void {
 
   // Monthly reports (monthlyReportStore.ts): freeze every missing closed month at 02:05 UTC (after the cashu.info
   // detail runs of 00:08 / 00:38 / 01:08 stored the 1st's 7-day snapshots, before the 03:00 history prune), and once
-  // 90 s after boot so a deploy builds what is missing at once. The article of the last closed month goes out at 09:00
+  // 90 s after boot so a deploy builds what is missing at once. The article of the last closed month goes out at 06:00
   // UTC on the 1st when the publish rule allows it (monthlyReportNostr.ts; MONTHLY_REPORT_NOSTR=off stops it).
   const freezeReports = async (): Promise<void> => {
     try {
@@ -356,7 +356,7 @@ export function startCron(): void {
   }
   cron.schedule('5 2 * * *', freezeReports, { timezone: 'Etc/UTC' })
   setTimeout(() => { void freezeReports() }, 90_000)
-  cron.schedule('0 9 1 * *', async () => {
+  cron.schedule('0 6 1 * *', async () => {
     if (isAllowlistMode()) return
     await autoPublishLastMonth()
   }, { timezone: 'Etc/UTC' })

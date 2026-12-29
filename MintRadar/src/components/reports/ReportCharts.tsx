@@ -160,7 +160,9 @@ export function ScoreSpark({ daily, direction }: { daily: ReadonlyArray<number |
   if (pts.length < 2) return <span className="rp-spark" aria-hidden="true" />
   const w = 120, h = 26
   const vs = pts.map(p => p[1])
-  const lo = Math.min(...vs) - 2, hi = Math.max(...vs) + 2
+  // At least 40 points high, so a dip of 12 points does not look like a fall of 45.
+  const mid = (Math.min(...vs) + Math.max(...vs)) / 2, half = Math.max(Math.max(...vs) - Math.min(...vs) + 4, 40) / 2
+  const lo = mid - half, hi = mid + half
   const n = daily.length - 1 || 1
   const d = pts.map(([i, v], k) => `${k === 0 ? 'M' : 'L'}${((i / n) * w).toFixed(1)},${(h - 2 - ((v - lo) / (hi - lo)) * (h - 4)).toFixed(1)}`).join(' ')
   return (

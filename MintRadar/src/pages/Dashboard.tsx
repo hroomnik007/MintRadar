@@ -1,5 +1,4 @@
-import { hiddenMintsText, WITHDRAWALS_OFF_LABEL } from '@/utils/tooltipTexts'
-import { isNutDisabled } from '@/utils/nutSupport'
+import { hiddenMintsText, SIDE_OFF } from '@/utils/tooltipTexts'
 import { DEGRADED_AFTER_HOURS } from '@/utils/networkHealthIndex'
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -23,7 +22,7 @@ import { MintCard } from '@/components/mint/MintCard'
 import { MintComparePicker } from '@/components/MintComparePicker'
 import { useMintHoverPrefetch } from '@/hooks/useMintHoverPrefetch'
 import { PROBE_LOCATION } from '@/constants/probeLocation'
-import { latencyColor, headlineLatencyMs, reliabilityColor, uptimeColor, uptime30dShown, formatUptime30d, displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames, mintStatusLabel } from '@/utils/mintFormatting'
+import { latencyColor, headlineLatencyMs, reliabilityColor, uptimeColor, uptime30dShown, formatUptime30d, displayName as mintDisplayName, groupMintsByPubkey, sameOperatorUrls, computeDuplicateMintNames, mintStatusLabel, switchedOffSide } from '@/utils/mintFormatting'
 import { mintStatus } from '@/utils/mintStatus'
 import { parseCompareParam, buildCompareParam, resolveComparedMints } from '@/utils/compareUrlParam'
 import { listReliabilityScore } from '@/utils/reliabilitySort'
@@ -492,6 +491,7 @@ function MintListView({
               // Same status rule and word as the card and the wallet API: degraded reads "Degraded".
               const statusLabel = mintStatusLabel(mintStatus(mint))
               const displayName = mintDisplayName(mint, duplicateDisplayNames)
+              const offSide = isOnline ? switchedOffSide(mint.nutsLimits) : null
               const score = mint.reliabilityScore ?? null
               // The same facts as the card (owner 2026-11-26): the last 24 hours, one bar per hour, and Uptime 24 h.
               const uptime24h = uptime30dShown(mint.uptimePct24hExact, mint.uptimePct24h)
@@ -506,7 +506,7 @@ function MintListView({
                       </div>
                       <span className="sr-only mint-list-status">{statusLabel}</span>
                       {displayName !== getHostname(mint.url) && <div className="mint-list-url" title={getHostname(mint.url)}>{getHostname(mint.url)}</div>}
-                      {isOnline && isNutDisabled(mint.nutsLimits?.['5']) && <div className="mint-list-off">{WITHDRAWALS_OFF_LABEL}</div>}
+                      {offSide && <div className="mint-list-off">{SIDE_OFF[offSide].label}</div>}
                     </div>
                   </td>
                   <td className="mint-list-bars">{mint.uptimeHourly24 ? <UptimeBars days={mint.uptimeHourly24} unit="hour" toneOf={mintHourTone} readouts={uptimeHourReadouts(mint.uptimeHourly24, mountedAt)} /> : '—'}</td>
@@ -835,19 +835,23 @@ export default function Dashboard() {
     scrollPageTopAfterCollapse(window, headingRef.current)
   }, [collapseOnlineTo])
   const closeSubmit = useCallback(() => setShowSubmit(false), [])
-  function openSubmit(): void {
+  function openSubmit(address = ''): void {
+    setAddMintAddress(address)
     setShowSubmit(true)
   }
   // "Add a mint" from a page that is not the Dashboard (the bad-naddr page, MintNaddr.tsx) arrives with
   // state { openAddMint: true }: open the modal once and drop the state so Back / a refresh does not reopen it.
   const location = useLocation()
-  const openAddMintRequested = (location.state as { openAddMint?: boolean } | null)?.openAddMint === true
+  const addMintState = location.state as { openAddMint?: boolean; address?: string } | null
+  const openAddMintRequested = addMintState?.openAddMint === true
+  // The address typed on /for-operators, so it need not be typed again; the dialog only previews it.
+  const [addMintAddress, setAddMintAddress] = useState('')
   // Opened during render (React's "adjust state on a prop change" pattern), keyed by the history entry so it runs once;
   // the effect only rewrites the history entry.
   const [handledAddMintKey, setHandledAddMintKey] = useState<string | null>(null)
   if (openAddMintRequested && handledAddMintKey !== location.key) {
     setHandledAddMintKey(location.key)
-    openSubmit()
+    openSubmit(addMintState?.address)
   }
   useEffect(() => {
     if (!openAddMintRequested) return
@@ -1091,7 +1095,7 @@ export default function Dashboard() {
             <IcClearFilters />
           </button>
         )}
-        <button type="button" className="submit-btn" ref={submitBtnRef} onClick={openSubmit} aria-label="Add a mint">
+        <button type="button" className="submit-btn" ref={submitBtnRef} onClick={() => { openSubmit() }} aria-label="Add a mint">
           <IcPlus /> <span className="submit-btn-label">Add<span className="submit-btn-more"> a mint</span></span>
         </button>
       </div>
@@ -1155,7 +1159,7 @@ export default function Dashboard() {
               filtersActive={activeFilterCount > 0}
               onClearSearch={clearSearch}
               onResetFilters={resetFilters}
-              onAddMint={openSubmit}
+              onAddMint={() => { openSubmit() }}
               search={search}
               sortBy={sortBy}
               sortDir={sortDir}
@@ -1173,7 +1177,7 @@ export default function Dashboard() {
               filtersActive={activeFilterCount > 0}
               onClearSearch={clearSearch}
               onResetFilters={resetFilters}
-              onAddMint={openSubmit}
+              onAddMint={() => { openSubmit() }}
               search={search}
               sortBy={sortBy}
               sortDir={sortDir}
@@ -1226,7 +1230,7 @@ export default function Dashboard() {
       )}
 
       {showSubmit && (
-        <SubmitMintModal knownMintsData={knownMintsData} onClose={closeSubmit} onQueued={setQueuedBanner} />
+        <SubmitMintModal initialInput={addMintAddress} knownMintsData={knownMintsData} onClose={closeSubmit} onQueued={setQueuedBanner} />
       )}
     </div>
   )

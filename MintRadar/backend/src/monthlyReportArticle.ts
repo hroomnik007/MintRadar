@@ -3,6 +3,7 @@
 // month (no previous report) is published only when the caller says so explicitly (the owner's one-off exception for
 // October 2026, run by hand with the script). PURE: no keys, no relays. docs/claude/monthly-reports.md.
 import { defangUrls } from './urlDefang.js'
+import { scoreRulesNote } from './shared/methodology.js'
 import { MIN_FACTS_FOR_ARTICLE, MOVER_THRESHOLD, monthLabel, monthName, type MonthlyReport } from './monthlyReport.js'
 
 export const SITE_ORIGIN = 'https://mintradar.org'
@@ -29,6 +30,9 @@ export const REPORT_ARTICLE_IMAGE_URL = `${SITE_ORIGIN}/profile/report-cover-120
 
 /** The article's last paragraph: what the score is not, and where its method is. */
 export const REPORT_ARTICLE_SCORE_NOTE = `The Reliability Score is a health signal, not a measure of solvency. How it is computed: ${SITE_ORIGIN}/methodology`
+
+/** Movers each way in the article; the page has them all. */
+const ARTICLE_MOVERS = 3
 
 export type PublishDecision = { publish: true } | { publish: false; reason: string }
 
@@ -93,11 +97,12 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
 
   out.push(`## ${name} in numbers`)
   const nums: string[] = []
-  const cmp = (cur: number | null, prev: number | null | undefined, unit = ''): string =>
-    r.prev && cur !== null && prev != null ? ` (${prevName}: ${prev}${unit})` : ''
-  nums.push(`- ${r.network.liveCount} mints answered at least once${cmp(r.network.liveCount, r.prev?.liveCount)}.${r.network.silentCount > 0 ? ` ${r.network.silentCount} tracked mints did not answer all month and are left out of the averages.` : ''}`)
-  if (r.network.avgUptimePct !== null) nums.push(`- Live mints averaged ${r.network.avgUptimePct}% uptime${cmp(r.network.avgUptimePct, r.prev?.avgUptimePct, '%')}; ${r.network.mintsAt999} reached 99.9% or better.`)
-  if (r.network.avgScore !== null) nums.push(`- Average Reliability Score of live mints: ${r.network.avgScore}${cmp(r.network.avgScore, r.prev?.avgScore)}.`)
+  nums.push(`- ${r.network.liveCount} mints answered at least once${r.prev ? ` (${prevName}: ${r.prev.liveCount})` : ''}.${r.network.silentCount > 0 ? ` ${r.network.silentCount} tracked mints did not answer all month and are left out of the averages.` : ''}`)
+  // Uptime and score are compared over the same mints; a plain difference mostly shows which mints left the average.
+  if (r.network.avgUptimePct !== null) nums.push(`- Live mints averaged ${r.network.avgUptimePct}% uptime; ${r.network.mintsAt999} reached 99.9% or better.`)
+  if (r.network.avgScore !== null) nums.push(`- Average Reliability Score of live mints: ${r.network.avgScore}.`)
+  const s = r.same
+  if (s) nums.push(`- Among the ${s.count} mints that answered in both ${prevName} and ${name}, average uptime went from ${s.prevUptimePct}% to ${s.uptimePct}%${s.score !== null && s.prevScore !== null ? ` and the average score from ${s.prevScore} to ${s.score}` : ''}.`)
   out.push(nums.join('\n'))
 
   out.push(r.baseline ? `## What happened in ${name}` : `## What changed since ${prevName}`)
@@ -110,9 +115,11 @@ export function buildReportArticle(r: MonthlyReport): ReportArticle {
   if (r.movers && (r.movers.rose.length > 0 || r.movers.fell.length > 0)) {
     out.push('## Scores')
     const s: string[] = []
-    if (r.movers.rose.length > 0) s.push(`- Rose: ${list(r.movers.rose.map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
-    if (r.movers.fell.length > 0) s.push(`- Fell: ${list(r.movers.fell.map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
-    s.push(`- Month averages of the daily Reliability Score; changes of ${MOVER_THRESHOLD} points or more.`)
+    if (r.movers.rose.length > 0) s.push(`- Rose: ${list(r.movers.rose.slice(0, ARTICLE_MOVERS).map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
+    if (r.movers.fell.length > 0) s.push(`- Fell: ${list(r.movers.fell.slice(0, ARTICLE_MOVERS).map(m => `${n(m.name)} ${signed(m.delta)}`))}.`)
+    s.push(`- Month averages of the daily Reliability Score; changes of ${MOVER_THRESHOLD} points or more${r.movers.rose.length > ARTICLE_MOVERS || r.movers.fell.length > ARTICLE_MOVERS ? ` (${r.movers.total} mints in all)` : ''}.`)
+    const rules = scoreRulesNote(r.month, r.prevMonth, monthName)
+    if (rules) s.push(`- ${rules}`)
     out.push(s.join('\n'))
   }
 

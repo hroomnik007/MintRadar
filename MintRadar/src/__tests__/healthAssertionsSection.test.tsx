@@ -21,11 +21,11 @@ const section = (): HTMLElement => {
 }
 
 describe('the signed health assertions section on /for-wallets', () => {
-  it('has the heading and anchor, after the API sections and after Suggested UX', () => {
+  it('has the heading and anchor, after the API sections', () => {
     const { container } = renderPage(<ForWallets />)
     const h2s = [...container.querySelectorAll('h2')].map(h => h.id)
     expect(h2s.indexOf(HEALTH_SECTION_ID)).toBeGreaterThan(h2s.indexOf('stability'))
-    expect(h2s.indexOf(HEALTH_SECTION_ID)).toBe(h2s.indexOf('ux') + 1)
+    expect(h2s.indexOf(HEALTH_SECTION_ID)).toBe(h2s.indexOf('stability') + 1)
     expect(container.querySelector(`#${HEALTH_SECTION_ID}`)?.textContent).toBe(HEALTH_SECTION_TITLE)
     expect(HEALTH_SECTION_TITLE).toBe('Signed health assertions on Nostr (early version)')
     expect(container.querySelector(`.about-toc a[href$="#${HEALTH_SECTION_ID}"]`)).not.toBeNull()

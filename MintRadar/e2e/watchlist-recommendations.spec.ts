@@ -90,7 +90,6 @@ async function open(page: Page, opts: Opts = {}) {
 }
 
 const section = (page: Page) => page.locator('.wl-rec-panel')
-const slim = (page: Page) => page.locator('.wl-rec-slim')
 
 async function cardLayout(page: Page) {
   return page.evaluate(() => {
@@ -103,24 +102,18 @@ async function cardLayout(page: Page) {
 }
 
 test.describe('Watchlist — recommendations section', () => {
-  test('empty: one slim 44px line below the grid, no side column', async ({ page }) => {
-    await open(page, { noFollows: true })
-    await expect(slim(page)).toBeVisible()
-    await expect(slim(page).locator('.wl-rec-panel-title')).toHaveText('Recommended by follows')
-    await expect(slim(page).locator('.wl-rec-panel-badge')).toHaveText('NIP-87')
-    await expect(slim(page).locator('.wl-rec-slim-text')).toHaveText('None from your follows yet')
-    await expect(page.locator('.wl-rec-row')).toHaveCount(0)
+  test('empty: no panel at all, no side column', async ({ page }) => {
+    const { release, requested } = await open(page, { hold: true, noFollows: true })
+    await requested()
+    await release()
+    await flush(page)
+    await expect(section(page)).toHaveCount(0)
     await expect(page.locator('.wl-side-col')).toHaveCount(0)
-    expect((await slim(page).boundingBox())!.height).toBeCloseTo(44, 0)
-    const lastCard = (await page.locator('.wl-grid .mint-card').last().boundingBox())!
-    expect((await slim(page).boundingBox())!.y).toBeGreaterThanOrEqual(lastCard.y + lastCard.height)
-    expect(await page.locator('.wl-rec-slim-text').evaluate(el => getComputedStyle(el).fontSize)).toBe('13px') // 13px text floor since 2026-12-22
   })
 
   test('with recommendations: heading + rows below the full-width grid', async ({ page }) => {
     await open(page, { recs: true })
     await expect(section(page)).toBeVisible()
-    await expect(slim(page)).toHaveCount(0)
     await expect(section(page).locator('.wl-rec-panel-title')).toHaveText('Recommended by follows')
     await expect(section(page).locator('.wl-rec-panel-badge')).toHaveText('NIP-87')
     await expect(section(page).locator('.wl-rec-panel-subheader')).toHaveText('1 mint · from 1 follow')
@@ -133,14 +126,13 @@ test.describe('Watchlist — recommendations section', () => {
     await expect(page.locator('.wl-grid .mint-card')).toHaveCount(4)
   })
 
-  test('loading shows nothing (no flash of the empty line), then the empty line appears', async ({ page }) => {
-    const { release, requested } = await open(page, { hold: true, noFollows: true })
+  test('loading shows nothing, then the panel appears', async ({ page }) => {
+    const { release, requested } = await open(page, { hold: true, recs: true })
     await requested()
     await flush(page)
     await expect(section(page)).toHaveCount(0)
-    await expect(page.getByText('None from your follows yet')).toHaveCount(0)
     await release()
-    await expect(slim(page)).toBeVisible()
+    await expect(section(page)).toBeVisible()
   })
 
   test('a load error shows nothing', async ({ page }) => {
@@ -149,7 +141,6 @@ test.describe('Watchlist — recommendations section', () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { __recCalls?: number }).__recCalls ?? 0), { timeout: 8000 }).toBeGreaterThanOrEqual(2)
     await flush(page)
     await expect(section(page)).toHaveCount(0)
-    await expect(page.getByText('None from your follows yet')).toHaveCount(0)
     await expect(page.locator('.wl-grid .mint-card')).toHaveCount(3)
   })
 
@@ -158,7 +149,7 @@ test.describe('Watchlist — recommendations section', () => {
       const measure = async (opts: Opts) => {
         const page = await context.newPage()
         await open(page, { ...opts, width })
-        await expect(opts.recs ? page.locator('.wl-rec-row') : slim(page)).toBeVisible()
+        if (opts.recs) await expect(page.locator('.wl-rec-row')).toBeVisible()
         // The alerts arrive with an async IndexedDB read and change the row height — wait for them.
         await expect(page.locator('.wl-grid .card-bell')).toHaveCount(3)
         const layout = await cardLayout(page)
@@ -173,20 +164,18 @@ test.describe('Watchlist — recommendations section', () => {
     })
   }
 
-  for (const [label, opts] of [['empty', { noFollows: true }], ['with recommendations', { recs: true }]] as const) {
-    test(`no horizontal overflow at 320, 360, 390, 768, 1440 and 1920px (${label})`, async ({ page }) => {
-      await open(page, opts)
-      await expect(opts.recs ? page.locator('.wl-rec-row') : slim(page)).toBeVisible()
-      for (const width of [320, 360, 390, 768, 1440, 1920]) {
-        await resize(page, width, 1000)
-        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-        expect(over, `overflow at ${width}px`).toBeLessThanOrEqual(0)
-        const box = (await section(page).boundingBox())!
-        expect(box.x, `section left edge at ${width}px`).toBeGreaterThanOrEqual(0)
-        expect(box.x + box.width, `section right edge at ${width}px`).toBeLessThanOrEqual(width)
-      }
-    })
-  }
+  test('no horizontal overflow at 320, 360, 390, 768, 1440 and 1920px', async ({ page }) => {
+    await open(page, { recs: true })
+    await expect(page.locator('.wl-rec-row')).toBeVisible()
+    for (const width of [320, 360, 390, 768, 1440, 1920]) {
+      await resize(page, width, 1000)
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(over, `overflow at ${width}px`).toBeLessThanOrEqual(0)
+      const box = (await section(page).boundingBox())!
+      expect(box.x, `section left edge at ${width}px`).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, `section right edge at ${width}px`).toBeLessThanOrEqual(width)
+    }
+  })
 
   // Screenshots for review: SHOTS=<dir> npx playwright test e2e/watchlist-recommendations.spec.ts
   const SHOTS = process.env['SHOTS']
@@ -195,7 +184,7 @@ test.describe('Watchlist — recommendations section', () => {
       test(`screenshot ${label} ${width}px`, async ({ page }) => {
         test.skip(!SHOTS, 'set SHOTS=<dir> to write screenshots')
         await open(page, { ...opts, width })
-        await expect(opts.recs ? page.locator('.wl-rec-row') : slim(page)).toBeVisible()
+        if (opts.recs) await expect(page.locator('.wl-rec-row')).toBeVisible()
         await layoutReady(page)
         await page.screenshot({ path: `${SHOTS}/watchlist-recs-${label}-${width}.png`, fullPage: true })
       })

@@ -113,6 +113,7 @@ test.describe('Reliability breakdown: failed-swaps cap (methodology 12, 15)', ()
     const note = panel.getByTestId('md-rb-capnote')
     await expect(note).toContainText("7 of 12 test swaps failed on the mint's side in the last 7 days.")
     await expect(note).toContainText('the score is capped at 39')
+    await expect(panel.getByTestId('rb-audit-cap-line')).toHaveCount(0) // said once (owner 2026-12-28)
     // The score beside the breakdown is the capped sum, once the page has settled.
     const capped = async () => {
       const { parts, total } = await readParts(panel)
@@ -127,6 +128,20 @@ test.describe('Reliability breakdown: failed-swaps cap (methodology 12, 15)', ()
     const panel = await openBreakdown(page, { total: 14, blamed: 6, fetchedAt: ago(H), more: { auditCzLongBlamed: 24, auditCzLongTotal: 62, auditCzLongDays: 28, auditCzLongWithdrawals: 24, auditCzLongWithdrawalsOk: 0 } })
     await expect(panel.getByTestId('md-rb-capnote')).toContainText('0 of 24 test withdrawals succeeded in the last 28 days.')
     await expect.poll(async () => (await readParts(panel)).total).toBe(39)
+  })
+
+  test('the stored cap is said once: by the red note, or by its own line when the live data gives no note', async ({ page }) => {
+    const scoreBreakdown = {
+      uptime: { points: 40, max: 40 }, audit: { points: 0, max: 25 }, nuts: { points: 12, max: 15 }, version: { points: 15, max: 15 },
+      contact: { points: 5, max: 5 }, auditCap: { points: -33, cap: 39 }, newMintCap: { points: 0, cap: 75 }, sum: 39,
+    }
+    const more = { reliabilityScore: 39, scoreBreakdown }
+    let panel = await openBreakdown(page, { total: 12, blamed: 7, fetchedAt: ago(H), more })
+    await expect(panel.getByTestId('md-rb-capnote')).toBeVisible()
+    await expect(panel.getByTestId('rb-audit-cap-line')).toHaveCount(0)
+    panel = await openBreakdown(page, { total: 12, blamed: 6, fetchedAt: ago(H), more })
+    await expect(panel.getByTestId('rb-audit-cap-line')).toHaveText('Failed-swaps cap: -33 (score capped at 39)')
+    await expect(panel.getByTestId('md-rb-capnote')).toHaveCount(0)
   })
 
   test('exactly half blamed (6 of 12): 0 points but no cap and no note', async ({ page }) => {

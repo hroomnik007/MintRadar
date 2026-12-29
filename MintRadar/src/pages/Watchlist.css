@@ -422,18 +422,7 @@
   margin: 8px 0 16px;
 }
 
-/* Empty state: one slim line (label · NIP-87 badge · text), 44px high. Wraps
-   (and grows) only when the three parts cannot share a line on a narrow phone. */
-.wl-rec-slim {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 6px 16px;
-}
-.wl-rec-slim .wl-rec-panel-header {
+.wl-rec-panel-header {
   margin-bottom: 0;
   gap: 10px;
 }
@@ -706,7 +695,6 @@
   border: 1px solid var(--border-strong); background: transparent; color: var(--text2);
   font: 500 var(--fs-xs) var(--font-mono); letter-spacing: 0;
 }
-.watchlist-page .wl-rec-slim-text { font-family: var(--font-body); color: var(--text2); }
 .watchlist-page .wl-rec-watch-btn {
   height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: transparent;
   color: var(--text); font: 500 var(--fs-xs) var(--font-body);
@@ -754,7 +742,6 @@
 .wl-risk-note p { margin: 0; }
 .wl-risk-note p + p { margin-top: 6px; }
 .wl-risk-note svg { flex: none; margin-top: 2px; color: var(--amber); }
-.wl-risk-none { margin: 0; color: var(--text2); font-size: var(--fs-sm); }
 
 /* ── Round 3, 2026-12-22 ─────────────────────────────────────────────────────────────────────────────────────────────
    W1: alerts are a bell in the card's foot (copper when any is on) that opens the options; the line above the cards counts
@@ -785,3 +772,9 @@
 .wl-start .card-star { color: var(--action); }
 /* On phones the first mint has to be near: the login dialog says the three points again. */
 @media (max-width: 767px) { .watchlist-page .wl-login-points { display: none; } .wl-start-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+
+/* Mints with a problem first (owner 2026-12-28); without one there is no heading. */
+.wl-group-head { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; color: var(--text); font-size: var(--fs-md); font-weight: 600; }
+.wl-group-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.wl-group-head[data-group="problem"] .wl-group-dot { background: var(--red); }
+.wl-group-n { color: var(--text2); font-weight: 500; }

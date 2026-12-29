@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import { WALLET_ENVELOPE_FIELDS, WALLET_MINT_FIELDS, WALLET_QUERY_PARAMS, WALLET_ERRORS } from '@/utils/walletFields'
+import { TOP_FIELDS, includeOf } from '@/utils/walletFieldGroups'
 import { WALLET_API_FACTS } from '@/constants/forWalletsPage'
 import { METHODOLOGY_CHANGES, METHODOLOGY_VERSION } from '@/utils/methodology'
 import { HEALTH_ASSERTION_TAGS } from '@/utils/healthAssertionConstants'
@@ -214,7 +215,6 @@ describe(`${API_MD} matches the code constants`, () => {
 
 // ── include=facts: the fields the list adds, in every document that names them ──
 
-const forWalletsPage = readFileSync(resolve(root, 'src/pages/ForWallets.tsx'), 'utf8')
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ')
 
 /** The fields the REAL list answer gains with include=facts: its keys with the include minus its keys without. */
@@ -269,14 +269,13 @@ describe('the fields of include=facts (the real list) are named in /for-wallets,
     expect(facts.filter(f => !named.has(f)), `${OPENAPI}: facts fields missing from the list description`).toEqual([])
   })
 
-  it('/for-wallets: the include row of the parameter table and the prose list exactly these fields', () => {
+  it('/for-wallets: the include row of the parameter table and the field list name exactly these fields', () => {
     const meaning = WALLET_QUERY_PARAMS.find(p => p.name === 'include')!.meaning
     const t = /facts \(([^)]+)\)/.exec(meaning)
     expect(t, 'WALLET_QUERY_PARAMS include: names what facts brings').not.toBeNull()
     expectSameNames('include=facts fields', 'WALLET_QUERY_PARAMS (the /for-wallets parameter table)', t![1]!.split(/,\s*|\s+and\s+/).filter(Boolean), facts)
-    const p = /so are (.*?), as <code>include=facts<\/code>/s.exec(oneLine(forWalletsPage))
-    expect(p, 'src/pages/ForWallets.tsx: the sentence naming the include=facts fields').not.toBeNull()
-    expectSameNames('include=facts fields', 'src/pages/ForWallets.tsx', [...p![1]!.matchAll(/<code>([^<]+)<\/code>/g)].map(x => x[1]!), facts)
+    // the field list of the page labels a row "include=facts" from the same data
+    expectSameNames('include=facts fields', 'src/utils/walletFieldGroups.ts includeOf()', TOP_FIELDS.filter(x => includeOf(x) === 'facts').map(x => x.name), facts)
   })
 
   it('every one of them says "include=facts" in the field table of /for-wallets (WALLET_MINT_FIELDS) and in API.md', () => {

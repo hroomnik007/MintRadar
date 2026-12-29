@@ -9,6 +9,12 @@ export function hashTargetId(hash: string): string {
   try { return decodeURIComponent(hash.replace(/^#/, '')) } catch { return '' }
 }
 
+/** Opens the folded sections (`<details>`) an element is in. Returns what takes focus: the fold's own row for its heading. */
+export function revealTarget(el: HTMLElement): HTMLElement {
+  for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true
+  return el.closest('summary') ?? el
+}
+
 // Scrolls the element named by the URL hash into view and moves keyboard focus to it. The AppShell resets
 // the scroll to the top on every pathname change from an effect that runs AFTER this page's effects, so the
 // scroll waits one frame; it is repeated once the web fonts are in because they re-wrap the text above.
@@ -24,8 +30,9 @@ export function useHashScroll(hash: string, handledRef?: MutableRefObject<boolea
       if (cancelled) return
       const el = document.getElementById(id)
       if (!el) return
+      const focusEl = focus ? revealTarget(el) : null
       el.scrollIntoView({ block: 'start' })
-      if (focus) el.focus({ preventScroll: true })
+      focusEl?.focus({ preventScroll: true })
     }
     const raf = requestAnimationFrame(() => go(true))
     void document.fonts?.ready.then(() => go(false))

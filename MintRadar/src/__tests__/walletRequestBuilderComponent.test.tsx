@@ -1,7 +1,7 @@
 // The "Build a request" section of /for-wallets (components/WalletRequestBuilder.tsx): state only, no storage, no
-// request, and every value goes through buildWalletRequest before it reaches a snippet.
+// request before Run, and every value goes through buildWalletRequest before it reaches a snippet.
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, fireEvent, screen, within, cleanup } from '@testing-library/react'
+import { render, fireEvent, screen, within, cleanup, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { WalletRequestBuilder } from '@/components/WalletRequestBuilder'
 import { WALLET_API_BASE, WALLET_EXAMPLES } from '@/constants/forWalletsPage'
@@ -20,7 +20,9 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
-const renderBuilder = () => render(<MemoryRouter><WalletRequestBuilder /></MemoryRouter>)
+const renderRaw = () => render(<MemoryRouter><WalletRequestBuilder /></MemoryRouter>)
+// The form opens with the first starting point; most tests start from the empty one.
+const renderBuilder = () => { const r = renderRaw(); fireEvent.click(screen.getByRole('button', { name: 'Reset' })); return r }
 const curl = () => screen.getByLabelText('Request builder: curl').textContent
 const fetchCode = () => screen.getByLabelText('Request builder: fetch').textContent
 const more = () => screen.getByRole('button', { name: /More options/ })
@@ -77,7 +79,7 @@ describe('WalletRequestBuilder', () => {
 
   it('one chip per tracked NUT, and the chips build the nuts list', () => {
     renderBuilder()
-    const group = screen.getByRole('group', { name: /Required NUTs/ })
+    const group = screen.getByRole('group', { name: /Must support/ })
     expect(within(group).getAllByRole('checkbox')).toHaveLength(TRACKED_NUTS.length)
     fireEvent.click(within(group).getByRole('checkbox', { name: /NUT-12/ }))
     fireEvent.click(within(group).getByRole('checkbox', { name: /NUT-11/ }))
@@ -193,7 +195,7 @@ describe('WalletRequestBuilder', () => {
   it('has unique code block titles, labelled groups and a link to the polling section', () => {
     renderBuilder()
     expand()
-    const link = screen.getByRole('link', { name: 'Polling and caching' })
+    const link = screen.getByRole('link', { name: 'How often to fetch' })
     expect(link.getAttribute('href')).toBe('/#polling')
     expect(screen.getByText(/This is a single request\. To fetch repeatedly, see/)).toBeTruthy()
     expect(screen.getAllByRole('group').length).toBeGreaterThanOrEqual(4)
@@ -207,5 +209,71 @@ describe('WalletRequestBuilder', () => {
     fireEvent.change(screen.getByLabelText(/Changed since/), { target: { value: '<img src=x onerror=alert(1)>' } })
     expect(document.querySelector('img')).toBeNull()
     expect(curl()).toBe(`curl -s "${BARE}"`)
+  })
+
+  it('opens with the quick-start request; a starting point replaces the whole form and is marked until the form changes', () => {
+    renderRaw()
+    expect(curl()).toBe(example('list-curl'))
+    const pressed = () => screen.getAllByRole('button', { pressed: true }).map(b => b.textContent)
+    expect(pressed()).toEqual(['Sat, score 80+'])
+    fireEvent.click(screen.getByRole('button', { name: 'For Nutzaps' }))
+    expect(curl()).toBe(`curl -s "${BARE}?unit=sat&nuts=11,12"`)
+    expect(pressed()).toEqual(['For Nutzaps'])
+    fireEvent.click(screen.getByRole('button', { name: 'Every mint' }))
+    for (const p of ['includeOffline', 'includeArchived', 'includeTest', 'includeUnscored']) expect(curl()).toContain(`${p}=true`)
+    expect(curl()).not.toContain('nuts=')
+    fireEvent.click(screen.getByRole('radio', { name: 'EUR' }))
+    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
+  })
+
+  const mint = (i: number) => ({ url: `https://m${i}.example`, name: i === 2 ? null : `Mint ${i}`, status: 'online', score: i === 3 ? null : 90 - i, uptime30dPct: 99 })
+  const answer = (n: number, total = n) => ({ ok: true, json: () => Promise.resolve({ methodology: 19, count: n, total, mints: Array.from({ length: n }, (_, i) => mint(i + 1)) }) })
+  const run = () => fireEvent.click(screen.getAllByRole('button', { name: 'Run' })[0]!)
+  const tabs = () => screen.getAllByRole('tab').map(t => t.textContent)
+
+  it('Run asks this site for exactly the built request, once, and shows the first mints and the JSON', async () => {
+    fetchSpy.mockResolvedValue(answer(7, 9))
+    renderRaw()
+    expect(tabs()).toEqual(['curl', 'JavaScript'])
+    run()
+    await waitFor(() => expect(tabs()).toEqual(['Result · 9', 'JSON', 'curl', 'JavaScript']))
+    expect(fetchSpy.mock.calls).toEqual([['/api/v1/wallets/mints?unit=sat&minScore=80']])
+    const panel = screen.getByRole('tabpanel')
+    expect(within(panel).getAllByRole('listitem').map(l => l.textContent)).toEqual([
+      '89 scoreMint 1m1.example99%30 days', '88 scorem2.examplem2.example99%30 days', '– scoreMint 3m3.example99%30 days',
+      '86 scoreMint 4m4.example99%30 days', '85 scoreMint 5m5.example99%30 days', '2 more in the answer',
+    ])
+    expect(panel.textContent).toContain('9 mints match, the limit returns 7 of them.')
+    fireEvent.click(screen.getByRole('tab', { name: 'JSON' }))
+    expect((JSON.parse(screen.getByLabelText('Answer (JSON)').textContent!) as { mints: unknown[] }).mints).toHaveLength(1)
+    expect(screen.getByRole('tabpanel').textContent).toContain('Shortened to the first of 7 mints.')
+    expect(setItem).not.toHaveBeenCalled()
+  })
+
+  it('a result of an older request is marked, no match is said, and a failure offers another try', async () => {
+    fetchSpy.mockResolvedValueOnce(answer(0)).mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce(answer(1))
+    renderRaw()
+    run()
+    await waitFor(() => expect(screen.getByText('No mint matches.')).toBeTruthy())
+    expect(screen.queryByText(/Run it again/)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'EUR' }))
+    expect(screen.getByText('You changed the request. Run it again to update the result.')).toBeTruthy()
+    run()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('The request failed.'))
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(tabs()[0]).toBe('Result · 1'))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/Run it again/)).toBeNull()
+  })
+
+  it('the tabs move with the arrow keys and only the chosen one is a tab stop', () => {
+    renderRaw()
+    const [first, second] = screen.getAllByRole('tab')
+    expect([first!.tabIndex, second!.tabIndex]).toEqual([0, -1])
+    fireEvent.keyDown(first!, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(second)
+    expect(second!.getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(second!, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(first)
   })
 })

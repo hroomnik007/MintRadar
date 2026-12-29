@@ -34,6 +34,8 @@ describe('badgeValue / renderBadgeSvg', () => {
       expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true)
       expect(svg).not.toMatch(/<script|href|url\(|on[a-z]+=/i)
       expect(svg).toContain(`aria-label="${badgeValue(s).title}"`)
+      expect(svg).not.toMatch(/\sid=/) // the logo's shapes carry no id, which could collide when a page inlines the SVG
+      expect(svg).toContain('#5cc9a3') // the site's logo, not a plain dot (owner, 2026-12-29)
     }
   })
 })

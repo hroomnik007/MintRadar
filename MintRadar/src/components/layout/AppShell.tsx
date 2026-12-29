@@ -494,8 +494,8 @@ export function AppShell() {
                     <div className="nostr-modal-title" id="nostr-modal-title">{watchAfterLogin ? `Log in to watch ${watchAfterLogin.name}` : 'Log in with Nostr'}</div>
                     <div className="nostr-modal-subtitle">
                       {watchAfterLogin
-                        ? 'It goes on your watchlist as soon as you are in. Your key stays in your signer.'
-                        : 'For your watchlist, alerts and reviews. Your key stays in your signer; we only see your public key.'}
+                        ? 'It goes on your watchlist as soon as you are in. With a signer app or an extension we never see your key.'
+                        : 'For your watchlist, alerts and reviews. With a signer app or an extension we never see your key.'}
                     </div>
                   </div>
                   <button type="button" className="nostr-modal-close" onClick={closeLoginModal} aria-label="Close">

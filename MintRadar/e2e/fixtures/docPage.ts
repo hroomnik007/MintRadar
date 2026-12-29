@@ -75,7 +75,10 @@ export async function expectKeyboardOrder(page: Page, skipWithin?: string): Prom
     // summary: the toggle of a folded part (<details>, 2026-11-27); the controls inside a closed one have no box and drop out.
     const items = Array.from(main.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"], summary'))
       // Inside a closed <details> only its summary is a tab stop (Chromium still gives the hidden content boxes).
-      .filter(el => { const d = el.closest('details'); return !d || d.open || !!el.closest('summary') })
+      .filter(el => {
+        for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) if (!d.open && el.closest('summary')?.parentElement !== d) return false
+        return true
+      })
       .filter(el => el.getClientRects().length > 0 && !(skip && el.closest(skip)))
     items.forEach((el, i) => el.setAttribute('data-tab-index', String(i)))
     main.setAttribute('tabindex', '-1')
