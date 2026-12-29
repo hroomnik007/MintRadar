@@ -109,7 +109,7 @@ several of these exist because the same logic had drifted across components.
 - Also here (own sections / mentions elsewhere): `reliabilityDonutArc`, `auditReliabilityColor`, `formatAuditErrorRatio`,
   `formatTimeAgo`, `normalizeMintUrl`, `reliabilityScoreColor`/`reliabilityScoreInfo`/`reliabilityColor`,
   `uptimeColor`/`latencyColor`, `groupMintsByPubkey()` / `sameOperatorUrls()`, `MIN_MEANINGFUL_REVIEWS`.
-- **Unit order:** every place that renders a mint's unit list (card foot, Mint Detail "Units and methods") goes through
+- **Unit order:** every place that renders a mint's unit list (card foot, Mint Detail "Deposits and withdrawals") goes through
   `sortUnits()` (`src/utils/sortUnits.ts`): sat, usd, eur, then others alphabetically (msat/unknown after eur);
   case-insensitive de-dupe, null-safe, pure. **Display only**: the unit filter (`unitFilter.ts`), `?unit=`, search, sort
   and stored/API data keep the raw order. The Best Mint wizard's currency control uses the same order (SAT, USD, EUR, then
@@ -297,13 +297,25 @@ Styles in the "phase 4a" and "Mockup alignment, 2026-11-19" blocks at the end of
   (`.md-qr-btn`) is the one filled copper button (it works with every wallet); Open in Cashu.me and Compare stay grey
   outlines; sizes unchanged on phones. DOM and Tab order: Back, star, URL, actions.
   - **Archived** (`archived === true` and not online): no Open in Cashu.me, no Mint QR, no red "Outdated" pill (the
-    version text stays). The Archived pill, Compare, the unavailable block, the score and History stay. An offline-only
-    mint keeps all actions. Test: `e2e/mint-detail-archived-actions.spec.ts`.
+    version text stays). The Archived pill, Compare, the state notice, the score and History stay. An offline-only mint
+    keeps all actions on desktop. **On phones an unavailable mint shows no action buttons** (`hideActions`, owner
+    2026-12-29): the one-line state notice takes their place. Test: `e2e/mint-detail-archived-actions.spec.ts`,
+    `e2e/mint-detail-state-notice.spec.ts`.
   - **Cashu.me is hidden** when NUT-04 OR NUT-05 is disabled (`walletActionsOff`); Mint QR stays.
-- **Long lastError** (`.md-error-badge`): one line with an ellipsis; `.md-hdr-center` may shrink, the badge is the only
-  thing that gives way, and from 769 px the action group takes at most 56% of the header. The full text stays in the
-  badge's DOM and in the unavailable block. `long-text-overflow.spec.ts` ("a 600-character lastError is clamped in the
-  header and overlaps nothing").
+- **Long lastError:** the header has no error chip (removed 2026-12-29); the error is a sentence of the state notice
+  (`errorSentence(lastErrorText)`, sanitised, 120 characters). `long-text-overflow.spec.ts` covers a 600-character one.
+
+## State notice (owner-approved mockups 2026-12-29)
+
+`mintDetail/StateNotice.tsx`, CSS `css/18-mint-detail-1229.css`. One notice for a mint you should not add money to: deposits
+and / or withdrawals off (`walletStateOffText`, amber, the operator's message quoted inside) or unavailable (red,
+"Offline since ...", the last error, the last check). No icons (owner).
+- **Desktop:** the whole notice (`md-state-notice`) above the figures on every tab; "What to do with your tokens" opens Overview
+  at the list of steps.
+- **Phones:** one line (`md-state-line`) above the figures, so Overview ... Reviews stay on the first screen; a tap opens the
+  whole notice at the top of Overview. Offline: the line replaces the header buttons. Deposits off: the buttons stay.
+- **Mint QR stays the filled copper button in every state** (owner).
+- Tests: `e2e/mint-detail-state-notice.spec.ts`.
 
 ## Figure strip (`.md-summary.md-strip`, `mintDetail/MintSummaryStrip.tsx`)
 
@@ -421,21 +433,19 @@ without `uptimeDaily30`. Daily colours: green >= 99.5 %, amber >= 95 %, red belo
 
 Styles in the "phase 4b" block of `MintDetail.css`.
 - **Side column on Overview only** (`.md-body-overview`, `activeTab === 'overview'`); the other tabs are one full-width
-  column. On phones the side column follows the main panel. Side column: "How the <score> is made", Units and methods
-  (`.md-um-panel-methods`), Keysets (`.md-keysets-at-overview`).
-- **Left:** ONE panel; About, Mint info, Network and Get in touch are sections divided by a rule (`.md-panel` inside
+  column. On phones the side column follows the main panel. Side column: "How the <score> is made", Deposits and
+  withdrawals (`md-deposits`), Lightning, Keysets (`.md-keysets-at-overview`).
+- **Left:** ONE panel; About, Get in touch, Mint info and Network (this order since 2026-12-29) are sections divided by a rule (`.md-panel` inside
   `.md-body-overview .md-left` lose their own frame). Values in the text face; the mono face only for code
   (`.md-info-code`: version, IP; the public key keeps its own).
 - **About shows an operator notice once** (2026-12-14, owner's feedback: coinos showed its closing notice twice): when the
   description or long description repeats the MOTD (`descriptionRepeatsMotd` in `src/utils/mintProbeDisplay.ts`: equal,
   or one contains the other, case/whitespace/trailing punctuation ignored), only the MOTD alert is shown and that
   description is left out. Tests: `src/__tests__/mintProbeDisplayMotd.test.ts`.
-- **Unavailable mint** (`!isOnline`, `unavailableHeadline()` in `src/utils/unavailableMint.ts`): a `.md-unavailable` block
-  at the top: "Unavailable since {date} ({N} days)" (from `offlineSince`, else `lastOnlineAt`) or, under 24 h, "Not
-  responding since {date}" (never "archived"); "Last check {relative}"; "Last error: {text}" (`sanitizeLastError`: no
-  URLs/control characters, 120 characters); "What to do with tokens from an unreachable mint" (four sentences incl.
-  whether NUT-09 was listed at the last check and the operator contact when known) + a link to
-  `/learn/understanding-the-risks`.
+- **Unavailable mint** (`!isOnline`, `unavailableHeadline()` in `src/utils/unavailableMint.ts`): the state notice (above)
+  carries the date, the last error and the last check. The `.md-unavailable` block at the top of Overview holds what to do
+  with your tokens (four sentences incl. whether NUT-09 was listed at the last check and the operator contact when known) + a
+  link to `/learn/understanding-the-risks`.
 - **About:** the operator message is one ochre line with a left rule ("Message from the operator: …"; "last changed
   <date>"); alert words of `isMotdAlert` include "moved to", "new url", "closing" and "withdraw" (not "migrat"). The
   descriptions have no labels (`.md-about-lede`, `.md-about-more`).
@@ -449,16 +459,13 @@ Styles in the "phase 4b" block of `MintDetail.css`.
      `healthPublishedLine()` + `formatTimeAgo`; plain text: no tooltip, no `title`, no underline, owner's decision; it
      implies nothing about freshness or health). Without a publish time no value; without a current event the value is
      "No current record". A current event = not archived, a stored score, an https host that may appear in an event.
-  2. `.md-hr-actions`: "View on Nostr" (`.md-hr-view`, an `<a>` to `https://njump.me/<naddr>` via `njumpNaddrUrl()`,
-     `target="_blank" rel="noopener noreferrer"`, `aria-label` "View on Nostr (opens njump.me, an external site, in a new
-     tab)"; not rendered without a valid naddr; 32 px, padding 6px 12px, 12 px, line height 1, an invisible 44 px
-     `::after` on a coarse pointer, a real 44 px button up to 640 px; its geometry is pinned in `changeDates.test.tsx`)
-     and "About signed health records" (`.md-hr-link`, 13 px, `/for-wallets#signed-health-assertions`, right-aligned, wraps under
-     the button at 320-360 px).
-  3. `<details class="md-hr-dev">` "For developers" (collapsed, not for "No current record"): the relay
-     (`HEALTH_RELAY_URL`, `wss://nostr.mintradar.org`), "Copy naddr" and "Copy nak command" side by side in `.md-hr-dev-actions` (`CopyTextButton`,
-     plain `.doc-copy-btn`, `components/mint/CopyTextButton.tsx` imports `DocPage.css`; the naddr has kind 30385, `ATTESTATION_PUBKEY_HEX`, the `d` tag, `ATTESTATION_RELAYS_PUBLIC` as
-     hints), and "Requires the nak command-line tool (github.com/fiatjaf/nak)." with the URL as a link.
+  2. "View on Nostr" (`.md-hr-view`, an `<a>` to `https://njump.me/<naddr>` via `njumpNaddrUrl()`, `target="_blank"
+     rel="noopener noreferrer"`; not rendered without a valid naddr; its geometry is pinned in `changeDates.test.tsx`).
+  3. `<details class="md-hr-dev md-dev">` "For developers" (`mintDetail/HealthRecordDev.tsx`, collapsed, a framed box since
+     2026-12-29, not for "No current record"): the rows Relay (`HEALTH_RELAY_URL`), Address (the naddr, cut with an ellipsis)
+     and Command (the nak command), each visible with its own "Copy" (`CopyTextButton`, 44 px on touch); under them the nak
+     link and "What the record contains" (`/for-wallets#signed-health-assertions`). The naddr has kind 30385,
+     `ATTESTATION_PUBKEY_HEX`, the `d` tag and `ATTESTATION_RELAYS_PUBLIC` as hints.
   njump.me is contacted only on click; no relay connection from the page. `healthIdentifier()` is a copy of the
   backend's; `healthRecord.test.ts` compares them on a URL table. Tests: `e2e/mint-detail-w5b.spec.ts`,
   `w5bMintDetail.test.ts`, `healthRecord.test.ts`.
@@ -490,13 +497,10 @@ Styles in the "phase 4b" block of `MintDetail.css`.
   several entries of one kind are counted ("recognised for 2 of 3"). Never the words verified/trusted/fake
   (`contactChecks.test.ts`). Spec: `e2e/mint-detail-contact-checks.spec.ts`. No operator NIP-05 line (removed with
   `useMintOperatorNip05`).
-- **Units and methods** (`.md-methods-table`): Unit (`.unit-badge`) | "Mint (deposit)" | "Melt (withdraw)", since
-  2026-12-13 (owner) the method names as the mint states them, one per line in the mono face (`methodNames()`,
-  `<code class="md-method-name md-method-line">`: bolt11, bolt12, onchain, others by name; "Disabled by the mint" /
-  "None declared" as in Compare), each known name an `InfoTooltip` chip with its meaning (`PAYMENT_METHOD_MEANING`,
-  dotted underline; review 2026-12-19, X6: it replaced the `MethodLegend` line under this table), and a line
-  pointing to the NUTs tab for limits and fees. Units in `sortUnits()` order. The MintCard "LN" chip, Compare and the
-  wizard keep their words ("Lightning").
+- **Deposits and withdrawals** (`mintDetail/DepositsPanel.tsx`, `data-testid="md-deposits"`, 2026-12-29; it replaced Units and
+  methods): Method | Deposit | Withdraw with the limits (`methodLimitTable`, as on the NUTs tab; "Switched off" for a side
+  the mint disabled), the input fee (`feesView`), a line for units no method covers ("Units without a method"), and "Fee
+  details" to the NUTs tab. Units in `sortUnits()` order.
 - **Change dates** (`src/utils/changeDates.ts`, tests `changeDates.test.tsx`; render parts `components/mint/ChangeDate.tsx`:
   `ChangeDate` "<prefix> <short local date>", `title` = local + UTC; `PendingTag`): read once by `MintDetailContent` from `useMintChanges(url)`
   (`hooks/useMintChanges.ts`, `/api/mints/changes`, with `trackingSince` for the tracking start); a failed request shows no dates. A confirmed change is dated by the `firstSeenAt` of its new
@@ -556,7 +560,8 @@ the wallet API's `downSince`/`keysets` (the `/known` shape test forbids those na
 
 ## NUTs tab (`mintDetail/NutsTab.tsx`)
 
-Styles in the "phase 4d" block of `MintDetail.css`. Phones (<=860px): one column.
+Styles in the "phase 4d" block of `MintDetail.css`. Phones (<=860px): one column, Fees and limits before Supported NUTs, and a
+supported NUT has a check instead of a "Supported" line (2026-12-29).
 - **Supported NUTs** (left): the 14 tracked NUTs in four groups (`NUT_GROUPS` in `mintDetail/nutCatalog.ts`: Deposits and
   payments, Safety and privacy, Locked tokens, Wallet experience; `nutGroups.test.ts` pins that they cover `TRACKED_NUTS`
   exactly once). NUT names come from one list, `NUT_NAMES` (`constants/nuts.ts`). A row (`.nut-card.nut-row`, opens the
@@ -796,7 +801,7 @@ dialog"), `e2e/copy-buttons.spec.ts`, `e2e/mint-detail-qr-warn.spec.ts`.
 ## Overview rows after the 2026-12-16 review (OV1, OV2)
 
 - **Nostr contact that is not a key** (e.g. Minibits' placeholder "npub…"): the value as published plus "(not a Nostr key, as published by the mint)" (was "· format not recognised", which read like a page error). No copy button, no link.
-- **Signed health record** is one label / value line like the other rows: label + ⓘ (`HEALTH_RECORD_TEXT` in `utils/healthRecord.ts`), value "Last published 2h ago · View on Nostr ↗" (`.md-hr-view` is a copper inline link now, 44 px tap band on touch via `::before`; it was a 32 px outlined button). "About signed health records" moved to the top of the For developers body; an archived mint shows "No current record" and the ⓘ only.
+- **Signed health record** is one label / value line like the other rows: label + ⓘ (`HEALTH_RECORD_TEXT` in `utils/healthRecord.ts`), value "Last published 2h ago · View on Nostr ↗" (`.md-hr-view` is a copper inline link now, 44 px tap band on touch via `::before`; it was a 32 px outlined button). The For developers box is described under "Overview tab"; an archived mint shows "No current record" and the ⓘ only.
 
 ## Mint Detail tabs after the 2026-12-16 review (HI1, HI2, NU1, NU2, AU1–AU3, RE1)
 
@@ -836,7 +841,7 @@ The two lines above (HI2, AU2) are superseded:
 - **Reviews (RE1):** copy npub / open on Nostr / copy link are items of one ⋯ menu ("Review actions", role menu, Escape returns focus; hidden until hover/focus with a mouse, always shown on touch); a rating without a comment starts under the name like a comment; "Hide anonymous" is the copper check box of Filters; 10 reviews at once with "Showing 1–10 of N" and "Show 10 more" (`REVIEWS_PER_PAGE` 10; a review deep link shows every review up to it).
 
 ## Lightning panel and Specification (2026-12-20, report D4)
-- Overview right column: How the score is made, **Lightning** (`pages/mintDetail/LightningPanel.tsx`, CSS `css/16-lightning-1220.css`), **Specification**. Specification is one card (`.md-spec`) holding Units and methods and Keysets (they were two cards); the panels inside keep their components and test ids.
+- Overview right column: How the score is made, **Lightning** (`pages/mintDetail/LightningPanel.tsx`, CSS `css/16-lightning-1220.css`), Keysets (`.md-spec`). Since 2026-12-29 Deposits and withdrawals is a card of its own after the score, the "Specification" heading is gone and the Lightning title has no icon (owner).
 - Lightning reads `useLightningPublic()` (`GET /api/mints/lightning`, one request for all mints, 5 min stale time). It shows nothing for a mint without a check from the last 7 days; a failed request shows `LoadError`. Rows: the node (alias, else the short key; label "Reached through" when `via` is `hint`, i.e. the mint's own node is private behind it), channels, capacity (BTC), hosting network, short node key, a note when the node is not in the public graph or when other mints use the same node (chips link to them), a plain link to mempool.space (no request from our page). Facts only: no score, no colour verdict, no methodology change. The alias is untrusted text and is rendered as text. Formatting helpers: `utils/lightningFormat.ts`.
 - Get in touch and Network stay in the left card as before (owner, 2026-12-20: nothing is hidden behind a "Technical details" fold).
 
@@ -845,7 +850,7 @@ The two lines above (HI2, AU2) are superseded:
 - **Audit, Recent swaps:** the "N failed: Lightning payment 2, ..." stage chips (D8) were built and removed on 2026-12-20 (owner: the Failed chip already lists them; each failed row still names its stage).
 
 ## Figure strip: sixth tile "Swaps worked" (2026-12-20, report D2)
-`MintSummaryStrip` has a sixth tile after NUTs supported: the share of swaps without an attributed failure over the deciding audit window (same numbers as the Audit row of the score: `decidingAuditWindow`), with "N of M in D d" under it; "No data" while the audit is not scored. Desktop six columns, 3 x 2 up to 1100 px, on phones the score spans row one and this tile spans the last row. `data-testid="md-summary-swaps"`. The TLS row of the Network card was already amber from 30 days before the end (D3, `networkInfo.ts`).
+`MintSummaryStrip` has a sixth tile after NUTs supported: the share of swaps without an attributed failure over the deciding audit window (same numbers as the Audit row of the score: `decidingAuditWindow`), with "N of M in D d" under it; "No data" while the audit is not scored. Since 2026-12-29 a second line says "N more failed elsewhere" (failures not caused by this mint), so the tile and the Audit tab add up. Desktop six columns, 3 x 2 up to 1100 px, on phones the score spans row one and this tile spans the last row. `data-testid="md-summary-swaps"`. The TLS row of the Network card was already amber from 30 days before the end (D3, `networkInfo.ts`).
 
 ## Percentile chips (removed 2026-12-20)
 Built (N6) and removed the same day on the owner's decision ("does not fit there").
@@ -859,7 +864,7 @@ Built (N6) and removed the same day on the owner's decision ("does not fit there
 
 ## Report 2026-12-22 (owner approved D1, D3 to D7 and U1 to U6; D2 rejected)
 - **U1 cards:** `.mint-card.offline` is darker than a live card (`--bg2` 45 % over `--bg`, border `--text` 14 %); an archived card says "Archived" once (state word, muted). Sorting by Reliability Score keeps offline mints after every online one in both directions, among themselves by their last score (`reliabilitySort.ts`, `mintSort.ts`); the minimum-score filter still counts an offline mint as 0 (`listReliabilityScore`).
-- **U2 header:** the state reads "Offline for 5 days" (hours under a day, "Offline" under an hour) from `offlineSince`, else `lastOnlineAt`. The probe error chip (`.md-hdr-error`, at most 320 px, ellipsis) stands right after it: name row on desktop, URL row on phones. The action buttons are unchanged.
+- **U2 header:** the state reads "Offline for 5 days" (hours under a day, "Offline" under an hour) from `offlineSince`, else `lastOnlineAt`. The probe error chip that stood after it was replaced by the state notice (2026-12-29).
 - **D4 Lightning label:** `cardLightningLabel` treats a side with NUT-04 / NUT-05 `disabled: true` as off, so such a mint reads "LN out" / "LN in" (card, CSV, wizard filter and reason).
 - **U3 limits table:** units of up to 8 characters never break inside (`.md-unit-nw`).
 - **U4 fee table (from 560 px of panel width):** the value on the first line, its explanation under it (0.1 sat / 100 ppk; 1 / 2 / 10 sat / for 1 / 16 / 100 coins; date / "unchanged since"). The words the header row already says (`.md-fee-narrow`) are visually hidden there and shown in the stacked phone layout; the text content is the same in both.

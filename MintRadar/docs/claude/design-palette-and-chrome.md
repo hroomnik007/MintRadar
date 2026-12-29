@@ -411,7 +411,7 @@ colour — translucent `--*-soft` backgrounds and any opacity composited over th
 hex literal and never a changed token value: `color: color-mix(in srgb, var(--amber) 80%, var(--text))`. Keep the
 background, border, size and layout; pick the highest tone share that still reaches ≥4.7:1 so the badge stays
 recognisable (amber stays amber). Shares used: amber 80% (Test mint / New on cards), copper 70% (Shared key, was Same op,
-wallet platform tags), red 75–85% (up-24h chip <80%, Outdated, md-error-badge, movers delta, bulk "Failed"),
+wallet platform tags), red 75–85% (up-24h chip <80%, Outdated, movers delta, bulk "Failed"),
 `--text3` 85% (search `/` hint), amber 60% on the Retry button hover, `--text` for struck-through disabled
 method chips (kept at `opacity: .5`, 4.55:1). Surfaces differ: the same amber measured 4.20:1 on a card badge but
 5.38:1 on the Mint Detail header, so those inline Mint Detail badges were deliberately left alone.
@@ -571,7 +571,7 @@ chunk loads later and would win over a global rule.
   word "Moderate", Compare quick picks with a pressed state). No 999px pills for chips.
 - **S5 one disclosure:** a row with the label left and lucide `chevron-down` 16px right, turned 180° when open
   (`.disclosure-row` / `.disclosure-chev` in `index.css`, 44px): New to Nostr?, What is Nostr?, the NUT dialog's "Online
-  mints without this NUT", For developers (compact height kept), Compare folds, doc page folds. No ▸ / › text glyphs:
+  mints without this NUT", For developers (a framed box on Mint Detail since 2026-12-29), Compare folds, doc page folds. No ▸ / › text glyphs:
   rows that open something end in lucide `chevron-right`.
 - **S6 links:** a link inside a sentence is underlined; a standalone link (CTA under a card, "Read module 1") is copper
   without underline; a row that opens something is a white row with a chevron and a hover background (44px); an external

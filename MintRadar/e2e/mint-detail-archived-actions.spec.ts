@@ -35,16 +35,18 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
       await expect(page.getByRole('button', { name: /Mint QR/ })).toHaveCount(0)
       await expect(page.getByRole('link', { name: /Cashu\.me/ })).toHaveCount(0)
       await expect(page.locator('.md-outdated-pill')).toHaveCount(0)
-      await expect(page.locator('.md-compare-btn')).toBeVisible()
+      // Phones: the state line stands in place of the buttons (owner 2026-12-29).
+      await expect(page.locator('.md-compare-btn')).toHaveCount(vp.width < 641 ? 0 : 1)
+      await expect(page.getByTestId('md-state-line')).toHaveCount(vp.width < 641 ? 1 : 0)
       await page.locator('.md-tab', { hasText: 'History' }).click()
       await expect(page.locator('.md-tab.active')).toHaveText('History')
     })
 
-    test('offline but not archived: Mint QR and Outdated stay', async ({ page }) => {
+    test('offline but not archived: Outdated stays, Mint QR and Cashu.me on desktop only', async ({ page }) => {
       await open(page, false)
       await expect(page.locator('.md-status-inline.archived')).toHaveCount(0)
-      await expect(page.getByRole('button', { name: /Mint QR/ })).toBeVisible()
-      await expect(page.getByRole('link', { name: /Cashu\.me/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Mint QR/ })).toHaveCount(vp.width < 641 ? 0 : 1)
+      await expect(page.getByRole('link', { name: /Cashu\.me/ })).toHaveCount(vp.width < 641 ? 0 : 1)
       await expect(page.locator('.md-outdated-pill')).toHaveText('Outdated')
     })
   })

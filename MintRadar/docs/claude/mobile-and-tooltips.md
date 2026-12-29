@@ -200,7 +200,7 @@ covers only the overflowing range; never hide or move a control. Everything else
 explanations on chips are migrated and deleted. A test (`src/__tests__/tooltipPatterns.test.ts`) fails if one of them comes back.
 
 **Review 2026-12-19 (owner):** explanation lines that repeated on every visit moved into ⓘ again: Keysets (Mint Detail),
-the payment method names (chips in Units and methods), and on Stats average uptime, Network health (title + band word),
+the payment method names (chips in Units and methods, replaced 2026-12-29 by Deposits and withdrawals), and on Stats average uptime, Network health (title + band word),
 Most reliable, Score movers and Lightning node hosting. Counts in `e2e/fixtures/tooltipExpected.ts`, texts in
 `tooltip-texts.json` (regenerated). Full list: `docs/claude/design-palette-and-chrome.md`.
 

@@ -57,7 +57,8 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   // +4 (review 2026-12-19): the Keysets line became the ⓘ after the title (X5) and each payment method name in Units and
   // methods explains itself (X6: the legend under the table went; the mock has bolt11 for mint and melt, +2), and the
   // "Methodology version" line is the link text now (no change in count). 8 opened at most (MAX_OPENED_PER_STATE).
-  'mint-alpha-overview': overview(12),
+  // -1 (2026-12-29): Deposits and withdrawals names a method once, not once per side; the same for the other Overview states.
+  'mint-alpha-overview': overview(11),
   'mint-alpha-history': same([1, 1]),
   // -1 (phase 4d): the backup ⓘ is a visible sentence under "What works with this mint".
   'mint-alpha-nuts': same([2, 2]),
@@ -70,12 +71,12 @@ export const EXPECTED_TOOLTIPS: Record<string, Cell[]> = {
   // The Reliability Score dialog opens from "How it is made" at every width since the 2026-11-19 redesign (the state opens
   // it on the History tab); the page's one trigger stays counted behind it.
   'mint-alpha-score-dialog': same([6, 5]),
-  'mint-offline-overview': overview(9), // +3 (review 2026-12-19, X5 and X6, see mint-alpha-overview)
-  'mint-test-overview': overview(11, 6), // +5 (review 2026-12-19, X5 and X6)
+  'mint-offline-overview': overview(8), // +3 (review 2026-12-19, X5 and X6, see mint-alpha-overview)
+  'mint-test-overview': overview(10, 6), // +5 (review 2026-12-19, X5 and X6)
   'mint-test-audit': same([2, 2]),
-  'mint-new-overview': overview(12, 6), // +1: the "New" badge's ⓘ; +4 (review 2026-12-19, X5 and X6)
+  'mint-new-overview': overview(11, 6), // +1: the "New" badge's ⓘ; +4 (review 2026-12-19, X5 and X6)
   'mint-new-nuts': same([2, 2]),
-  'mint-operator-overview': overview(11), // +5 (review 2026-12-19, X5 and X6)
+  'mint-operator-overview': overview(10), // +5 (review 2026-12-19, X5 and X6)
   'mint-operator-reviews': same([1, 1]),
   // +1 (2026-10-25): the ⓘ next to "NUT Support" explains the green / grey NUT chips.
   'compare-modal': same([8, 3]),

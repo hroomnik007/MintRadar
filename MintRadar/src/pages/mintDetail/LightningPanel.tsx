@@ -3,7 +3,7 @@
 // Facts only, no score. Shown only for a mint with a recent check (the API's freshness limit); a failed request shows LoadError.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Zap, ExternalLink, Share2, Copy, Check } from 'lucide-react'
+import { ExternalLink, Share2, Copy, Check } from 'lucide-react'
 import { InfoTooltip } from '@/components/InfoTooltip'
 import { LoadError } from '@/components/LoadError'
 import { MintFavicon } from '@/components/mint/MintFavicon'
@@ -30,7 +30,7 @@ export function LightningPanel({ url }: { url: string; now?: number }) {
   return (
     <section className="md-panel md-ln-panel" aria-labelledby="md-ln-title" data-testid="ln-panel">
       <div className="md-ln-head">
-        <h2 id="md-ln-title" className="md-panel-title md-title-tip"><Zap size={15} aria-hidden="true" className="md-ln-ic" />Lightning<InfoTooltip iconSize={13} width={260} about="Lightning" text={LIGHTNING_HINT} /></h2>
+        <h2 id="md-ln-title" className="md-panel-title md-title-tip">Lightning<InfoTooltip iconSize={13} width={260} about="Lightning" text={LIGHTNING_HINT} /></h2>
       </div>
       <div className="md-info-row"><span className="md-info-label">{behind ? 'Reached through' : 'Node'}</span><span className="md-info-value md-ln-name">{mempool ? <a className="md-ln-namelink" href={mempool} target="_blank" rel="noopener noreferrer" aria-label={`${nodeName(ln)}, view the node on mempool.space (opens a new tab)`}>{nodeName(ln)} <ExternalLink size={12} aria-hidden="true" /></a> : nodeName(ln)}</span></div>
       {ln.inGraph === false ? (

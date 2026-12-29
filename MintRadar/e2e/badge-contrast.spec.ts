@@ -89,9 +89,7 @@ for (const w of [1440, 390]) {
       }
       assertAll(all, 'detail')
       expectSeen(all, [
-        ['md-age-badge-inline', 'New'], ['md-mint-alert-title', 'Deposits and withdrawals are off'], ['md-error-badge', 'Connection timed out'],
-        // Units and methods is a table since the 2026-11-19 redesign: the methods are plain text, the unit stays a badge.
-        ['unit-badge', /^SAT$/],
+        ['md-age-badge-inline', 'New'],
       ], 'detail')
       // The audit.8333.space "Couldn't load recent swaps" banner and its Retry button left the Audit tab on 2026-11-08.
     })

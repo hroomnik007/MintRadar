@@ -39,6 +39,11 @@ import { auditOf, decidingAuditWindow, workedSwaps } from '@/utils/auditWindows'
 import { useAuditCz } from '@/hooks/useAuditCz'
 import { useAuditImf } from '@/hooks/useAuditImf'
 import { buildAuditTabView } from '@/utils/auditBoth'
+import { formatTimeAgo } from '@/utils/mintFormatting'
+import { StateNotice, StateNoticeLine } from './mintDetail/StateNotice'
+import { DepositsPanel } from './mintDetail/DepositsPanel'
+import { errorSentence } from './mintDetail/MintDetailHeader'
+import { walletStateOffText } from './mintDetail/OverviewTab'
 import { adaptAuditCz } from '@/utils/auditCz'
 import { uptimeComponent, nutComponent, versionComponent, contactComponent } from '@/utils/reliabilityScore'
 import { classifyMintVersion, latestMapFor } from '@/utils/versionRule'
@@ -64,7 +69,6 @@ import { useHistLineData, computeReliabilityScore } from './mintDetail/useHistLi
 import { KeysetsPanel } from './mintDetail/KeysetsPanel'
 import { lastKnownKeysetsOf } from './mintDetail/keysetsData'
 import { ScoreBreakdownPanel } from './mintDetail/ScoreBreakdownPanel'
-import { UnitsMethodsPanel } from './mintDetail/UnitsMethodsPanel'
 import { LightningPanel } from './mintDetail/LightningPanel'
 import { networkNutMedian } from '@/utils/networkNutMedian'
 import { ReliabilityBreakdownModal } from './mintDetail/ReliabilityBreakdownModal'
@@ -621,6 +625,22 @@ function MintDetailContent({ url }: { url: string }) {
   // The Fees and limits group computes its examples from the same keysets (a missing fee stays unknown, not 0).
   const feeKeysets = (lastKnownKeysets ?? liveKeysets)?.map(k => ({ unit: k.unit, active: k.active, inputFeePpk: typeof k.input_fee_ppk === 'number' ? k.input_fee_ppk : null })) ?? null
 
+  const stateOff = walletStateOffText(nut4Disabled, nut5Disabled)
+  const showOnOverview = (selector: string) => {
+    selectTab('overview')
+    requestAnimationFrame(() => document.querySelector(selector)?.scrollIntoView({ block: 'center' }))
+  }
+  // The one state notice: above the figures. On phones it is one line there and the whole notice on Overview.
+  const stateNotice = unavailableInfo ? (
+    <StateNotice tone="down" heading={unavailableInfo.text.replace(/^(Unavailable|Not responding) since/, 'Offline since').replace(/ \(.*\)$/, '')}
+      text={<>{errorSentence(lastErrorText) ?? 'The mint does not answer.'}{knownMint?.lastCheckedAt ? ` Last check ${formatTimeAgo(new Date(knownMint.lastCheckedAt), now)}.` : ''} The figures {isMobile ? 'above' : 'below'} are the last ones we measured.</>}
+      action={isMobile ? null : { label: 'What to do with your tokens', onClick: () => showOnOverview('.md-ua-todo') }} />
+  ) : stateOff ? (
+    <StateNotice tone="warn" heading={stateOff.title} text={stateOff.text} quote={motd ? { text: motd, caption: motdDatesLine } : null} />
+  ) : null
+  const depositsPanel = knownMint
+    ? <DepositsPanel knownMint={knownMint} keysets={feeKeysets} disabled={{ mint: nut4Disabled, melt: nut5Disabled }} onOpenNuts={() => selectTab('nuts')} />
+    : null
   return (
     <div className="mint-detail">
       {/* Header, 2026-11-19 redesign (phase 4): icon | name, state and the watch star right after them (owner, 2026-11-18),
@@ -648,6 +668,7 @@ function MintDetailContent({ url }: { url: string }) {
         firstSeen={firstSeen}
         walletActionsOff={walletActionsOff}
         setShowQr={setShowQr}
+        hideActions={isMobile && unavailableInfo !== null}
         setShowComparePicker={setShowComparePicker}
       />
 
@@ -655,6 +676,10 @@ function MintDetailContent({ url }: { url: string }) {
 
       {/* Five figures, 2026-11-19 redesign (phase 4): the score first at every width (the phone donut tile is gone);
           Software joins the version and the NUT count. Phones: the score spans the first row, then 2 x 2. */}
+      {!isMobile ? stateNotice
+        : unavailableInfo ? <StateNoticeLine tone="down" heading="Mint is offline" hint="What to do with your tokens" onClick={() => showOnOverview('.md-notice')} />
+        : stateOff ? <StateNoticeLine tone="warn" heading={stateOff.title} hint={stateOff.hint} onClick={() => showOnOverview('.md-notice')} />
+        : null}
       <MintSummaryStrip
         scorePending={scorePending}
         scoreText={scoreText}
@@ -679,6 +704,7 @@ function MintDetailContent({ url }: { url: string }) {
         version={version}
         isOutdated={isOutdated}
         disabledNuts={disabledNuts}
+        swapsElsewhere={auditState === 'scored' && auditWindow ? auditWindow.total - (workedSwaps(audit, auditWindow)?.total ?? auditWindow.total) : 0}
         swaps={auditState === 'scored' ? workedSwaps(audit, auditWindow) : null}
       />
 
@@ -760,8 +786,6 @@ function MintDetailContent({ url }: { url: string }) {
               probeError={probeError}
               refetchProbe={refetchProbe}
               unavailableInfo={unavailableInfo}
-              lastErrorText={lastErrorText}
-              scoreText={scoreText}
               supportsBackupRestore={supportsBackupRestore}
               unavailableContacts={unavailableContacts}
               contactListedAtLastCheck={!!storedBreakdown && storedBreakdown.contact.points > 0}
@@ -792,6 +816,8 @@ function MintDetailContent({ url }: { url: string }) {
               contactSource={contactSource}
               copiedContact={copiedContact}
               setCopiedContact={setCopiedContact}
+              depositsPanel={isMobile ? depositsPanel : null}
+              stateNotice={isMobile ? stateNotice : null}
             />
           )}
 
@@ -902,15 +928,13 @@ function MintDetailContent({ url }: { url: string }) {
           {!isMobile && <ScoreBreakdownPanel scorePending={scorePending} scoreText={scoreText} limitedDataLabel={limitedDataLabel} unavailable={unavailable}
             isNew={isNew} rows={scoreRows} />}
 
+          {!isMobile && depositsPanel}
+
           {/* Lightning (report 2026-12-20, D4): the public node this mint is reached through. */}
           <LightningPanel url={url} now={now} />
 
           {/* One Specification card (D4): Units and methods, then Keysets. */}
-          <section className="md-panel md-spec" aria-labelledby="md-spec-title">
-            <h2 id="md-spec-title" className="md-panel-title">Specification</h2>
-            {knownMint?.units && knownMint.units.length > 0 && (
-              <UnitsMethodsPanel knownMint={{ ...knownMint, units: knownMint.units }} nut4Disabled={nut4Disabled} nut5Disabled={nut5Disabled} onOpenNuts={() => selectTab('nuts')} />
-            )}
+          <section className="md-panel md-spec" aria-label="Keysets">
             <div className="md-keysets-at-overview md-um-panel md-um-panel-keysets">
               <KeysetsPanel url={url} lastKnownKeysets={lastKnownKeysets} liveKeysets={liveKeysets} lastKeysetsCheckedAt={knownMint?.lastKeysetsCheckedAt}
                 mintChanges={mintChanges} now={now} copiedContact={copiedContact} setCopiedContact={setCopiedContact}

@@ -285,7 +285,7 @@ describe('the Changes panel is gone and the record buttons match', () => {
     const css = [...src('pages/MintDetail.css').matchAll(/@import '\.\/(.+?)';/g)].map(m => src(`pages/${m[1]}`)).join('')
     expect(css.length).toBeGreaterThan(50_000)
     expect(css).toMatch(/\.md-hr-view \{ position: relative; height: 32px; min-height: 32px; padding: 6px 12px; box-sizing: border-box; font-family: inherit; font-size: var\(--fs-xs\); line-height: 1;/)
-    const touch = css.slice(css.indexOf('@media (pointer: coarse)', css.indexOf('.md-hr-dev-note')))
+    const touch = css.slice(css.indexOf('@media (pointer: coarse)', css.indexOf('.md-hr-dev summary')))
     expect(touch).toMatch(/\.md-hr-view \{ height: 32px; min-height: 32px; padding: 6px 12px; \}/)
     // the visual size stays compact; an invisible pseudo-element keeps a 44px tall tap area
     expect(touch).toMatch(/\.md-hr-view::after \{ content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px;/)

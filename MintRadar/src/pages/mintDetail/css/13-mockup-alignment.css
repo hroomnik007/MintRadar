@@ -65,7 +65,6 @@
 .mint-detail .md-reliability-panel .rb-row-display { font-size: var(--fs-xs); color: var(--text3); }
 .mint-detail .md-reliability-panel .rb-row-score { font-size: var(--fs-sm); }
 
-.mint-detail .md-methods-table th[scope="col"] { color: var(--text2); font-size: var(--fs-xs); font-weight: 500; border-top: 0; padding-top: 0; }
 .mint-detail .unit-badge {
   display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px;
   border: 1px solid var(--border-strong); background: transparent; color: var(--text2);
@@ -266,16 +265,6 @@
 .md-reliability-panel { scroll-margin-top: calc(var(--nav-h, 64px) + 12px); }
 .md-reliability-panel .md-panel-title[tabindex="-1"]:focus { outline: none; }
 
-/* P3 (UI/UX review 2026-12-16): the one state warning at the top of the Overview, the operator's message quoted inside. */
-.mint-detail .md-state-alert { margin: 0 0 16px; }
-.md-state-quote { margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid color-mix(in srgb, var(--amber) 30%, transparent); }
-.md-state-quote-text { margin: 0; color: var(--text); font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
-.md-state-quote-cap { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: var(--fs-label); color: var(--text2); }
-.md-state-quote-cap .md-motd-dates { margin: 0; }
-.mint-detail .md-state-alert .md-mint-alert-title { display: block; }
-.mint-detail .md-state-alert .md-mint-alert-title::after { content: none; }
-.mint-detail .md-state-alert .md-mint-alert-text { display: block; margin-top: 4px; color: var(--text2); }
-
 /* P4 (UI/UX review 2026-12-16): contact values are white mono data; copper and underlined only when they lead somewhere
    (npub → njump, Twitter → profile); the copy buttons are 32px (44px band on touch, 10-sources-fees-changes.css). */
 .mint-detail .md-contact-val { font-family: var(--font-mono); color: var(--text); }
@@ -301,7 +290,6 @@
 }
 .mint-detail .md-hr-row .md-hr-view:hover { color: var(--action-ink); background: none; }
 .mint-detail .md-hr-row .md-info-label { display: inline-flex; align-items: center; gap: 6px; }
-.mint-detail .md-hr-dev-body .md-hr-link { margin: 0 0 8px; display: inline-block; text-align: left; }
 @media (pointer: coarse) { .mint-detail .md-hr-row .md-hr-view { position: relative; } .mint-detail .md-hr-row .md-hr-view::before { content: ''; position: absolute; inset: -12px -6px; } }
 
 /* NU1 (owner-approved review 2026-12-16): What works first, the tracked NUTs as chips, descriptions behind a disclosure. */
