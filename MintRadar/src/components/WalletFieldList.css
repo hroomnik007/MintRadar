@@ -1,0 +1,48 @@
+/* The searchable field list of /for-wallets. Rows are native <details>; the segmented control is .wg-seg of the builder. */
+.wf-bar { display: flex; flex-wrap: wrap; gap: 10px; }
+.wf-search {
+  display: flex; flex: 1 1 260px; align-items: center; gap: 8px; min-width: 0; height: 44px; padding: 0 12px;
+  background: var(--bg); border: 1px solid var(--field-border); border-radius: 8px; color: var(--text3);
+}
+.wf-search input { flex: 1; min-width: 0; padding: 0; background: none; border: 0; font-family: var(--sans); font-size: var(--fs-md); }
+.wf-search input:focus-visible { outline: none; }
+.wf-search:focus-within { outline: 2px solid var(--action); outline-offset: 2px; }
+.wf-search input::-webkit-search-cancel-button { filter: grayscale(1) brightness(1.6); }
+.wf .wf-views { height: 44px; }
+.about-text .wf-count { margin: 0; color: var(--text2); font-size: var(--fs-sm); }
+.about-text .wf-count:not(:empty) { margin-top: 14px; }
+.wf-group .doc-h3 { margin-top: 24px; }
+.wf-row { border-top: 1px solid var(--border); }
+.wf-row:last-child { border-bottom: 1px solid var(--border); }
+.wf-row > summary {
+  display: grid; grid-template-columns: 250px minmax(0, 1fr) 16px; gap: 2px 16px; min-height: 44px; padding: 11px 12px;
+  color: var(--text2); font-size: var(--fs-sm); line-height: 1.5; cursor: pointer; list-style: none;
+  scroll-margin-top: calc(var(--about-scroll-offset) + 8px);
+}
+.wf-row > summary::-webkit-details-marker { display: none; }
+.wf-row > summary:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; border-radius: 4px; }
+.wf-row[open] { background: var(--surface); }
+.wf-row .disclosure-chev { margin-top: 3px; color: var(--text3); }
+.wf-row[open] > summary > .disclosure-chev { transform: rotate(180deg); }
+.wf-name code { overflow-wrap: anywhere; }
+.wf small { color: var(--text3); font-size: var(--fs-label); }
+.wf-name small, .wf-hits { display: block; }
+.about-text .wf-include { padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: 5px; color: var(--text2); font-size: var(--fs-label); white-space: nowrap; }
+.wf-body { padding: 0 44px 6px 278px; font-size: var(--fs-sm); line-height: 1.55; }
+.about-text .wf-body p { margin-bottom: 10px; }
+.wf-body dl { margin: 0 0 10px; }
+.wf-body dl > div { padding: 8px 0; border-top: 1px solid var(--border); }
+.wf-body dd { margin: 2px 0 0; }
+@media (hover: hover) { .wf-row > summary:hover { background: var(--surface); } }
+@media (max-width: 900px) {
+  .wf-row > summary { grid-template-columns: minmax(0, 1fr) 16px; padding-inline: 4px; }
+  .wf-row[open] > summary { padding-inline: 12px; }
+  .wf-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+  .wf-text { grid-row: 2; }
+  .wf-row .disclosure-chev { grid-column: 2; grid-row: 1; }
+  .wf-body { padding: 0 12px 6px; }
+  .wf-views { flex: 1 1 100%; }
+}
+@media (max-width: 640px) {
+  .about-page .doc-toc ~ .about-text .wf-row > summary { scroll-margin-top: calc(var(--about-scroll-offset) + 76px); }
+}

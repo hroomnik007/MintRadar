@@ -3,7 +3,7 @@ import { installApiMocks, mockRelays } from './fixtures/mocks'
 import { DOC_WIDTHS, recordHosts, expectNoHorizontalOverflow, expectBoxesInsideViewport } from './fixtures/docPage'
 import { WALLET_API_BASE, WALLET_EXAMPLES } from '../src/constants/forWalletsPage'
 
-// /for-wallets "Build a request" (components/WalletRequestBuilder.tsx): state only, no storage, no request.
+// /for-wallets "Build a request" (components/WalletRequestBuilder.tsx): state only, no storage, a request only on Run.
 
 const BARE = `${WALLET_API_BASE}/wallets/mints`
 const builder = (page: Page) => page.locator('.wg-builder')
@@ -20,21 +20,25 @@ async function open(page: Page, width = 1440): Promise<void> {
   await page.setViewportSize({ width, height: 900 })
   await page.goto('/for-wallets#request-builder')
   await expect(page.getByRole('heading', { level: 2, name: 'Build a request' })).toBeVisible()
+  await builder(page).getByRole('button', { name: 'Reset' }).click() // the form opens with the first starting point
 }
+const showTab = (page: Page, name: string) => builder(page).getByRole('tab', { name, exact: true }).click()
 
 async function selectEverything(page: Page): Promise<void> {
   if ((await moreBtn(page).getAttribute('aria-expanded')) === 'false') await moreBtn(page).click()
-  for (const c of await builder(page).locator('.wg-chip input[type=checkbox]').all()) await c.check({ force: true })
+  for (const c of await builder(page).locator('.wg-chip input[type=checkbox]').all()) {
+    await c.evaluate(el => el.scrollIntoView({ block: 'center' })) // not under the bar that stays at the bottom on phones
+    await c.check({ force: true })
+  }
   for (const c of await builder(page).locator('.wg-check input[type=checkbox]').all()) await c.check()
   await builder(page).getByRole('radio', { name: 'SAT' }).check({ force: true })
 }
 
 test.describe('Request builder on /for-wallets', () => {
-  test('sits between Quick start and Polling and caching, with one h2 and no new h1', async ({ page }) => {
+  test('sits right after Quick start, with one h2 and no new h1', async ({ page }) => {
     await open(page)
     const ids = await page.locator('h2[id]').evaluateAll(els => els.map(e => e.id))
     expect(ids.indexOf('request-builder')).toBe(ids.indexOf('quick-start') + 1)
-    expect(ids.indexOf('polling')).toBe(ids.indexOf('request-builder') + 1)
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(builder(page).getByRole('heading')).toHaveCount(0)
     await expect(curlPre(page)).toHaveText(`curl -s "${BARE}"`)
@@ -54,10 +58,11 @@ test.describe('Request builder on /for-wallets', () => {
       await expectBoxesInsideViewport(page, '.wg-builder, .wg-builder .doc-code', width)
       const m = await page.locator('.wg-builder .doc-code-pre').evaluateAll(els => els.map(e => getComputedStyle(e).overflowX))
       expect(m).toEqual(['auto', 'auto'])
+      await expect(builder(page).getByRole('button', { name: 'Run', exact: true })).toHaveCount(1) // beside the request, or in the bar on phones
     })
   }
 
-  test('Max results has no spin buttons, the slider is accent green, hints are visible; no Other unit', async ({ page }) => {
+  test('Max results has no spin buttons, the slider has no box around it, hints are visible; no Other unit', async ({ page }) => {
     await open(page)
     await moreBtn(page).click()
     await expect(builder(page).getByLabel(/Other unit/)).toHaveCount(0)
@@ -71,6 +76,7 @@ test.describe('Request builder on /for-wallets', () => {
     const range = builder(page).getByLabel(/Minimum score/)
     await range.fill('40')
     expect(await range.evaluate(el => (el as HTMLElement).style.getPropertyValue('--wg-fill'))).toBe('40%')
+    expect(await range.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('0px')
     expect((await range.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await page.keyboard.press('Tab')
     await page.keyboard.press('Shift+Tab')
@@ -111,6 +117,7 @@ test.describe('Request builder on /for-wallets', () => {
     await expect(moreBtn(page)).toContainText('(1 set)')
     await expect(curlPre(page)).toContainText('includeOffline=true')
     await builder(page).getByLabel(/^Max results/).fill('500')
+    await expect(builder(page).getByText('A field with an error is left out of the request.')).toBeVisible()
     await expect(builder(page).getByText(/limit must be an integer from 1 to 200/)).toBeVisible()
     await expect(curlPre(page)).not.toContainText('limit=')
     await builder(page).getByRole('button', { name: 'Reset' }).click()
@@ -123,7 +130,8 @@ test.describe('Request builder on /for-wallets', () => {
     await open(page)
     await builder(page).getByRole('radio', { name: 'USD' }).check({ force: true })
     await builder(page).getByLabel(/Minimum score/).fill('55')
-    for (const [title, pre] of [['Request builder: curl', curlPre(page)], ['Request builder: fetch', fetchPre(page)]] as const) {
+    for (const [tab, title, pre] of [['curl', 'Request builder: curl', curlPre(page)], ['JavaScript', 'Request builder: fetch', fetchPre(page)]] as const) {
+      await showTab(page, tab)
       const shown = (await pre.textContent())!
       expect(shown).toContain('unit=usd&minScore=55')
       const button = page.getByRole('button', { name: `Copy: ${title}` })
@@ -164,7 +172,7 @@ test.describe('Request builder on /for-wallets', () => {
     })
   }
 
-  test('the Pretty-print checkbox is reachable by keyboard between the curl block and the fetch block', async ({ page }) => {
+  test('the Pretty-print checkbox is reachable by keyboard after the curl block', async ({ page }) => {
     await open(page)
     const copyCurl = page.getByRole('button', { name: 'Copy: Request builder: curl' })
     await copyCurl.focus()
@@ -178,12 +186,12 @@ test.describe('Request builder on /for-wallets', () => {
     await expect(box).toBeChecked()
     await expect(curlPre(page)).toHaveText(`curl -s "${BARE}" | jq .`)
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('button', { name: 'Copy: Request builder: fetch' })).toBeFocused()
+    await expect(builder(page).getByRole('link', { name: 'How often to fetch' })).toBeFocused()
   })
 
   test('Tab order follows the visual order of the form', async ({ page }) => {
     await open(page)
-    // Start on the first control (the Unit group) and record every stop until the Reset button.
+    // Start on the first control (the Unit group) and record every stop until the link after the code.
     await builder(page).getByRole('radio', { name: 'Any' }).first().focus()
     const name = () => page.evaluate(() => {
       const el = document.activeElement as HTMLInputElement & HTMLElement
@@ -191,14 +199,14 @@ test.describe('Request builder on /for-wallets', () => {
       return `${el.tagName.toLowerCase()}|${el.type ?? ''}|${label.trim().replace(/\s+/g, ' ')}`
     })
     const seen = [await name()]
-    for (let i = 0; i < 60 && !/Reset$/.test(seen[seen.length - 1]!); i++) {
+    for (let i = 0; i < 60 && !/How often to fetch$/.test(seen[seen.length - 1]!); i++) {
       await page.keyboard.press('Tab')
       seen.push(await name())
     }
     const at = (re: RegExp) => seen.findIndex(s => re.test(s))
-    const order = [/^input\|radio\|Any/, /^input\|range\|Minimum score/, /^input\|checkbox\|NUT-04/, /^input\|checkbox\|NUT-29/,
-      /^input\|radio\|(Any|bolt11)/, /^input\|number\|Max results/, /^button\|.*More options/, /^button\|.*Copy: Request builder: curl/,
-      /^pre\|/, /^button\|.*Copy: Request builder: fetch/, /^button\|.*Reset$/]
+    const order = [/^input\|radio\|Any/, /^input\|range\|Minimum score/, /^input\|checkbox\|04 Mint/, /^input\|checkbox\|29 Batched/,
+      /^input\|radio\|(Any|bolt11)/, /^input\|checkbox\|Offline/, /^button\|.*More options/, /^button\|.*Reset$/, /^button\|.*Run$/,
+      /^button\|.*Copy URL: the request/, /^button\|.*curl$/, /^button\|.*Copy: Request builder: curl/, /^pre\|/, /^input\|checkbox\|Pretty-print/, /^a\|/]
     let last = -1
     for (const re of order) {
       const from = seen.findIndex((x, k) => k > last && re.test(x))
@@ -206,10 +214,10 @@ test.describe('Request builder on /for-wallets', () => {
       last = from
     }
     expect(at(/More options/)).toBeLessThan(at(/Reset$/))
-    // The form fields come before the output and the focus ring is the keyboard one.
+    // The focus ring is the keyboard one.
     expect(await page.evaluate(() => document.activeElement!.matches(':focus-visible'))).toBe(true)
-    // A collapsed panel adds no tab stops: nothing between More options and the first Copy button.
-    expect(seen.slice(at(/More options/) + 1, at(/Copy: Request builder: curl/))).toEqual([])
+    // A collapsed panel adds no tab stops: nothing between More options and Reset.
+    expect(seen.slice(at(/More options/) + 1, at(/Reset$/))).toEqual([])
   })
 
   test('no request leaves the app and none goes to the API; nothing is stored', async ({ page }) => {
@@ -241,4 +249,28 @@ test.describe('Request builder on /for-wallets', () => {
     const snippets = [await curlPre(page).textContent(), await fetchPre(page).textContent()].join('\n')
     expect(snippets).not.toMatch(/\bundefined\b|\bNaN\b/)
   })
+
+  for (const width of [390, 1440]) {
+    test(`Run sends the built request once and shows the answer at ${width}px`, async ({ page }) => {
+      const asked: string[] = []
+      await page.route('**/api/v1/wallets/mints**', r => {
+        asked.push(new URL(r.request().url()).pathname + new URL(r.request().url()).search)
+        return r.fulfill({ json: { methodology: 19, count: 8, total: 8, truncated: false, mints: Array.from({ length: 8 }, (_, i) => ({ url: `https://m${i}.example`, name: `Mint ${i}`, status: 'online', score: 95 - i, uptime30dPct: 100 })) } })
+      })
+      await open(page, width)
+      await builder(page).getByRole('button', { name: 'For Nutzaps' }).click()
+      const run = builder(page).getByRole('button', { name: 'Run', exact: true })
+      await expect(run).toBeInViewport()
+      expect(asked).toEqual([])
+      await run.click()
+      await expect(builder(page).getByRole('tab', { name: 'Result · 8' })).toHaveAttribute('aria-selected', 'true')
+      expect(asked).toEqual(['/api/v1/wallets/mints?unit=sat&nuts=11,12'])
+      await expect(builder(page).getByText('Mint 0', { exact: true })).toBeInViewport()
+      await expect(builder(page).getByText('3 more in the answer')).toBeVisible()
+      await expectNoHorizontalOverflow(page, `builder with a result ${width}px`)
+      await showTab(page, 'JSON')
+      await expect(builder(page).getByText('Shortened to the first of 8 mints.')).toBeVisible()
+      await expectNoHorizontalOverflow(page, `builder with JSON ${width}px`)
+    })
+  }
 })

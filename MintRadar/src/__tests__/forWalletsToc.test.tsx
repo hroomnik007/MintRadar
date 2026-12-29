@@ -43,10 +43,9 @@ describe('For wallets table of contents', () => {
       const heading = container.querySelector(`h2#${id}`)!
       if (!heading.closest('summary')) expect(heading.getAttribute('tabindex')).toBe('-1')
     }
-    expect(ids).toEqual(expect.arrayContaining(['quick-start', 'polling', 'errors', 'stability', 'signed-health-assertions', 'ux', 'links']))
-    // the request builder sits right after Quick start and before Polling and caching
-    expect(h2.indexOf('request-builder')).toBe(h2.indexOf('quick-start') + 1)
-    expect(h2.indexOf('polling')).toBe(h2.indexOf('request-builder') + 1)
+    expect(ids).toEqual(['quick-start', 'request-builder', 'ux', 'response', 'errors', 'stability', 'signed-health-assertions', 'mcp', 'links'])
+    // ids of sections that became sub-headings still exist, so old links work
+    for (const id of ['polling', 'cors-and-limits', 'filters']) expect(container.querySelector(`h3#${id}`), id).not.toBeNull()
     expect(within(nav()).getByRole('link', { name: 'Build a request' }).getAttribute('href')).toBe('/for-wallets#request-builder')
   })
 
@@ -66,27 +65,27 @@ describe('For wallets table of contents', () => {
 
   it('a click opens a folded section, scrolls smoothly to the heading, focuses its row, sets the hash and marks the link', () => {
     renderPage()
-    const link = within(nav()).getByRole('link', { name: 'Errors' })
+    const link = within(nav()).getByRole('link', { name: 'AI agents (MCP)' })
     fireEvent.click(link)
-    expect(scrolls).toEqual([{ id: 'errors', behavior: 'smooth' }])
-    expect(document.activeElement).toBe(document.getElementById('errors')!.closest('summary'))
-    expect([...document.querySelectorAll<HTMLDetailsElement>('details.doc-fold')].filter(d => d.open).map(d => d.querySelector('h2')!.id)).toEqual(['errors'])
-    expect(currentHash).toBe('#errors')
+    expect(scrolls).toEqual([{ id: 'mcp', behavior: 'smooth' }])
+    expect(document.activeElement).toBe(document.getElementById('mcp')!.closest('summary'))
+    expect([...document.querySelectorAll<HTMLDetailsElement>('details.doc-fold')].filter(d => d.open).map(d => d.querySelector('h2')!.id)).toEqual(['mcp'])
+    expect(currentHash).toBe('#mcp')
     expect(link.getAttribute('aria-current')).toBe('location')
     expect(within(nav()).getAllByRole('link').filter(a => a.hasAttribute('aria-current'))).toHaveLength(1)
-    expect(within(nav()).getByRole('button').textContent).toContain('Errors')
+    expect(within(nav()).getByRole('button').textContent).toContain('AI agents (MCP)')
   })
 
   it('reduced motion: the jump is instant', () => {
     reduced = true
     renderPage()
-    fireEvent.click(within(nav()).getByRole('link', { name: 'Stability' }))
+    fireEvent.click(within(nav()).getByRole('link', { name: 'What changed' }))
     expect(scrolls.at(-1)).toEqual({ id: 'stability', behavior: 'auto' })
   })
 
   it('new-tab clicks are left to the browser', () => {
     renderPage()
-    const link = within(nav()).getByRole('link', { name: 'Filters' })
+    const link = within(nav()).getByRole('link', { name: 'Fields' })
     const ev = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })
     link.dispatchEvent(ev)
     expect(scrolls).toHaveLength(0)

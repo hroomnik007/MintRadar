@@ -52,12 +52,12 @@ test.describe('For wallets table of contents', () => {
     // The fold button is a phone-only control.
     await expect(page.locator('.doc-toc-toggle')).toBeHidden()
 
-    const link = toc(page).getByRole('link', { name: 'Errors' })
+    const link = toc(page).getByRole('link', { name: 'AI agents (MCP)' })
     await link.click()
-    await expect(page).toHaveURL(/#errors$/)
+    await expect(page).toHaveURL(/#mcp$/)
     await expect(link).toHaveAttribute('aria-current', 'location')
     await expect(toc(page).locator('a[aria-current]')).toHaveCount(1)
-    await expectHeadingClear(page, 'errors')
+    await expectHeadingClear(page, 'mcp')
   })
 
   test('mobile 390: the list folds behind "On this page"; open, jump, Escape', async ({ page }) => {
@@ -80,11 +80,11 @@ test.describe('For wallets table of contents', () => {
 
     await toggle.click()
     await expectLinksMatchHeadings(page)
-    await list.getByRole('link', { name: 'Filters' }).click()
-    await expect(page).toHaveURL(/#filters$/)
+    await list.getByRole('link', { name: 'Fields' }).click()
+    await expect(page).toHaveURL(/#response$/)
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await expect(toggle).toContainText('Filters')
-    await expectHeadingClear(page, 'filters')
+    await expect(toggle).toContainText('Fields')
+    await expectHeadingClear(page, 'response')
 
     const sw = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(sw).toBeLessThanOrEqual(391)
@@ -94,31 +94,36 @@ test.describe('For wallets table of contents', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/for-wallets')
-    await toc(page).getByRole('link', { name: 'Stability' }).click()
+    await toc(page).getByRole('link', { name: 'What changed' }).click()
     const top = await page.locator('h2#stability').evaluate(el => el.getBoundingClientRect().top)
     expect(top).toBeGreaterThanOrEqual(0)
     expect(top).toBeLessThan(200)
   })
 
-  for (const [width, max] of [[1280, 8500], [390, 11000]] as const) {
-    test(`${width}px: Response, Filters, Errors and Stability are folded; a direct link opens only its own`, async ({ page }) => {
+  for (const [width, max] of [[1280, 7500], [390, 10500]] as const) {
+    test(`${width}px: Nostr, MCP and Docs are folded; a direct link opens only its own`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/for-wallets')
-      await expect(page.locator('details.doc-fold')).toHaveCount(4)
+      await expect(page.locator('details.doc-fold')).toHaveCount(3)
       await expect(page.locator('details.doc-fold[open]')).toHaveCount(0)
       await expect(page.getByTestId('request-privacy')).toBeVisible() // a privacy note is never folded away
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(max)
+      await expect(page.getByTestId('recommend-deprecation')).toBeVisible() // a coming removal is never folded away either
+      await page.locator('summary', { hasText: 'Signed health assertions' }).click()
       // The text of the early-version note runs as text: it was laid out as 14 columns once.
       const note = (await page.getByTestId('early-version-notice').boundingBox())!
       expect(note.height).toBeLessThan(width === 390 ? 330 : 160)
-      await page.locator('summary', { hasText: 'What changed and when' }).click()
-      await expect(page.getByTestId('recommend-deprecation')).toBeVisible()
 
       await page.goto('/')
-      await page.goto('/for-wallets#errors')
+      await page.goto('/for-wallets#mcp')
       await expect(page.locator('details.doc-fold[open]')).toHaveCount(1)
-      await expect(page.locator('tr[data-code]').first()).toBeVisible()
-      await expectHeadingClear(page, 'errors')
+      await expect(page.getByTestId('mcp-tools')).toBeVisible()
+      await expectHeadingClear(page, 'mcp')
+
+      // An id that was a section of its own before 2026-12-29 still works.
+      await page.goto('/')
+      await page.goto('/for-wallets#filters')
+      await expect(page.locator('tr[data-param]').first()).toBeVisible()
     })
   }
 

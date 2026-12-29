@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, fireEvent, screen, waitFor } from '@testing-library/react'
+import { render, fireEvent, screen, waitFor, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ForWallets from '@/pages/ForWallets'
 import {
@@ -12,7 +12,7 @@ import {
 } from '@/utils/walletFields'
 import {
   WALLET_EXAMPLES, WALLET_API_FACTS as F, WALLET_API_BASE, EXAMPLE_MINT_URL, EXAMPLE_POLL_MINUTES,
-  DOCS_API_URL, DOCS_OPENAPI_URL,
+  DOCS_API_URL, DOCS_OPENAPI_URL, LIST_ANSWER, ONE_ANSWER, WALLET_API_CHANGES,
 } from '@/constants/forWalletsPage'
 import { METHODOLOGY_PAGE } from '@/constants/methodologyPage'
 import {
@@ -20,6 +20,7 @@ import {
   WALLET_LIST_DEFAULT_LIMIT, WALLET_LIST_MAX_LIMIT, WALLET_MINT_FIELDS as beMintFields, WALLET_QUERY_PARAMS as beParams,
   type KnownMintLike, type WalletExtra,
 } from '../../backend/src/walletApi'
+import { FIELD_GROUPS, KEY_FIELD_TEXT, TOP_FIELDS, includeOf, meaningOf, shortMeaning } from '@/utils/walletFieldGroups'
 import { KNOWN_MINTS_REFRESH_INTERVAL } from '../../backend/src/knownMintsCache'
 import { RECOMMEND_DEPRECATION } from '../../backend/src/deprecation'
 import { HEALTH_RECORD_READ_CODE, HEALTH_RECORD_READ_TEXT, HEALTH_RECORD_READ_TITLE } from '@/constants/healthAssertionPage'
@@ -328,7 +329,7 @@ describe('the rendered page', () => {
     const levels = Array.from(c.querySelectorAll('h1,h2,h3,h4')).map(h => Number(h.tagName[1]))
     levels.forEach((l, i) => { if (i > 0) expect(l, `heading ${i}`).toBeLessThanOrEqual(levels[i - 1]! + 1) })
     const rows = (attr: string) => Array.from(c.querySelectorAll(`[${attr}]`)).map(r => r.getAttribute(attr))
-    expect(rows('data-field')).toEqual([...WALLET_ENVELOPE_FIELDS, ...WALLET_MINT_FIELDS].map(f => f.name))
+    expect(rows('data-field').sort()).toEqual([...WALLET_ENVELOPE_FIELDS, ...WALLET_MINT_FIELDS].map(f => f.name).sort())
     expect(rows('data-param')).toEqual(WALLET_QUERY_PARAMS.map(p => p.name))
     expect(rows('data-code')).toEqual(WALLET_ERRORS.map(e => e.code))
   })
@@ -364,13 +365,21 @@ describe('the rendered page', () => {
     const c = renderPage()
     const buttons = Array.from(c.querySelectorAll<HTMLButtonElement>('.doc-copy-btn'))
     const blocks = Array.from(c.querySelectorAll('.doc-code-pre code')).map(b => b.textContent)
-    expect(buttons.length).toBe(WALLET_EXAMPLES.length + 2 + 1 + 7) // the examples, the 2 blocks of the request builder (curl, fetch), the error body and the 7 blocks of the signed assertions section (npub, hex, 2 filters, the record-from-the-API example, install, snippet)
+    // the examples and the two answers, the 2 blocks of the request builder (curl, fetch), the error body, the MCP address and the 7 blocks of the
+    // signed assertions section (npub, hex, 2 filters, the record-from-the-API example, install, snippet)
+    expect(blocks).toHaveLength(WALLET_EXAMPLES.length + 2 + 2 + 1 + 1 + 7)
+    // one button per box: a box with tabs copies the open one; the base URL and "Copy URL" have no box
+    expect(buttons).toHaveLength(c.querySelectorAll('.doc-code').length + 2)
     expect(blocks).toContain(HEALTH_RECORD_READ_CODE)
-    expect(blocks).toHaveLength(buttons.length)
     for (const ex of WALLET_EXAMPLES) expect(blocks).toContain(ex.code)
-    fireEvent.click(buttons[1]!)
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(blocks[1]))
-    await waitFor(() => expect(buttons[1]!.textContent).toBe('Copied'))
+    const box = c.querySelector('.doc-tabs')!
+    const copy = () => box.querySelector<HTMLButtonElement>('.doc-copy-btn')!
+    fireEvent.click(copy())
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(WALLET_EXAMPLES.find(e => e.id === 'list-curl')!.code))
+    fireEvent.click(box.querySelectorAll('[role="tab"]')[1]!)
+    fireEvent.click(copy())
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(WALLET_EXAMPLES.find(e => e.id === 'list-fetch')!.code))
+    await waitFor(() => expect(copy().textContent).toBe('Copied'))
     expect(screen.getAllByRole('status').some(s => s.textContent === 'Copied to the clipboard')).toBe(true)
   })
 
@@ -395,7 +404,7 @@ describe('page text added with the 2026-10-20 wallet additions', () => {
       'hasOnion', 'authRequired', 'sample', 'auditNeutralReason', 'keysets', 'keysetsCheckedAt', 'methods', 'scoreBreakdown', 'Deprecation', 'Sunset', 'Link']) {
       expect(additions, name).toContain(name)
     }
-    expect(text).toContain('what the score used at its last computation')
+    expect(text).toContain('What the score used at its last computation')
   })
 
   it('names scoreStale, says the score of a mint that is not online is the last measured one, and dates the addition', () => {
@@ -414,3 +423,57 @@ describe('page text added with the 2026-10-20 wallet additions', () => {
   })
 })
 
+describe('the field list', () => {
+  afterEach(() => { cleanup() })
+  const page = (path = '/for-wallets') => render(<MemoryRouter initialEntries={[path]}><ForWallets /></MemoryRouter>).container
+  const shown = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('details.wf-row')].filter(r => !r.hidden).map(r => r.dataset['field'])
+
+  it('every field of the mint object is in exactly one group and has a short line', () => {
+    expect(FIELD_GROUPS.flatMap(g => g.fields).sort()).toEqual(TOP_FIELDS.map(f => f.name).sort())
+    for (const n of Object.keys(KEY_FIELD_TEXT)) expect(TOP_FIELDS.some(f => f.name === n), n).toBe(true)
+    for (const f of TOP_FIELDS) {
+      expect(shortMeaning(f).length, f.name).toBeGreaterThan(10)
+      expect(meaningOf(f), f.name).not.toMatch(/^Only with/)
+      expect(includeOf(f) !== null, f.name).toBe(f.meaning.startsWith('Only with include='))
+    }
+  })
+
+  it('starts with the key fields; the views and the search only hide rows', () => {
+    const c = page()
+    expect(shown(c).sort()).toEqual(Object.keys(KEY_FIELD_TEXT).sort())
+    fireEvent.click(screen.getByRole('radio', { name: /^On request/ }))
+    expect(shown(c).sort()).toEqual(TOP_FIELDS.filter(f => includeOf(f)).map(f => f.name).sort())
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the fields' }), { target: { value: 'swaps7d' } })
+    expect(shown(c)).toEqual(expect.arrayContaining(['sample', 'audit']))
+    expect(c.querySelector('[data-field="audit"] .wf-hits')?.textContent).toBe('Inside: audit.swaps7d')
+    expect(c.querySelector('.wf-count')?.textContent).toMatch(/^\d+ fields mention “swaps7d”$/)
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the fields' }), { target: { value: 'zzzz' } })
+    expect(shown(c)).toEqual([])
+    expect(c.querySelector('.wf-count')?.textContent).toBe('0 fields mention “zzzz”')
+  })
+
+  it('a link to a field that is not among the first ones shows its row', () => {
+    expect(shown(page('/for-wallets#field-latency24h'))).toContain('latency24h')
+  })
+})
+
+describe('answers and the change list', () => {
+  it('the shortened answers hold only documented fields', () => {
+    const parse = (t: string) => JSON.parse(t.replace(/^\s*\/\/ .*$/gm, '')) as Record<string, unknown>
+    const list = parse(LIST_ANSWER), one = parse(ONE_ANSWER)
+    const envelope = WALLET_ENVELOPE_FIELDS.map(f => f.name), fields = WALLET_MINT_FIELDS.map(f => f.name)
+    for (const k of [...Object.keys(list), ...Object.keys(one)]) expect(envelope, k).toContain(k)
+    for (const m of [(list['mints'] as object[])[0]!, one['mint'] as object]) for (const k of Object.keys(m)) expect(fields, k).toContain(k)
+  })
+
+  it('is newest first, names real fields, and has every date on which the field table says something was added or changed', () => {
+    const dates = WALLET_API_CHANGES.map(c => c.date)
+    expect(dates).toEqual([...dates].sort().reverse())
+    const names = [...WALLET_MINT_FIELDS, ...WALLET_QUERY_PARAMS].map(f => f.name)
+    for (const c of WALLET_API_CHANGES) {
+      for (const [, code] of c.text.matchAll(/`([^`]+)`/g)) if (!code!.startsWith('include=') && !['idVersion', 'v3'].includes(code!)) expect(names, code).toContain(code)
+    }
+    const quoted = WALLET_MINT_FIELDS.flatMap(f => [...f.meaning.matchAll(/(?:added|since|before) (\d{4}-\d{2}-\d{2})/g)].map(x => x[1]!)).filter(d => d > '2026-11-11')
+    for (const d of quoted) expect(dates, d).toContain(d)
+  })
+})

@@ -126,7 +126,7 @@ test.describe('code blocks (/for-wallets)', () => {
     expect(n, 'the page has code blocks').toBeGreaterThanOrEqual(8)
     for (let i = 0; i < n; i++) {
       const block = blocks.nth(i)
-      const shown = (await block.locator('pre code').textContent()) ?? ''
+      const shown = (await block.locator('pre:visible code').textContent()) ?? '' // a box with tabs: the open one
       const button = block.locator('button.doc-copy-btn')
       await expect(button).toHaveText('Copy')
       await button.click()
@@ -139,6 +139,7 @@ test.describe('code blocks (/for-wallets)', () => {
 
   test('the npub block shows and copies the npub of the attestation key, the hex block the key itself', async ({ page }) => {
     await page.goto('/for-wallets')
+    await openFolded(page)
     expect(ATTESTATION_NPUB).toBe(nip19.npubEncode(ATTESTATION_PUBKEY_HEX))
     for (const [title, expected] of [
       ['MintRadar Health public key (npub)', nip19.npubEncode(ATTESTATION_PUBKEY_HEX)],
@@ -155,8 +156,8 @@ test.describe('code blocks (/for-wallets)', () => {
 
   test('the curl example copies the text of its block', async ({ page }) => {
     await page.goto('/for-wallets')
-    const block = page.locator('.doc-code', { has: page.locator('.doc-code-head span', { hasText: /^curl$/ }) }).first()
-    const shown = (await block.locator('pre code').textContent()) ?? ''
+    const block = page.locator('.doc-code', { has: page.getByRole('tab', { name: 'curl', exact: true }) }).first()
+    const shown = (await block.locator('pre:visible code').textContent()) ?? ''
     expect(shown).toMatch(/^curl /)
     await block.locator('button.doc-copy-btn').click()
     expect(await clipboard(page)).toBe(shown)

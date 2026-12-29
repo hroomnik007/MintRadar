@@ -10,7 +10,7 @@ import { PAGE_META } from '../src/utils/pageMeta'
 import { HEALTH_ASSERTION_TAGS, ATTESTATION_RELAYS_PUBLIC } from '../src/utils/healthAssertionConstants'
 import { VERIFY_HEALTH_SNIPPET } from '../src/constants/verifyHealthSnippet'
 
-// /for-wallets: quick start for wallet developers (pages/ForWallets.tsx), a static page.
+// /for-wallets: quick start for wallet developers (pages/ForWallets.tsx), a static page: only Run of the request builder sends a request.
 
 test.beforeEach(async ({ page }) => {
   await mockRelays(page)
@@ -22,7 +22,7 @@ test.describe('For wallets page', () => {
     await page.goto('/for-wallets')
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 1, name: 'MintRadar for wallets' })).toBeVisible()
-    for (const name of ['Quick start', 'Build a request', 'Polling and caching', 'CORS and limits', 'Response', 'Filters', 'Errors', 'Stability', 'Suggested UX', 'Signed health assertions on Nostr (early version)', 'Docs and contact']) {
+    for (const name of ['Quick start', 'Build a request', 'Show it in your wallet', 'Fields', 'Limits and errors', 'What changed', 'Signed health assertions on Nostr (early version)', 'AI agents (MCP)', 'Docs and contact']) {
       await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
     }
     await expect(page.getByRole('note').first()).toContainText('Operational health signal, not solvency, not a recommendation to deposit funds')
@@ -55,7 +55,7 @@ test.describe('For wallets page', () => {
   test('a long code line scrolls inside its block and does not widen the page', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 })
     await page.goto('/for-wallets')
-    const pre = page.locator('pre.doc-code-pre[aria-label="Polling with ETag and If-None-Match (fetch)"]')
+    const pre = page.locator('pre.doc-code-pre[aria-label="Keep the list fresh (fetch)"]')
     await expect(pre).toBeVisible()
     const before = await page.evaluate(() => document.documentElement.scrollWidth)
     const m = await pre.evaluate(el => { const e = el as HTMLElement; e.scrollLeft = 80; return { sw: e.scrollWidth, cw: e.clientWidth, left: e.scrollLeft, overflowX: getComputedStyle(e).overflowX } })
@@ -69,20 +69,19 @@ test.describe('For wallets page', () => {
   test('the field table lists every key of the mapper, parameters and error codes', async ({ page }) => {
     await page.goto('/for-wallets')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const rows = await page.locator('tr[data-field]').evaluateAll(els => els.map(e => e.getAttribute('data-field')))
+    const rows = await page.locator('[data-field]').evaluateAll(els => els.map(e => e.getAttribute('data-field')))
     for (const f of WALLET_MINT_FIELDS) expect(rows, f.name).toContain(f.name)
     await expect(page.locator('tr[data-param]')).toHaveCount(WALLET_QUERY_PARAMS.length)
     await expect(page.locator('tr[data-code]')).toHaveCount(WALLET_ERRORS.length)
-    const row = page.locator('tr[data-field="score"]')
-    await expect(row).toContainText('integer 0 to 100')
-    await expect(row).toContainText('yes')
+    await expect(page.locator('details[data-field="score"]')).toContainText('integer 0 to 100 or null')
   })
 
   test('copy buttons put exactly the code on the clipboard', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.goto('/for-wallets')
     await openFolded(page) // the snippet is in the folded part of the section
-    for (const ex of WALLET_EXAMPLES.slice(0, 2)) {
+    for (const [i, ex] of WALLET_EXAMPLES.slice(0, 2).entries()) {
+      await page.getByRole('tablist', { name: 'Get the list' }).getByRole('tab').nth(i).click()
       const button = page.getByRole('button', { name: `Copy: ${ex.title}` })
       await button.click()
       await expect(button).toHaveText('Copied')
@@ -94,6 +93,7 @@ test.describe('For wallets page', () => {
     await page.goto('/for-wallets')
     await expectLinksValid(page)
     await expectExternalLinksSafe(page)
+    await openFolded(page)
     await expect(page.getByRole('link', { name: 'docs/API.md' })).toHaveAttribute('href', 'https://github.com/hroomnik007/MintRadar/blob/main/MintRadar/docs/API.md')
     await expect(page.getByRole('link', { name: 'docs/openapi/wallets-v1.yaml' })).toHaveAttribute('href', 'https://mintradar.org/docs/openapi/wallets-v1.yaml')
     await expect(page.getByRole('link', { name: 'Reliability Score methodology' })).toHaveAttribute('href', '/methodology')
@@ -113,7 +113,7 @@ test.describe('For wallets page', () => {
   test('keyboard: Tab reaches every link, copy button and scroll box in order with a visible focus indicator', async ({ page }) => {
     await page.goto('/for-wallets')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expectKeyboardOrder(page, '.wg-builder') // the builder's own Tab order: for-wallets-request-builder.spec.ts
+    await expectKeyboardOrder(page, '.wg-builder, .wf-bar, [role="tablist"]') // the builder's own Tab order: for-wallets-request-builder.spec.ts
   })
 
   test('the Methodology page links here', async ({ page }) => {
@@ -124,6 +124,28 @@ test.describe('For wallets page', () => {
   })
 })
 
+test.describe('Field list', () => {
+  for (const width of [320, 1440]) {
+    test(`search, views and the link to one field at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/for-wallets#field-latency24h')
+      const row = page.locator('details[data-field="latency24h"]')
+      await expect(row).toHaveAttribute('open', '') // a field outside the first view: the link shows and opens it
+      await expect(row.locator('summary')).toBeFocused()
+      const rows = page.locator('details.wf-row:visible')
+      const n = await rows.count()
+      await page.getByRole('searchbox', { name: 'Search the fields' }).fill('swaps7d')
+      await expect(row).toBeHidden()
+      await expect(page.locator('details[data-field="audit"]')).toContainText('Inside: audit.swaps7d')
+      await page.locator('details[data-field="audit"] > summary').click()
+      await expect(page.locator('dl [data-field="audit.swaps7d"]')).toBeVisible()
+      await expectNoHorizontalOverflow(page, `field list ${width}px`)
+      await page.getByRole('searchbox', { name: 'Search the fields' }).fill('')
+      await expect(rows).toHaveCount(n)
+    })
+  }
+})
+
 // The signed health assertions section (early version). The expected key is written out here on purpose: the page
 // derives the npub from the hex, this spec checks the result against the values the owner published.
 const EXPECTED_HEX = '2ddd7ce9833d2ed8a0bfaaf903cc71f65641f20d8f8142130163a625aa6b941c'
@@ -131,13 +153,13 @@ const EXPECTED_NPUB = 'npub19hwhe6vr85hd3g9l4tus8nr37etyrusd37q5yycpvwnzt2ntjswq
 const SECTION = '#signed-health-assertions'
 
 test.describe('Signed health assertions section', () => {
-  test('has its heading, anchor and table-of-contents entry, between Suggested UX and Docs and contact, with the early-version notice', async ({ page }) => {
+  test('has its heading, anchor and table-of-contents entry, between What changed and Docs and contact, with the early-version notice', async ({ page }) => {
     await page.goto('/for-wallets')
     const h2 = page.locator(`h2${SECTION}`)
     await expect(h2).toHaveText('Signed health assertions on Nostr (early version)')
     const ids = await page.locator('main h2').evaluateAll(els => els.map(e => e.id))
-    expect(ids.indexOf('ux')).toBe(ids.indexOf('stability') + 1)
-    expect(ids.indexOf('signed-health-assertions')).toBe(ids.indexOf('ux') + 1)
+    expect(ids.indexOf('signed-health-assertions')).toBe(ids.indexOf('stability') + 1)
+    await openFolded(page)
     await expect(page.locator(`.about-toc a[href$="${SECTION}"]`)).toHaveCount(1)
     const notice = page.getByTestId('early-version-notice')
     await expect(notice).toBeVisible()
@@ -222,13 +244,14 @@ test.describe('Signed health assertions section', () => {
   test('keyboard: the copy buttons and links of the section are reached in order with a visible focus', async ({ page }) => {
     await page.goto('/for-wallets')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expectKeyboardOrder(page, '.wg-builder')
+    await expectKeyboardOrder(page, '.wg-builder, .wf-bar, [role="tablist"]')
   })
 
   test('a link with the anchor scrolls the section under the navbar and focuses its heading', async ({ page }) => {
     await page.goto(`/for-wallets${SECTION}`)
     const h2 = page.locator(`h2${SECTION}`)
-    await expect(h2).toBeFocused()
+    await expect(page.locator('summary', { has: h2 })).toBeFocused() // the section is folded; its link opens it
+    await expect(page.getByTestId('early-version-notice')).toBeVisible()
     const top = await h2.evaluate(el => el.getBoundingClientRect().top)
     expect(top).toBeGreaterThanOrEqual(0)
     expect(top).toBeLessThan(260)

@@ -28,7 +28,7 @@ Every status below was checked against the code, the docs or the live site on 20
 | 2026-12-04 | The 28-day audit window of methodology 8 is full for the first time: `audit_cz_daily` rows are stored from 2026-11-13 and the long total adds four 7-day totals that do not overlap (today's row and the rows 7, 14 and 21 days older; `backend-api-and-data.md`, "audit_cz_daily"), so the first full four-span sum exists on 2026-11-13 + 21 days. Until then the window is shorter. |
 | Monthly (next about 2026-12-08) | Audit-part check: add a row to `scoring-and-probing.md`, "Monthly audit-part check" (first done 2026-11-08) |
 | 2027-01-01 | Check the year label of the 90-day trend. The rule is already built ("1 Jan 2027" on the first tick of a new year, `stats-dashboard-watchlist-ui.md`, "X axis rule"); only the look on the day is left to check. |
-| 2027-01-26 | Sunset of `/api/v1/mints/recommend`. The `Deprecation` and `Sunset: Tue, 26 Jan 2027` headers are live; on the day the route goes. |
+| 2027-01-26 | Sunset of `/api/v1/mints/recommend`. The `Deprecation` and `Sunset: Tue, 26 Jan 2027` headers are live. Nothing switches the route off by itself: before removing it, check the server log for callers outside the site; if there are any, keep it (Peťo, 2026-12-29, worried about wallets that depend on it). The page says it MAY stop working. |
 
 ## Done (verified 2026-11-08; rows from 2026-11-13 on checked 2026-11-16)
 

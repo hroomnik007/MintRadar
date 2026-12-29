@@ -112,7 +112,7 @@ test.describe('the operator rule is described as it works', () => {
     await mockRelays(page)
     await installApiMocks(page)
     await page.goto('/for-wallets')
-    const row = page.locator('tr', { hasText: 'reviews.operatorCount' })
+    const row = page.locator('dl [data-field="reviews.operatorCount"]')
     await expect(row).toContainText("Reviews from a key that is both listed as the mint's Nostr contact and the author of its NIP-87 announcement")
     await expect(page.locator('main')).not.toContainText("mint's own operator")
   })

@@ -90,25 +90,79 @@ if (res.status === 404) {
   },
   {
     id: 'poll-fetch',
-    title: 'Polling with ETag and If-None-Match (fetch)',
+    title: 'Keep the list fresh (fetch)',
     language: 'js',
-    code: `let etag = null
-let latest = null
+    code: `let latest = null
 
 async function refresh() {
-  const res = await fetch('${listUrl}', {
-    headers: etag ? { 'If-None-Match': etag } : {},
-  })
-  if (res.status === 304) return latest // unchanged: no body
-  if (!res.ok) throw new Error((await res.json()).error.message)
-  etag = res.headers.get('ETag')
-  latest = await res.json()
-  return latest
+  try {
+    const res = await fetch('${WALLET_API_BASE}/wallets/mints?includeOffline=true&limit=200')
+    if (res.ok) latest = await res.json()
+  } catch {
+    // no connection: keep the last answer
+  }
 }
 
 refresh() // first request right away
 setInterval(refresh, ${EXAMPLE_POLL_MINUTES} * 60 * 1000) // every ${EXAMPLE_POLL_MINUTES} minutes`,
   },
+]
+
+/** Shortened answers for the "Answer" tabs (real values of 2026-12-29). "// …" lines stand for what was left out. */
+export const LIST_ANSWER = `{
+  "methodology": 19,
+  "generatedAt": "2026-12-29T19:48:39.460Z",
+  "count": 21,
+  "total": 21,
+  "truncated": false,
+  "mints": [
+    {
+      "url": "https://mint.lnpay.cz",
+      "name": "LNpay Mint",
+      "status": "online",
+      "score": 100,
+      "scoreStale": false,
+      "uptime30dPct": 100,
+      "units": ["sat"],
+      "software": "Nutshell/0.22.0"
+      // … and the other fields
+    }
+    // … and 20 more mints
+  ]
+}`
+
+export const ONE_ANSWER = `{
+  "methodology": 19,
+  "generatedAt": "2026-12-29T19:48:39.460Z",
+  "mint": {
+    "url": "https://mint.minibits.cash/Bitcoin",
+    "name": "Minibits mint",
+    "status": "online",
+    "score": 97,
+    "scoreStale": false,
+    "uptime30dPct": 100,
+    "units": ["sat"],
+    "software": "cdk-mintd/0.18.7",
+    "firstSeenAt": "2026-06-17T17:15:00.295Z",
+    "sample": { "probes24h": 288, "swaps7d": 21 }
+    // … and the other fields
+  },
+  "canonicalUrl": null
+}`
+
+/**
+ * What changed for a client since the 2026-10-20 batch, newest first; the older entries are prose in ForWallets.tsx. Text
+ * between backticks is shown as code. A new field, parameter or changed meaning needs a line here in the same commit.
+ */
+export const WALLET_API_CHANGES: readonly { date: string; kind: 'New' | 'Changed'; text: string }[] = [
+  { date: '2026-12-26', kind: 'Changed', text: '`eligibleForRecommendation` is false for a mint that has switched off deposits or withdrawals.' },
+  { date: '2026-12-25', kind: 'Changed', text: '`audit`, `auditLong` and `auditByDirection` add up two auditors, cashu.info and IMF.' },
+  { date: '2026-12-07', kind: 'New', text: 'Fields `activeKeysetVersions` and `nut10Leaves`. `idVersion` in `keysets` can be `v3`.' },
+  { date: '2026-11-13', kind: 'New', text: 'Field `auditLong`, with `include=facts`.' },
+  { date: '2026-11-10', kind: 'Changed', text: '`eligibleForRecommendation` also needs an uptime of at least 95 % in 30 days.' },
+  { date: '2026-10-30', kind: 'New', text: 'Field `nip87`, with `include=facts`.' },
+  { date: '2026-10-27', kind: 'New', text: 'Fields `mintDisabled` and `meltDisabled`.' },
+  { date: '2026-10-25', kind: 'New', text: 'Fields `uptime30dPct` and, with `include=facts`, `latency24h`.' },
 ]
 
 /**
