@@ -63,7 +63,9 @@
 @media (max-width: 767px) {
   .mint-detail .nut-card.nut-row { grid-template-columns: 64px minmax(0, 1fr) auto; }
   .mint-detail .nut-row-state { grid-column: 3; }
-  .mint-detail .nut-row-state.supported { font-size: 0; gap: 0; }
+  /* Only the check shows; the word stays for screen readers, clipped at its normal size. */
+  .mint-detail .nut-row-state.supported { width: 16px; justify-self: end; overflow: hidden; }
+  .nut-row-state.supported > svg { flex: none; }
 }
 .mint-detail .md-notice { margin-top: 20px; }
 .md-notice + .md-strip { margin-top: 0; }
