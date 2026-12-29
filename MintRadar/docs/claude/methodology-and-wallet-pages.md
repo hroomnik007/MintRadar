@@ -54,7 +54,9 @@ Section id `mcp` ("AI agents (MCP)", in `SECTIONS` before "Docs and contact"): t
 
 ## /for-operators — `pages/ForOperators.tsx` (2026-12-15, review N2, owner: "new page For operators")
 
-- Three short sections in the About text styles (`About.css` + `DocPage.css` for the code blocks, `ForOperators.css` for the picker): **Badge for your website** (a `<select>` of tracked, not archived mints sorted by name with the host; the choice is kept in `?mint=<url>`, an unknown value is ignored; preview `<img src="/api/badge?url=…">`, HTML and Markdown snippets from `constants/forOperatorsPage.ts` in `CodeBlock`s with Copy; band words from `SCORE_BAND_HIGH/MODERATE`), **Getting your mint listed** (NIP-87 + "Add a mint", which opens the dialog through `state.openAddMint`), **How the score works** (link to /methodology and GitHub issues). No "how to raise your score" steps: N1 declined. Mint list load failure → `LoadError`.
+- Layout since 2026-12-29 (owner-approved mockups; the browser's own `<select>` was the reason): two panels, side by side above 900 px, `ForOperators.css` (`ops-*`).
+  - **Your mint:** `MintCombobox` (its CSS is `components/MintCombobox.css`, shared with /tools). Nothing is chosen at first (this replaced O1 of 2026-12-22, an example mint whose code could be copied by mistake): the badge is shown in its five states, drawn in the browser by `utils/badgeSvg.ts`. A chosen mint (kept in `?mint=<url>`, an unknown value is ignored) becomes a card with score, status, 30-day uptime and "Change", then the badge on a dark and a light ground and one code box with an HTML / Markdown switch (`constants/forOperatorsPage.ts`). An address that matches no tracked mint offers "Add a mint" and hands the address over (`state { openAddMint, address }`; the dialog only previews it).
+  - **More for operators:** rows that link to the Watchlist (alerts), `/methodology#maintenance`, /methodology, Add a mint (hidden once a mint is chosen) and GitHub issues. No "how to raise your score" steps: N1 declined. Mint list load failure → `LoadError`.
 - Meta from `ROUTE_META_BY_PATH['/for-operators']` (both pageMeta copies); not in `PAGE_META`/OG (no bot rule) and not prerendered (its content is the interactive picker). Badge image: `backend/src/badge.ts`, see `backend-api-and-data.md` ("Badge"). Tests: `e2e/for-operators-page.spec.ts`, `integration/badge.test.ts`.
 
 ## Footer and sitemap
@@ -105,6 +107,6 @@ Facts established in the 2026-10-17 accuracy pass (code is the source): `status`
 
 ## UI/UX round 3 (owner-approved 2026-12-22)
 - **Footer (A2):** API, About, Methodology, For operators, Source on GitHub, then "Free software, MIT licence. Reliability is a health signal, not solvency."
-- **For operators (O1):** until a mint is chosen, the badge preview and code show the most reliable mint, labelled "Example, choose your own mint above".
+- **For operators (O1):** an example mint until one is chosen; replaced 2026-12-29 (see "/for-operators").
 - **Wallets (L1):** a card per wallet with its platforms as text, one link and a source link when `WALLETS[].source` is known.
 - **Learn (E1, E2):** phones show the one-line `short` of each module (`learnModules.ts`, mirrored to the backend copy); a module has a rail with its parts on desktop.

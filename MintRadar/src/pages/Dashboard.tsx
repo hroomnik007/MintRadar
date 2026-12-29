@@ -835,19 +835,23 @@ export default function Dashboard() {
     scrollPageTopAfterCollapse(window, headingRef.current)
   }, [collapseOnlineTo])
   const closeSubmit = useCallback(() => setShowSubmit(false), [])
-  function openSubmit(): void {
+  function openSubmit(address = ''): void {
+    setAddMintAddress(address)
     setShowSubmit(true)
   }
   // "Add a mint" from a page that is not the Dashboard (the bad-naddr page, MintNaddr.tsx) arrives with
   // state { openAddMint: true }: open the modal once and drop the state so Back / a refresh does not reopen it.
   const location = useLocation()
-  const openAddMintRequested = (location.state as { openAddMint?: boolean } | null)?.openAddMint === true
+  const addMintState = location.state as { openAddMint?: boolean; address?: string } | null
+  const openAddMintRequested = addMintState?.openAddMint === true
+  // The address typed on /for-operators, so it need not be typed again; the dialog only previews it.
+  const [addMintAddress, setAddMintAddress] = useState('')
   // Opened during render (React's "adjust state on a prop change" pattern), keyed by the history entry so it runs once;
   // the effect only rewrites the history entry.
   const [handledAddMintKey, setHandledAddMintKey] = useState<string | null>(null)
   if (openAddMintRequested && handledAddMintKey !== location.key) {
     setHandledAddMintKey(location.key)
-    openSubmit()
+    openSubmit(addMintState?.address)
   }
   useEffect(() => {
     if (!openAddMintRequested) return
@@ -1091,7 +1095,7 @@ export default function Dashboard() {
             <IcClearFilters />
           </button>
         )}
-        <button type="button" className="submit-btn" ref={submitBtnRef} onClick={openSubmit} aria-label="Add a mint">
+        <button type="button" className="submit-btn" ref={submitBtnRef} onClick={() => { openSubmit() }} aria-label="Add a mint">
           <IcPlus /> <span className="submit-btn-label">Add<span className="submit-btn-more"> a mint</span></span>
         </button>
       </div>
@@ -1155,7 +1159,7 @@ export default function Dashboard() {
               filtersActive={activeFilterCount > 0}
               onClearSearch={clearSearch}
               onResetFilters={resetFilters}
-              onAddMint={openSubmit}
+              onAddMint={() => { openSubmit() }}
               search={search}
               sortBy={sortBy}
               sortDir={sortDir}
@@ -1173,7 +1177,7 @@ export default function Dashboard() {
               filtersActive={activeFilterCount > 0}
               onClearSearch={clearSearch}
               onResetFilters={resetFilters}
-              onAddMint={openSubmit}
+              onAddMint={() => { openSubmit() }}
               search={search}
               sortBy={sortBy}
               sortDir={sortDir}
@@ -1226,7 +1230,7 @@ export default function Dashboard() {
       )}
 
       {showSubmit && (
-        <SubmitMintModal knownMintsData={knownMintsData} onClose={closeSubmit} onQueued={setQueuedBanner} />
+        <SubmitMintModal initialInput={addMintAddress} knownMintsData={knownMintsData} onClose={closeSubmit} onQueued={setQueuedBanner} />
       )}
     </div>
   )

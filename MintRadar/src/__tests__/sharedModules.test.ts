@@ -23,6 +23,8 @@ import { NUT_SUPPORT_CASES } from './nutSupportCases'
 import { computeReliabilityScore as beScore } from '../../backend/src/shared/reliabilityScore'
 import * as feStatus from '@/utils/mintStatus'
 import * as beStatus from '../../backend/src/shared/mintStatus'
+import * as feBadge from '@/utils/badgeSvg'
+import * as beBadge from '../../backend/src/shared/badgeSvg'
 import * as feNip87 from '@/utils/nip87Announcement'
 import * as beNip87 from '../../backend/src/shared/nip87Announcement'
 
@@ -249,5 +251,14 @@ describe('nip87Announcement: backend and frontend copies agree (Mint Detail line
 describe('maintenanceRules: backend and frontend copies agree', () => {
   it('has identical code', () => {
     expect(codeOf('../utils/maintenanceRules.ts')).toBe(codeOf('../../backend/src/shared/maintenanceRules.ts'))
+  })
+})
+
+describe('badgeSvg', () => {
+  it('the two copies are identical apart from the import path, and draw the same badge', () => {
+    expect(codeOf('../utils/badgeSvg.ts')).toBe(codeOf('../../backend/src/shared/badgeSvg.ts').replace("'./methodology.js'", "'./methodology'"))
+    for (const state of [{ kind: 'score', score: 64 }, { kind: 'offline' }, { kind: 'pending' }, { kind: 'untracked' }] as const) {
+      expect(feBadge.renderBadgeSvg(state)).toBe(beBadge.renderBadgeSvg(state))
+    }
   })
 })
