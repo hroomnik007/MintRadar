@@ -263,6 +263,7 @@ Same payload, both rate-limit exempt; the `/api/v1` rewrite maps to `/health`; t
 ### Badge `GET /api/badge?url=` (`badge.ts`, 2026-12-15, review N2)
 
 - Always a 200 `image/svg+xml` with its own CSP `default-src 'none'; style-src 'unsafe-inline'`: "MintRadar | <score> <High|Moderate|Low>" (site bands), "Offline" (last probe failed), "Score pending" (no score yet), "Not tracked" (unknown, missing or over-long address; also a failed DB read, then `no-store`). `Cache-Control: public, max-age=600` otherwise. One indexed query (mints row + LATERAL latest probe). No mint name and nothing from the request is written into the SVG; no `<script>`, no `href`, no external reference (test pins it). Usual per-IP API rate limit.
+- The drawing is `backend/src/shared/badgeSvg.ts` (byte-identical copy `src/utils/badgeSvg.ts` apart from the import path, `sharedModules.test.ts`), with the site's logo before the name (owner, 2026-12-29; it was a copper dot).
 - nginx sends `Cross-Origin-Resource-Policy: cross-origin` for exactly `/api/badge` (`$mintradar_corp` map), otherwise browsers block the image on operators' sites. The page offering the snippets: `/for-operators`.
 
 ### Bot HTML

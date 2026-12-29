@@ -66,7 +66,9 @@ export interface QueuedBanner {
  *  2026-12-22; it was two tabs, Single and Bulk): one line is an address or an npub with a preview, from two lines on it is a
  *  list of addresses. It is mounted only while open, so every open starts empty (Dashboard's openSubmit reset every field before). A submit still in flight when the dialog
  *  closes reports its banner through onQueued, as before. */
-export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
+export function SubmitMintModal({ initialInput = '', knownMintsData, onClose, onQueued }: {
+  /** The address already typed on another page (/for-operators). */
+  initialInput?: string
   knownMintsData: KnownMint[] | undefined
   onClose: () => void
   onQueued: (banner: QueuedBanner) => void
@@ -74,7 +76,7 @@ export function SubmitMintModal({ knownMintsData, onClose, onQueued }: {
   const dialogRef = useModalFocus('.submit-modal-input') // the field first (was autoFocus, which made the input the recorded "trigger")
   const sheetSwipe = useSheetSwipe(onClose) // S7 (UI/UX review 2026-12-16): a bottom sheet on phones, pulled down to close
   const queryClient = useQueryClient()
-  const [submitInput, setSubmitInput] = useState('')
+  const [submitInput, setSubmitInput] = useState(initialInput)
   const [submitState, setSubmitState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [submitMsg, setSubmitMsg] = useState('')
   // Populated when a newly-submitted URL shares a mint pubkey with an

@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { displayName } from '@/utils/mintFormatting'
 import { mintSuggestions, type SuggestedMint } from '@/utils/mintSuggestions'
+import './MintCombobox.css'
 
 const GAP = 12
 
