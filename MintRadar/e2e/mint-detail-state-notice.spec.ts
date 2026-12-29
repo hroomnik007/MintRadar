@@ -76,3 +76,19 @@ test('phone, NUTs tab: Fees and limits stands before Supported NUTs', async ({ p
   expect(await top('.md-nuts-works')).toBeLessThan(await top('.md-fees-limits'))
   expect(await top('.md-fees-limits')).toBeLessThan(await top('.md-nuts-features'))
 })
+
+test('phone header: the state word and the URL stand on one baseline', async ({ page }) => {
+  await open(page, 390, false)
+  const row = page.locator('.md-url-row')
+  await expect(row.locator('.md-status-inline')).toBeVisible()
+  // A zero-size inline-block put before a text sits on its baseline.
+  const [word, url] = await row.evaluate(el => ['.md-status-inline > span:last-child', '.md-url-copy > span'].map(sel => {
+    const probe = document.createElement('span')
+    probe.style.cssText = 'display:inline-block;width:0;height:0'
+    el.querySelector(sel)!.prepend(probe)
+    const y = probe.getBoundingClientRect().bottom
+    probe.remove()
+    return y
+  }))
+  expect(Math.abs(word! - url!)).toBeLessThanOrEqual(0.6)
+})
