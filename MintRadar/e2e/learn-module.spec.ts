@@ -97,17 +97,18 @@ test.describe('Learn article column', () => {
     })
   }
 
-  test('1440px: /about, /methodology and /for-wallets keep their 780px column and 16px text (S8, 2026-12-16)', async ({ page }) => {
+  test('1440px: /about and /methodology keep their 780px column, /for-wallets has 1010px since 2026-12-29, and 16px text (S8, 2026-12-16)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     for (const path of ['/about', '/methodology', '/for-wallets']) {
       await page.goto(path)
       await expect(page.locator('.about-text p').first()).toBeVisible()
       const m = await page.evaluate(() => ({
         w: document.querySelector('.about-text')!.getBoundingClientRect().width,
-        fs: getComputedStyle([...document.querySelectorAll('.about-text p')].sort((x, y) => y.textContent!.length - x.textContent!.length)[0]!).fontSize,
-        li: getComputedStyle(document.querySelector('.about-text li')!).fontSize,
+        // Running text only: hints in forms, the field list and the small cards have their own size.
+        fs: getComputedStyle([...document.querySelectorAll('.about-text p:not(.wg-builder p, .wf p, .fw-sunset p)')].sort((x, y) => y.textContent!.length - x.textContent!.length)[0]!).fontSize,
+        li: getComputedStyle(document.querySelector('.about-text li:not(.fw-ways li, .wg-builder li, .fw-log li)')!).fontSize,
       }))
-      expect(m, path).toEqual({ w: 780, fs: '16px', li: '16px' })
+      expect(m, path).toEqual({ w: path === '/for-wallets' ? 1010 : 780, fs: '16px', li: '16px' })
     }
   })
 })

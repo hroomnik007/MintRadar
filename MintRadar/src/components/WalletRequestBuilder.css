@@ -1,33 +1,34 @@
-/* "Build a request" on /for-wallets. Looks like the Filters panel of the Dashboard (28-36px visible controls with
-   a larger invisible hit area, hairline borders, accent tint when selected) but shares no rule with it. Single
-   column on every width; the code blocks scroll inside themselves. */
-.wg-builder {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  max-width: 100%;
-  margin: 12px 0 8px;
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r);
-}
+/* "Build a request" on /for-wallets: the form on the left, the request and its answer on the right; one column with a bar
+   that stays at the bottom on phones. Hairline borders, copper when selected; shares no rule with the Dashboard Filters. */
+.wg-builder { min-width: 0; margin: 12px 0 8px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r); }
 .wg-builder .doc-code { margin: 0; }
+.wg-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.wg-presets > span { margin-right: 4px; color: var(--text2); font-size: var(--fs-sm); }
+.wg-presets button {
+  min-height: 36px; padding: 0 12px; background: var(--bg); border: 1px solid var(--border2); border-radius: 8px;
+  color: var(--text2); font: inherit; font-size: var(--fs-label); white-space: nowrap; cursor: pointer;
+}
+.wg-presets button[aria-pressed='true'] { background: var(--action-soft); border-color: var(--action); color: var(--action-ink); }
+.wg-presets button:focus-visible, .wg-run:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.wg-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.wg-form { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 18px; }
+.wg-out { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; border-left: 1px solid var(--border); scroll-margin-top: calc(var(--about-scroll-offset) + 60px); }
 .wg-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .wg-label {
   padding: 0;
-  color: var(--text2);
+  color: var(--text);
   font-family: var(--font-body);
-  font-size: var(--fs-label);
+  font-size: var(--fs-sm);
   line-height: 1.4;
 }
+/* A legend ignores the gap of its fieldset, so the space under it is its own. */
+legend.wg-label { margin-bottom: 8px; }
 /* Scoped under .wg-builder: the page's `.about-text code { font-size: 14px }` has the same specificity, loads later
    and made these 11.7px. */
 .wg-builder .wg-label code, .wg-builder .wg-check code {
   margin-left: 4px;
   color: var(--text3);
-  font-family: var(--mono-data);
+  font-family: var(--mono);
   font-size: var(--fs-xs); /* the 12px floor of every phone text (e2e/mobile-polish.spec.ts) */
 }
 .wg-hint { margin: 0; color: var(--text3); font-size: var(--fs-label); line-height: 1.4; }
@@ -58,7 +59,7 @@
   flex: 1 1 auto;
   min-width: 56px;
   padding: 0 12px;
-  background: var(--surface-3);
+  background: var(--bg);
   color: var(--text2);
   font-size: var(--fs-label);
   white-space: nowrap;
@@ -69,9 +70,8 @@
 .wg-seg-opt:last-child { border-radius: 0 8px 8px 0; }
 .wg-seg-opt::before { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
 .wg-seg-opt.is-active {
-  background-image: linear-gradient(var(--accent-dim), var(--accent-dim));
-  box-shadow: inset 0 0 0 1px var(--accent-brd);
-  color: var(--action);
+  background-image: linear-gradient(var(--action-soft), var(--action-soft));
+  color: var(--action-ink);
 }
 .wg-seg-opt input, .wg-chip input, .wg-check input {
   position: absolute;
@@ -101,9 +101,11 @@
   cursor: pointer;
 }
 .wg-chip::before { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+.wg-chip b { margin-right: 2px; color: var(--text); }
+.wg-chip.is-active b { color: inherit; }
 .wg-chip.is-active { background: var(--action-soft); border-color: var(--copper-soft-strong); color: var(--action-ink); }
 
-/* Range: accent fill up to --wg-fill (0-100%, set from the clamped slider value), hairline track after it. The input is
+/* Range: copper fill up to --wg-fill (0-100%, set from the clamped slider value), hairline track after it. The input is
    44px tall (hit area); the 4px track and 20px thumb are drawn inside it. */
 .wg-range {
   --wg-fill: 0%;
@@ -113,6 +115,7 @@
   margin: 0;
   padding: 0;
   background: transparent;
+  border: 0; /* the global input border drew a box around the slider */
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
@@ -120,10 +123,10 @@
 .wg-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--accent) 0 var(--wg-fill), var(--border2) var(--wg-fill) 100%);
+  background: linear-gradient(to right, var(--action) 0 var(--wg-fill), var(--border2) var(--wg-fill) 100%);
 }
 .wg-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--border2); }
-.wg-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.wg-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--action); }
 .wg-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -133,7 +136,7 @@
   margin-top: -8px; /* centres the 20px thumb on the 4px track */
   border: 2px solid var(--bg);
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--action);
 }
 .wg-range::-moz-range-thumb {
   box-sizing: border-box;
@@ -141,10 +144,12 @@
   height: 20px;
   border: 2px solid var(--bg);
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--action);
 }
 .wg-range:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 8px; }
-.wg-readout { flex: 0 0 auto; min-width: 3.5ch; color: var(--text); font-family: var(--mono-data); font-size: var(--fs-label); text-align: right; }
+.wg-score { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; row-gap: 0; }
+.wg-score .wg-range { grid-column: 1 / -1; width: 100%; }
+.wg-readout { color: var(--text); font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Text and number inputs */
 .wg-input {
@@ -187,25 +192,63 @@
 .wg-more-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
 .wg-chevron { flex: 0 0 auto; transition: transform var(--transition); }
 .wg-more-btn[aria-expanded='true'] .wg-chevron { transform: rotate(180deg); }
-.wg-more-count { color: var(--accent); font-size: var(--fs-label); }
+.wg-more-count { color: var(--action); font-size: var(--fs-label); }
 .wg-more-panel { display: flex; flex-direction: column; gap: 16px; padding-top: 4px; min-width: 0; }
 .wg-more-panel[hidden] { display: none; }
 
 /* Checkboxes */
-.wg-checks { display: flex; flex-direction: column; gap: 0; }
+.wg-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .wg-check { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text2); font-size: var(--fs-sm); cursor: pointer; }
-.wg-check input { position: static; width: 20px; height: 20px; flex: 0 0 auto; opacity: 1; accent-color: var(--accent); }
+.wg-check input {
+  position: static; display: grid; place-items: center; flex: 0 0 auto; width: 20px; height: 20px; padding: 0; opacity: 1;
+  background: var(--bg); border: 1px solid var(--field-border); border-radius: 5px; -webkit-appearance: none; appearance: none;
+}
+.wg-check input:checked { background: var(--action); border-color: var(--action); }
+.wg-check input:checked::after { content: ''; width: 5px; height: 10px; margin-top: -3px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.wg-checks .wg-check { padding-block: 4px; line-height: 1.35; }
+.wg-builder .wg-checks .wg-check code { display: block; margin-left: 0; overflow-wrap: anywhere; }
 .wg-check:has(input:focus-visible) { outline: 2px solid var(--action); outline-offset: -2px; border-radius: 6px; }
 
 /* Pretty-print option under the curl block: reuses the .wg-check control (44px row, native checkbox, focus ring). */
-.wg-pretty { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.wg-pretty { display: flex; flex-direction: column; gap: 0; min-width: 0; padding: 4px 14px 12px; border-top: 1px solid var(--border); }
 .wg-pretty .wg-hint { padding-left: 30px; }
-.wg-pretty .wg-hint code { color: var(--text2); font-family: var(--mono-data); font-size: var(--fs-xs); }
+.wg-pretty .wg-hint code { color: var(--text2); font-family: var(--mono); font-size: var(--fs-xs); }
 .wg-pretty .wg-check { align-self: flex-start; }
 
 /* Actions */
-.wg-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.wg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.wg-actions .doc-copy-btn { min-height: 44px; padding-inline: 16px; border-radius: 8px; font-size: var(--fs-sm); }
+.wg-run {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 112px; min-height: 44px; padding: 0 16px;
+  background: var(--action); border: 0; border-radius: 8px; color: var(--bg); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.wg-builder .wg-url { display: flex; gap: 10px; margin: 0; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; line-height: 1.5; }
+.wg-url span { flex: none; color: var(--text3); font-family: var(--mono); font-size: var(--fs-label); font-weight: 600; line-height: 1.6; }
+.wg-url code, .wg-sticky code { min-width: 0; overflow-wrap: anywhere; }
+.wg-builder .wg-out-note { margin: 0; color: var(--text2); font-size: var(--fs-sm); }
+.wg-builder [role='tabpanel'] .wg-out-note { padding: 10px 14px; border-top: 1px solid var(--border); }
+.wg-sticky { display: none; }
+
+/* Result of Run */
+.about-text .wg-result { margin: 0; padding: 0; list-style: none; }
+.about-text .wg-result li { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; border-top: 1px solid var(--border); }
+.about-text .wg-result li:first-child { border-top: 0; }
+.wg-result.is-outdated { opacity: .55; }
+.wg-result-score { flex: 0 0 40px; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.wg-result-score.is-high { color: var(--accent); }
+.wg-result-score.is-mid { color: var(--amber); }
+.wg-result-score.is-low { color: var(--red); }
+.wg-result-score.is-none { color: var(--text3); }
+.wg-result-mint { flex: 1; min-width: 0; }
+.wg-result-mint, .wg-result-up { line-height: 1.35; }
+.wg-result-mint b, .wg-result-mint small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-result-mint b { color: var(--text); font-size: var(--fs-sm); }
+.wg-result small { color: var(--text3); font-size: var(--fs-label); }
+.wg-result-up { flex: none; color: var(--text); font-size: var(--fs-sm); text-align: right; }
+.wg-result-up small { display: block; }
+.wg-result .wg-result-more { color: var(--text3); font-size: var(--fs-sm); }
 .wg-reset {
+  align-self: flex-start;
   min-height: 44px;
   padding: 0 16px;
   background: transparent;
@@ -222,14 +265,34 @@
 @media (hover: hover) {
   .wg-seg-opt:not(.is-active):hover { background-image: linear-gradient(var(--border), var(--border)); color: var(--text); }
   .wg-chip:not(.is-active):hover { border-color: var(--border-strong); color: var(--text); }
-  .wg-reset:hover { border-color: var(--accent); color: var(--text); }
+  .wg-reset:hover, .wg-presets button:not([aria-pressed='true']):hover { border-color: var(--action); color: var(--text); }
+  .wg-run:hover:not(:disabled) { background: color-mix(in srgb, var(--action) 88%, #fff); }
   .wg-more-btn:hover .wg-chevron { color: var(--action); }
 }
 @media (prefers-reduced-motion: reduce) {
   .wg-chevron { transition: none; }
 }
+@media (max-width: 1100px) {
+  .wg-cols { grid-template-columns: minmax(0, 1fr); }
+  .wg-out { border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 640px) {
+  .wg-presets { flex-wrap: nowrap; padding: 12px 14px; overflow-x: auto; }
+  .wg-presets > * { flex: none; }
+  .wg-form, .wg-out { padding: 14px; }
+  .wg-out { scroll-margin-top: calc(var(--about-scroll-offset) + 76px); }
+  .wg-request { display: none; }
+  .wg-sticky {
+    position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    background: var(--elevated); border-top: 1px solid var(--border-strong); border-radius: 0 0 var(--r) var(--r);
+  }
+  .wg-sticky code { flex: 1; max-height: 4.2em; overflow-y: auto; font-size: var(--fs-label); line-height: 1.4; }
+  .wg-sticky .wg-run { flex: none; min-width: 96px; }
+  /* A control reached with the keyboard stops above the bar, not under it. */
+  .wg-builder :is(input, button, a, pre) { scroll-margin-bottom: 110px; }
+}
+@media (pointer: coarse) { .wg-presets button { min-height: 44px; } }
 @media (max-width: 480px) {
-  .wg-builder { padding: 12px; }
   .wg-seg { width: 100%; }
   .wg-seg-opt { min-width: 0; padding: 0 6px; }
 }

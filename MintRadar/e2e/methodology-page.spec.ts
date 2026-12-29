@@ -134,7 +134,8 @@ test.describe('Methodology page: where the score is published', () => {
     await expect(link).toHaveAttribute('href', '/for-wallets#signed-health-assertions')
     await link.click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/for-wallets')
-    await expect(page.locator('h2#signed-health-assertions')).toBeFocused()
+    // The section is folded; the link opens it and focuses its row.
+    await expect(page.locator('summary', { has: page.locator('h2#signed-health-assertions') })).toBeFocused()
     const top = await page.locator('h2#signed-health-assertions').evaluate(el => el.getBoundingClientRect().top)
     expect(top).toBeGreaterThanOrEqual(0)
     expect(top).toBeLessThan(260)

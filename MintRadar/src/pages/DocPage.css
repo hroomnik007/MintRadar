@@ -108,7 +108,7 @@
   max-width: 100%;
   overflow-x: auto;
   color: var(--text);
-  font-family: var(--mono-data);
+  font-family: var(--mono);
   font-size: var(--fs-label);
   line-height: 1.55;
   white-space: pre;
@@ -116,6 +116,24 @@
   tab-size: 2;
 }
 .about-text .doc-code-pre code { font-size: inherit; white-space: inherit; }
+/* Code is set in the monospace face; .about-text code (About.css) gives the size. */
+.doc-page .about-text code, .about-text .doc-code-pre code { font-family: var(--mono); }
+.hl-k { color: var(--action-ink); }
+.hl-s { color: var(--text2); }
+.hl-c { color: var(--text3); }
+
+/* CodeTabs: several views of one example in one box */
+.doc-tabs > .doc-code-head { padding: 0 6px 0 0; }
+.doc-tablist { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.doc-tablist button {
+  flex: none; min-height: 44px; padding: 0 14px; background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--text2); font: inherit; font-size: var(--fs-sm); white-space: nowrap; cursor: pointer;
+}
+.doc-tablist button[aria-selected='true'] { border-bottom-color: var(--action); color: var(--text); }
+.doc-tablist button:hover { color: var(--text); }
+.doc-tablist button:focus-visible { outline: 2px solid var(--action); outline-offset: -3px; border-radius: 6px; }
+.doc-tabs .doc-copy-btn { flex: none; }
+@media (max-width: 480px) { .doc-tablist button { padding: 0 10px; } }
 .doc-copy-btn {
   min-height: 32px;
   padding: 4px 12px;
@@ -167,6 +185,7 @@
   .doc-table-stack tbody tr:last-child th,
   .doc-table-stack tbody tr:last-child td { padding: 1px 0; border: 0; white-space: normal; }
   .doc-table-stack td[data-label]::before { content: attr(data-label) ": "; color: var(--text3); }
+  .doc-table-stack code { white-space: normal; overflow-wrap: anywhere; }
   .doc-table-stack td.doc-wide { min-width: 0; margin-top: 2px; }
   .doc-table-stack th.doc-nowrap,
   .doc-table-stack td.doc-nowrap { white-space: normal; }
@@ -190,17 +209,6 @@
 }
 .doc-more > summary::-webkit-details-marker, .doc-changelog-more > summary::-webkit-details-marker { display: none; }
 .doc-more[open] > summary .disclosure-chev, .doc-changelog-more[open] > summary .disclosure-chev { transform: rotate(180deg); }
-
-/* WL2 (report 2026-12-20): "Try it" under the quick start. */
-.wtry { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 18px; }
-.wtry-btn { min-height: 40px; padding: 0 18px; border: 1px solid var(--action); border-radius: 8px; background: transparent; color: var(--action); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
-.wtry-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--action) 14%, transparent); }
-.wtry-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.wtry-note { color: var(--text2); font-size: var(--fs-sm); }
-.wtry-out { flex: 1 1 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
-.wtry-out ul { list-style: none; margin: 6px 0 0; padding: 0; }
-.wtry-out li { padding: 4px 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.wtry-count { margin: 0; color: var(--text2); font-size: var(--fs-sm); }
 
 /* Folded reference sections of /for-wallets (owner 2026-12-28): the section heading with one line on what is inside. */
 .doc-fold { margin-top: -1px; border: solid var(--border); border-width: 1px 0; }

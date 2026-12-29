@@ -1,0 +1,69 @@
+/* /for-wallets on top of About.css and DocPage.css: a wider column (the builder and the field list need it; running text keeps
+   its measure), the start of the page, the wallet examples and the change list. */
+.about-page.fw-page { grid-template-columns: 180px minmax(0, 1010px); }
+.fw-page .about-text > p, .fw-page section > p, .fw-page section > ul:not([class]), .fw-page details > p, .fw-page details > ul { max-width: 680px; }
+.fw-page .doc-fold > .doc-code, .fw-page section > .doc-code { max-width: 780px; }
+.fw-page .doc-tabs { max-width: none; }
+.fw-page .about-h1 { margin-bottom: 10px; }
+.fw-page .about-text section:first-of-type .about-h2 { margin-top: 40px; }
+.about-text .fw-lead { color: var(--text); }
+.fw-base {
+  display: flex; align-items: center; gap: 4px 14px; max-width: 680px; padding: 8px 8px 8px 16px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r);
+}
+.fw-base > span:first-child { color: var(--text2); font-size: var(--fs-sm); }
+.fw-base code { flex: 1; min-width: 0; }
+.fw-facts { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 16px 0 24px; font-size: var(--fs-sm); }
+.fw-facts dt { color: var(--text3); }
+.fw-facts dd { margin: 0; color: var(--text); }
+.about-text .fw-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 16px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--r); list-style: none; }
+.about-text .fw-ways li { position: relative; margin: 0; padding: 14px 16px; font-size: var(--fs-sm); line-height: 1.45; }
+.fw-ways li + li { border-left: 1px solid var(--border); }
+.about-text .fw-ways a { display: block; margin-bottom: 4px; font-size: var(--fs-md); font-weight: 600; }
+/* The whole cell is the target of its link. */
+.fw-ways a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
+.about-text .fw-disclaimer { margin: 0; font-size: var(--fs-sm); }
+.fw-page .doc-more > summary > h3 { margin: 0; font-size: inherit; font-weight: inherit; }
+
+/* Four rows as a wallet could show them, each with the rule beside it */
+.about-text .fw-cases { margin: 0; padding: 0; list-style: none; }
+.about-text .fw-cases > li { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: center; gap: 28px; margin: 0; padding: 10px 0; }
+.fw-case { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--elevated); border-radius: 14px; }
+.fw-case-icon { display: grid; flex: none; place-items: center; width: 38px; height: 38px; background: var(--surface-card); border-radius: 50%; color: var(--text); font-weight: 600; }
+.fw-case-mint { flex: 1; min-width: 0; line-height: 1.35; }
+.fw-case-mint b, .fw-case-mint small { display: block; }
+.fw-case-mint b { color: var(--text); font-size: var(--fs-sm); }
+.fw-case-mint small { color: var(--text2); font-size: var(--fs-label); }
+.fw-case-value { flex: none; font-weight: 600; }
+.fw-case-value.is-high { color: var(--accent); }
+.fw-case-value.is-mid { color: var(--amber); }
+.fw-case-value.is-none { color: var(--text2); }
+.fw-case-why, .fw-advice { font-size: var(--fs-sm); }
+.fw-page h3:is(.fw-case-why > h3, .fw-advice h3, .fw-sunset > h3) { margin: 0 0 2px; color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
+.about-text .fw-case-why p { margin: 0; }
+.fw-advice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; margin-top: 14px; padding: 14px 18px; border: 1px solid var(--border-strong); border-radius: var(--r); }
+.about-text .fw-advice ul { margin: 6px 0 0; }
+.about-text .fw-advice li { margin-bottom: 4px; }
+.fw-page h3[id] { scroll-margin-top: calc(var(--about-scroll-offset) + 8px); }
+
+/* What changed */
+.fw-sunset { margin: 8px 0 18px; padding: 14px 18px; background: var(--action-soft); border: 1px solid var(--action); border-radius: var(--r); font-size: var(--fs-sm); }
+.about-text .fw-sunset p { margin: 4px 0 0; color: var(--text); }
+.about-text .fw-log { max-width: 780px; margin: 0; padding: 0; list-style: none; }
+.about-text .fw-log li { display: grid; grid-template-columns: 90px 70px minmax(0, 1fr); gap: 2px 12px; margin: 0; padding: 10px 0; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+
+@media (max-width: 900px) {
+  .about-text .fw-cases > li { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 0; }
+}
+@media (max-width: 640px) {
+  .fw-base { flex-wrap: wrap; padding: 8px 8px 10px 14px; }
+  .fw-base > span:first-child { flex: 1; }
+  .fw-base code { flex-basis: 100%; order: 3; }
+  .fw-facts { flex-direction: column; gap: 6px; }
+  .fw-facts > div { display: grid; grid-template-columns: 74px minmax(0, 1fr); }
+  .about-text .fw-ways, .fw-advice { grid-template-columns: minmax(0, 1fr); }
+  .fw-ways li + li { border-top: 1px solid var(--border); border-left: 0; }
+  .about-text .fw-log li { grid-template-columns: 90px minmax(0, 1fr); }
+  .fw-log li > span { grid-column: 1 / -1; }
+  .fw-page h3[id] { scroll-margin-top: calc(var(--about-scroll-offset) + 76px); }
+}
