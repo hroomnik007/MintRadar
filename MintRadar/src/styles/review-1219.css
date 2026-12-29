@@ -20,5 +20,8 @@
 .md-title-tip { display: flex; align-items: center; gap: 6px; }
 
 /* T5: the line under the mint name: on phones "● Online" then the URL to copy (the status left the name line). */
-.md-url-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
-.md-url-row > .md-url-copy { min-width: 0; }
+.md-url-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; min-width: 0; margin-top: 6px; }
+/* The state word and the URL share one baseline (owner 2026-12-29). The distance to the name belongs to the row: a margin on
+   the URL alone pushed it 3px down. The word, not its dot, gives the state its baseline. */
+.mint-detail .md-dh .md-url-row > .md-url-copy { min-width: 0; margin-top: 0; }
+.md-url-row > .md-status-inline > span:last-child { align-self: baseline; }
