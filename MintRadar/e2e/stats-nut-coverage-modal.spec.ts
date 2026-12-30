@@ -77,6 +77,42 @@ test.describe('Stats NUT coverage modal', () => {
     await expect(modal(page).locator('.nut-modal-note')).toHaveText(['1 online mint has no NUT data yet.'])
   })
 
+  // 2026-12-30: with a long list the opened section used to land under the list's lower edge, so a click seemed to do nothing.
+  for (const [label, width, height] of [['desktop', 1440, 900], ['phone', 390, 844]] as const) {
+    test(`a long list (${label}): opening the section brings it into view, and the whole band is clickable`, async ({ page }) => {
+      const [alpha] = MOCK_KNOWN_MINTS
+      const mints = Array.from({ length: 33 }, (_, i) => ({
+        ...alpha!, url: `https://m${i}.mint.example`, name: `Mint ${i}`, nutsLimits: i < 30 ? { '9': {} } : { '7': {} },
+      }))
+      await page.setViewportSize({ width, height })
+      await page.route('**/api/mints/known', r => r.fulfill({ json: mints }))
+      await page.goto('/stats')
+      await page.locator('.stats-nut-row', { hasText: 'NUT-09' }).click()
+      const toggle = modal(page).getByRole('button', { name: /Online mints without this NUT \(3\)/ })
+      const foot = modal(page).locator('.nut-modal-foot1')
+      await toggle.scrollIntoViewIfNeeded()
+
+      // the band reaches from its own line down to the footer's line: no dead strip between them
+      const band = (await toggle.boundingBox())!
+      expect(Math.abs(band.y + band.height - (await foot.boundingBox())!.y)).toBeLessThan(1)
+
+      // a click just above the footer line, far from the chevron
+      await toggle.click({ position: { x: 12, y: band.height - 3 } })
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      const section = page.locator('#nut-modal-lacking')
+      await expect(section.locator('.nut-modal-lacking-head')).toBeInViewport({ ratio: 1 })
+      await expect(section.getByText('Mint 30')).toBeInViewport({ ratio: 1 })
+      await expect(section.getByText('Mint 32')).toBeInViewport({ ratio: 1 })
+      await expect(toggle).toBeInViewport({ ratio: 1 })
+      // on desktop only the list scrolls: the dialog's title and close button stay whole
+      if (label === 'desktop') expect(await modal(page).evaluate(el => el.scrollTop)).toBe(0)
+
+      await toggle.click()
+      await expect(section).toHaveCount(0)
+      await expect(toggle).toBeInViewport({ ratio: 1 })
+    })
+  }
+
   test('no "no NUT data" line and no collapsed section when nothing applies', async ({ page }) => {
     await page.goto('/stats')
     await page.locator('.stats-nut-row', { hasText: 'NUT-09' }).click()

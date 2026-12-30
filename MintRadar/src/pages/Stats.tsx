@@ -2,7 +2,7 @@ import { UptimeBars } from '@/components/mint/UptimeBars'
 import { MintFavicon } from '@/components/mint/MintFavicon'
 import { archivedUrlSet, withoutArchivedMovers } from '@/utils/reliabilityMovers'
 import { TRACKING_HISTORY_TEXT } from '@/utils/tooltipTexts'
-import { Fragment, useState, useMemo, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { Fragment, useState, useMemo, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -408,6 +408,20 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, missing, onCl
   duplicateDisplayNames?: ReadonlySet<string> | undefined
 }) {
   const [lackingOpen, setLackingOpen] = useState(false)
+  const lackingRef = useRef<HTMLDivElement>(null)
+  // The section opens at the end of the scrolling list, usually out of sight: scroll to it, or the click seems to do nothing.
+  useEffect(() => {
+    if (!lackingOpen) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const section = lackingRef.current
+    const list = section?.parentElement
+    // The list scrolls on wide screens, the whole sheet on phones. Not scrollIntoView: it also moves the clipped dialog
+    // on wide screens and cuts off its title.
+    const scroller = list && getComputedStyle(list).overflowY === 'visible' ? list.closest('.nut-modal') : list
+    if (!section || !scroller) return
+    const top = scroller.scrollTop + section.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+    scroller.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' })
+  }, [lackingOpen])
   const dialogRef = useModalFocus()
   const swipe = useSheetSwipe(onClose)
   useEscape(onClose)
@@ -434,7 +448,7 @@ function NutMintsModal({ nut, mints, lacking, noData, onlineTotal, missing, onCl
         <div className="nut-modal-list" role="group" aria-label="Mints">
           {missing ? <MintListMissing state={missing} /> : <MintRows mints={sorted} row={row} />}
           {lackingOpen && sortedLacking.length > 0 && (
-            <div id="nut-modal-lacking" role="group" aria-label="Online mints without this NUT" className="nut-modal-lacking">
+            <div ref={lackingRef} id="nut-modal-lacking" role="group" aria-label="Online mints without this NUT" className="nut-modal-lacking">
               <div className="nut-modal-lacking-head">Online mints without this NUT</div>
               <MintRows mints={sortedLacking} row={row} />
             </div>
