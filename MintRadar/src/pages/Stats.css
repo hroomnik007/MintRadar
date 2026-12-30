@@ -910,9 +910,11 @@
 .nut-modal-lacking-head { padding: 12px 6px 4px; border-top: 1px solid var(--border); font-size: var(--fs-sm); font-weight: 600; color: var(--text2); }
 .nut-modal-lacking-toggle {
   width: 100%;
-  min-height: 44px;
+  /* 44px plus the dialog's 12px gap: the whole band down to the footer's line is the button, no dead strip. */
+  min-height: 56px;
+  margin-bottom: -12px;
   flex-shrink: 0;
-  padding: 10px 2px;
+  padding: 10px 6px;
   background: none;
   border: 0;
   border-top: 1px solid var(--border);
@@ -922,7 +924,7 @@
   text-align: left;
   cursor: pointer;
 }
-.nut-modal-lacking-toggle:hover { color: var(--text); }
+.nut-modal-lacking-toggle:hover { color: var(--text); background: var(--surface-2); }
 
 .nut-modal-note {
   font-size: var(--fs-xs);
