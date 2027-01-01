@@ -63,7 +63,7 @@ Sensitive values are in CLAUDE.local.md (gitignored) — ask the developer
 Pages: Mints (the Dashboard route: mint grid, filters, sort), Mint Detail, Compare (up to 4 mints), Stats, Monthly reports, Tools (Best Mint Wizard, Token Inspector), Watchlist (Nostr login), For wallets (API), Methodology (scoring), Learn (5 modules), About. Details: Index table above.
 
 ## Deploy workflow
-Deploys run in CI (`.github/workflows/deploy.yml`): a push to `main` first runs backend lint + typecheck, frontend `tsc -b` + `eslint src` and the backend and frontend unit tests (`test` job), then the `deploy` job (`needs: test`) updates the server checkout, rebuilds the backend image (`docker compose build --pull backend` + `up -d`), builds the frontend and copies `dist/` to the web root. There is no manual rsync or SSH step.
+Deploys run in CI (`.github/workflows/deploy.yml`): a push to `main` first runs backend lint + typecheck, frontend `tsc -b` + `eslint src` and the backend and frontend unit tests (`test` job), then `build` makes the backend image and the frontend on the runner, and `deploy` signs them (GitHub attestation) and sends them to the server, which installs only a verified build of `main` (`deploy/ci-gate.sh`). There is no manual rsync or SSH step.
 Commit with the "Git rules" below, then `git push origin main && git push gitea main` and check the CI result. Details, nginx (applied by hand) and server notes: `docs/claude/deploy-and-infra.md`.
 
 ## Git rules (several sessions can touch this checkout)

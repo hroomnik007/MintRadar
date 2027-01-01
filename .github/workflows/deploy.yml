@@ -39,35 +39,69 @@ jobs:
       - name: Frontend lint, typecheck and tests
         run: cd MintRadar && npx tsc -b && npx eslint src && npm test
 
-  deploy:
+  # Runs npm packages, so this job gets no secrets and no signing permission.
+  build:
     needs: test
     runs-on: ubuntu-24.04
-    # Typical 62-72 s, but each SSH step may legitimately run up to its 30 m command_timeout (slow registry); this only
-    # catches a hang that command_timeout does not.
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
-      - name: Deploy backend via SSH
-        timeout-minutes: 35
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          host: ${{ secrets.HETZNER_HOST }}
-          username: ${{ secrets.HETZNER_USER }}
-          key: ${{ secrets.HETZNER_SSH_KEY }}
-          # SHA256 of the server's ECDSA host key: drone-ssh (Go x/crypto) prefers ecdsa-sha2-nistp256 over ssh-ed25519.
-          fingerprint: ${{ secrets.HETZNER_HOST_FINGERPRINT }}
-          command_timeout: 30m
-          # The key accepts only fixed words: the server runs its own script (see MintRadar/deploy/ci-gate.sh).
-          script: deploy-backend
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+      # Backend first: the frontend `tsc -b` type-checks backend/src (backend node_modules).
+      - name: Build
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out"
+          mkdir "$out"
+          cd MintRadar/backend
+          npm ci --ignore-scripts
+          npm run build
+          docker build -t mintradar-backend:latest .
+          docker save mintradar-backend:latest | zstd -T0 -q -o "$out/backend.tar.zst"
+          cd ..
+          npm ci --ignore-scripts
+          npm run build
+          tar -C dist -czf "$out/frontend.tgz" .
+          tar -C "$out" -cf "$RUNNER_TEMP/mintradar.tar" backend.tar.zst frontend.tgz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mintradar
+          path: ${{ runner.temp }}/mintradar.tar
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Deploy frontend via SSH
-        timeout-minutes: 35
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+  # Signs the build and hands it to the server. The server (MintRadar/deploy/ci-gate.sh) accepts only what this workflow
+  # signed on main, so the SSH key alone cannot deploy anything else.
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          host: ${{ secrets.HETZNER_HOST }}
-          username: ${{ secrets.HETZNER_USER }}
-          key: ${{ secrets.HETZNER_SSH_KEY }}
-          # SHA256 of the server's ECDSA host key: drone-ssh (Go x/crypto) prefers ecdsa-sha2-nistp256 over ssh-ed25519.
-          fingerprint: ${{ secrets.HETZNER_HOST_FINGERPRINT }}
-          command_timeout: 30m
-          # The key accepts only fixed words: the server runs its own script (see MintRadar/deploy/ci-gate.sh).
-          script: deploy-frontend
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mintradar
+          path: build
+      - name: Sign
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: build/mintradar.tar
+      - name: Send to the server
+        env:
+          SSH_HOST: ${{ secrets.HETZNER_HOST }}
+          SSH_USER: ${{ secrets.HETZNER_USER }}
+          SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          SSH_FINGERPRINT: ${{ secrets.HETZNER_HOST_FINGERPRINT }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: .github/scripts/send-to-server.sh install build/mintradar.tar "$BUNDLE"

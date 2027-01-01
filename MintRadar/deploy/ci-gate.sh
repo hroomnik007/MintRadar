@@ -2,39 +2,69 @@
 # The only thing the GitHub Actions SSH key may run on the server (forced command, 2027-01-01).
 # Installed by hand as /usr/local/bin/ci-gate-mintradar (root:root 755); CI does not update it.
 # ~deploy/.ssh/authorized_keys: restrict,command="/usr/local/bin/ci-gate-mintradar" ssh-ed25519 ...
-# The client's command is compared with fixed words and never executed, so a leaked key
-# can only deploy what is already on origin/main and read the drift-check files.
+# The client's command is compared with fixed words and never executed. The build arrives on
+# stdin with its GitHub attestation (Sigstore) and is installed only when deploy.yml of this
+# repository signed it on main, for a commit that is on origin/main and not older than the one
+# already installed. So a leaked key alone can only read the drift-check files.
+# Needs the GitHub CLI (`gh attestation verify`); no GitHub login.
 set -euo pipefail
 export PATH=/usr/local/bin:/usr/bin:/bin
 
 REPO=/var/www/mintradar-repo
+LIVE=/var/www/mintradar/dist
+GITHUB_REPO=hroomnik007/MintRadar
+STATE="$HOME/.local/state/ci-gate-mintradar"
+MAX_BYTES=1073741824
 
-update_repo() {
-  exec 9> "$HOME/.ci-gate-mintradar.lock"
+fail() { echo "ci-gate: $*" >&2; exit 1; }
+
+# Reads the build from stdin, verifies it, moves the checkout to its commit. Sets TMP and SHA.
+receive() {
+  TMP=$(mktemp -d /var/tmp/ci-gate-mintradar.XXXXXX)
+  trap 'rm -rf "$TMP"' EXIT
+  head -c "$MAX_BYTES" > "$TMP/in.tar"
+  # To stdout: nothing in the archive can choose where it is written.
+  tar -xOf "$TMP/in.tar" payload > "$TMP/payload"
+  tar -xOf "$TMP/in.tar" bundle.json > "$TMP/bundle.json"
+  rm "$TMP/in.tar"
+  SHA=$(gh attestation verify "$TMP/payload" --bundle "$TMP/bundle.json" --repo "$GITHUB_REPO" \
+    --signer-workflow "$GITHUB_REPO/.github/workflows/deploy.yml" --source-ref refs/heads/main \
+    --deny-self-hosted-runners --format json \
+    --jq '.[0].verificationResult.signature.certificate.sourceRepositoryDigest') || fail "attestation not valid"
+  [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || fail "no commit in the attestation"
+
+  mkdir -p "$STATE"
+  exec 9> "$STATE/lock"
   flock -w 900 9
   cd "$REPO"
-  git fetch origin main
-  git reset --hard origin/main
+  git fetch -q origin main
+  git merge-base --is-ancestor "$SHA" origin/main || fail "$SHA is not on origin/main"
+  # A replayed older build is refused. To go back, revert the commit (or delete this file).
+  if [ -s "$STATE/installed" ]; then
+    git merge-base --is-ancestor "$(cat "$STATE/installed")" "$SHA" || fail "$SHA is older than the installed build"
+  fi
+  git reset -q --hard "$SHA"
+  echo "ci-gate: verified build of $SHA"
 }
 
-deploy_backend() {
-  update_repo
-  cd "$REPO/MintRadar/backend"
-  npm ci --ignore-scripts
-  npm run build
-  cd "$REPO/MintRadar"
-  docker compose build --pull backend tor
-  docker compose up -d
-}
+install() {
+  receive
+  local new="$TMP/dist"
+  mkdir "$new"
+  tar -xOf "$TMP/payload" frontend.tgz | tar -xzf - -C "$new" --no-same-owner --no-same-permissions
+  [ -z "$(find "$new" ! -type f ! -type d -print -quit)" ] || fail "unexpected file type in the build"
+  [ -s "$new/index.html" ] && [ -d "$new/assets" ] || fail "the build has no index.html or assets"
 
-deploy_frontend() {
-  update_repo
+  tar -xOf "$TMP/payload" backend.tar.zst | zstd -dcq | docker load
   cd "$REPO/MintRadar"
-  npm ci --ignore-scripts
-  npm run build
-  sudo rm -rf /var/www/mintradar/dist/assets/*
-  sudo cp -r dist/. /var/www/mintradar/dist/
+  # Alpine plus the tor package, no npm: built here, cached until its Dockerfile changes.
+  docker compose build --pull tor
+  docker compose up -d --no-build
+
+  sudo rm -rf "$LIVE"/assets/*
+  sudo cp -r "$new"/. "$LIVE/"
   sudo systemctl reload nginx
+  echo "$SHA" > "$STATE/installed"
 }
 
 # One line per file, in the format nginx-config-drift-check.yml decodes.
@@ -48,8 +78,7 @@ drift_file() { # <name in the repo> <live path>
 }
 
 case "${SSH_ORIGINAL_COMMAND:-}" in
-  deploy-backend) deploy_backend ;;
-  deploy-frontend) deploy_frontend ;;
+  install) install ;;
   drift-nginx)
     drift_file nginx.conf /etc/nginx/sites-available/mintradar.org.conf
     drift_file nginx-security-headers.conf /etc/nginx/snippets/mintradar-security-headers.conf
