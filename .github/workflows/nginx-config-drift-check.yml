@@ -44,18 +44,8 @@ jobs:
           # SHA256 of the server's ECDSA host key: drone-ssh (Go x/crypto) prefers ecdsa-sha2-nistp256 over ssh-ed25519.
           fingerprint: ${{ secrets.HETZNER_HOST_FINGERPRINT }}
           capture_stdout: true
-          script: |
-            set -eu
-            if out=$(sudo base64 -w0 /etc/nginx/sites-available/mintradar.org.conf); then
-              echo "@@@MINTRADAR-DRIFT-B64@@@ nginx.conf $out"
-            else
-              echo "@@@MINTRADAR-DRIFT-MISSING@@@ nginx.conf"
-            fi
-            if out=$(sudo base64 -w0 /etc/nginx/snippets/mintradar-security-headers.conf); then
-              echo "@@@MINTRADAR-DRIFT-B64@@@ nginx-security-headers.conf $out"
-            else
-              echo "@@@MINTRADAR-DRIFT-MISSING@@@ nginx-security-headers.conf"
-            fi
+          # The key accepts only fixed words: the server runs its own script (see MintRadar/deploy/ci-gate.sh).
+          script: drift-nginx
 
       - name: Diff repo config against live config
         env:
@@ -142,15 +132,8 @@ jobs:
           # SHA256 of the server's ECDSA host key: drone-ssh (Go x/crypto) prefers ecdsa-sha2-nistp256 over ssh-ed25519.
           fingerprint: ${{ secrets.HETZNER_HOST_FINGERPRINT }}
           capture_stdout: true
-          script: |
-            set -eu
-            for f in strfry.conf writePolicy.sh privileged-pubkeys.txt docker-compose.strfry.yml; do
-              if out=$(sudo base64 -w0 "/opt/mintradar-strfry/$f"); then
-                echo "@@@MINTRADAR-DRIFT-B64@@@ $f $out"
-              else
-                echo "@@@MINTRADAR-DRIFT-MISSING@@@ $f"
-              fi
-            done
+          # The key accepts only fixed words: the server runs its own script (see MintRadar/deploy/ci-gate.sh).
+          script: drift-strfry
 
       - name: Diff repo strfry files against live files
         env:
