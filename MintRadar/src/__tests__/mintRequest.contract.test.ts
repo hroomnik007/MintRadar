@@ -58,7 +58,7 @@ describe('cashu-ts private-field contract (Mint._request)', () => {
     const calls = stubHangingFetch()
     const run = startTokenRun()
     const wallet = createMintWallet(MINT_URL, 'sat', run)
-    const p = wallet.checkProofsStates([{ secret: 'deadbeef' }]).catch(e => e)
+    const p = wallet.checkProofsStates([{ id: '009a1f293253e41e', secret: 'deadbeef' }]).catch(e => e)
     await vi.waitFor(() => expect(calls.length).toBe(1))
     expect(new URL(calls[0]!.url).pathname).toBe('/v1/checkstate')
     run.cancel()
@@ -72,7 +72,7 @@ describe('cashu-ts private-field contract (Mint._request)', () => {
     stubHangingFetch()
     const run = startTokenRun()
     const wallet = createMintWallet(MINT_URL, 'sat', run)
-    const p = wallet.checkProofsStates([{ secret: 'deadbeef' }]).catch(e => e)
+    const p = wallet.checkProofsStates([{ id: '009a1f293253e41e', secret: 'deadbeef' }]).catch(e => e)
     await vi.advanceTimersByTimeAsync(10_000)
     const err = await p
     expect((err as Error).name).toBe('CallerAbortError')

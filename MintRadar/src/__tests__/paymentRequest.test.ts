@@ -58,11 +58,11 @@ const creq = (raw: unknown) => 'creqA' + Buffer.from(cbor(raw)).toString('base64
 
 describe('parsePaymentRequest', () => {
   it('decodes a library-encoded request with every field', () => {
-    const encoded = new PaymentRequest(
-      [{ type: PaymentRequestTransportType.NOSTR, target: NPROFILE, tags: [['n', '17']] }, { type: PaymentRequestTransportType.POST, target: 'https://pay.example/cb' }],
-      'req-1', 21, 'sat', [MINT, 'https://beta.mint.example'], 'Coffee', true,
-      { kind: 'P2PK', data: '02' + 'ab'.repeat(32), tags: [['locktime', '1700000000']] },
-    ).toEncodedCreqA()
+    const encoded = new PaymentRequest({
+      transport: [{ type: PaymentRequestTransportType.NOSTR, target: NPROFILE, tags: [['n', '17']] }, { type: PaymentRequestTransportType.POST, target: 'https://pay.example/cb' }],
+      id: 'req-1', amount: 21, unit: 'sat', mints: [MINT, 'https://beta.mint.example'], description: 'Coffee', singleUse: true,
+      nut10: { kind: 'P2PK', data: '02' + 'ab'.repeat(32), tags: [['locktime', '1700000000']] },
+    }).toEncodedCreqA()
     const r = parsePaymentRequest(`  ${encoded}\n`)
     expect(r.ok).toBe(true)
     if (!r.ok) return
@@ -99,7 +99,7 @@ describe('parsePaymentRequest', () => {
   })
 
   it('creqA prefix is case-insensitive; the payload is not touched', () => {
-    const encoded = new PaymentRequest(undefined, 'up', 5, 'sat', [MINT]).toEncodedCreqA()
+    const encoded = new PaymentRequest({ id: 'up', amount: 5, unit: 'sat', mints: [MINT] }).toEncodedCreqA()
     const r = parsePaymentRequest('CREQA' + encoded.slice(5))
     expect(r.ok && r.view).toMatchObject({ id: 'up', amount: '5', unit: 'sat', mints: [MINT] })
   })
@@ -215,9 +215,9 @@ describe('parsePaymentRequest: NUT-26 creqB', () => {
   })
 
   it('open amount and single use are read from the view: amount null means open, singleUse only true when set', () => {
-    const open = parsePaymentRequest(new PaymentRequest(undefined, 'o', undefined, undefined, [MINT], undefined, false).toEncodedCreqB())
+    const open = parsePaymentRequest(new PaymentRequest({ id: 'o', mints: [MINT], singleUse: false }).toEncodedCreqB())
     expect(open.ok && open.view).toMatchObject({ amount: null, singleUse: null })
-    const once = parsePaymentRequest(new PaymentRequest(undefined, 'o', 5, 'sat', [MINT], undefined, true).toEncodedCreqB())
+    const once = parsePaymentRequest(new PaymentRequest({ id: 'o', amount: 5, unit: 'sat', mints: [MINT], singleUse: true }).toEncodedCreqB())
     expect(once.ok && once.view).toMatchObject({ amount: '5', singleUse: true })
   })
 })

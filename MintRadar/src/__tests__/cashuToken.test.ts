@@ -59,6 +59,19 @@ describe('parseCashuToken: local facts for the Decode part', () => {
     ] })
     expect(parseCashuToken(locked).info?.conditions).toEqual(['P2PK'])
   })
+  it('cashu-ts 5 reads a keysets v3 token (id version 02) locally: full id in cashuA, its short form in cashuB', () => {
+    const V3_ID = '02' + '3f'.repeat(32)
+    const v3Proofs = PROOFS.map(p => ({ ...p, id: V3_ID, amount: p.amount.toNumber() }))
+    const cashuA = 'cashuA' + Buffer.from(JSON.stringify({ token: [{ mint: MINT, proofs: v3Proofs }], unit: 'sat' })).toString('base64url')
+    const a = parseCashuToken(cashuA)
+    expect(a.error).toBeNull()
+    expect(a.info?.keysetIds).toEqual([V3_ID])
+    expect(a.info?.amount).toBe(10)
+    const b = parseCashuToken(getEncodedToken({ mint: MINT, unit: 'sat', proofs: PROOFS.map(p => ({ ...p, id: V3_ID })) }))
+    expect(b.error).toBeNull()
+    expect(b.info?.amount).toBe(10)
+    expect(b.info?.proofsCount).toBe(2)
+  })
 })
 
 describe('parseCashuToken', () => {
@@ -469,28 +482,34 @@ describe('unspentConfidence / unknownKeysetIds (2026-11-15 audit)', () => {
   })
 })
 
-describe('keysets v3 tokens (version byte 02): read locally, never sent to the mint', () => {
+describe('tokens with a keyset id version newer than cashu-ts resolves (03+): read locally, never sent to the mint', () => {
   const SPEC_V3 = 'cashuBo2FtcWh0dHBzOi8vbWludC50ZXN0YXVjc2F0YXSBomFpSAIlRqsKLe6fYXCBpGFhCGFzeEIwMjQwYzE4NmYzZTE5ZjZmOGNkMDBkYjgxYzUyNjZkNWM3NGRkY2E0OGZmODQ4ZWZkMGUzZTEyNWIyODQ2ZjMwZDlhY1gwoz3U3ibqlQBgrlxFvcQI1yqvUbqfTM3u5KBA3wZ8qHx5mkBv7IjCoyi3WykOJ_e2YnNpoWFrWCCTDIitnchTHBR4YtTvnAmBIA_x9RDAqeHAJNtyWh1Wxg'
-  const v3Token = getEncodedToken({ mint: MINT, unit: 'sat', proofs: [{ id: '02' + 'cd'.repeat(32), amount: Amount.from(4), secret: 's', C: '02' + 'ab'.repeat(32) }] })
+  const futureToken = getEncodedToken({ mint: MINT, unit: 'sat', proofs: [{ id: '03' + 'cd'.repeat(32), amount: Amount.from(4), secret: 's', C: '02' + 'ab'.repeat(32) }] })
 
   it('parseCashuToken reads mint, amount and format and lists the unsupported keyset ids', () => {
+    const { info, error } = parseCashuToken(futureToken)
+    expect(error).toBeNull()
+    expect(info).toMatchObject({ mint: MINT, amount: 4, unit: 'sat', version: 'cashuB', unsupportedKeysetIds: ['03cdcdcdcdcdcdcd'] })
+  })
+
+  it('a keysets v3 token (version byte 02) is not flagged: cashu-ts 5 resolves it', () => {
     const { info, error } = parseCashuToken(SPEC_V3)
     expect(error).toBeNull()
-    expect(info).toMatchObject({ mint: 'https://mint.test', amount: 8, unit: 'sat', version: 'cashuB', unsupportedKeysetIds: ['022546ab0a2dee9f'] })
+    expect(info).toMatchObject({ mint: 'https://mint.test', amount: 8, unit: 'sat', version: 'cashuB', unsupportedKeysetIds: [] })
     expect(parseCashuToken(V4_TOKEN).info!.unsupportedKeysetIds).toEqual([])
     expect(parseCashuToken(V3_TOKEN).info!.unsupportedKeysetIds).toEqual([])
   })
 
   it('decodeTokenWithMint and checkTokenSpentState throw UnsupportedKeysetError before creating a wallet', async () => {
     vi.mocked(Wallet).mockClear()
-    await expect(decodeTokenWithMint(v3Token)).rejects.toBeInstanceOf(UnsupportedKeysetError)
-    await expect(checkTokenSpentState(v3Token)).rejects.toBeInstanceOf(UnsupportedKeysetError)
+    await expect(decodeTokenWithMint(futureToken)).rejects.toBeInstanceOf(UnsupportedKeysetError)
+    await expect(checkTokenSpentState(futureToken)).rejects.toBeInstanceOf(UnsupportedKeysetError)
     expect(Wallet).not.toHaveBeenCalled()
     expect(mockLoadMint).not.toHaveBeenCalled()
   })
 
   it('a bad mint URL is still reported first (it is a finding about the token)', async () => {
-    const bad = getEncodedToken({ mint: 'http://127.0.0.1', unit: 'sat', proofs: [{ id: '02' + 'cd'.repeat(32), amount: Amount.from(4), secret: 's', C: '02' + 'ab'.repeat(32) }] })
+    const bad = getEncodedToken({ mint: 'http://127.0.0.1', unit: 'sat', proofs: [{ id: '03' + 'cd'.repeat(32), amount: Amount.from(4), secret: 's', C: '02' + 'ab'.repeat(32) }] })
     await expect(decodeTokenWithMint(bad)).rejects.toBeInstanceOf(InvalidMintUrlError)
   })
 
